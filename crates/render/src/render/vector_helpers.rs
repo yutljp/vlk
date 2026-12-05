@@ -30,6 +30,12 @@ fn definition(op: Operation) -> Option<String> {
     if let Operation::Aes { round, high } = op {
         return Some(aes::definition(round, high));
     }
+    if let Some(body) = table_definition(op) {
+        let name = vlk_ir::ir::operation_name(op);
+        return Some(format!(
+            "#ifndef VLK_{name}\n#define VLK_{name}\n{body}#endif\n\n"
+        ));
+    }
     let name = vlk_ir::ir::operation_name(op);
     let (bits, body) = match op {
         Operation::Lanes(LaneOp::Add, 64) => return None,
@@ -76,6 +82,60 @@ fn definition(op: Operation) -> Option<String> {
         "#ifndef VLK_{name}\n#define VLK_{name}\nstatic inline uint64_t {name}({parameters}) {{\n    const uint64_t mask = UINT64_MAX >> {};\n    uint64_t out = 0;\n{body}    return out;\n}}\n#endif\n\n",
         64 - bits
     ))
+}
+
+/// The definitions of the operations on more than two halves, or on a
+/// constant: permutes, GF(2) affine maps, compression and lane masks.
+fn table_definition(op: Operation) -> Option<String> {
+    let name = vlk_ir::ir::operation_name(op);
+    let list = |prefix: &str, count: u8| {
+        (0..count)
+            .map(|index| format!("{prefix}{index}"))
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
+    let parameters = |prefix: &str, count: u8| {
+        (0..count)
+            .map(|index| format!("uint64_t {prefix}{index}"))
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
+    Some(match op {
+        Operation::Permute { bits, tables } => {
+            let count = u32::from(tables) * 64 / u32::from(bits);
+            format!(
+                "static inline uint64_t {name}(uint64_t a, {}) {{\n    const uint64_t table[{tables}] = {{{}}};\n    uint64_t out = 0;\n    for (unsigned i = 0; i < 64; i += {bits}) {{\n        unsigned chosen = (unsigned)((a >> i) & {}) * {bits};\n        out |= ((table[chosen / 64] >> (chosen % 64)) & (UINT64_MAX >> {})) << i;\n    }}\n    return out;\n}}\n",
+                parameters("t", tables),
+                list("t", tables),
+                count - 1,
+                64 - bits
+            )
+        }
+        Operation::Gf2Affine(constant) => format!(
+            "static inline uint64_t {name}(uint64_t a, uint64_t m) {{\n    uint64_t out = 0;\n    for (unsigned i = 0; i < 64; i += 8) {{\n        uint64_t x = (a >> i) & 255, y = 0;\n        for (unsigned bit = 0; bit < 8; ++bit) y |= (uint64_t)(__builtin_popcountll((m >> (8 * (7 - bit))) & x) & 1) << bit;\n        out |= (y ^ {constant}) << i;\n    }}\n    return out;\n}}\n"
+        ),
+        Operation::Compress {
+            bits,
+            parts,
+            position,
+        } => {
+            let per_part = 64 / u32::from(bits);
+            format!(
+                "static inline uint64_t {name}(uint64_t k, {}, uint64_t fallback) {{\n    const uint64_t source[{parts}] = {{{}}};\n    const uint64_t mask = UINT64_MAX >> {};\n    uint64_t out = 0;\n    unsigned found = 0;\n    for (unsigned lane = 0; lane < {}; ++lane) {{\n        if (lane >= 64 || !((k >> lane) & 1)) continue;\n        if (found / {per_part} == {position}) out |= ((source[lane / {per_part}] >> ((lane % {per_part}) * {bits})) & mask) << ((found % {per_part}) * {bits});\n        ++found;\n    }}\n    for (unsigned lane = 0; lane < {per_part}; ++lane) {{\n        if ({} + lane >= found) out |= ((fallback >> (lane * {bits})) & mask) << (lane * {bits});\n    }}\n    return out;\n}}\n",
+                parameters("s", parts),
+                list("s", parts),
+                64 - bits,
+                u32::from(parts) * per_part,
+                u32::from(position) * per_part
+            )
+        }
+        Operation::LaneMask(bits) => format!(
+            "static inline uint64_t {name}(uint64_t a) {{\n    uint64_t out = 0;\n    for (unsigned i = 0; i < {}; ++i) {{\n        if ((a >> i) & 1) out |= (UINT64_MAX >> {}) << (i * {bits});\n    }}\n    return out;\n}}\n",
+            64 / u32::from(bits),
+            64 - bits
+        ),
+        _ => return None,
+    })
 }
 
 fn lane_expression(lane: LaneOp) -> &'static str {

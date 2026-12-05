@@ -1526,7 +1526,7 @@ mod declarations {
                             args: Some(Vec::new()),
                             floats_named: true,
                             outputs: Vec::new(),
-                            clobbers: Some(vlk_types::types::Registers(0)),
+                            clobbers: Some(vlk_types::types::Registers::default()),
                             via: None,
                             abi: None,
                             at: None,

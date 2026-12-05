@@ -361,7 +361,7 @@ fn object_provenance_preserves_printed_copy_behavior() {
                             width: 64,
                         },
                     }],
-                    clobbers: Some(vlk_types::types::Registers(1)),
+                    clobbers: Some(vlk_types::types::Registers::from_low(1)),
                     via: None,
                     at: None,
                 });
@@ -505,7 +505,7 @@ fn allocation_ranges_and_pointer_age_limit_copy_folding() {
                     width: 64,
                 },
             }],
-            clobbers: Some(vlk_types::types::Registers(1)),
+            clobbers: Some(vlk_types::types::Registers::from_low(1)),
             via: None,
             at: None,
         };
@@ -527,7 +527,7 @@ fn allocation_ranges_and_pointer_age_limit_copy_folding() {
                     args: Some(vec![]),
                     floats_named: false,
                     outputs: vec![],
-                    clobbers: Some(vlk_types::types::Registers(0)),
+                    clobbers: Some(vlk_types::types::Registers::default()),
                     via: None,
                     at: None,
                 },

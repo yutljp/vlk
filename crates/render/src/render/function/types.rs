@@ -434,7 +434,9 @@ pub(super) fn machine_registers(
     let used = used
         .into_iter()
         .filter(|index| {
-            (general.contains(index) || vlk_arch::arch::vector_half(ir.isa, *index).is_some())
+            (general.contains(index)
+                || vlk_arch::arch::vector_half(ir.isa, *index).is_some()
+                || vlk_arch::arch::mask_registers(ir.isa).contains(index))
                 && *index != stack_pointer(ir.isa)
         })
         .collect();

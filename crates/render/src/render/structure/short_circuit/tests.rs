@@ -65,9 +65,9 @@ fn call(target: u64) -> Node {
         abi: None,
         outputs: vlk_ir::ir::fallback_call_outputs(
             vlk_types::types::Convention::SysV,
-            Some(Registers(0)),
+            Some(Registers::default()),
         ),
-        clobbers: Some(Registers(0)),
+        clobbers: Some(Registers::default()),
         via: None,
         at: None,
     })

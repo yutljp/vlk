@@ -5,24 +5,27 @@ use super::{
 
 /// The vector moves and bitwise operations: on the halves of an xmm
 /// register, or the quarters of a ymm one. A VEX instruction that writes an
-/// xmm register clears the bits above it. None, with nothing lifted, for
-/// any other instruction.
+/// xmm register clears the bits above it, up to the top of its zmm
+/// register. None, with nothing lifted, for any other instruction.
 pub(super) fn lift_vector(lifter: &mut Lifter, ins: &Instruction) -> Option<()> {
-    use vlk_arch::arch::x86::upper;
+    use vlk_arch::arch::x86::{XMM0, vector_slot};
     let clear_upper = |lifter: &mut Lifter, slot: u16| {
-        lifter.assign(upper(slot), 64, Expr::constant(0));
-        lifter.assign(upper(slot) + 1, 64, Expr::constant(0));
+        for part in 2..8 {
+            if let Some(upper) = vector_slot((slot - XMM0) / 2, part) {
+                lifter.assign(upper, 64, Expr::constant(0));
+            }
+        }
     };
     match ins.mnemonic() {
         Mnemonic::Vzeroupper => {
             for register in 0..16 {
-                clear_upper(lifter, vlk_arch::arch::x86::XMM0 + 2 * register);
+                clear_upper(lifter, XMM0 + 2 * register);
             }
             return Some(());
         }
         Mnemonic::Vzeroall => {
             for register in 0..16 {
-                let slot = vlk_arch::arch::x86::XMM0 + 2 * register;
+                let slot = XMM0 + 2 * register;
                 lifter.assign(slot, 64, Expr::constant(0));
                 lifter.assign(slot + 1, 64, Expr::constant(0));
                 clear_upper(lifter, slot);
@@ -92,6 +95,13 @@ fn lift_ymm(lifter: &mut Lifter, ins: &Instruction) -> Option<()> {
         };
         for (slot, value) in slots.into_iter().zip(values) {
             lifter.assign(slot, 64, value);
+        }
+        // A VEX write clears the bits above the ymm register.
+        let number = (slots[0] - vlk_arch::arch::x86::XMM0) / 2;
+        for part in 4..8 {
+            if let Some(upper) = vlk_arch::arch::x86::vector_slot(number, part) {
+                lifter.assign(upper, 64, Expr::constant(0));
+            }
         }
         Some(())
     };

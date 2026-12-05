@@ -56,7 +56,7 @@ pub(super) fn keep_registers_read_after_calls(blocks: &mut [vlk_ir::ir::Block]) 
     let live_from = |block: &vlk_ir::ir::Block, position: usize, after: Registers| {
         let mut live = after;
         for stmt in block.stmts[position..].iter().rev() {
-            live = Registers(live.0 & !writes(stmt).0 | reads(stmt).0);
+            live = live.difference(writes(stmt)).union(reads(stmt));
         }
         live
     };
@@ -72,9 +72,7 @@ pub(super) fn keep_registers_read_after_calls(blocks: &mut [vlk_ir::ir::Block]) 
             for index in (0..blocks.len()).rev() {
                 let after = successors[index]
                     .iter()
-                    .fold(Registers::default(), |all, next| {
-                        Registers(all.0 | entering[*next].0)
-                    });
+                    .fold(Registers::default(), |all, next| all.union(entering[*next]));
                 let live = live_from(&blocks[index], 0, after);
                 if live != entering[index] {
                     entering[index] = live;
@@ -89,15 +87,13 @@ pub(super) fn keep_registers_read_after_calls(blocks: &mut [vlk_ir::ir::Block]) 
         for index in 0..blocks.len() {
             let after = successors[index]
                 .iter()
-                .fold(Registers::default(), |all, next| {
-                    Registers(all.0 | entering[*next].0)
-                });
+                .fold(Registers::default(), |all, next| all.union(entering[*next]));
             for position in 0..blocks[index].stmts.len() {
                 if !unknown(&blocks[index].stmts[position]) {
                     continue;
                 }
                 let kept = live_from(&blocks[index], position + 1, after);
-                if kept.0 == 0 {
+                if kept.is_empty() {
                     continue;
                 }
                 if let Stmt::Call {
@@ -108,8 +104,8 @@ pub(super) fn keep_registers_read_after_calls(blocks: &mut [vlk_ir::ir::Block]) 
                 {
                     let changed: Registers =
                         convention.clobbered_by(*clobbers).into_iter().collect();
-                    if changed.0 & kept.0 != 0 {
-                        *clobbers = Some(Registers(changed.0 & !kept.0));
+                    if !changed.intersection(kept).is_empty() {
+                        *clobbers = Some(changed.difference(kept));
                         found = true;
                     }
                 }

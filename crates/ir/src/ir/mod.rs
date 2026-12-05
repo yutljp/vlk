@@ -299,6 +299,29 @@ pub enum Operation {
         round: AesRound,
         high: bool,
     },
+    /// The lanes of `bits` of the first argument each choosing, by its low
+    /// bits, a lane of the table the other arguments hold: `tables` halves
+    /// of 64 bits, lowest first.
+    Permute {
+        bits: u8,
+        tables: u8,
+    },
+    /// Each byte of the first argument multiplied, as a vector over GF(2),
+    /// by the 8 by 8 bit matrix in the second, then combined by exclusive or
+    /// with the constant.
+    Gf2Affine(u8),
+    /// The lanes of `bits` the mask in the first argument selects from the
+    /// `parts` halves that follow, packed toward the lowest: the half
+    /// `position` of the packed lanes, its lanes past the selected ones
+    /// from the last argument.
+    Compress {
+        bits: u8,
+        parts: u8,
+        position: u8,
+    },
+    /// Each of the low `64 / bits` bits of the argument spread over a lane of
+    /// `bits`: all ones where it is set, zero where not.
+    LaneMask(u8),
     /// A dividend of twice `bits`, given as its high and low halves, divided
     /// by a divisor of `bits`: the quotient, or the remainder. A divisor of
     /// zero, or a quotient too wide for `bits`, faults.
@@ -367,7 +390,10 @@ impl Operation {
             | Operation::PopCount(_)
             | Operation::ReverseBits(_)
             | Operation::Widen { .. }
-            | Operation::SignBits(_) => 1,
+            | Operation::SignBits(_)
+            | Operation::LaneMask(_) => 1,
+            Operation::Permute { tables, .. } => 1 + usize::from(tables),
+            Operation::Compress { parts, .. } => 2 + usize::from(parts),
             Operation::Undefined => 0,
             Operation::FloatMulAdd(_) => 3,
             Operation::Aes { .. } => 4,

@@ -273,9 +273,9 @@ fn sparse_dispatch_preserves_all_head_effects() {
             abi: None,
             outputs: vlk_ir::ir::fallback_call_outputs(
                 vlk_types::types::Convention::Aapcs64,
-                Some(vlk_types::types::Registers(0)),
+                Some(vlk_types::types::Registers::default()),
             ),
-            clobbers: Some(vlk_types::types::Registers(0)),
+            clobbers: Some(vlk_types::types::Registers::default()),
             via: None,
             at: None,
         },

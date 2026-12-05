@@ -298,6 +298,10 @@ pub(super) fn render_operation(op: Operation, args: &[Expr], ctx: &Ctx<'_>) -> S
         | Operation::SumAbsoluteDifferences
         | Operation::SumLanesLong { .. }
         | Operation::Crc32 { .. }
+        | Operation::Permute { .. }
+        | Operation::Gf2Affine(_)
+        | Operation::Compress { .. }
+        | Operation::LaneMask(_)
         | Operation::Results => call(&vlk_ir::ir::operation_name(op), None),
         // Any value would do; the comment says none was meant.
         Operation::Undefined => "0 /* undefined */".to_owned(),

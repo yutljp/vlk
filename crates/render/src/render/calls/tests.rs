@@ -16,7 +16,7 @@ fn void_call_outputs_keep_identity_values_and_define_other_destinations() {
                 {
                     *outputs = vec![output(0, dest, width)];
                     if preserved {
-                        *clobbers = Some(vlk_types::types::Registers(0));
+                        *clobbers = Some(vlk_types::types::Registers::default());
                     }
                 }
                 let ir = FunctionIr::single_block(
@@ -215,7 +215,7 @@ fn preserved_output_swaps_snapshot_every_source_before_destination_writes() {
     } = &mut call
     {
         *outputs = vec![output(7, 6, 64), output(6, 7, 64)];
-        *clobbers = Some(vlk_types::types::Registers(0));
+        *clobbers = Some(vlk_types::types::Registers::default());
     }
     let mut ir = FunctionIr::single_block(
         Isa::X86_64,
@@ -394,7 +394,7 @@ fn preserved_physical_sources_do_not_capture_another_parameters_name() {
     } = &mut call
     {
         *outputs = vec![output(2, VARIABLE_BASE, 64)];
-        *clobbers = Some(vlk_types::types::Registers(0));
+        *clobbers = Some(vlk_types::types::Registers::default());
     }
     let mut ir = FunctionIr::single_block(
         Isa::X86_64,

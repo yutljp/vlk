@@ -1,0 +1,741 @@
+//! The AVX-512 instructions, and the VEX ones that clear the bits above
+//! them, run on a processor that has AVX-512 (`avx512.c`) and as lifted
+//! code. Each instruction form the lifter models is built with random
+//! registers, opmask and immediate, so every vector length, register past
+//! xmm15 and masking mode is tried. Elsewhere the comparison does not run
+//! and says so.
+
+use std::io::Write as _;
+use std::path::PathBuf;
+use std::process::{Command, Stdio};
+
+use iced_x86::{
+    Code, CpuidFeature, Encoder, EncodingKind, Instruction, Mnemonic, OpCodeOperandKind, OpKind,
+    Register,
+};
+
+use super::{Findings, register_differences, unsupported, value};
+use vlk_arch::arch::x86::{K0, vector_slot};
+use vlk_base::target::Isa;
+use vlk_eval::eval::hash;
+
+const SLOTS_PER_VECTOR: usize = 8;
+const STATE_WORDS: usize = 16 + 1 + 32 * SLOTS_PER_VECTOR + 8;
+
+struct Case {
+    code: Vec<u8>,
+    instruction: Instruction,
+    registers: Vec<(u16, u64)>,
+}
+
+/// The general registers a case may use: the runner keeps the stack in rsp
+/// and its state pointer in r15.
+const GENERAL: [Register; 14] = [
+    Register::RAX,
+    Register::RCX,
+    Register::RDX,
+    Register::RBX,
+    Register::RBP,
+    Register::RSI,
+    Register::RDI,
+    Register::R8,
+    Register::R9,
+    Register::R10,
+    Register::R11,
+    Register::R12,
+    Register::R13,
+    Register::R14,
+];
+
+/// Whether the processor running the test has `feature`; false for any
+/// feature the comparison does not look for.
+fn has(feature: CpuidFeature) -> bool {
+    #[cfg(target_arch = "x86_64")]
+    {
+        match feature {
+            CpuidFeature::AVX => std::arch::is_x86_feature_detected!("avx"),
+            CpuidFeature::AVX2 => std::arch::is_x86_feature_detected!("avx2"),
+            CpuidFeature::AVX512F => std::arch::is_x86_feature_detected!("avx512f"),
+            CpuidFeature::AVX512BW => std::arch::is_x86_feature_detected!("avx512bw"),
+            CpuidFeature::AVX512DQ => std::arch::is_x86_feature_detected!("avx512dq"),
+            CpuidFeature::AVX512VL => std::arch::is_x86_feature_detected!("avx512vl"),
+            CpuidFeature::AVX512_VBMI => std::arch::is_x86_feature_detected!("avx512vbmi"),
+            CpuidFeature::AVX512_BITALG => std::arch::is_x86_feature_detected!("avx512bitalg"),
+            CpuidFeature::AVX512_VPOPCNTDQ => {
+                std::arch::is_x86_feature_detected!("avx512vpopcntdq")
+            }
+            CpuidFeature::GFNI => std::arch::is_x86_feature_detected!("gfni"),
+            _ => false,
+        }
+    }
+    #[cfg(not(target_arch = "x86_64"))]
+    {
+        let _ = feature;
+        false
+    }
+}
+
+/// The mnemonics whose forms the comparison builds: those the EVEX lifter
+/// models, and the VEX ones whose writes clear the bits above them.
+fn compared(mnemonic: Mnemonic) -> bool {
+    use Mnemonic::*;
+    matches!(
+        mnemonic,
+        Kmovb
+            | Kmovw
+            | Kmovd
+            | Kmovq
+            | Kandb
+            | Kandw
+            | Kandd
+            | Kandq
+            | Kandnb
+            | Kandnw
+            | Kandnd
+            | Kandnq
+            | Korb
+            | Korw
+            | Kord
+            | Korq
+            | Kxorb
+            | Kxorw
+            | Kxord
+            | Kxorq
+            | Kxnorb
+            | Kxnorw
+            | Kxnord
+            | Kxnorq
+            | Knotb
+            | Knotw
+            | Knotd
+            | Knotq
+            | Kortestb
+            | Kortestw
+            | Kortestd
+            | Kortestq
+            | Ktestb
+            | Ktestw
+            | Ktestd
+            | Ktestq
+            | Kshiftlb
+            | Kshiftlw
+            | Kshiftld
+            | Kshiftlq
+            | Kshiftrb
+            | Kshiftrw
+            | Kshiftrd
+            | Kshiftrq
+            | Kaddb
+            | Kaddw
+            | Kaddd
+            | Kaddq
+            | Vmovdqu8
+            | Vmovdqu16
+            | Vmovdqu32
+            | Vmovdqu64
+            | Vmovdqa32
+            | Vmovdqa64
+            | Vmovdqu
+            | Vmovdqa
+            | Vmovups
+            | Vmovaps
+            | Vmovupd
+            | Vmovapd
+            | Vpandd
+            | Vpandq
+            | Vpandnd
+            | Vpandnq
+            | Vpord
+            | Vporq
+            | Vpxord
+            | Vpxorq
+            | Vpand
+            | Vpandn
+            | Vpor
+            | Vpxor
+            | Vandps
+            | Vandpd
+            | Vandnps
+            | Vandnpd
+            | Vorps
+            | Vorpd
+            | Vxorps
+            | Vxorpd
+            | Vpaddb
+            | Vpaddw
+            | Vpaddd
+            | Vpaddq
+            | Vpsubb
+            | Vpsubw
+            | Vpsubd
+            | Vpsubq
+            | Vpminub
+            | Vpmaxub
+            | Vpternlogd
+            | Vpternlogq
+            | Vpopcntb
+            | Vpopcntw
+            | Vpopcntd
+            | Vpopcntq
+            | Vgf2p8affineqb
+            | Vpermb
+            | Vpermw
+            | Vpermd
+            | Vpermq
+            | Vpermps
+            | Vpermpd
+            | Vpermi2b
+            | Vpermi2w
+            | Vpermi2d
+            | Vpermi2q
+            | Vpermi2ps
+            | Vpermi2pd
+            | Vpermt2b
+            | Vpermt2w
+            | Vpermt2d
+            | Vpermt2q
+            | Vpermt2ps
+            | Vpermt2pd
+            | Vpcompressd
+            | Vpcompressq
+            | Vcompressps
+            | Vcompresspd
+            | Vpcmpb
+            | Vpcmpub
+            | Vpcmpw
+            | Vpcmpuw
+            | Vpcmpd
+            | Vpcmpud
+            | Vpcmpq
+            | Vpcmpuq
+            | Vpcmpeqb
+            | Vpcmpeqw
+            | Vpcmpeqd
+            | Vpcmpeqq
+            | Vpcmpgtb
+            | Vpcmpgtw
+            | Vpcmpgtd
+            | Vpcmpgtq
+            | Vptestmb
+            | Vptestmw
+            | Vptestmd
+            | Vptestmq
+            | Vptestnmb
+            | Vptestnmw
+            | Vptestnmd
+            | Vptestnmq
+            | Vpbroadcastb
+            | Vpbroadcastw
+            | Vpbroadcastd
+            | Vpbroadcastq
+            | Vzeroupper
+            | Vzeroall
+    )
+}
+
+/// A register of operand kind `kind` chosen by `pick`, or None for a kind
+/// the comparison does not build.
+fn operand(kind: OpCodeOperandKind, evex: bool, pick: u64) -> Option<Register> {
+    use OpCodeOperandKind as K;
+    let vectors = if evex { 32 } else { 16 };
+    let number = (pick % vectors) as u32;
+    let nth = |first: Register| -> Register {
+        iced_x86::Register::values()
+            .nth(first as usize + number as usize)
+            .expect("a register")
+    };
+    Some(match kind {
+        K::zmm_reg | K::zmm_rm | K::zmm_or_mem | K::zmm_vvvv => nth(Register::ZMM0),
+        K::ymm_reg | K::ymm_rm | K::ymm_or_mem | K::ymm_vvvv => nth(Register::YMM0),
+        K::xmm_reg | K::xmm_rm | K::xmm_or_mem | K::xmm_vvvv => nth(Register::XMM0),
+        K::k_reg | K::k_rm | K::k_or_mem | K::k_vvvv => iced_x86::Register::values()
+            .nth(Register::K0 as usize + (pick % 8) as usize)
+            .expect("a mask register"),
+        K::r32_reg | K::r32_rm | K::r32_or_mem | K::r32_vvvv => {
+            GENERAL[(pick % 14) as usize].full_register32()
+        }
+        K::r64_reg | K::r64_rm | K::r64_or_mem | K::r64_vvvv => GENERAL[(pick % 14) as usize],
+        _ => return None,
+    })
+}
+
+/// The instruction `code` with random operands, opmask and immediate, or
+/// None when it has an operand the comparison does not build or the
+/// processor lacks a feature it needs.
+fn build(code: Code, seed: u64, available: &dyn Fn(CpuidFeature) -> bool) -> Option<Instruction> {
+    let info = code.op_code();
+    let evex = info.encoding() == EncodingKind::EVEX;
+    if !matches!(info.encoding(), EncodingKind::EVEX | EncodingKind::VEX) {
+        return None;
+    }
+    let mut instruction = Instruction::default();
+    instruction.set_code(code);
+    for index in 0..info.op_count() {
+        let kind = info.op_kind(index);
+        if kind == OpCodeOperandKind::imm8 {
+            instruction.set_op_kind(index, OpKind::Immediate8);
+            instruction.set_immediate8(hash(seed, 100 + u64::from(index)) as u8);
+            continue;
+        }
+        let register = operand(kind, evex, hash(seed, 10 + u64::from(index)))?;
+        instruction.set_op_kind(index, OpKind::Register);
+        instruction.set_op_register(index, register);
+    }
+    if info.can_use_op_mask_register() && !hash(seed, 1).is_multiple_of(3) {
+        let mask = iced_x86::Register::values()
+            .nth(Register::K1 as usize + (hash(seed, 2) % 7) as usize)
+            .expect("a mask register");
+        instruction.set_op_mask(mask);
+        instruction
+            .set_zeroing_masking(info.can_use_zeroing_masking() && hash(seed, 3).is_multiple_of(2));
+    } else if info.require_op_mask_register() {
+        return None;
+    }
+    instruction
+        .cpuid_features()
+        .iter()
+        .all(|feature| available(*feature))
+        .then_some(instruction)
+}
+
+/// The cases: each form of each compared mnemonic, several times. A test
+/// of the mask registers stores the flags it sets.
+fn cases(available: &dyn Fn(CpuidFeature) -> bool) -> Vec<Case> {
+    let mut cases = Vec::new();
+    let mut seed = 0;
+    for code in Code::values().filter(|code| compared(code.mnemonic())) {
+        for _ in 0..24 {
+            seed += 1;
+            let Some(instruction) = build(code, seed, available) else {
+                continue;
+            };
+            let mut encoder = Encoder::new(64);
+            if encoder.encode(&instruction, 0).is_err() {
+                continue;
+            }
+            let mut bytes = encoder.take_buffer();
+            if matches!(
+                instruction.mnemonic(),
+                Mnemonic::Kortestb
+                    | Mnemonic::Kortestw
+                    | Mnemonic::Kortestd
+                    | Mnemonic::Kortestq
+                    | Mnemonic::Ktestb
+                    | Mnemonic::Ktestw
+                    | Mnemonic::Ktestd
+                    | Mnemonic::Ktestq
+            ) {
+                // sete al; setb cl; sets dl; seto bl; setp sil
+                bytes.extend([
+                    0x0f, 0x94, 0xc0, 0x0f, 0x92, 0xc1, 0x0f, 0x98, 0xc2, 0x0f, 0x90, 0xc3, 0x40,
+                    0x0f, 0x9a, 0xc6,
+                ]);
+            }
+            let mut registers: Vec<(u16, u64)> = (0..16u16)
+                .filter(|index| !matches!(index, 4 | 15))
+                .map(|index| (index, value(seed, u64::from(index))))
+                .collect();
+            for number in 0..32 {
+                for part in 0..SLOTS_PER_VECTOR as u16 {
+                    let slot = vector_slot(number, part).expect("a vector slot");
+                    registers.push((slot, hash(seed, 1000 + u64::from(slot))));
+                }
+            }
+            for mask in 0..8 {
+                registers.push((K0 + mask, hash(seed, 2000 + u64::from(mask))));
+            }
+            cases.push(Case {
+                code: bytes,
+                instruction,
+                registers,
+            });
+        }
+    }
+    cases
+}
+
+/// The lift that keeps every effect on the vector registers: the one
+/// decompiling uses drops a clearing of the wide slots no caller relies on.
+fn lifted(isa: Isa, code: Vec<u8>) -> Option<vlk_ir::ir::FunctionIr> {
+    let len = code.len() as u64;
+    let program =
+        vlk_program::program::Program::new(vlk_loader::loader::Image::from_code(isa, 0, code));
+    let mut ir = vlk_ir::ir::FunctionIr::single_block(isa, Vec::new());
+    ir.blocks =
+        crate::lift::lift_for_execution(&program, 0, len, &std::collections::HashSet::new())
+            .ok()?;
+    Some(ir)
+}
+
+/// The state words a case starts from, in the runner's order.
+fn state(case: &Case) -> Vec<u64> {
+    let mut words = vec![0; STATE_WORDS];
+    words[16] = 0x2;
+    for (index, value) in &case.registers {
+        words[word(*index)] = *value;
+    }
+    words
+}
+
+/// Where a register slot lies among the runner's state words.
+fn word(index: u16) -> usize {
+    if index < 16 {
+        return usize::from(index);
+    }
+    if index >= K0 {
+        return 17 + 32 * SLOTS_PER_VECTOR + usize::from(index - K0);
+    }
+    let (number, part) = vlk_arch::arch::x86::vector_part(index).expect("a vector slot");
+    17 + usize::from(number) * SLOTS_PER_VECTOR + usize::from(part)
+}
+
+fn runner() -> Option<PathBuf> {
+    let root = PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."));
+    let dir = root.join("target/hardware");
+    std::fs::create_dir_all(&dir).ok()?;
+    let binary = dir.join("avx512_runner");
+    let partial = dir.join(format!("avx512_runner.{}", std::process::id()));
+    let compiled = Command::new("cc")
+        .arg("-O1")
+        .arg("-o")
+        .arg(&partial)
+        .arg(root.join("crates/analysis/src/lift/hardware/avx512.c"))
+        .status()
+        .is_ok_and(|status| status.success());
+    if !compiled || std::fs::rename(&partial, &binary).is_err() {
+        std::fs::remove_file(&partial).ok();
+        return None;
+    }
+    Some(binary)
+}
+
+/// Each case's state after the processor ran it, and the signal it raised.
+fn run(runner: PathBuf, cases: &[Case]) -> Vec<(Vec<u64>, u8)> {
+    let mut input = Vec::new();
+    for case in cases {
+        input.extend((case.code.len() as u32).to_le_bytes());
+        input.extend(&case.code);
+        for word in state(case) {
+            input.extend(word.to_le_bytes());
+        }
+    }
+    let mut child = Command::new(runner)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .expect("starting the AVX-512 runner");
+    let mut stdin = child.stdin.take().expect("runner input");
+    let writer = std::thread::spawn(move || stdin.write_all(&input));
+    let output = child
+        .wait_with_output()
+        .expect("running the AVX-512 runner");
+    writer.join().expect("writer").expect("writing cases");
+    assert!(output.status.success(), "the AVX-512 runner failed");
+    let size = STATE_WORDS * 8 + 1;
+    assert_eq!(output.stdout.len(), size * cases.len());
+    output
+        .stdout
+        .chunks(size)
+        .map(|chunk| {
+            let words = chunk[..size - 1]
+                .chunks(8)
+                .map(|word| u64::from_le_bytes(word.try_into().expect("8 bytes")))
+                .collect();
+            (words, chunk[size - 1])
+        })
+        .collect()
+}
+
+#[test]
+fn avx512_instructions_match_the_processor() {
+    if !has(CpuidFeature::AVX512F) {
+        eprintln!("SKIP: this processor has no AVX-512; the comparison did not run");
+        return;
+    }
+    let Some(runner) = runner() else {
+        eprintln!("SKIP: no compiler for the AVX-512 runner; the comparison did not run");
+        return;
+    };
+    let mut findings = Findings::default();
+    let mut prepared = Vec::new();
+    for case in cases(&has) {
+        let Some(ir) = lifted(Isa::X86_64, [case.code.as_slice(), &[0xc3]].concat()) else {
+            continue;
+        };
+        if let Some(name) = unsupported(&ir) {
+            *findings.unsupported.entry(name).or_default() += 1;
+            continue;
+        }
+        prepared.push(case);
+    }
+    let outcomes = run(runner, &prepared);
+    for (case, (after, signal)) in prepared.iter().zip(outcomes) {
+        if signal != 0 {
+            findings.undefined += 1;
+            continue;
+        }
+        findings.tried += 1;
+        let ir = lifted(Isa::X86_64, [case.code.as_slice(), &[0xc3]].concat()).expect("lifted");
+        if let Some(differ) = register_differences(
+            &ir,
+            &case.registers,
+            |index| after[word(index)],
+            |index| vlk_ir::ir::reg_name(Isa::X86_64, index, 64),
+            |_, a, b| a == b,
+        ) {
+            let kind = format!("{:?}", case.instruction.code());
+            Findings::note(&mut findings.registers, kind, || {
+                format!("{}\n{}\n  {differ}", case.instruction, ir.render())
+            });
+        }
+    }
+    findings.assert_agreement();
+    assert!(findings.tried > 1000, "only {} cases ran", findings.tried);
+}
+
+/// Every form the comparison builds lifts, on any machine: the comparison
+/// itself needs a processor with AVX-512.
+#[test]
+fn compared_avx512_forms_lift() {
+    let cases = cases(&|feature| {
+        matches!(
+            feature,
+            CpuidFeature::AVX
+                | CpuidFeature::AVX2
+                | CpuidFeature::AVX512F
+                | CpuidFeature::AVX512BW
+                | CpuidFeature::AVX512DQ
+                | CpuidFeature::AVX512VL
+                | CpuidFeature::AVX512_VBMI
+                | CpuidFeature::AVX512_BITALG
+                | CpuidFeature::AVX512_VPOPCNTDQ
+                | CpuidFeature::GFNI
+        )
+    });
+    let mut left = std::collections::BTreeMap::<String, usize>::new();
+    for case in &cases {
+        let ir = lifted(Isa::X86_64, [case.code.as_slice(), &[0xc3]].concat()).expect("lifted");
+        let setup = super::setup(&case.registers);
+        if unsupported(&ir).is_some() {
+            *left
+                .entry(format!("{:?}", case.instruction.code()))
+                .or_default() += 1;
+        } else {
+            vlk_eval::eval::registers_after(&ir, &setup).expect("the lifted code runs");
+        }
+    }
+    eprintln!("{} cases, unsupported: {left:?}", cases.len());
+    assert!(cases.len() > 2000, "{}", cases.len());
+}
+
+/// The slots of a vector register, lowest first, as the lifted code leaves
+/// them after `instructions` run from `registers`.
+fn run_lifted(
+    instructions: &[Instruction],
+    registers: &[(u16, u64)],
+) -> std::collections::HashMap<u16, u64> {
+    let mut encoder = Encoder::new(64);
+    for instruction in instructions {
+        encoder
+            .encode(instruction, 0)
+            .expect("an encodable instruction");
+    }
+    let mut code = encoder.take_buffer();
+    code.push(0xc3);
+    let ir = lifted(Isa::X86_64, code).expect("lifted");
+    assert!(unsupported(&ir).is_none(), "{}", ir.render());
+    let mut after: std::collections::HashMap<u16, u64> = registers.iter().copied().collect();
+    after.extend(vlk_eval::eval::registers_after(&ir, &super::setup(registers)).expect("runs"));
+    after
+}
+
+fn zmm(number: u16, parts: [u64; 8]) -> Vec<(u16, u64)> {
+    (0..8u16)
+        .map(|part| {
+            (
+                vector_slot(number, part).expect("a slot"),
+                parts[usize::from(part)],
+            )
+        })
+        .collect()
+}
+
+fn slots(after: &std::collections::HashMap<u16, u64>, number: u16) -> [u64; 8] {
+    std::array::from_fn(|part| after[&vector_slot(number, part as u16).expect("a slot")])
+}
+
+/// Bytes `f(0)` to `f(63)` as the eight slots of a zmm register.
+fn bytes(f: impl Fn(u64) -> u64) -> [u64; 8] {
+    std::array::from_fn(|part| {
+        (0..8).fold(0, |slot, byte| {
+            slot | (f(part as u64 * 8 + byte) & 0xff) << (8 * byte)
+        })
+    })
+}
+
+fn with_mask(mut instruction: Instruction, mask: Register, zeroing: bool) -> Instruction {
+    instruction.set_op_mask(mask);
+    instruction.set_zeroing_masking(zeroing);
+    instruction
+}
+
+/// Results worked out from the instruction set reference, for the forms
+/// whose comparison with a processor needs AVX-512.
+#[test]
+fn avx512_forms_give_the_documented_results() {
+    const MASK0: u16 = vlk_arch::arch::x86::K0;
+    use Register::*;
+    let i3 = |code, a, b, c| Instruction::with3(code, a, b, c).expect("an instruction");
+    // A byte permute that reverses the bytes.
+    let mut registers = zmm(1, bytes(|i| 63 - i));
+    registers.extend(zmm(2, bytes(|i| i)));
+    let after = run_lifted(
+        &[i3(Code::EVEX_Vpermb_zmm_k1z_zmm_zmmm512, ZMM0, ZMM1, ZMM2)],
+        &registers,
+    );
+    assert_eq!(slots(&after, 0), bytes(|i| 63 - i));
+    // Two tables of 64 bytes, the indices in the destination.
+    let mut registers = zmm(1, bytes(|i| 127 - i));
+    registers.extend(zmm(2, bytes(|i| i)));
+    registers.extend(zmm(3, bytes(|i| 64 + i)));
+    let after = run_lifted(
+        &[i3(
+            Code::EVEX_Vpermi2b_zmm_k1z_zmm_zmmm512,
+            ZMM1,
+            ZMM2,
+            ZMM3,
+        )],
+        &registers,
+    );
+    assert_eq!(slots(&after, 1), bytes(|i| 127 - i));
+    // The same with the table's low half in the destination.
+    let mut registers = zmm(16, bytes(|i| i + 1));
+    registers.extend(zmm(17, bytes(|i| 127 - i)));
+    registers.extend(zmm(18, bytes(|i| 64 + i)));
+    let after = run_lifted(
+        &[i3(
+            Code::EVEX_Vpermt2b_zmm_k1z_zmm_zmmm512,
+            ZMM16,
+            ZMM17,
+            ZMM18,
+        )],
+        &registers,
+    );
+    assert_eq!(
+        slots(&after, 16),
+        bytes(|i| if i == 0 { 127 } else { 127 - i })
+    );
+    // The identity matrix, the bit-reversing one, and the identity with
+    // every bit flipped by the constant.
+    let source = bytes(|i| i * 37 + 5);
+    for (matrix, constant, expected) in [
+        (0x0102_0408_1020_4080u64, 0u32, bytes(|i| i * 37 + 5)),
+        (
+            0x8040_2010_0804_0201,
+            0,
+            bytes(|i| u64::from(((i * 37 + 5) as u8).reverse_bits())),
+        ),
+        (0x0102_0408_1020_4080, 0xff, bytes(|i| !(i * 37 + 5))),
+    ] {
+        let mut registers = zmm(1, source);
+        registers.extend(zmm(2, [matrix; 8]));
+        let instruction = Instruction::with4(
+            Code::EVEX_Vgf2p8affineqb_zmm_k1z_zmm_zmmm512b64_imm8,
+            ZMM0,
+            ZMM1,
+            ZMM2,
+            constant,
+        )
+        .expect("an instruction");
+        let after = run_lifted(&[instruction], &registers);
+        assert_eq!(slots(&after, 0), expected, "{matrix:#x} {constant:#x}");
+    }
+    // Compressing the slots k1 selects, zeroing or merging the rest.
+    let source = [10, 11, 12, 13, 14, 15, 16, 17];
+    for zeroing in [true, false] {
+        let mut registers = zmm(1, source);
+        registers.extend(zmm(2, [90, 91, 92, 93, 94, 95, 96, 97]));
+        registers.push((MASK0 + 1, 0b1010_0101));
+        let instruction = with_mask(
+            Instruction::with2(Code::EVEX_Vpcompressq_zmmm512_k1z_zmm, ZMM2, ZMM1)
+                .expect("an instruction"),
+            K1,
+            zeroing,
+        );
+        let after = run_lifted(&[instruction], &registers);
+        let rest = if zeroing {
+            [0, 0, 0, 0]
+        } else {
+            [94, 95, 96, 97]
+        };
+        assert_eq!(
+            slots(&after, 2),
+            [10, 12, 15, 17, rest[0], rest[1], rest[2], rest[3]]
+        );
+    }
+    // A byte move merged under a mask of every other byte.
+    let mut registers = zmm(1, [0x1111_1111_1111_1111; 8]);
+    registers.extend(zmm(0, [0x2222_2222_2222_2222; 8]));
+    registers.push((MASK0 + 3, 0x5555_5555_5555_5555));
+    let instruction = with_mask(
+        Instruction::with2(Code::EVEX_Vmovdqu8_zmm_k1z_zmmm512, ZMM0, ZMM1)
+            .expect("an instruction"),
+        K3,
+        false,
+    );
+    let after = run_lifted(&[instruction], &registers);
+    assert_eq!(slots(&after, 0), [0x2211_2211_2211_2211; 8]);
+    // An unsigned compare below, one bit for each slot, cleared where the
+    // opmask is.
+    let mut registers = zmm(1, [1, 5, u64::MAX, 0, 7, 8, 9, 10]);
+    registers.extend(zmm(2, [2, 5, 0, 1, 6, 9, 9, 11]));
+    registers.push((MASK0 + 2, 0b0111_1111));
+    let instruction = with_mask(
+        Instruction::with4(
+            Code::EVEX_Vpcmpuq_kr_k1_zmm_zmmm512b64_imm8,
+            K1,
+            ZMM1,
+            ZMM2,
+            1u32,
+        )
+        .expect("an instruction"),
+        K2,
+        false,
+    );
+    let after = run_lifted(&[instruction], &registers);
+    assert_eq!(after[&(MASK0 + 1)], 0b0010_1001);
+    // A VEX write clears the zmm bits above it; an EVEX one to xmm16 the
+    // bits above that.
+    let mut registers = zmm(0, [1; 8]);
+    registers.extend(zmm(16, [2; 8]));
+    let after = run_lifted(
+        &[
+            i3(Code::VEX_Vpxor_ymm_ymm_ymmm256, YMM0, YMM0, YMM0),
+            i3(
+                Code::EVEX_Vpxord_xmm_k1z_xmm_xmmm128b32,
+                XMM16,
+                XMM16,
+                XMM16,
+            ),
+        ],
+        &registers,
+    );
+    assert_eq!(slots(&after, 0), [0; 8]);
+    assert_eq!(slots(&after, 16), [0; 8]);
+    // vzeroupper keeps zmm16 to zmm31.
+    let mut registers = zmm(1, [3; 8]);
+    registers.extend(zmm(17, [4; 8]));
+    let after = run_lifted(&[Instruction::with(Code::VEX_Vzeroupper)], &registers);
+    assert_eq!(slots(&after, 1), [3, 3, 0, 0, 0, 0, 0, 0]);
+    assert_eq!(slots(&after, 17), [4; 8]);
+    // A byte population count.
+    let registers = zmm(5, bytes(|i| i));
+    let after = run_lifted(
+        &[
+            Instruction::with2(Code::EVEX_Vpopcntb_zmm_k1z_zmmm512, ZMM6, ZMM5)
+                .expect("an instruction"),
+        ],
+        &registers,
+    );
+    assert_eq!(slots(&after, 6), bytes(|i| u64::from(i.count_ones())));
+}

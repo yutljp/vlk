@@ -802,7 +802,7 @@ pub(crate) fn clobbers_knowing(
         }
     }
     for register in convention.fixed() {
-        changed.0 &= !(1 << register);
+        changed.remove(*register);
     }
     Some(changed)
 }

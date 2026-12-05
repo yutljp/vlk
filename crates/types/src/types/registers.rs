@@ -1,33 +1,95 @@
-/// A set of machine registers, one bit for each index below 128.
+/// A set of machine registers, one bit for each index below `Registers::LIMIT`.
 #[derive(
     Debug, Clone, Copy, Default, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize,
 )]
-pub struct Registers(pub u128);
+pub struct Registers([u128; 3]);
 
 impl Registers {
+    /// One more than the highest index a set holds.
+    pub const LIMIT: u16 = 384;
+
+    /// The set of the indices below 128 whose bits `bits` has set.
+    #[must_use]
+    pub const fn from_low(bits: u128) -> Self {
+        Self([bits, 0, 0])
+    }
+
+    #[must_use]
+    pub fn is_empty(self) -> bool {
+        self.0.iter().all(|&word| word == 0)
+    }
+
+    pub fn remove(&mut self, index: u16) {
+        if index < Self::LIMIT {
+            self.0[usize::from(index / 128)] &= !(1 << (index % 128));
+        }
+    }
+
     pub fn insert(&mut self, index: u16) {
-        if index < 128 {
-            self.0 |= 1 << index;
+        if index < Self::LIMIT {
+            self.0[usize::from(index / 128)] |= 1 << (index % 128);
         }
     }
 
     #[must_use]
     pub fn contains(self, index: u16) -> bool {
-        index < 128 && self.0 & 1 << index != 0
+        index < Self::LIMIT && self.0[usize::from(index / 128)] & 1 << (index % 128) != 0
     }
 
-    pub fn iter(self) -> impl Iterator<Item = u16> {
-        let mut bits = self.0;
-        std::iter::from_fn(move || {
-            if bits == 0 {
-                return None;
-            }
-            let index = bits.trailing_zeros() as u16;
-            bits &= bits - 1;
-            Some(index)
-        })
+    #[must_use]
+    pub fn union(self, other: Self) -> Self {
+        Self(std::array::from_fn(|word| self.0[word] | other.0[word]))
+    }
+
+    #[must_use]
+    pub fn intersection(self, other: Self) -> Self {
+        Self(std::array::from_fn(|word| self.0[word] & other.0[word]))
+    }
+
+    #[must_use]
+    pub fn difference(self, other: Self) -> Self {
+        Self(std::array::from_fn(|word| self.0[word] & !other.0[word]))
+    }
+
+    pub fn iter(self) -> Iter {
+        Iter {
+            words: self.0,
+            word: 0,
+        }
     }
 }
+
+/// The registers of a set, lowest first.
+pub struct Iter {
+    words: [u128; 3],
+    word: usize,
+}
+
+impl Iterator for Iter {
+    type Item = u16;
+
+    fn next(&mut self) -> Option<u16> {
+        while let Some(bits) = self.words.get_mut(self.word) {
+            if *bits != 0 {
+                let index = bits.trailing_zeros() as u16;
+                *bits &= *bits - 1;
+                return Some(self.word as u16 * 128 + index);
+            }
+            self.word += 1;
+        }
+        None
+    }
+
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        let left = self.words[self.word.min(3)..]
+            .iter()
+            .map(|bits| bits.count_ones() as usize)
+            .sum();
+        (left, Some(left))
+    }
+}
+
+impl ExactSizeIterator for Iter {}
 
 impl FromIterator<u16> for Registers {
     fn from_iter<I: IntoIterator<Item = u16>>(iter: I) -> Self {

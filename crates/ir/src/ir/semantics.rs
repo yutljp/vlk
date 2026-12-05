@@ -61,6 +61,10 @@ pub fn width(expr: &Expr) -> u32 {
             | Operation::Pack { .. }
             | Operation::MultiplyAddPairs
             | Operation::SumAbsoluteDifferences
+            | Operation::Permute { .. }
+            | Operation::Gf2Affine(_)
+            | Operation::Compress { .. }
+            | Operation::LaneMask(_)
             | Operation::Results => 64,
             Operation::SumLanesLong { bits, .. } => 2 * u32::from(*bits),
             Operation::Crc32 { .. } => 32,
@@ -361,6 +365,10 @@ pub fn argument_bits(op: Operation) -> u32 {
         | Operation::SumAbsoluteDifferences
         | Operation::SumLanesLong { .. }
         | Operation::Crc32 { .. }
+        | Operation::Permute { .. }
+        | Operation::Gf2Affine(_)
+        | Operation::Compress { .. }
+        | Operation::LaneMask(_)
         | Operation::Results
         | Operation::Undefined => 64,
         Operation::WideDivide { bits, .. } => bits,
@@ -623,6 +631,53 @@ pub fn apply(op: Operation, args: &[u64]) -> u64 {
             Some((quotient, _)) => quotient,
             None => 0,
         },
+        Operation::Permute { bits, tables } => {
+            let bits = u32::from(bits);
+            let count = u64::from(tables) * 64 / u64::from(bits);
+            (0..64 / bits).fold(0, |out, lane| {
+                let chosen = (args[0] >> (lane * bits)) & (count - 1);
+                let position = chosen * u64::from(bits);
+                let value = (args[1 + (position / 64) as usize] >> (position % 64)) & mask(bits);
+                out | value << (lane * bits)
+            })
+        }
+        Operation::Gf2Affine(constant) => (0..8).fold(0, |out, byte| {
+            let x = (args[0] >> (8 * byte)) & 0xff;
+            let transformed = (0..8).fold(0, |value, bit| {
+                let row = (args[1] >> (8 * (7 - bit))) & 0xff;
+                value | (u64::from((row & x).count_ones() & 1) << bit)
+            });
+            out | ((transformed ^ u64::from(constant)) << (8 * byte))
+        }),
+        Operation::Compress {
+            bits,
+            parts,
+            position,
+        } => {
+            let bits = u32::from(bits);
+            let per_part = 64 / bits;
+            let selected: Vec<u64> = (0..u32::from(parts) * per_part)
+                .filter(|lane| (args[0] >> lane) & 1 == 1)
+                .map(|lane| {
+                    (args[1 + (lane / per_part) as usize] >> ((lane % per_part) * bits))
+                        & mask(bits)
+                })
+                .collect();
+            let fallback = args[1 + usize::from(parts)];
+            (0..per_part).fold(0, |out, lane| {
+                let value = selected
+                    .get((u32::from(position) * per_part + lane) as usize)
+                    .copied()
+                    .unwrap_or((fallback >> (lane * bits)) & mask(bits));
+                out | value << (lane * bits)
+            })
+        }
+        Operation::LaneMask(bits) => {
+            let bits = u32::from(bits);
+            (0..64 / bits)
+                .filter(|lane| (args[0] >> lane) & 1 == 1)
+                .fold(0, |out, lane| out | mask(bits) << (lane * bits))
+        }
         Operation::Aes { round, high } => {
             let state = u128::from(args[0]) | (u128::from(args[1]) << 64);
             let key = u128::from(args[2]) | (u128::from(args[3]) << 64);

@@ -830,7 +830,7 @@ fn settle_clobbers(
         let mut next = Vec::new();
         for (addr, found) in pending.iter().zip(found) {
             let merged = match (current[addr], found) {
-                (Some(a), Some(b)) => Some(Registers(a.0 | b.0)),
+                (Some(a), Some(b)) => Some(a.union(b)),
                 _ => None,
             };
             if merged != current[addr] {
@@ -904,7 +904,7 @@ fn merge(current: Summary, next: Summary) -> Summary {
         },
         pointers: current.pointers | next.pointers,
         inputs: match (current.inputs, next.inputs) {
-            (Some(a), Some(b)) => Some(Registers(a.0 | b.0)),
+            (Some(a), Some(b)) => Some(a.union(b)),
             (_, next) => next,
         },
         noreturn: current.noreturn || next.noreturn,
@@ -1124,7 +1124,7 @@ fn compute(
         } else {
             signature
                 .inputs
-                .map(|inputs| Registers(inputs.0 & signature.arguments.0))
+                .map(|inputs| inputs.intersection(signature.arguments))
         },
         pointers: runtime.map_or_else(
             || {

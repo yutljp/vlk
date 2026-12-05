@@ -230,8 +230,53 @@ pub fn lift_with(
             }
         }
         drop_stack_probes(&mut blocks, image);
+        if image.isa == Isa::X86_64 {
+            clobber_wide_registers(&mut blocks);
+        }
         blocks
     })
+}
+
+/// Every convention lets a call change the zmm bits above the ymm ones,
+/// zmm16 to zmm31 and the mask registers. Calls leave them out of what they
+/// change, so the functions that never name them pay nothing for them; in a
+/// function that does, each call gets the change made explicit for the
+/// ones it names. A function that only clears them, as each VEX write
+/// does, has the clearing dropped: no caller relies on what a call leaves
+/// there.
+fn clobber_wide_registers(blocks: &mut [Block]) {
+    let wide = vlk_arch::arch::x86::ZMM_UPPER..vlk_arch::arch::x86::SLOTS;
+    let clears = |stmt: &Stmt| matches!(stmt, Stmt::Assign { dest, value: Expr::Const(0), .. } if wide.contains(&dest.index));
+    let named = vlk_ir::ir::visit::named_wide_x86_registers(
+        blocks
+            .iter()
+            .flat_map(|block| &block.stmts)
+            .filter(|stmt| !clears(stmt)),
+    );
+    if named.is_empty() {
+        for block in blocks {
+            block.stmts.retain(|stmt| !clears(stmt));
+        }
+        return;
+    }
+    for block in blocks {
+        let mut statements = Vec::with_capacity(block.stmts.len());
+        for stmt in std::mem::take(&mut block.stmts) {
+            let call = matches!(stmt, Stmt::Call { .. });
+            statements.push(stmt);
+            if call {
+                statements.extend(named.iter().map(|index| Stmt::Assign {
+                    dest: vlk_ir::ir::RegRef {
+                        index: *index,
+                        width: 64,
+                    },
+                    value: Expr::apply(vlk_ir::ir::Operation::Undefined, Vec::new()),
+                    at: None,
+                }));
+            }
+        }
+        block.stmts = statements;
+    }
 }
 
 pub fn lift_for_execution(

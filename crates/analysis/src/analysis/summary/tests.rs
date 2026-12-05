@@ -306,7 +306,10 @@ fn known_no_return_runtime_summary_stops_call_graph_walk() {
     assert_eq!(summary.arity, Some(2));
     assert_eq!(summary.floats, Some(0));
     assert_eq!(summary.stack, 0);
-    assert_eq!(summary.clobbers.map(|registers| registers.0), Some(13));
+    assert_eq!(
+        summary.clobbers,
+        Some(vlk_types::types::Registers::from_low(13))
+    );
     assert!(!summary.noreturn);
     assert_eq!(program.summaries.read().expect("summaries lock").len(), 2);
 }
@@ -356,8 +359,10 @@ fn morestack_summary_uses_its_known_stack_argument() {
     assert_eq!(summary.floats, Some(0));
     assert_eq!(summary.stack, 1);
     assert_eq!(
-        summary.clobbers.map(|registers| registers.0),
-        Some(1u128 << vlk_arch::arch::x86::RDX)
+        summary.clobbers,
+        Some(vlk_types::types::Registers::from_low(
+            1u128 << vlk_arch::arch::x86::RDX
+        ))
     );
     assert!(summary.noreturn);
     assert_eq!(program.summaries.read().expect("summaries lock").len(), 1);

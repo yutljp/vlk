@@ -269,6 +269,12 @@ fn registers_to_split(ir: &FunctionIr) -> Vec<u16> {
     } else {
         &[]
     };
+    // The wide x86 vector and mask slots, in the few functions that use them.
+    let wide = ir.isa == vlk_base::target::Isa::X86_64
+        && !vlk_ir::ir::visit::named_wide_x86_registers(
+            ir.blocks.iter().flat_map(|block| &block.stmts),
+        )
+        .is_empty();
     let general: Vec<u16> = match ir.isa {
         vlk_base::target::Isa::AArch64 | vlk_base::target::Isa::RiscV64 => {
             (0..=30).collect::<Vec<u16>>()
@@ -284,7 +290,9 @@ fn registers_to_split(ir: &FunctionIr) -> Vec<u16> {
         .filter(|register| *register != sp && (*register != fp || !addresses_frame))
         .chain(
             vlk_arch::arch::machine_registers()
-                .filter(|register| vlk_arch::arch::vector_half(ir.isa, *register).is_some()),
+                .filter(|register| vlk_arch::arch::vector_half(ir.isa, *register).is_some())
+                .chain(vlk_arch::arch::mask_registers(ir.isa))
+                .filter(|register| !vlk_arch::arch::avx512_slot(ir.isa, *register) || wide),
         )
         .chain(vlk_ir::ir::FLAG_OPERANDS)
         .chain(vlk_ir::ir::FLAG_CARRIED)

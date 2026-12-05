@@ -351,6 +351,7 @@ pub fn live_outs(ir: &FunctionIr, live_in: &[HashSet<u16>]) -> Vec<HashSet<u16>>
 /// of either architecture, which an unmodeled effect may read.
 fn registers_used_or_machine(ir: &FunctionIr) -> Vec<u16> {
     let mut registers: std::collections::BTreeSet<u16> = vlk_arch::arch::machine_registers()
+        .filter(|register| !vlk_arch::arch::avx512_slot(ir.isa, *register))
         .chain(crate::ir::FLAG_OPERANDS)
         .chain([crate::ir::EXCHANGE])
         .collect();

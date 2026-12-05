@@ -182,8 +182,8 @@ compilers/go_probe.go1.22: 54515 lines, 6167 prelude lines, 11625 variables, 987
 compilers/go_probe.go1.23: 60419 lines, 6764 prelude lines, 13116 variables, 11369 casts, 149 registers, 0 unsigned, 18 traps, 56 gotos, 121 indirect calls
 compilers/go_probe.go1.24: 61688 lines, 7025 prelude lines, 13429 variables, 11456 casts, 159 registers, 0 unsigned, 20 traps, 56 gotos, 127 indirect calls
 compilers/go_probe.go1.25: 66037 lines, 7371 prelude lines, 14770 variables, 12238 casts, 164 registers, 0 unsigned, 20 traps, 61 gotos, 132 indirect calls
-compilers/go_probe.go1.26: 70910 lines, 7361 prelude lines, 15668 variables, 13650 casts, 176 registers, 0 unsigned, 20 traps, 76 gotos, 135 indirect calls
-compilers/go_probe.go1.27: 73522 lines, 7739 prelude lines, 16284 variables, 14068 casts, 168 registers, 0 unsigned, 20 traps, 82 gotos, 133 indirect calls
+compilers/go_probe.go1.26: 71128 lines, 7584 prelude lines, 15840 variables, 13671 casts, 176 registers, 0 unsigned, 20 traps, 76 gotos, 135 indirect calls
+compilers/go_probe.go1.27: 73740 lines, 7962 prelude lines, 16456 variables, 14089 casts, 168 registers, 0 unsigned, 20 traps, 82 gotos, 133 indirect calls
 compilers/integers.clang15.elf: 53 lines, 3 prelude lines, 4 variables, 6 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls
 compilers/integers.clang16.elf: 53 lines, 3 prelude lines, 4 variables, 6 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls
 compilers/integers.clang17.elf: 53 lines, 3 prelude lines, 4 variables, 6 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls

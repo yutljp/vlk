@@ -144,6 +144,110 @@ pub(super) fn operation(op: Operation, args: &[Value]) -> Option<String> {
                 );
             }
         }
+        Operation::Permute { bits, tables } => {
+            let bits = u32::from(bits);
+            let width = 64 * u32::from(tables);
+            let count = width / bits;
+            // The table as one value, lowest half in the lowest bits, shifted
+            // down to each chosen lane.
+            let table = args[1..]
+                .iter()
+                .rev()
+                .map(|value| value.term.clone())
+                .reduce(|high, low| format!("(concat {high} {low})"))
+                .unwrap_or_else(|| constant(0));
+            let index_bits = count.trailing_zeros();
+            for lane in 0..64 / bits {
+                let chosen = format!(
+                    "((_ zero_extend {}) ((_ extract {} {}) {a}))",
+                    width - index_bits,
+                    lane * bits + index_bits - 1,
+                    lane * bits
+                );
+                let offset = format!("(bvmul {chosen} (_ bv{bits} {width}))");
+                let value = format!(
+                    "((_ zero_extend {}) ((_ extract {} 0) (bvlshr {table} {offset})))",
+                    64 - bits,
+                    bits - 1
+                );
+                result = binary(
+                    "bvor",
+                    &result,
+                    &binary("bvshl", &value, &constant(u64::from(lane * bits))),
+                );
+            }
+        }
+        Operation::Gf2Affine(transform_constant) => {
+            let matrix = &args[1].term;
+            let mut bits = Vec::new();
+            for byte in (0..8).rev() {
+                for bit in (0..8).rev() {
+                    let terms = (0..8)
+                        .map(|k| {
+                            format!(
+                                "(bvand ((_ extract {0} {0}) {matrix}) ((_ extract {1} {1}) {a}))",
+                                8 * (7 - bit) + k,
+                                8 * byte + k
+                            )
+                        })
+                        .reduce(|x, y| format!("(bvxor {x} {y})"))
+                        .unwrap_or_default();
+                    let flip = (transform_constant >> bit) & 1;
+                    bits.push(format!("(bvxor {terms} #b{flip})"));
+                }
+            }
+            return Some(format!("(concat {})", bits.join(" ")));
+        }
+        Operation::Compress {
+            bits,
+            parts,
+            position,
+        } => {
+            let bits = u32::from(bits);
+            let per_part = 64 / bits;
+            let lanes = u32::from(parts) * per_part;
+            let fallback = &args[1 + usize::from(parts)].term;
+            let selected = |lane: u32| format!("((_ extract {lane} {lane}) {a})");
+            // How many lanes below `lane` the mask selects.
+            let before = |lane: u32| {
+                (0..lane)
+                    .map(|below| format!("((_ zero_extend 63) {})", selected(below)))
+                    .fold(constant(0), |sum, bit| binary("bvadd", &sum, &bit))
+            };
+            for lane in 0..per_part {
+                let target = u32::from(position) * per_part + lane;
+                let mut value = field(fallback, lane * bits, bits);
+                for source in (0..lanes).rev() {
+                    let source_value = field(
+                        &args[1 + (source / per_part) as usize].term,
+                        (source % per_part) * bits,
+                        bits,
+                    );
+                    value = format!(
+                        "(ite (and (= {} #b1) (= {} {})) {source_value} {value})",
+                        selected(source),
+                        before(source),
+                        constant(u64::from(target))
+                    );
+                }
+                result = binary(
+                    "bvor",
+                    &result,
+                    &binary("bvshl", &value, &constant(u64::from(lane * bits))),
+                );
+            }
+        }
+        Operation::LaneMask(bits) => {
+            let bits = u32::from(bits);
+            for lane in 0..64 / bits {
+                let ones = vlk_ir::ir::semantics::mask(bits) << (lane * bits);
+                result = format!(
+                    "(bvor {result} (ite (= ((_ extract {lane} {lane}) {a}) #b1) {} {}))",
+                    constant(ones),
+                    constant(0)
+                );
+            }
+        }
         Operation::SumLanes(bits) => {
             let bits = u32::from(bits);
             for value in args {

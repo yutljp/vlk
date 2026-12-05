@@ -527,7 +527,7 @@ fn preserved_tail_call_outputs_are_inputs_only_when_read() {
                 convention: Convention::Aapcs64,
                 args: Some(vec![Expr::reg(0, 64)]),
                 floats_named: true,
-                clobbers: Some(Registers(1)),
+                clobbers: Some(Registers::from_low(1)),
                 outputs: (0..4)
                     .map(|index| CallOutput {
                         register: index,

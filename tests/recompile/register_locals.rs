@@ -133,7 +133,7 @@ fn printed_implicit_call_output_keeps_its_high_bits() {
                         width: 64,
                     },
                 }],
-                clobbers: Some(Registers(0)),
+                clobbers: Some(Registers::default()),
                 via: None,
                 at: None,
             },

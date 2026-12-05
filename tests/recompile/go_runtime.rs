@@ -23,7 +23,7 @@ fn integer_runtime_results_used_as_pointers_are_typed_once() {
                 }]
             })
             .unwrap_or_default(),
-        clobbers: Some(vlk::types::Registers(1)),
+        clobbers: Some(vlk::types::Registers::from_low(1)),
         via: None,
         at: None,
     };

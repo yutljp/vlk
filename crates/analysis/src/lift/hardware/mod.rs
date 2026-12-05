@@ -9,6 +9,8 @@
 #[cfg(all(target_arch = "aarch64", target_os = "macos"))]
 mod aarch64;
 mod arm32;
+#[cfg(unix)]
+mod avx512;
 mod i386;
 mod mips32;
 mod riscv64;
@@ -119,7 +121,9 @@ fn setup<'a>(registers: &'a [(u16, u64)]) -> eval::Setup<'a> {
         },
         registers,
         memory: &[],
-        step_limit: 100,
+        // A wide vector instruction lifts to a statement for each slot it
+        // holds and writes.
+        step_limit: 1000,
     }
 }
 

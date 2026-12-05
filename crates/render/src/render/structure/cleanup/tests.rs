@@ -514,9 +514,9 @@ fn unreachable_exits_after_terminal_nested_switches_are_removed() {
                 abi: None,
                 outputs: vlk_ir::ir::fallback_call_outputs(
                     vlk_types::types::Convention::Aapcs64,
-                    Some(Registers(0)),
+                    Some(Registers::default()),
                 ),
-                clobbers: Some(Registers(0)),
+                clobbers: Some(Registers::default()),
                 via: None,
                 at: None,
             },
@@ -688,9 +688,9 @@ fn a_reachable_break_after_a_nonterminal_nested_switch_stays() {
         abi: None,
         outputs: vlk_ir::ir::fallback_call_outputs(
             vlk_types::types::Convention::Aapcs64,
-            Some(vlk_types::types::Registers(0)),
+            Some(vlk_types::types::Registers::default()),
         ),
-        clobbers: Some(vlk_types::types::Registers(0)),
+        clobbers: Some(vlk_types::types::Registers::default()),
         via: None,
         at: None,
     });

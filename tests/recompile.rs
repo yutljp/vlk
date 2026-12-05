@@ -4299,7 +4299,7 @@ fn printed_void_calls_keep_existing_values_in_both_output_paths() {
                             },
                         },
                     ],
-                    clobbers: Some(Registers((1 << 7) | 1)),
+                    clobbers: Some(Registers::from_low((1 << 7) | 1)),
                     via: None,
                     at: None,
                 },
@@ -4433,7 +4433,7 @@ static uint64_t output_callee(uint64_t value) {
                     floats_named: true,
                     abi: None,
                     outputs,
-                    clobbers: Some(Registers(if direct { 5 } else { 1 })),
+                    clobbers: Some(Registers::from_low(if direct { 5 } else { 1 })),
                     via: None,
                     at: None,
                 },
@@ -4530,7 +4530,7 @@ fn printed_calls_share_snapshots_across_control_flow_and_recursion() {
         } else {
             vec![output(7, 6, 64), output(6, 7, 64)]
         },
-        clobbers: Some(Registers(1)),
+        clobbers: Some(Registers::from_low(1)),
         via: None,
         at: None,
     };
@@ -4847,7 +4847,7 @@ static int32_t address_signed(uint64_t value) { ++address_calls; return (int32_t
                 floats_named: true,
                 abi: None,
                 outputs,
-                clobbers: Some(Registers(1)),
+                clobbers: Some(Registers::from_low(1)),
                 via: None,
                 at: None,
             }];

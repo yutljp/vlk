@@ -324,6 +324,38 @@ pub fn statement_registers(stmt: &Stmt) -> (FxHashSet<u16>, FxHashSet<u16>) {
     (writes, reads)
 }
 
+/// The x86-64 slots past the ymm registers (the upper zmm bits, zmm16 to
+/// zmm31 and the mask registers) that `stmts` name, leaving out what calls
+/// and unmodeled instructions may change.
+pub fn named_wide_x86_registers<'a>(
+    stmts: impl Iterator<Item = &'a Stmt>,
+) -> std::collections::BTreeSet<u16> {
+    let wide = vlk_arch::arch::x86::ZMM_UPPER..vlk_arch::arch::x86::SLOTS;
+    let mut named = std::collections::BTreeSet::new();
+    let mut reads = FxHashSet::default();
+    for stmt in stmts {
+        if !matches!(
+            stmt,
+            Stmt::Call { .. } | Stmt::Unsupported { writes: None, .. }
+        ) {
+            for_each_write(stmt, |register| {
+                if wide.contains(&register) {
+                    named.insert(register);
+                }
+            });
+        }
+        reads.clear();
+        collect_statement_reads(stmt, &mut reads);
+        named.extend(
+            reads
+                .iter()
+                .copied()
+                .filter(|register| wide.contains(register)),
+        );
+    }
+    named
+}
+
 /// Adds the registers `stmt` reads to `reads`.
 pub fn collect_statement_reads<S: std::hash::BuildHasher>(
     stmt: &Stmt,

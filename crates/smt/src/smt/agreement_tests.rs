@@ -115,7 +115,7 @@ fn operation(random: &mut Random) -> Operation {
     ]);
     let lane = random.pick(&[8, 16, 32]);
     let bits = random.pick(&[8, 16, 32, 64]);
-    match random.below(22) {
+    match random.below(26) {
         0 => Operation::Lanes(random.pick(&LANES), lane),
         1 => Operation::Lanes(LaneOp::PopCount, 8),
         2 => Operation::InterleaveLow(random.pick(&[8, 16])),
@@ -173,6 +173,23 @@ fn operation(random: &mut Random) -> Operation {
             from: precision,
             to: random.pick(&[Precision::Single, Precision::Double]),
         },
+        21 => {
+            let bits = random.pick(&[8, 16, 32, 64]);
+            Operation::Permute {
+                bits,
+                tables: random.pick(&[2, 4, 8, 16]),
+            }
+        }
+        22 => Operation::Gf2Affine(random.value() as u8),
+        23 => {
+            let parts = random.pick(&[2, 4, 8]);
+            Operation::Compress {
+                bits: random.pick(&[32, 64]),
+                parts,
+                position: random.below(usize::from(parts)) as u8,
+            }
+        }
+        24 => Operation::LaneMask(random.pick(&[8, 16, 32, 64])),
         _ => Operation::Lanes(random.pick(&LANES), lane),
     }
 }
@@ -316,4 +333,78 @@ fn translation_agrees_with_the_interpreter() {
         "{compared} {undefined}"
     );
     eprintln!("translation agrees on {compared} expressions ({undefined} undefined)");
+}
+
+/// The operations on tables of halves, which nested random expressions
+/// reach seldom, each compared on random arguments.
+#[test]
+fn table_operations_agree_with_the_interpreter() {
+    if !crate::smt::z3_available("table operation agreement") {
+        return;
+    }
+    let Ok(mut child) = Command::new("z3")
+        .args(["-in", "-smt2"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+    else {
+        eprintln!("SKIP table operation agreement: z3 unavailable");
+        return;
+    };
+    let mut stdin = child.stdin.take().expect("piped z3 stdin");
+    let mut stdout = BufReader::new(child.stdout.take().expect("piped z3 stdout"));
+    let mut random = Random(0x7ab1_e5ee_d000_0001);
+    let mut operations = Vec::new();
+    for bits in [8, 16, 32, 64] {
+        for tables in [2, 4, 8, 16] {
+            operations.push(Operation::Permute { bits, tables });
+        }
+        operations.push(Operation::LaneMask(bits));
+    }
+    for constant in [0, 1, 0x63, 0x80, 0xff] {
+        operations.push(Operation::Gf2Affine(constant));
+    }
+    for bits in [32, 64] {
+        for parts in [2, 4, 8] {
+            for position in 0..parts {
+                operations.push(Operation::Compress {
+                    bits,
+                    parts,
+                    position,
+                });
+            }
+        }
+    }
+    let mut failures = Vec::new();
+    let mut compared = 0;
+    for op in operations {
+        for _ in 0..40 {
+            let values: Vec<u64> = (0..op.arity()).map(|_| random.value()).collect();
+            let expr = Expr::Apply {
+                op,
+                args: values.iter().map(|value| Expr::Const(*value)).collect(),
+            };
+            let expected = vlk_ir::ir::semantics::evaluate(&expr, &|_| None);
+            let translated = memory_value(&expr, &BTreeMap::new(), "memory");
+            writeln!(stdin, "(simplify {})", translated.term).expect("write SMT query");
+            stdin.flush().expect("flush SMT query");
+            let mut line = String::new();
+            stdout.read_line(&mut line).expect("read z3 answer");
+            let actual = line
+                .trim()
+                .strip_prefix("#x")
+                .map(|hex| u64::from_str_radix(hex, 16).expect("hexadecimal z3 constant"));
+            compared += 1;
+            if actual != expected && failures.len() < 20 {
+                failures.push(format!(
+                    "{op:?} on {values:x?}: interpreter {expected:x?}, SMT {}",
+                    line.trim()
+                ));
+            }
+        }
+    }
+    drop(stdin);
+    child.wait().expect("wait for z3");
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+    eprintln!("table operations agree on {compared} applications");
 }

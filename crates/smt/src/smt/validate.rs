@@ -614,7 +614,11 @@ pub(super) fn modeled(op: Operation) -> bool {
         | Operation::CountLeadingZeros(_)
         | Operation::CountTrailingZeros(_)
         | Operation::PopCount(_)
-        | Operation::ReverseBits(_) => true,
+        | Operation::ReverseBits(_)
+        | Operation::Permute { .. }
+        | Operation::Gf2Affine(_)
+        | Operation::Compress { .. }
+        | Operation::LaneMask(_) => true,
         Operation::MultiplyAddPairs
         | Operation::SumAbsoluteDifferences
         | Operation::Results

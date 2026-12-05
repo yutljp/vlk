@@ -26,10 +26,75 @@ pub mod x86 {
     /// half is a pair of slots in the same order as the xmm ones.
     pub const YMM_UPPER: u16 = 50;
 
+    /// Bits 256 to 511 of zmm0 to zmm15, four slots each, lowest first.
+    pub const ZMM_UPPER: u16 = 82;
+    /// zmm16 to zmm31, eight slots each, lowest first.
+    pub const ZMM16: u16 = 146;
+    /// The opmask registers k0 to k7, one slot each.
+    pub const K0: u16 = 274;
+    /// One more than the highest x86 register slot.
+    pub const SLOTS: u16 = 282;
+
     /// The slot that holds the bits 128 above those of an xmm slot.
     #[must_use]
     pub fn upper(slot: u16) -> u16 {
         YMM_UPPER + (slot - XMM0)
+    }
+
+    /// The slot holding bits `64 * part` to `64 * part + 63` of vector
+    /// register `number`, zmm0 to zmm31; None past them.
+    #[must_use]
+    pub fn vector_slot(number: u16, part: u16) -> Option<u16> {
+        Some(match (number, part) {
+            (0..16, 0..2) => XMM0 + 2 * number + part,
+            (0..16, 2..4) => YMM_UPPER + 2 * number + part - 2,
+            (0..16, 4..8) => ZMM_UPPER + 4 * number + part - 4,
+            (16..32, 0..8) => ZMM16 + 8 * (number - 16) + part,
+            _ => return None,
+        })
+    }
+
+    /// The vector register and part a slot holds, the inverse of
+    /// `vector_slot`.
+    #[must_use]
+    pub fn vector_part(slot: u16) -> Option<(u16, u16)> {
+        Some(match slot {
+            _ if (XMM0..YMM_UPPER).contains(&slot) => ((slot - XMM0) / 2, (slot - XMM0) % 2),
+            _ if (YMM_UPPER..ZMM_UPPER).contains(&slot) => {
+                ((slot - YMM_UPPER) / 2, 2 + (slot - YMM_UPPER) % 2)
+            }
+            _ if (ZMM_UPPER..ZMM16).contains(&slot) => {
+                ((slot - ZMM_UPPER) / 4, 4 + (slot - ZMM_UPPER) % 4)
+            }
+            _ if (ZMM16..K0).contains(&slot) => (16 + (slot - ZMM16) / 8, (slot - ZMM16) % 8),
+            _ => return None,
+        })
+    }
+
+    #[cfg(test)]
+    mod tests {
+        #[test]
+        fn vector_slots_are_distinct_and_invert() {
+            let mut seen = std::collections::BTreeSet::new();
+            for number in 0..32 {
+                for part in 0..8 {
+                    let slot = super::vector_slot(number, part).expect("a slot");
+                    assert!((super::XMM0..super::K0).contains(&slot));
+                    assert!(seen.insert(slot));
+                    assert_eq!(super::vector_part(slot), Some((number, part)));
+                }
+            }
+            assert_eq!(seen.len(), usize::from(super::K0 - super::XMM0));
+            assert_eq!(super::vector_slot(32, 0), None);
+            assert_eq!(super::vector_slot(0, 8), None);
+            for number in 0..16 {
+                let low = super::vector_slot(number, 0).expect("a slot");
+                assert_eq!(
+                    super::upper(low),
+                    super::vector_slot(number, 2).expect("a slot")
+                );
+            }
+        }
     }
 }
 
@@ -140,10 +205,30 @@ pub mod arm32 {
 }
 
 /// The supported architectures' register slots: general registers, segment
-/// bases, and vector halves.
+/// bases, vector parts and mask registers; x86's are the most.
 #[must_use]
 pub fn machine_registers() -> std::ops::Range<u16> {
-    0..aarch64::V0 + 64
+    0..x86::SLOTS
+}
+
+/// Whether `register` is one of the slots AVX-512 adds (the zmm bits above
+/// the ymm ones, zmm16 to zmm31 and the mask registers), or past every slot
+/// `isa` has otherwise. A function pays for them only once it names them.
+#[must_use]
+pub fn avx512_slot(isa: Isa, register: u16) -> bool {
+    match isa {
+        Isa::X86_64 => (x86::ZMM_UPPER..x86::SLOTS).contains(&register),
+        _ => register >= aarch64::V0 + 64,
+    }
+}
+
+/// The slots of the opmask registers, which only x86 has.
+#[must_use]
+pub fn mask_registers(isa: Isa) -> std::ops::Range<u16> {
+    match isa {
+        Isa::I386 | Isa::X86_64 => x86::K0..x86::SLOTS,
+        _ => 0..0,
+    }
 }
 
 /// Whether `index` is half of a vector register: Some(true) for a high
@@ -151,6 +236,11 @@ pub fn machine_registers() -> std::ops::Range<u16> {
 #[must_use]
 pub fn vector_half(isa: Isa, index: u16) -> Option<bool> {
     let (base, length) = match isa {
+        // Past the xmm and ymm halves, only the low half of an xmm register
+        // holds a scalar float.
+        Isa::I386 | Isa::X86_64 if (x86::ZMM_UPPER..x86::K0).contains(&index) => {
+            return x86::vector_part(index).map(|(_, part)| part != 0);
+        }
         Isa::I386 | Isa::X86_64 => (x86::XMM0, 64),
         Isa::AArch64 => (aarch64::V0, 64),
         Isa::Arm32 => (arm32::D0, 32),

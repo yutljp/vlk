@@ -112,6 +112,14 @@ pub fn operation_name(op: Operation) -> String {
             format!("crc32{}_{bits}", if castagnoli { "c" } else { "" })
         }
         Operation::SumAbsoluteDifferences => "sum_absolute_differences8".to_owned(),
+        Operation::Permute { bits, tables } => format!("permute{bits}_from{tables}"),
+        Operation::Gf2Affine(constant) => format!("gf2_affine_{constant:02x}"),
+        Operation::Compress {
+            bits,
+            parts,
+            position,
+        } => format!("compress{bits}_from{parts}_part{position}"),
+        Operation::LaneMask(bits) => format!("lane_mask{bits}"),
         Operation::Results => "results".to_owned(),
         Operation::Undefined => "undefined".to_owned(),
         Operation::CountLeadingZeros(bits) => format!("clz{bits}"),

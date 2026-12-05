@@ -59,3 +59,84 @@ fn combined_vector_prelude_compiles_and_runs() {
     );
     assert!(Command::new(executable).status().unwrap().success());
 }
+
+/// The printed definitions of the operations on tables of halves compute
+/// what the interpreter computes.
+#[test]
+fn table_operation_definitions_match_the_interpreter() {
+    use vlk::ir::Operation;
+    let mut operations = Vec::new();
+    for bits in [8, 16, 32, 64] {
+        for tables in [2, 4, 8, 16] {
+            operations.push(Operation::Permute { bits, tables });
+        }
+        operations.push(Operation::LaneMask(bits));
+    }
+    for constant in [0, 0x63, 0xff] {
+        operations.push(Operation::Gf2Affine(constant));
+    }
+    for bits in [32, 64] {
+        for parts in [2, 8] {
+            for position in 0..parts {
+                operations.push(Operation::Compress {
+                    bits,
+                    parts,
+                    position,
+                });
+            }
+        }
+    }
+    let mut state = 0x9e37_79b9_7f4a_7c15u64;
+    let mut next = || {
+        state ^= state << 13;
+        state ^= state >> 7;
+        state ^= state << 17;
+        state
+    };
+    let mut code = String::new();
+    let mut checks = String::new();
+    for (number, op) in operations.into_iter().enumerate() {
+        for sample in 0..4 {
+            let args: Vec<Expr> = (0..op.arity()).map(|_| Expr::Const(next())).collect();
+            let value = Expr::Apply { op, args };
+            let expected = vlk::ir::semantics::evaluate(&value, &|_| None).expect("a value");
+            let name = format!("f{number}_{sample}");
+            let ir = synthetic_ir(
+                &name,
+                Vec::new(),
+                CType::U64,
+                vec![Stmt::Ret { value, at: None }],
+            );
+            code.push_str(&vlk::render::render(&ir, &[], &Default::default(), &[]));
+            checks.push_str(&format!(
+                "    if ({name}() != UINT64_C({expected})) {{ printf(\"{name} %llx\\n\", (unsigned long long){name}()); failed = 1; }}\n"
+            ));
+        }
+    }
+    let combined = vlk::render::combine(&code);
+    let source = format!(
+        "#include <stdint.h>\n#include <stdio.h>\n{combined}\nint main(void) {{\n    int failed = 0;\n{checks}    return failed;\n}}\n"
+    );
+    let scratch = scratch_dir("table-operations");
+    let path = scratch.join("check.c");
+    let executable = scratch.join("check");
+    std::fs::write(&path, source).unwrap();
+    let compiled = Command::new(compiler())
+        .args(["-std=gnu11", "-O2"])
+        .arg(&path)
+        .arg("-o")
+        .arg(&executable)
+        .output()
+        .unwrap();
+    assert!(
+        compiled.status.success(),
+        "{}",
+        String::from_utf8_lossy(&compiled.stderr)
+    );
+    let run = Command::new(executable).output().unwrap();
+    assert!(
+        run.status.success(),
+        "{}",
+        String::from_utf8_lossy(&run.stdout)
+    );
+}

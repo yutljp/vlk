@@ -9695,7 +9695,7 @@ compilers/go_probe.go1.26 0x40ef00:
 compilers/go_probe.go1.26 0x40efe0:
 compilers/go_probe.go1.26 0x40f060:
 compilers/go_probe.go1.26 0x40f140:
-compilers/go_probe.go1.26 0x40f1a0: 4if ( 8do { 8while ( 4if ( 8do { 12if ( 8while (
+compilers/go_probe.go1.26 0x40f1a0: 4for ( 4if ( 8do { 12if ( 8while (
 compilers/go_probe.go1.26 0x40f240: 4do { 8if ( 4while (
 compilers/go_probe.go1.26 0x40f360: 4for ( 8if ( 12break; 8if ( 4while ( 8if ( 8if ( 12continue;
 compilers/go_probe.go1.26 0x40f500:
@@ -11195,7 +11195,7 @@ compilers/go_probe.go1.27 0x40ff20:
 compilers/go_probe.go1.27 0x410000:
 compilers/go_probe.go1.27 0x410080:
 compilers/go_probe.go1.27 0x410160:
-compilers/go_probe.go1.27 0x4101c0: 4if ( 8do { 8while ( 4if ( 8do { 12if ( 8while (
+compilers/go_probe.go1.27 0x4101c0: 4for ( 4if ( 8do { 12if ( 8while (
 compilers/go_probe.go1.27 0x410280: 4do { 8if ( 4while (
 compilers/go_probe.go1.27 0x4103a0: 4for ( 8if ( 12break; 8if ( 4while ( 8if ( 8if ( 12continue;
 compilers/go_probe.go1.27 0x410540:

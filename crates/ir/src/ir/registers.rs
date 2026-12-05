@@ -138,6 +138,30 @@ pub fn temp_id(index: u16) -> u64 {
     u64::from(index - TEMP_BASE) + 1
 }
 
+/// The name of x86 register slot `index` at its full 64 bits: the zmm
+/// parts past the ymm ones are named by the bit they start at, after the
+/// names of the ymm upper halves.
+fn x86_name(index: u16) -> std::borrow::Cow<'static, str> {
+    use vlk_arch::arch::x86::{K0, SLOTS, ZMM_UPPER, vector_part};
+    if let Some(name) = X86_NAMES64.get(usize::from(index)) {
+        return (*name).into();
+    }
+    match index {
+        _ if (K0..SLOTS).contains(&index) => format!("k{}", index - K0).into(),
+        _ if index >= ZMM_UPPER
+            && let Some((number, part)) = vector_part(index) =>
+        {
+            match part {
+                0 => format!("xmm{number}").into(),
+                1 => format!("xmm{number}_hi").into(),
+                2 | 3 => format!("ymm{number}_{}", part * 64).into(),
+                _ => format!("zmm{number}_{}", part * 64).into(),
+            }
+        }
+        _ => "reg".into(),
+    }
+}
+
 #[must_use]
 pub fn reg_name(isa: Isa, index: u16, width: u8) -> String {
     if index >= VALUE_BASE {
@@ -174,8 +198,8 @@ pub fn reg_name(isa: Isa, index: u16, width: u8) -> String {
             }
         }
         Isa::I386 | Isa::X86_64 => {
+            let base = x86_name(index);
             let index = index as usize;
-            let base = X86_NAMES64.get(index).copied().unwrap_or("reg");
             if width == 32 || (isa == Isa::I386 && index < 8) {
                 match index {
                     0..=7 => format!("e{}", &base[1..]),
@@ -184,7 +208,7 @@ pub fn reg_name(isa: Isa, index: u16, width: u8) -> String {
                     _ => format!("(uint32_t){base}"),
                 }
             } else {
-                base.to_owned()
+                base.into_owned()
             }
         }
         Isa::Arm32 => match index {
@@ -221,9 +245,29 @@ mod tests {
     fn iterates_set_bits_in_order() {
         assert!(Registers::default().iter().next().is_none());
         let mut registers = Registers::default();
-        for index in [127, 0, 64, 63, 127, 128, u16::MAX] {
+        for index in [127, 0, 64, 63, 127, 128, 300, 383, 384, u16::MAX] {
             registers.insert(index);
         }
-        assert_eq!(registers.iter().collect::<Vec<_>>(), [0, 63, 64, 127]);
+        assert_eq!(
+            registers.iter().collect::<Vec<_>>(),
+            [0, 63, 64, 127, 128, 300, 383]
+        );
+        assert!(registers.contains(300) && !registers.contains(384));
+    }
+
+    #[test]
+    fn names_every_x86_vector_and_mask_slot() {
+        use vlk_arch::arch::x86::{K0, ZMM_UPPER, ZMM16, vector_slot};
+        let name = |slot| super::reg_name(vlk_base::target::Isa::X86_64, slot, 64);
+        assert_eq!(name(vector_slot(0, 0).expect("a slot")), "xmm0");
+        assert_eq!(name(vector_slot(15, 3).expect("a slot")), "ymm15_192");
+        assert_eq!(name(ZMM_UPPER), "zmm0_256");
+        assert_eq!(name(vector_slot(15, 7).expect("a slot")), "zmm15_448");
+        assert_eq!(name(ZMM16), "xmm16");
+        assert_eq!(name(ZMM16 + 1), "xmm16_hi");
+        assert_eq!(name(vector_slot(31, 2).expect("a slot")), "ymm31_128");
+        assert_eq!(name(vector_slot(31, 7).expect("a slot")), "zmm31_448");
+        assert_eq!(name(K0), "k0");
+        assert_eq!(name(K0 + 7), "k7");
     }
 }

@@ -1,4 +1,5 @@
 mod atomic;
+mod evex;
 mod float;
 mod integer;
 mod machine;
@@ -159,11 +160,13 @@ fn written_registers(
         let register = used.register();
         if let Some((index, _)) = gpr(register.full_register()) {
             out.push(index);
-        } else if (register.is_xmm() || register.is_ymm() || register.is_zmm())
-            && register.number() < 16
-        {
-            let slot = vlk_arch::arch::x86::XMM0 + 2 * register.number() as u16;
-            out.extend([slot, slot + 1]);
+        } else if register.is_xmm() || register.is_ymm() || register.is_zmm() {
+            // A VEX or EVEX write clears the bits above it.
+            out.extend((0..8).filter_map(|part| {
+                vlk_arch::arch::x86::vector_slot(register.number() as u16, part)
+            }));
+        } else if register.is_k() {
+            out.push(vlk_arch::arch::x86::K0 + register.number() as u16);
         }
     }
     out.sort_unstable();
@@ -409,6 +412,18 @@ fn lift_instruction(
         return false;
     }
 
+    if evex::lift(lifter, ins).is_some() {
+        return false;
+    }
+    // The other lifters know no opmask, broadcast or register past xmm15.
+    if ins.encoding() == EncodingKind::EVEX {
+        lifter.out.stmts.push(Stmt::Unsupported {
+            at: None,
+            text: format!("{:?} at 0x{:x}", ins.mnemonic(), ins.ip()),
+            writes: None,
+        });
+        return false;
+    }
     if lift_vector(lifter, ins).is_some()
         || lift_float(lifter, ins).is_some()
         || packed::lift_extend(lifter, ins).is_some()

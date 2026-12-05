@@ -34,9 +34,13 @@ pub(super) enum Call {
     CowStringAllocate,
     CowStringLeak,
     CowStringData,
-    CowStringCopy,
+    CopyCharacters,
     CowStringSetLength,
-    CowStringPointer,
+    StringPointer,
+    StoredPointer,
+    LocalData,
+    SetLength,
+    SetCapacity,
     ConstructText(Layout),
     ConstructRange(Layout),
     ConstructCopy(Layout),
@@ -332,12 +336,44 @@ const CALLS: &[(&str, Call)] = &[
     ("_ZNSs4_Rep9_S_createEmmRKSaIcE", Call::CowStringAllocate),
     ("_ZNSs12_M_leak_hardEv", Call::CowStringLeak),
     ("_ZNSs4_Rep10_M_refdataEv", Call::CowStringData),
-    ("_ZNSs13_S_copy_charsEPcPKcS1_", Call::CowStringCopy),
+    ("_ZNSs13_S_copy_charsEPcPKcS1_", Call::CopyCharacters),
     (
         "_ZNSs4_Rep26_M_set_length_and_sharableEm",
         Call::CowStringSetLength,
     ),
-    ("_ZNSs12_Alloc_hiderC1EPcRKSaIcE", Call::CowStringPointer),
+    ("_ZNSs12_Alloc_hiderC1EPcRKSaIcE", Call::StringPointer),
+    (
+        "_ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE13_M_local_dataEv",
+        Call::LocalData,
+    ),
+    (
+        "_ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE13_S_copy_charsEPcPKcS7_",
+        Call::CopyCharacters,
+    ),
+    (
+        "_ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE13_M_set_lengthEm",
+        Call::SetLength,
+    ),
+    (
+        "_ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE11_M_capacityEm",
+        Call::SetCapacity,
+    ),
+    (
+        "_ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7_M_dataEPc",
+        Call::StringPointer,
+    ),
+    (
+        "_ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE10_M_disposeEv",
+        Call::Ignore,
+    ),
+    (
+        "_ZNKSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7_M_dataEv",
+        Call::StoredPointer,
+    ),
+    (
+        "_ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE12_Alloc_hiderC1EPcRKS3_",
+        Call::StringPointer,
+    ),
     (
         "_ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEC1EPKcRKS3_",
         Call::ConstructText(Layout::Gnu),
@@ -1845,8 +1881,48 @@ pub(super) fn execute<M: Machine>(machine: &mut M, call: Call) -> Result<M::Valu
         }
         // The characters follow the 24-byte header the string points past.
         Call::CowStringData => address(machine, first, 24).map(|data| machine.result(data)),
+        // The length follows the pointer, and a zero ends the characters.
+        Call::SetLength => {
+            let length = match machine.argument(1) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            let data = match machine.word(first) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            let (field, terminator) =
+                match (address(machine, first, 8), address(machine, data, length)) {
+                    (Ok(field), Ok(terminator)) => (field, terminator),
+                    (Err(error), _) | (_, Err(error)) => return Err(error),
+                };
+            if let Err(error) = machine.store_word(field, length) {
+                return Err(error);
+            }
+            machine
+                .write(terminator, &[machine.constant(0)])
+                .map(|()| machine.result(0))
+        }
+        // An allocated string keeps its capacity where a short one keeps
+        // its characters.
+        Call::SetCapacity => {
+            let capacity = match machine.argument(1) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            match address(machine, first, 16) {
+                Ok(field) => machine
+                    .store_word(field, capacity)
+                    .map(|()| machine.result(0)),
+                Err(error) => Err(error),
+            }
+        }
+        Call::StoredPointer => machine.word(first).map(|data| machine.result(data)),
+        // A short string keeps its characters in the object, after the
+        // pointer and the length.
+        Call::LocalData => address(machine, first, 16).map(|data| machine.result(data)),
         // The string object holds only the pointer to its characters.
-        Call::CowStringPointer => {
+        Call::StringPointer => {
             let characters = match machine.argument(1) {
                 Ok(value) => value,
                 Err(error) => return Err(error),
@@ -1882,7 +1958,7 @@ pub(super) fn execute<M: Machine>(machine: &mut M, call: Call) -> Result<M::Valu
             Ok(machine.result(0))
         }
         // Copies the characters from the second argument up to the third.
-        Call::CowStringCopy => {
+        Call::CopyCharacters => {
             let (start, end) = match (machine.argument(1), machine.argument(2)) {
                 (Ok(start), Ok(end)) => (start, end),
                 (Err(error), _) | (_, Err(error)) => return Err(error),

@@ -33,6 +33,7 @@ pub(super) enum Call {
     StringAllocate,
     CowStringAllocate,
     CowStringLeak,
+    CowStringData,
     ConstructText(Layout),
     ConstructRange(Layout),
     ConstructCopy(Layout),
@@ -327,6 +328,7 @@ const CALLS: &[(&str, Call)] = &[
     ),
     ("_ZNSs4_Rep9_S_createEmmRKSaIcE", Call::CowStringAllocate),
     ("_ZNSs12_M_leak_hardEv", Call::CowStringLeak),
+    ("_ZNSs4_Rep10_M_refdataEv", Call::CowStringData),
     (
         "_ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEC1EPKcRKS3_",
         Call::ConstructText(Layout::Gnu),
@@ -1832,6 +1834,8 @@ pub(super) fn execute<M: Machine>(machine: &mut M, call: Call) -> Result<M::Valu
             }
             Ok(machine.result(pointer))
         }
+        // The characters follow the 24-byte header the string points past.
+        Call::CowStringData => address(machine, first, 24).map(|data| machine.result(data)),
         Call::Allocate => {
             if first > machine.bound() as u64 {
                 return Err(machine.error("C++ allocation exceeds model bound"));

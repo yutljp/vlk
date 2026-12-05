@@ -34,6 +34,9 @@ pub(super) enum Call {
     CowStringAllocate,
     CowStringLeak,
     CowStringData,
+    CowStringCopy,
+    CowStringSetLength,
+    CowStringPointer,
     ConstructText(Layout),
     ConstructRange(Layout),
     ConstructCopy(Layout),
@@ -329,6 +332,12 @@ const CALLS: &[(&str, Call)] = &[
     ("_ZNSs4_Rep9_S_createEmmRKSaIcE", Call::CowStringAllocate),
     ("_ZNSs12_M_leak_hardEv", Call::CowStringLeak),
     ("_ZNSs4_Rep10_M_refdataEv", Call::CowStringData),
+    ("_ZNSs13_S_copy_charsEPcPKcS1_", Call::CowStringCopy),
+    (
+        "_ZNSs4_Rep26_M_set_length_and_sharableEm",
+        Call::CowStringSetLength,
+    ),
+    ("_ZNSs12_Alloc_hiderC1EPcRKSaIcE", Call::CowStringPointer),
     (
         "_ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEC1EPKcRKS3_",
         Call::ConstructText(Layout::Gnu),
@@ -1836,6 +1845,63 @@ pub(super) fn execute<M: Machine>(machine: &mut M, call: Call) -> Result<M::Valu
         }
         // The characters follow the 24-byte header the string points past.
         Call::CowStringData => address(machine, first, 24).map(|data| machine.result(data)),
+        // The string object holds only the pointer to its characters.
+        Call::CowStringPointer => {
+            let characters = match machine.argument(1) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            machine
+                .store_word(first, characters)
+                .map(|()| machine.result(0))
+        }
+        // Sets the header's length, marks it unshared and ends the
+        // characters after it with a zero.
+        Call::CowStringSetLength => {
+            let length = match machine.argument(1) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            let (count, terminator) =
+                match (address(machine, first, 16), address(machine, first, 24)) {
+                    (Ok(count), Ok(data)) => match address(machine, data, length) {
+                        Ok(terminator) => (count, terminator),
+                        Err(error) => return Err(error),
+                    },
+                    (Err(error), _) | (_, Err(error)) => return Err(error),
+                };
+            if let Err(error) = machine.store_word(first, length) {
+                return Err(error);
+            }
+            if let Err(error) = machine.store_word(count, 0) {
+                return Err(error);
+            }
+            if let Err(error) = machine.write(terminator, &[machine.constant(0)]) {
+                return Err(error);
+            }
+            Ok(machine.result(0))
+        }
+        // Copies the characters from the second argument up to the third.
+        Call::CowStringCopy => {
+            let (start, end) = match (machine.argument(1), machine.argument(2)) {
+                (Ok(start), Ok(end)) => (start, end),
+                (Err(error), _) | (_, Err(error)) => return Err(error),
+            };
+            let Some(count) = end.checked_sub(start) else {
+                return Err(machine.error("invalid old GNU string range"));
+            };
+            if count > machine.bound() as u64 {
+                return Err(machine.error("C++ copy exceeds model bound"));
+            }
+            let bytes = match machine.read(start, count as usize) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            if let Err(error) = machine.write(first, &bytes) {
+                return Err(error);
+            }
+            Ok(machine.result(0))
+        }
         Call::Allocate => {
             if first > machine.bound() as u64 {
                 return Err(machine.error("C++ allocation exceeds model bound"));

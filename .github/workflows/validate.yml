@@ -1,0 +1,101 @@
+name: Validate
+
+# Checks every rewrite with z3 (tests/validate.rs). It finds bugs and gates
+# nothing; a newer push cancels the run, and answers kept from earlier runs
+# make the next one shorter.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  SHARDS: 12
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: docker
+          tags: vlk-reference
+          load: true
+          cache-from: type=gha
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          key: validate
+      - run: >
+          docker run --rm -v "$PWD:/work" -v "$HOME/.cargo/registry:/root/.cargo/registry"
+          -e CARGO_TERM_COLOR -e CARGO_INCREMENTAL vlk-reference
+          sh -c 'cargo test --release --features validate --test validate --no-run 2>&1 | tee build.log;
+          cp "$(grep -o "target/release/deps/validate-[0-9a-f]*" build.log | head -n 1)" validate-runner'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: validate-runner
+          path: validate-runner
+          retention-days: 1
+
+  shard:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: validate-runner
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: docker
+          tags: vlk-reference
+          load: true
+          cache-from: type=gha
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: target/validate-kept
+          key: validate-kept-${{ matrix.shard }}-${{ github.sha }}
+          restore-keys: validate-kept-${{ matrix.shard }}-
+      - run: >
+          chmod +x validate-runner &&
+          docker run --rm -v "$PWD:/work" -e VLK_REQUIRE_SOLVER=1
+          -e "VLK_VALIDATE_SHARD=${{ matrix.shard }}/$SHARDS" vlk-reference
+          ./validate-runner --nocapture 2>&1 | tee validate.log; exit "${PIPESTATUS[0]}"
+        shell: bash
+      # Kept when a newer push cancels the run, so the next run goes on from here.
+      - if: always()
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: target/validate-kept
+          key: validate-kept-${{ matrix.shard }}-${{ github.sha }}
+      - if: always()
+        run: |
+          {
+            echo '```'
+            sed -n '/^validation over/,$p' validate.log | grep -v '^test \|^$' | head -n 200
+            grep '^UNDECIDED' validate.log | head -n 50
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: not-proved-${{ matrix.shard }}
+          path: |
+            validate.log
+            target/validate

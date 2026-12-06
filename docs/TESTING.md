@@ -62,6 +62,11 @@ Checks that need an SMT solver print a skip line and pass when none is installed
 `VLK_REQUIRE_SOLVER=1` to make them fail instead, for example before a release. The SMT checks are
 described in [SMT_RULES.md](SMT_RULES.md).
 
+The rewrite validation (`tests/validate.rs`) is too long for every change. The
+[Validate workflow](../.github/workflows/validate.yml) runs it after each push to `main`, split
+over parallel jobs with `VLK_VALIDATE_SHARD`; a newer push cancels it, and the kept answers make
+the next run shorter. It reports problems but blocks nothing.
+
 ## Updating golden files
 
 When an output change is intended, regenerate the golden files and review the diff:

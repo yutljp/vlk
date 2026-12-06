@@ -1,6 +1,7 @@
 //! Checks with z3 every rewrite the passes apply while decompiling the fixtures:
 //! `cargo test --release --features validate --test validate`. Environment:
 //! - `VLK_VALIDATE_FIXTURES`: comma-separated parts of the fixture paths to run.
+//! - `VLK_VALIDATE_SHARD`: `i/n` runs every n-th fixture from the i-th, counting from 0.
 //! - `VLK_VALIDATE_APPLICATIONS`: comma-separated application numbers to check whole, alone.
 //! - `VLK_VALIDATE_WORKERS`: checks run at once; the processor count by default.
 //! - `VLK_VALIDATE_SECONDS`: limit of one whole check, 60 by default, none when 0.
@@ -343,6 +344,16 @@ fn every_applied_rewrite_keeps_what_the_function_does() {
             })
         })
         .collect();
+    let fixtures: Vec<_> = match std::env::var("VLK_VALIDATE_SHARD") {
+        Ok(shard) => {
+            let (index, count) = shard
+                .split_once('/')
+                .and_then(|(index, count)| Some((index.parse().ok()?, count.parse().ok()?)))
+                .expect("VLK_VALIDATE_SHARD is i/n");
+            fixtures.into_iter().skip(index).step_by(count).collect()
+        }
+        Err(_) => fixtures,
+    };
     let workers = std::env::var("VLK_VALIDATE_WORKERS").map_or_else(
         |_| std::thread::available_parallelism().map_or(4, |count| count.get()),
         |workers| workers.trim().parse().expect("a number of workers"),

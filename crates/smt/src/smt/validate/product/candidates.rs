@@ -5,6 +5,35 @@ use super::{Application, Candidate};
 use crate::smt::validate::{expressions, registers_read, shape, unmodeled};
 use vlk_ir::ir::{Block, Expr, Stmt};
 
+/// The statements of the two sides that come from the same instruction, in
+/// order, when each statement knows its instruction and the statements of
+/// an instruction both sides keep are as many on each: a rewrite that drops
+/// a copy leaves the rest paired with what they replace.
+fn by_instruction<'a>(old: &'a [Stmt], new: &'a [Stmt]) -> Option<Vec<(&'a Stmt, &'a Stmt)>> {
+    let groups = |stmts: &'a [Stmt]| -> Option<Vec<(u64, Vec<&'a Stmt>)>> {
+        let mut groups: Vec<(u64, Vec<&'a Stmt>)> = Vec::new();
+        for stmt in stmts {
+            let at = stmt.origin()?;
+            match groups.last_mut() {
+                Some((last, members)) if *last == at => members.push(stmt),
+                _ => groups.push((at, vec![stmt])),
+            }
+        }
+        Some(groups)
+    };
+    let (old, new) = (groups(old)?, groups(new)?);
+    let mut paired = Vec::new();
+    let mut rest = old.iter();
+    for (at, members) in &new {
+        let (_, originals) = rest.by_ref().find(|(original, _)| original == at)?;
+        if originals.len() != members.len() {
+            return None;
+        }
+        paired.extend(originals.iter().copied().zip(members.iter().copied()));
+    }
+    Some(paired)
+}
+
 /// Every register equal on the two sides, and an equation for each pair of differing
 /// subexpressions of paired statements, while what they read is what the block entered with.
 pub(super) fn candidates(application: &Application) -> Vec<Candidate> {
@@ -77,6 +106,8 @@ pub(super) fn candidates(application: &Application) -> Vec<Candidate> {
     for (old, new) in application.before.iter().zip(&application.after) {
         let paired: Vec<(&Stmt, &Stmt)> = if old.stmts.len() == new.stmts.len() {
             old.stmts.iter().zip(&new.stmts).collect()
+        } else if let Some(paired) = by_instruction(&old.stmts, &new.stmts) {
+            paired
         } else {
             let old: Vec<&Stmt> = old.stmts.iter().filter(|stmt| observable(stmt)).collect();
             let new: Vec<&Stmt> = new.stmts.iter().filter(|stmt| observable(stmt)).collect();

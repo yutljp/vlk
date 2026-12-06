@@ -2945,3 +2945,132 @@ fn loads_read_the_constant_data_at_computed_addresses() {
         Verdict::Proved
     );
 }
+
+#[test]
+fn statements_of_one_instruction_pair_up_when_a_dropped_copy_shifts_the_rest() {
+    // The original computes a step in r66 and copies it to r67; the rewrite
+    // keeps the step, its negation and the chosen value all in r58, and
+    // the masked base and its address in r60.
+    let at = |stmt: Stmt, address: u64| stmt.with_origin(Some(address));
+    let total = Expr::Load {
+        addr: Box::new(Expr::Const(0x5000)),
+        width: 8,
+        signed: false,
+    };
+    let blocks = |coalesced: bool| {
+        let pick = |a: u16, b: u16| if coalesced { a } else { b };
+        let (step, copy, negated, base, address) = (
+            pick(58, 66),
+            pick(58, 67),
+            pick(58, 70),
+            pick(60, 69),
+            pick(60, 72),
+        );
+        let mut split = vec![at(assign(step, plus(65, -0x200)), 0x10)];
+        if !coalesced {
+            split.push(at(assign(67, r(66)), 0x14));
+        }
+        split.push(at(
+            assign(
+                base,
+                raw_bin(
+                    BinOp::And,
+                    raw_bin(BinOp::Sar, r(step), Expr::Const(63)),
+                    r(65),
+                ),
+            ),
+            0x18,
+        ));
+        split.push(at(
+            Stmt::Brif {
+                at: None,
+                cond: Cond::Cc,
+                lhs: r(53),
+                rhs: r(56),
+                target: 9,
+            },
+            0x1c,
+        ));
+        let mut choose = vec![at(
+            assign(negated, raw_bin(BinOp::Sub, Expr::Const(0), r(copy))),
+            0x20,
+        )];
+        if !coalesced {
+            choose.push(at(assign(57, r(53)), 0x22));
+        }
+        choose.extend([
+            at(assign(71, raw_bin(BinOp::Sub, r(53), r(56))), 0x24),
+            at(
+                assign(
+                    58,
+                    Expr::Select {
+                        cond: Cond::Gt,
+                        lhs: Box::new(r(negated)),
+                        rhs: Box::new(r(71)),
+                        then: Box::new(r(71)),
+                        els: Box::new(r(negated)),
+                    },
+                ),
+                0x28,
+            ),
+            at(assign(address, plus(base, 0x4f_0c00)), 0x2c),
+        ]);
+        if !coalesced {
+            choose.push(at(assign(59, r(56)), 0x2e));
+        }
+        choose.extend([at(
+            Stmt::Brif {
+                at: None,
+                cond: Cond::Eq,
+                lhs: r(52),
+                rhs: r(address),
+                target: 4,
+            },
+            0x30,
+        )]);
+        let mut step_back = vec![
+            at(assign(60, raw_bin(BinOp::Add, total.clone(), r(58))), 0x40),
+            at(store(Expr::Const(0x5000), r(60)), 0x44),
+            at(
+                assign(56, raw_bin(BinOp::Add, r(58), r(pick(56, 59)))),
+                0x48,
+            ),
+        ];
+        if !coalesced {
+            step_back.push(at(assign(53, r(57)), 0x4c));
+        }
+        step_back.push(br(1));
+        vec![
+            block(0, vec![assign(56, Expr::Const(0)), br(1)]),
+            block(
+                1,
+                vec![
+                    assign(65, total.clone()),
+                    Stmt::Brif {
+                        at: None,
+                        cond: Cond::Hi,
+                        lhs: r(65),
+                        rhs: Expr::Const(0x200),
+                        target: 9,
+                    },
+                ],
+            ),
+            block(2, split),
+            block(3, choose),
+            block(5, vec![store(plus(4, 0x18), r(58)), br(4)]),
+            block(4, step_back),
+            block(9, vec![ret(r(56))]),
+        ]
+    };
+    let found = candidates(&application(blocks(false), blocks(true)));
+    for pair in [(66, 58), (70, 58), (69, 60)] {
+        assert!(
+            found.contains(&(r(pair.0), r(pair.1))),
+            "{pair:?}: {found:?}"
+        );
+    }
+    assert!(matches!(
+        verdict(blocks(false), blocks(true)),
+        Verdict::Proved
+    ));
+}

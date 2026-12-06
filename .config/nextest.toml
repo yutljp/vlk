@@ -7,7 +7,3 @@ slow-timeout = { period = "60s", terminate-after = 15 }
 [profile.ci.junit]
 path = "junit.xml"
 
-# Damages every fixture many ways; about 14 minutes on a CI runner.
-[[profile.ci.overrides]]
-filter = "test(=damaged_fixtures_never_panic)"
-slow-timeout = { period = "60s", terminate-after = 40 }

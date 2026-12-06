@@ -27,10 +27,16 @@ jobs:
       - run: cargo clippy --workspace --all-targets --features validate -- -D warnings
 
   # Tests run in the reference environment, docker/Dockerfile, whose compiler
-  # versions are pinned.
+  # versions are pinned, split across runners by nextest.
   test:
     runs-on: ubuntu-24.04
-    timeout-minutes: 150
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        partition: [1, 2, 3, 4]
+    env:
+      PARTITIONS: 4
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
@@ -40,8 +46,10 @@ jobs:
           tags: vlk-reference
           load: true
           cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-to: ${{ matrix.partition == 1 && 'type=gha,mode=max' || '' }}
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          save-if: ${{ matrix.partition == 1 }}
       # Without the default seccomp profile, the tests can turn off address
       # randomization for the programs they compile (setarch -R).
       - name: Tests
@@ -50,7 +58,8 @@ jobs:
           -v "$PWD:/work"
           -v "$HOME/.cargo/registry:/root/.cargo/registry"
           -e CARGO_TERM_COLOR -e CARGO_INCREMENTAL -e VLK_REQUIRE_TOOLS=1 vlk-reference
-          sh -c 'cargo nextest run --workspace --profile ci && cargo test --workspace --doc'
+          sh -c 'cargo nextest run --workspace --profile ci --partition "count:${{ matrix.partition }}/$PARTITIONS"
+          && if [ "${{ matrix.partition }}" = 1 ]; then cargo test --workspace --doc; fi'
       # Some expected outputs differ on Linux; on failure, the failed tests run
       # again writing what they expect, to review and commit from another machine.
       - if: failure()
@@ -65,5 +74,5 @@ jobs:
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: expected-outputs
+          name: expected-outputs-${{ matrix.partition }}
           path: expected-outputs.diff

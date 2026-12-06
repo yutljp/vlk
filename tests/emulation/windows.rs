@@ -1417,8 +1417,11 @@ fn windows_reference_timeout() {
 #[test]
 fn windows_matches_wine() {
     let mut differences = Vec::new();
-    let prefix = fixtures().join("wine");
-    let runtime = fixtures().join("wine-runtime");
+    // Wine refuses a prefix whose parent another user owns, as the repository
+    // is when CI mounts it into a container running as root.
+    let scratch = std::env::temp_dir().join(format!("vlk-wine-{}", std::process::id()));
+    let prefix = scratch.join("prefix");
+    let runtime = scratch.join("runtime");
     fs::create_dir_all(&runtime).unwrap();
     #[cfg(unix)]
     {
@@ -1571,5 +1574,6 @@ fn windows_matches_wine() {
             }
         }
     }
+    let _ = fs::remove_dir_all(&scratch);
     assert!(differences.is_empty(), "{}", differences.join("\n"));
 }

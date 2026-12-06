@@ -22,13 +22,37 @@ fn damaged(bytes: &[u8]) -> Vec<Vec<u8>> {
     variants
 }
 
+// Four tests, each a quarter of the fixtures, so that they can run on
+// different machines.
 #[test]
-fn damaged_fixtures_never_panic() {
-    let scratch = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("damaged");
+fn damaged_fixtures_never_panic_0() {
+    damaged_fixtures_never_panic(0);
+}
+
+#[test]
+fn damaged_fixtures_never_panic_1() {
+    damaged_fixtures_never_panic(1);
+}
+
+#[test]
+fn damaged_fixtures_never_panic_2() {
+    damaged_fixtures_never_panic(2);
+}
+
+#[test]
+fn damaged_fixtures_never_panic_3() {
+    damaged_fixtures_never_panic(3);
+}
+
+fn damaged_fixtures_never_panic(quarter: usize) {
+    let scratch =
+        std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("damaged-{quarter}"));
     std::fs::create_dir_all(&scratch).expect("creating the scratch directory");
     let fixtures: Vec<_> = common::fixtures()
         .into_iter()
         .filter(|fixture| !fixture.starts_with("metrics"))
+        .skip(quarter)
+        .step_by(4)
         .collect();
     // Each damaged copy is its own piece of work, so that the copies of a
     // large fixture do not run one after another.
@@ -48,8 +72,7 @@ fn damaged_fixtures_never_panic() {
     .into_iter()
     .flatten()
     .collect();
-    // The longest test of the suite, which ends after the others: it takes
-    // every core.
+    // Among the longest tests of the suite: it takes every core.
     common::in_parallel_on(usize::MAX, &copies, |path| {
         let Ok(mut binary) = Binary::open(path) else {
             return;

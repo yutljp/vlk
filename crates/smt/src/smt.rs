@@ -344,6 +344,7 @@ pub fn resolved_value(expr: &Expr, operands: &[(&Expr, &str)]) -> Value {
     memory_value_resolved(expr, &BTreeMap::new(), "memory", false, operands)
 }
 
+#[cfg(feature = "validate")]
 thread_local! {
     static CONSTANT_READS: std::cell::RefCell<BTreeMap<u64, u8>> =
         const { std::cell::RefCell::new(BTreeMap::new()) };
@@ -351,6 +352,7 @@ thread_local! {
 
 /// Runs `f` with memory taken to hold the bytes `reads` wherever its
 /// state is unknown: on entry and after a call.
+#[cfg(feature = "validate")]
 pub(crate) fn with_constant_reads<R>(reads: &BTreeMap<u64, u8>, f: impl FnOnce() -> R) -> R {
     let saved = CONSTANT_READS.replace(reads.clone());
     let result = f();
@@ -360,6 +362,7 @@ pub(crate) fn with_constant_reads<R>(reads: &BTreeMap<u64, u8>, f: impl FnOnce()
 
 /// That the byte at `address` is one of the constant bytes, which a store
 /// leaves as it is; none when there are none.
+#[cfg(feature = "validate")]
 pub(crate) fn within_constant_data(address: &str) -> Option<String> {
     CONSTANT_READS.with_borrow(|reads| {
         let mut runs: Vec<(u64, u64)> = Vec::new();
@@ -386,6 +389,7 @@ pub(crate) fn within_constant_data(address: &str) -> Option<String> {
 
 /// That the memory `memory` holds the constant bytes, as a conjunction; none
 /// when there are none.
+#[cfg(feature = "validate")]
 pub(crate) fn holds_constant_data(memory: &str) -> Option<String> {
     CONSTANT_READS.with_borrow(|reads| {
         (!reads.is_empty()).then(|| {

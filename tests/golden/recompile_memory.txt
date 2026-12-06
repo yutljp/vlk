@@ -2,13 +2,13 @@
 #   calls: 22030
 #   computes on floats or vectors: 210
 #   computes on registers alone: 2822
-#   has an unsupported instruction: 56
+#   has an unsupported instruction: 4
 #   keeps the address of a local in memory: 3
 #   reads a register that is not a parameter: 323
 #   reads memory most significant byte first: 429
 #   refers to data: 1489
 #   requires an external machine-state source: 17
-#   returns no integer: 376
+#   returns no integer: 426
 #   takes an argument that is no integer: 196
 #   takes arguments on the stack: 231
 # runs left out:
@@ -102,8 +102,8 @@
 # compilers/go_probe.go1.23: 1289 functions, 78 qualify, 78 compile, 0 do not, 66 compared (776 runs), 0 differ
 # compilers/go_probe.go1.24: 1310 functions, 73 qualify, 73 compile, 0 do not, 61 compared (711 runs), 0 differ
 # compilers/go_probe.go1.25: 1379 functions, 80 qualify, 80 compile, 0 do not, 68 compared (795 runs), 0 differ
-# compilers/go_probe.go1.26: 1484 functions, 62 qualify, 62 compile, 0 do not, 47 compared (530 runs), 0 differ
-# compilers/go_probe.go1.27: 1484 functions, 64 qualify, 64 compile, 0 do not, 49 compared (550 runs), 0 differ
+# compilers/go_probe.go1.26: 1484 functions, 63 qualify, 63 compile, 0 do not, 48 compared (542 runs), 0 differ
+# compilers/go_probe.go1.27: 1484 functions, 65 qualify, 65 compile, 0 do not, 50 compared (562 runs), 0 differ
 # compilers/loops.clang15.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (22 runs), 0 differ
 # compilers/loops.clang16.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (22 runs), 0 differ
 # compilers/loops.clang17.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (22 runs), 0 differ

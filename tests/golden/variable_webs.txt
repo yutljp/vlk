@@ -1,7 +1,7 @@
 # group: variables with unrelated webs before -> after splitting; live phi joins; fixed register bindings; variables with unknown successors
 C/C++ debug: 557 -> 0; 2112; 1; 0
 C/C++ stripped: 185 -> 0; 967; 0; 0
-Go: 21186 -> 0; 97803; 1407; 2
+Go: 21188 -> 0; 97835; 1407; 2
 Rust: 14463 -> 0; 94539; 1205; 189
 # alt.o | C/C++ stripped: 1 -> 0; 0; 0; 0
 # arm32/aggregate_abi.arm.O0.elf | C/C++ debug: 0 -> 0; 0; 0; 0
@@ -186,8 +186,8 @@ Rust: 14463 -> 0; 94539; 1205; 189
 # compilers/go_probe.go1.23 | Go: 1429 -> 0; 6542; 86; 0
 # compilers/go_probe.go1.24 | Go: 1467 -> 0; 6738; 102; 0
 # compilers/go_probe.go1.25 | Go: 1661 -> 0; 7222; 103; 0
-# compilers/go_probe.go1.26 | Go: 1839 -> 0; 8160; 110; 0
-# compilers/go_probe.go1.27 | Go: 1858 -> 0; 8669; 107; 0
+# compilers/go_probe.go1.26 | Go: 1840 -> 0; 8176; 110; 0
+# compilers/go_probe.go1.27 | Go: 1859 -> 0; 8685; 107; 0
 # compilers/integers.clang15.elf | C/C++ debug: 0 -> 0; 2; 0; 0
 # compilers/integers.clang16.elf | C/C++ debug: 0 -> 0; 2; 0; 0
 # compilers/integers.clang17.elf | C/C++ debug: 0 -> 0; 2; 0; 0

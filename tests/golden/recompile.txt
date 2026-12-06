@@ -2,11 +2,11 @@
 #   accesses memory: 538
 #   calls: 21897
 #   computes on floats or vectors: 17
-#   has an unsupported instruction: 56
+#   has an unsupported instruction: 4
 #   reads a register that is not a parameter: 74
 #   refers to data: 727
 #   requires an external machine-state source: 16
-#   returns no integer: 559
+#   returns no integer: 611
 #   returns nothing: 1099
 #   takes an argument that is no integer: 2257
 #   takes arguments on the stack: 215

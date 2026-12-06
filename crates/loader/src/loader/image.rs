@@ -157,6 +157,8 @@ pub struct Summary {
     pub noreturn: bool,
 }
 
+pub type I386Scan = (u8, Option<u16>);
+
 #[derive(Debug)]
 pub struct Image {
     /// Architectures and byte ranges in a universal Mach-O file.
@@ -206,6 +208,9 @@ pub struct Image {
     /// Go functions called through the assembly ABI: their callers zero
     /// xmm15 again right after each call. Built on first use.
     pub go_abi0: std::sync::OnceLock<std::collections::HashSet<u64>>,
+    /// For i386 functions by address and size: the parts of ecx and edx
+    /// read on entry, and the bytes the returns pop. Filled on use.
+    pub i386_scans: std::sync::Mutex<HashMap<(u64, u64), I386Scan>>,
     /// The unwind table's rows, by address. Built on first use.
     pub(super) stack_rows: std::sync::OnceLock<Vec<unwind::StackRow>>,
     /// The call ranges of `landing_pads` in address order, each with the
@@ -364,6 +369,7 @@ impl Image {
             go_argument_registers: Default::default(),
             go_argument_sizes: Default::default(),
             go_abi0: Default::default(),
+            i386_scans: Default::default(),
             stack_rows: Default::default(),
             landing_sites: Default::default(),
             imports: BTreeMap::new(),

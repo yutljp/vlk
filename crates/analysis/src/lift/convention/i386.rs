@@ -36,9 +36,39 @@ pub(super) fn properties(image: &Image, addr: u64) -> (Convention, Option<u16>) 
                 None
             }
         });
-    let Some(bytes) = function.size.and_then(|size| image.read_vaddr(addr, size)) else {
+    let Some(size) = function.size else {
         return (named.unwrap_or(Convention::Cdecl), None);
     };
+    let scanned = image
+        .i386_scans
+        .lock()
+        .expect("scan lock")
+        .get(&(addr, size))
+        .copied();
+    let Some((entry, cleanup)) = scanned.or_else(|| {
+        let bytes = image.read_vaddr(addr, size)?;
+        let scanned = scan(bytes, addr);
+        image
+            .i386_scans
+            .lock()
+            .expect("scan lock")
+            .insert((addr, size), scanned);
+        Some(scanned)
+    }) else {
+        return (named.unwrap_or(Convention::Cdecl), None);
+    };
+    let convention = named.unwrap_or(match entry {
+        mask if mask & 0xf0 != 0 => Convention::Fastcall,
+        mask if mask & 15 != 0 => Convention::Thiscall,
+        _ if cleanup.is_some_and(|bytes| bytes > 0) => Convention::Stdcall,
+        _ => Convention::Cdecl,
+    });
+    (convention, cleanup)
+}
+
+/// The parts of ecx and edx the code at `addr` reads before writing, and the
+/// bytes its returns pop, when they all agree.
+fn scan(bytes: &[u8], addr: u64) -> (u8, Option<u16>) {
     let instructions: Vec<_> = Decoder::with_ip(32, bytes, addr, DecoderOptions::NONE)
         .into_iter()
         .collect();
@@ -121,11 +151,8 @@ pub(super) fn properties(image: &Image, addr: u64) -> (Convention, Option<u16>) 
             break;
         }
     }
-    let convention = named.unwrap_or_else(|| match incoming.first().copied().unwrap_or(0) {
-        mask if mask & 0xf0 != 0 => Convention::Fastcall,
-        mask if mask & 15 != 0 => Convention::Thiscall,
-        _ if cleanup.is_some_and(|bytes| bytes > 0) => Convention::Stdcall,
-        _ => Convention::Cdecl,
-    });
-    (convention, if conflicting { None } else { cleanup })
+    (
+        incoming.first().copied().unwrap_or(0),
+        if conflicting { None } else { cleanup },
+    )
 }

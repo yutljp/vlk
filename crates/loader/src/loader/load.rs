@@ -173,6 +173,7 @@ pub fn load(
         go_argument_registers: Default::default(),
         go_argument_sizes: Default::default(),
         go_abi0: Default::default(),
+        i386_scans: Default::default(),
         stack_rows: Default::default(),
         landing_sites: Default::default(),
         relocations,

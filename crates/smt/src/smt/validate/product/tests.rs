@@ -1160,6 +1160,70 @@ fn functions_are_compared_across_blocks_and_loops() {
     assert_eq!(kept(true), Verdict::Proved);
     assert!(not_proved(&kept(false)));
 
+    // The same through a temporary lifted code assigns again and again: each
+    // assignment pairs with the one in its place on the other side.
+    let reused = |first: u16, second: u16| {
+        let undefined = || Expr::apply(vlk_ir::ir::Operation::Undefined, Vec::new());
+        let stored = |first: Expr, second: Expr| {
+            vec![
+                call(),
+                assign(
+                    20,
+                    Expr::Load {
+                        addr: Box::new(Expr::Const(0x5000)),
+                        width: 8,
+                        signed: false,
+                    },
+                ),
+                assign(3, r(20)),
+                assign(20, raw_bin(BinOp::And, r(3), first)),
+                assign(1, r(20)),
+                assign(20, raw_bin(BinOp::And, r(3), second)),
+                assign(2, r(20)),
+                store(Expr::Const(0x4000), r(1)),
+                store(Expr::Const(0x4008), r(2)),
+                ret(Expr::Const(0)),
+            ]
+        };
+        verdict(
+            vec![block(0, stored(r(first), r(second)))],
+            vec![block(0, stored(undefined(), undefined()))],
+        )
+    };
+    assert_eq!(reused(1, 2), Verdict::Proved);
+    // A register the call keeps holds the value it had, which is no choice.
+    assert!(not_proved(&reused(1, 5)));
+
+    // Copies propagated into an expression reading an undefined value: the
+    // rewritten side's undefined value may be the original's.
+    let propagated = |source: Expr| {
+        let undefined = || Expr::apply(vlk_ir::ir::Operation::Undefined, Vec::new());
+        let stored = |stmts: Vec<Stmt>| {
+            let mut stmts = stmts;
+            stmts.extend([store(Expr::Const(0x4000), r(12)), ret(Expr::Const(0))]);
+            stmts
+        };
+        verdict(
+            vec![block(
+                0,
+                stored(vec![
+                    assign(10, source),
+                    assign(11, raw_bin(BinOp::And, r(3), r(10))),
+                    assign(12, r(11)),
+                ]),
+            )],
+            vec![block(
+                0,
+                stored(vec![assign(12, raw_bin(BinOp::And, r(3), undefined()))]),
+            )],
+        )
+    };
+    assert_eq!(
+        propagated(Expr::apply(vlk_ir::ir::Operation::Undefined, Vec::new())),
+        Verdict::Proved
+    );
+    assert!(not_proved(&propagated(r(5))));
+
     // The same undefined upper bits folded away, as `simplify` takes an
     // undefined value as zero: the original's upper bits are any value,
     // which the rewritten value, saying they are zero, does not leave open.

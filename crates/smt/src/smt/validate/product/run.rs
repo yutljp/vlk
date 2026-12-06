@@ -820,12 +820,12 @@ pub(super) fn run(
 
 /// An undefined value both stretches make alike gets one value on both sides: the
 /// original may hold any value there, so the rewritten one is among them.
-fn assign_stretch(
+fn assign_stretch<'a>(
     script: &mut Script,
     before: &mut Side,
     after: &mut Side,
-    old: &[Stmt],
-    new: &[Stmt],
+    old: &'a [Stmt],
+    new: &'a [Stmt],
     left_by_calls: &BTreeSet<String>,
     masked: &BTreeSet<u16>,
 ) {
@@ -862,22 +862,23 @@ fn assign_stretch(
     // An undefined value the rewritten side puts where the original computes from an
     // undefined value or a call's leftover is taken as that expression's value: one
     // choice of the rewrite's undefined values matches each of the original's.
-    type Place = (Option<u64>, RegRef);
+    // The n-th assignment of a place on one side pairs with the n-th on the other, when
+    // both sides assign it as often: temporaries are assigned more than once.
     let paired = |stmt: &Stmt| -> Option<&Expr> {
         let Stmt::Assign { at, dest, value } = stmt else {
             return None;
         };
-        if !once(old, (*at, *dest, value)) {
+        let place = |stmts: &'a [Stmt]| {
+            stmts.iter().filter(
+                move |stmt| matches!(stmt, Stmt::Assign { at: a, dest: d, .. } if a == at && d == dest),
+            )
+        };
+        if place(old).count() != place(new).count() {
             return None;
         }
-        match new
-            .iter()
-            .filter(
-                |stmt| matches!(stmt, Stmt::Assign { at: a, dest: d, .. } if a == at && d == dest),
-            )
-            .collect::<Vec<_>>()[..]
-        {
-            [Stmt::Assign { value: other, .. }] if other != value => Some(other),
+        let nth = place(old).position(|other| std::ptr::eq(other, stmt))?;
+        match place(new).nth(nth) {
+            Some(Stmt::Assign { value: other, .. }) if other != value => Some(other),
             _ => None,
         }
     };
@@ -894,15 +895,18 @@ fn assign_stretch(
             if paired(stmt).is_some() {
                 return 0;
             }
-        } else if let Some(original) = old
+        } else if let Some(position) = old
             .iter()
-            .find(|candidate| paired(candidate).is_some_and(|other| std::ptr::eq(other, value)))
+            .position(|candidate| paired(candidate).is_some_and(|other| std::ptr::eq(other, value)))
         {
-            let Stmt::Assign { value: kept, .. } = original else {
+            let Stmt::Assign { value: kept, .. } = &old[position] else {
                 unreachable!("a paired statement is an assignment");
             };
             let mut holes = Vec::new();
             if filled(kept, value, &mut holes) && !holes.is_empty() {
+                return 0;
+            }
+            if through_copies(old, position, value).is_some() {
                 return 0;
             }
         }
@@ -922,11 +926,13 @@ fn assign_stretch(
             }
         }
     }
-    let mut chosen: Vec<(Place, Vec<String>)> = Vec::new();
+    let mut chosen: Vec<(&Expr, Vec<String>)> = Vec::new();
+    // What the original's undefined values took, which the rewritten side may take too.
+    let mut undefined_terms: BTreeSet<String> = BTreeSet::new();
     for (position, stmt) in old.iter().enumerate() {
         let mut own = Vec::new();
         if let Some(other) = paired(stmt)
-            && let Stmt::Assign { at, dest, value } = stmt
+            && let Stmt::Assign { value, .. } = stmt
         {
             own = (0..undefined_count(value))
                 .map(|_| script.havoc(BITS))
@@ -938,7 +944,7 @@ fn assign_stretch(
                     .map(|hole| match hole {
                         Expr::Reg { index, width: 64 } => {
                             let term = before.term(script, *index);
-                            if left_by_calls.contains(&term) {
+                            if left_by_calls.contains(&term) || undefined_terms.contains(&term) {
                                 term
                             } else {
                                 script.havoc(BITS)
@@ -953,7 +959,20 @@ fn assign_stretch(
                         _ => script.havoc(BITS),
                     })
                     .collect();
-                chosen.push(((*at, *dest), terms));
+                chosen.push((other, terms));
+            } else if let Some(holes) = through_copies(old, position, other) {
+                let terms = holes
+                    .into_iter()
+                    .map(|index| {
+                        let term = before.term(script, index);
+                        if left_by_calls.contains(&term) || undefined_terms.contains(&term) {
+                            term
+                        } else {
+                            script.havoc(BITS)
+                        }
+                    })
+                    .collect();
+                chosen.push((other, terms));
             }
         }
         if let Stmt::Assign { dest, value, .. } = stmt {
@@ -968,6 +987,17 @@ fn assign_stretch(
                 .contains(&dest.index)
                 .then(|| poison::mask(script, before, value, masked));
             before.assign(script, *dest, value, &names);
+            if dest.width == 64
+                && matches!(
+                    value,
+                    Expr::Apply {
+                        op: vlk_ir::ir::Operation::Undefined,
+                        ..
+                    }
+                )
+            {
+                undefined_terms.insert(before.term(script, dest.index));
+            }
             if let Some(undefined) = undefined {
                 let term = undefined.map_or_else(
                     || constant(0),
@@ -978,10 +1008,10 @@ fn assign_stretch(
         }
     }
     for (position, stmt) in new.iter().enumerate() {
-        if let Stmt::Assign { at, dest, value } = stmt {
+        if let Stmt::Assign { dest, value, .. } = stmt {
             let terms = chosen
                 .iter()
-                .find(|(paired, _)| *paired == (*at, *dest))
+                .find(|(paired, _)| std::ptr::eq(*paired, value))
                 .map(|(_, terms)| terms.clone())
                 .filter(|_| shared_new[position].is_empty())
                 .unwrap_or_else(|| {
@@ -994,6 +1024,53 @@ fn assign_stretch(
             after.assign(script, *dest, value, &terms);
         }
     }
+}
+
+/// The registers the `position`-th statement of `old` has in places where `new` has
+/// undefined values, when it is `new` otherwise once the registers earlier statements
+/// set to defined values are replaced by those values: copies a pass propagated. A
+/// register `new` reads stays, and so does one holding an undefined value.
+fn through_copies(old: &[Stmt], position: usize, new: &Expr) -> Option<Vec<u16>> {
+    fn substitute(expr: &mut Expr, values: &BTreeMap<u16, Expr>) {
+        if let Expr::Reg { index, width: 64 } = expr
+            && let Some(value) = values.get(index)
+        {
+            *expr = value.clone();
+            return;
+        }
+        for child in vlk_ir::ir::visit::children_mut(expr) {
+            substitute(child, values);
+        }
+    }
+    let mut kept = BTreeSet::new();
+    registers_read(new, &mut kept);
+    let mut values: BTreeMap<u16, Expr> = BTreeMap::new();
+    let mut expanded = None;
+    for stmt in &old[..=position] {
+        let Stmt::Assign { dest, value, .. } = stmt else {
+            continue;
+        };
+        let mut value = value.clone();
+        substitute(&mut value, &values);
+        values.remove(&dest.index);
+        values.retain(|_, value| vlk_ir::ir::visit::count_register(value, dest.index) == 0);
+        if dest.width == 64 && !kept.contains(&dest.index) && undefined_count(&value) == 0 {
+            values.insert(dest.index, value.clone());
+        }
+        expanded = Some(value);
+    }
+    let expanded = expanded?;
+    let mut holes = Vec::new();
+    if !filled(&expanded, new, &mut holes) || holes.is_empty() {
+        return None;
+    }
+    holes
+        .into_iter()
+        .map(|hole| match hole {
+            Expr::Reg { index, width: 64 } => Some(*index),
+            _ => None,
+        })
+        .collect()
 }
 
 /// How many undefined values `expr` applies before `part`, one of its

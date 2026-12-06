@@ -7,9 +7,6 @@ use std::process::Command;
 use vlk_eval::eval;
 use vlk_ir::ir::FunctionIr;
 
-const PLATFORM: &str = "linux/riscv64";
-const SYSTEM: &str = "alpine:3.20";
-
 fn compiler_available() -> bool {
     let probe = Command::new("clang")
         .args([
@@ -286,9 +283,12 @@ const EDGES: [u64; 40] = [
 
 #[test]
 fn instructions_match_riscv_linux() {
-    if !compiler_available() || !super::docker_available(PLATFORM, SYSTEM, "riscv64") {
+    if !compiler_available() {
         return;
     }
+    let Some(runner) = super::RISCV64.runner() else {
+        return;
+    };
     let scratch =
         Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../..")).join("target/riscv64-hardware");
     fs::create_dir_all(&scratch).unwrap();
@@ -326,7 +326,7 @@ fn instructions_match_riscv_linux() {
     let executable = scratch.join("cases.elf");
     fs::write(&assembly, source).unwrap();
     compile(&assembly, &executable);
-    let output = super::docker_run(PLATFORM, SYSTEM, &scratch, "cases.elf");
+    let output = super::RISCV64.run(&runner, &scratch, "cases.elf");
     assert!(
         output.status.success(),
         "{}",

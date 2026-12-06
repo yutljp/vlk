@@ -58,6 +58,18 @@ fn compile(assembly: &Path, executable: &Path, big: bool) {
 /// None when the container or the emulator cannot be had.
 fn run(directory: &Path, executable: &str, big: bool) -> Option<Vec<u8>> {
     let emulator = if big { "qemu-mips" } else { "qemu-mipsel" };
+    if let Ok(output) = Command::new(emulator)
+        .arg(directory.join(executable))
+        .output()
+    {
+        assert!(
+            output.status.success(),
+            "{emulator}: {:?}: {}",
+            output.status,
+            String::from_utf8_lossy(&output.stderr)
+        );
+        return Some(output.stdout);
+    }
     let output = Command::new("docker")
         .args(["run", "--rm", "-v"])
         .arg(format!("{}:/check:ro", directory.display()))

@@ -222,35 +222,110 @@ impl Findings {
     }
 }
 
-fn docker_available(platform: &str, image: &str, architecture: &str) -> bool {
-    let result = std::process::Command::new("docker")
-        .args(["run", "--rm", "--platform", platform, image, "uname", "-m"])
-        .output();
-    match result {
-        Ok(output)
-            if output.status.success() && output.stdout.starts_with(architecture.as_bytes()) =>
-        {
-            true
-        }
-        other => {
-            vlk_base::skip_test(format!(
-                "{platform} hardware check: Docker unavailable: {other:?}"
-            ));
-            false
-        }
-    }
+/// A Linux platform the checks run static programs on: natively when the
+/// host can, under the QEMU user emulator when it is installed, and in a
+/// Docker container otherwise.
+struct Platform {
+    docker: &'static str,
+    image: &'static str,
+    machine: &'static str,
+    emulator: &'static str,
+    /// Whether an x86-64 Linux host runs the programs itself.
+    native_on_x86_64: bool,
 }
 
-fn docker_run(
-    platform: &str,
-    image: &str,
-    directory: &std::path::Path,
-    executable: &str,
-) -> std::process::Output {
-    std::process::Command::new("docker")
-        .args(["run", "--rm", "--platform", platform, "-v"])
-        .arg(format!("{}:/check:ro", directory.display()))
-        .args([image, &format!("/check/{executable}")])
-        .output()
-        .expect("Docker was available during the platform check")
+enum Runner {
+    Native,
+    Emulator,
+    Docker,
+}
+
+const ARM32: Platform = Platform {
+    docker: "linux/arm/v7",
+    image: "alpine:3.20",
+    machine: "armv7",
+    emulator: "qemu-arm",
+    native_on_x86_64: false,
+};
+
+const I386: Platform = Platform {
+    docker: "linux/386",
+    image: "i386/alpine",
+    machine: "i686",
+    emulator: "qemu-i386",
+    native_on_x86_64: true,
+};
+
+const RISCV64: Platform = Platform {
+    docker: "linux/riscv64",
+    image: "alpine:3.20",
+    machine: "riscv64",
+    emulator: "qemu-riscv64",
+    native_on_x86_64: false,
+};
+
+impl Platform {
+    fn runner(&self) -> Option<Runner> {
+        if self.native_on_x86_64 && cfg!(all(target_os = "linux", target_arch = "x86_64")) {
+            return Some(Runner::Native);
+        }
+        let emulator = std::process::Command::new(self.emulator)
+            .arg("--version")
+            .output();
+        if emulator.is_ok_and(|output| output.status.success()) {
+            return Some(Runner::Emulator);
+        }
+        let docker = std::process::Command::new("docker")
+            .args([
+                "run",
+                "--rm",
+                "--platform",
+                self.docker,
+                self.image,
+                "uname",
+                "-m",
+            ])
+            .output();
+        match docker {
+            Ok(output)
+                if output.status.success()
+                    && output.stdout.starts_with(self.machine.as_bytes()) =>
+            {
+                Some(Runner::Docker)
+            }
+            other => {
+                vlk_base::skip_test(format!(
+                    "{} hardware check: neither {} nor Docker: {other:?}",
+                    self.docker, self.emulator
+                ));
+                None
+            }
+        }
+    }
+
+    fn run(
+        &self,
+        runner: &Runner,
+        directory: &std::path::Path,
+        executable: &str,
+    ) -> std::process::Output {
+        let path = directory.join(executable);
+        let mut command = match runner {
+            Runner::Native => std::process::Command::new(&path),
+            Runner::Emulator => {
+                let mut command = std::process::Command::new(self.emulator);
+                command.arg(&path);
+                command
+            }
+            Runner::Docker => {
+                let mut command = std::process::Command::new("docker");
+                command
+                    .args(["run", "--rm", "--platform", self.docker, "-v"])
+                    .arg(format!("{}:/check:ro", directory.display()))
+                    .args([self.image, &format!("/check/{executable}")]);
+                command
+            }
+        };
+        command.output().expect("the runner was available")
+    }
 }

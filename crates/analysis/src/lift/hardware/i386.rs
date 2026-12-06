@@ -8,9 +8,9 @@ use vlk_eval::eval;
 
 #[test]
 fn integer_instructions_match_linux_i386() {
-    if !super::docker_available("linux/386", "i386/alpine", "i686") {
+    let Some(runner) = super::I386.runner() else {
         return;
-    }
+    };
     let directory = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."))
         .join("target/i386-hardware");
     fs::create_dir_all(&directory).expect("create i386 processor test directory");
@@ -92,7 +92,7 @@ fn integer_instructions_match_linux_i386() {
             String::from_utf8_lossy(&output.stderr)
         );
     }
-    let output = super::docker_run("linux/386", "i386/alpine", &directory, "check");
+    let output = super::I386.run(&runner, &directory, "check");
     assert!(
         output.status.success(),
         "i386 execution: {}",

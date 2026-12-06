@@ -133,20 +133,17 @@ RUN if [ "$SIGNATURE_BUILD" != 1 ]; then \
       && rm -rf /var/lib/apt/lists/*; \
     fi
 
-# The tests run under nextest, and the hardware checks start containers of
-# other architectures through the host's Docker socket.
+# The tests run under nextest; the hardware checks run their programs for other
+# architectures under the QEMU user emulators.
 ARG NEXTEST_VERSION=0.9.152
 ARG NEXTEST_SHA256=d039b43c3e0958441b6ad0a39c8884d018b3d2e8fb9928f209074b1100b5e17a
-ARG DOCKER_VERSION=29.10.1
-ARG DOCKER_SHA256=061642059fa7f2ed9b2f04a327a951cff4249585cf04b2661c2a6539197c9962
 RUN curl -fsSLo /tmp/nextest.tar.gz "https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-${NEXTEST_VERSION}/cargo-nextest-${NEXTEST_VERSION}-x86_64-unknown-linux-gnu.tar.gz" \
  && printf '%s  /tmp/nextest.tar.gz\n' "${NEXTEST_SHA256}" | sha256sum -c - \
  && tar -C /usr/local/bin -xzf /tmp/nextest.tar.gz cargo-nextest \
  && rm /tmp/nextest.tar.gz \
- && curl -fsSLo /tmp/docker.tgz "https://download.docker.com/linux/static/stable/x86_64/docker-${DOCKER_VERSION}.tgz" \
- && printf '%s  /tmp/docker.tgz\n' "${DOCKER_SHA256}" | sha256sum -c - \
- && tar -C /usr/local/bin --strip-components=1 -xzf /tmp/docker.tgz docker/docker \
- && rm /tmp/docker.tgz
+ && apt-get update \
+ && apt-get install -y --no-install-recommends qemu-user \
+ && rm -rf /var/lib/apt/lists/*
 
 # The Rust fixtures in tests/fixtures/ are built with an older Rust, whose
 # standard library the tests name addresses and functions in.

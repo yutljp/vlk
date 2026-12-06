@@ -31,9 +31,9 @@ fn compile(assembly: &Path, executable: &Path, entry: &str) {
 fn integer_instructions_match_arm_linux() {
     use std::fmt::Write as _;
 
-    if !super::docker_available("linux/arm/v7", "alpine:3.20", "armv7") {
+    let Some(runner) = super::ARM32.runner() else {
         return;
-    }
+    };
     let scratch =
         Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../..")).join("target/arm32-hardware");
     fs::create_dir_all(&scratch).unwrap();
@@ -125,12 +125,7 @@ fn integer_instructions_match_arm_linux() {
         let executable = scratch.join(format!("{mode}.elf"));
         fs::write(&assembly, source).unwrap();
         compile(&assembly, &executable, "_start");
-        let output = super::docker_run(
-            "linux/arm/v7",
-            "alpine:3.20",
-            &scratch,
-            &format!("{mode}.elf"),
-        );
+        let output = super::ARM32.run(&runner, &scratch, &format!("{mode}.elf"));
         assert!(
             output.status.success(),
             "{mode}: {}",
@@ -196,9 +191,9 @@ fn integer_instructions_match_arm_linux() {
 fn vector_loads_match_arm_linux() {
     use std::fmt::Write as _;
 
-    if !super::docker_available("linux/arm/v7", "alpine:3.20", "armv7") {
+    let Some(runner) = super::ARM32.runner() else {
         return;
-    }
+    };
     let scratch = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."))
         .join("target/arm32-vector-hardware");
     fs::create_dir_all(&scratch).unwrap();
@@ -233,12 +228,7 @@ fn vector_loads_match_arm_linux() {
         let executable = scratch.join(format!("{mode}.elf"));
         fs::write(&assembly, source).unwrap();
         compile(&assembly, &executable, "_start");
-        let output = super::docker_run(
-            "linux/arm/v7",
-            "alpine:3.20",
-            &scratch,
-            &format!("{mode}.elf"),
-        );
+        let output = super::ARM32.run(&runner, &scratch, &format!("{mode}.elf"));
         assert!(
             output.status.success(),
             "{}",
@@ -363,16 +353,11 @@ int check(void) {{
             String::from_utf8_lossy(&build.stderr)
         );
     }
-    if !super::docker_available("linux/arm/v7", "alpine:3.20", "armv7") {
+    let Some(runner) = super::ARM32.runner() else {
         return;
-    }
+    };
     for mode in ["arm", "thumb"] {
-        let output = super::docker_run(
-            "linux/arm/v7",
-            "alpine:3.20",
-            &scratch,
-            &format!("{mode}-check"),
-        );
+        let output = super::ARM32.run(&runner, &scratch, &format!("{mode}-check"));
         assert!(
             output.status.success(),
             "{mode}: {:?}: {}",

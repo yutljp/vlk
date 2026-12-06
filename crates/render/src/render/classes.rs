@@ -1,5 +1,3 @@
-//! Runtime class names in object initialization and destruction.
-
 use std::collections::HashSet;
 use std::fmt::Write;
 

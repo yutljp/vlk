@@ -296,7 +296,6 @@ fn multiply(function: u32) -> Alu {
     }
 }
 
-/// Decodes the instruction at the start of `bytes`.
 pub fn decode(bytes: &[u8]) -> Option<Instruction> {
     let Some(&[first, second]) = bytes.first_chunk::<2>() else {
         return None;

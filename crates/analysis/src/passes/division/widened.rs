@@ -25,7 +25,6 @@ fn definition_before(stmts: &[vlk_ir::ir::Stmt], before: usize, reg: u16) -> Opt
     })
 }
 
-/// The register a masked read looks at.
 fn view_base(expr: &Expr) -> Option<u16> {
     match strip_mask(expr) {
         Expr::Reg { index, .. } => Some(*index),
@@ -50,8 +49,6 @@ fn inline_shift(expr: &Expr) -> Option<(u16, u64)> {
     Some((base, *amount))
 }
 
-/// The `(statement, dividend, divisor)` of the widened signed division, if the
-/// block holds one.
 pub(crate) fn widened_signed_site(stmts: &[vlk_ir::ir::Stmt]) -> Option<(usize, Expr, u64)> {
     for probe in 0..stmts.len() {
         let vlk_ir::ir::Stmt::Assign { value, .. } = &stmts[probe] else {
@@ -143,7 +140,6 @@ pub(crate) fn widened_signed_site(stmts: &[vlk_ir::ir::Stmt]) -> Option<(usize, 
     None
 }
 
-/// The dividend and divisor of the product the shifts read.
 fn widened_product(
     stmts: &[vlk_ir::ir::Stmt],
     before: usize,

@@ -1,5 +1,3 @@
-//! Calls through header-derived COM interface fields.
-
 use std::collections::{HashMap, HashSet};
 
 use vlk_base::target::Format;

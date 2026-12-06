@@ -1,5 +1,3 @@
-//! The flags blocks pass to the blocks after them.
-
 use std::collections::{HashMap, HashSet};
 
 use vlk_base::target::Isa;
@@ -31,7 +29,6 @@ const ZERO_CARRIED: u16 = vlk_ir::ir::TEMP_BASE + 0x4c;
 const CONDITION_BYTE: u16 = vlk_ir::ir::TEMP_BASE + 0x55;
 const CONDITION_OVERFLOW: u16 = vlk_ir::ir::TEMP_BASE + 0x56;
 
-/// The register a block's zero flag is carried in.
 fn zero_carried(isa: Isa) -> u16 {
     if isa == Isa::Arm32 {
         vlk_ir::ir::TEMP_BASE + 0x54
@@ -120,9 +117,6 @@ pub(super) fn flags(
     carried
 }
 
-/// Blocks that read flags they do not know start from a stored byte of
-/// them, where every block before them ends with flags whose values are
-/// known.
 fn carry_conditions(
     isa: Isa,
     blocks: &[Block],
@@ -197,13 +191,9 @@ fn reads_unknown_flags(block: &Block) -> bool {
     })
 }
 
-/// The flags each block starts from, by a forward pass over the blocks: a
-/// block that leaves the flags alone passes on what came in, one that sets
-/// them passes on its own, and a join keeps flags only of one shape from
-/// every block before it. Blocks that read flags they do not know start
-/// from those; the blocks that set them pass their operands on. A
-/// jump-table case may be entered by a jump the blocks do not show, so it
-/// never takes flags.
+/// A forward pass: a join keeps flags only of one shape from every block before it.
+/// A jump-table case may be entered by a jump the blocks do not show, so it never
+/// takes flags.
 pub(super) fn carry_flags(
     blocks: &[Block],
     exits: &HashMap<u64, Exit>,
@@ -213,7 +203,6 @@ pub(super) fn carry_flags(
     let mut carried = Carried::default();
     let count = blocks.len();
     let exit = |index: usize| exits.get(&blocks[index].start);
-    // The shape of the flags on entry to each block: None for unknown.
     let mut entry: Vec<Option<flags::Flags>> = vec![None; count];
     let opaque = |index: usize| index == 0 || extra_targets.contains(&blocks[index].start);
     let out = |index: usize, entry: &[Option<flags::Flags>]| match exit(index) {
@@ -302,7 +291,6 @@ pub(super) fn carry_zero(
     }
 }
 
-/// Reachable entries whose every incoming path supplies the requested flags.
 fn known_flag_entries(
     blocks: &[Block],
     exits: &HashMap<u64, Exit>,

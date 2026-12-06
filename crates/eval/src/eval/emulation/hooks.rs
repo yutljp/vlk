@@ -1,5 +1,3 @@
-//! Common C library calls, selected by imported symbol name.
-
 mod arrays;
 mod strings;
 
@@ -866,7 +864,6 @@ impl Runner<'_> {
         if matches!(hook, Hook::Random) {
             return Ok(u64::from(self.random.next()));
         }
-        // An invalid argument or memory access aborts the hook and the run.
         let first = match self.argument(0, convention, kind) {
             Ok(value) => value,
             Err(stop) => return Err(stop),
@@ -1422,7 +1419,6 @@ impl Runner<'_> {
         Ok(result)
     }
 
-    /// Models `strcspn` on the string at `first`.
     fn complement_span_hook(
         &mut self,
         first: u64,
@@ -1472,7 +1468,6 @@ impl Runner<'_> {
         }
     }
 
-    /// Models the string and memory comparison functions.
     fn compare_hook(
         &mut self,
         hook: Hook,
@@ -1529,7 +1524,6 @@ impl Runner<'_> {
 }
 
 impl Runner<'_> {
-    // A failed pointer, stream or memory operation aborts this input call.
     fn getline_hook(
         &mut self,
         pointer: u64,

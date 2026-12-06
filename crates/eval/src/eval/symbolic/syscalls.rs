@@ -1,5 +1,3 @@
-//! Symbolic Linux syscall dispatch.
-
 use super::{Evaluation, State, Term};
 use crate::eval::emulation::io::Operation;
 use crate::symbolic::invalid;

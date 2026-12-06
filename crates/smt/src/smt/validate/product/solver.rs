@@ -1,5 +1,3 @@
-//! The z3 process the product's queries go to, and their replies.
-
 use std::collections::HashMap;
 use std::io::{BufRead, BufReader, Write};
 use std::process::{Command, Stdio};
@@ -12,37 +10,28 @@ use crate::smt::validate::Strategy;
 #[derive(Clone)]
 pub(crate) enum Reply {
     Unsat,
-    /// Satisfiable, with the requested Booleans' values in the model.
     Sat(Vec<bool>),
     Unknown(String),
 }
 
-/// A z3 process answering one query at a time.
 pub(crate) struct Solver {
     pub(super) child: std::process::Child,
     pub(super) stdin: std::process::ChildStdin,
     pub(super) stdout: BufReader<std::process::ChildStdout>,
     pub(super) stats: Stats,
-    /// The replies to queries asked already, by the digest of the query
-    /// and the names asked for, strategy and limit: the queries of one large
-    /// function, kept whole, take gigabytes.
+    /// Keyed by the query's digest: the queries of one large function, kept whole, take
+    /// gigabytes.
     pub(super) replies: HashMap<(Digest, Strategy, u64), Reply>,
-    /// The replies to Horn clauses solved already, by the clauses' digest
-    /// and limit.
     pub(super) horns: HashMap<(Digest, u64), Reply>,
-    /// The query z3 last found satisfiable and still holds a model of.
     satisfied: Option<String>,
     /// When the process stops answering: z3 exits by itself then, and every
     /// query after it is undecided.
     deadline: Option<Instant>,
-    /// The memory the process may take, in megabytes.
     megabytes: Option<u32>,
     /// A second process for samples, which need unsat cores: z3 keeps
     /// that option through a reset, and the tactics that reduce bit-vector
     /// sizes refuse to run with it.
     sampler: Option<Box<Solver>>,
-    /// Bitwuzla, started on the first query it is asked; `Missing` when it
-    /// is not installed.
     bitwuzla: Second,
     /// Bitwuzla's undecided replies in a row: past `MISSES`, the
     /// function's queries are of a kind it is slow on, and it is asked no
@@ -54,7 +43,6 @@ pub(crate) struct Solver {
     /// Whether a model of an abstracted query that is not one of the query
     /// dropped invariant candidates.
     pub(super) guessed: bool,
-    /// The values guessed so, by the key of their query.
     guesses: HashMap<(Digest, Strategy, u64), Reply>,
 }
 
@@ -66,7 +54,6 @@ enum Second {
     Missing,
 }
 
-/// Where checking an application spent its solver work.
 #[derive(Debug, Clone, Default)]
 pub struct Stats {
     pub blocks: usize,
@@ -93,7 +80,6 @@ impl Solver {
         Self::start_within(deadline, deadline.map(|_| MEGABYTES))
     }
 
-    /// A process bounded as `start_until` says, by `megabytes` of memory.
     pub(super) fn start_within(deadline: Option<Instant>, megabytes: Option<u32>) -> Option<Self> {
         let mut command = Command::new("z3");
         command.args(["-in", "-smt2"]);
@@ -130,10 +116,8 @@ impl Solver {
         })
     }
 
-    /// The lines z3 prints for `request`, read up to a marker echoed after
-    /// it, so that whatever z3 prints, such as an error, is never read as
-    /// the reply to a later request; none when z3 has stopped, which then
-    /// starts again.
+    /// Reads up to a marker echoed after the request, so that an error z3 prints is never
+    /// taken as the reply to a later request. None when z3 has stopped; it then starts again.
     fn request(&mut self, request: &str) -> Option<Vec<String>> {
         let lines = self.exchange(request);
         if lines.is_none()
@@ -150,7 +134,6 @@ impl Solver {
         lines
     }
 
-    /// Whether the deadline has passed.
     pub(crate) fn expired(&self) -> bool {
         self.deadline
             .is_some_and(|deadline| Instant::now() >= deadline)
@@ -172,7 +155,6 @@ impl Solver {
         }
     }
 
-    /// The one answer to a request, or what z3 printed instead.
     fn reply(&mut self, request: &str) -> Result<String, String> {
         let lines = self.request(request).ok_or("z3 stopped")?;
         if lines.iter().any(|line| line.starts_with("(error")) {
@@ -199,13 +181,9 @@ impl Solver {
         {
             return reply.clone();
         }
-        // With the computations the solvers reason about slowly abstracted,
-        // a proof stands. A model of the abstraction need not be one of the
-        // query: its constants are given to the query, which then takes
-        // little reasoning, and drop invariant candidates when they satisfy
-        // it. When they do not, the abstraction's values still drop them,
-        // but not after [`Solver::exact`] is set; a check that fails after
-        // such a guess is made again with it set.
+        // A proof of the abstraction stands. Its model's constants are given to the query;
+        // when they do not satisfy it, the model still drops invariant candidates unless
+        // [`Solver::exact`] is set, and a check that fails after such a guess is redone with it.
         if strategy == Strategy::WordLevel
             && let Some(abstracted) = super::abstraction::abstracted(query)
         {
@@ -259,8 +237,6 @@ impl Solver {
         reply
     }
 
-    /// `query` with each bit-vector constant it declares set to its value in
-    /// the model z3 just found, or none when z3 gives no values.
     fn pinned(&mut self, query: &str) -> Option<String> {
         let constants: Vec<&str> = query
             .lines()
@@ -375,11 +351,9 @@ impl Solver {
         }
     }
 
-    /// Bitwuzla's reply to `query`, when it is installed and its reply is
-    /// one to take: a proof, or values that drop invariant candidates. A
-    /// model for an obligation is left to z3, which then holds it for the
-    /// counterexample, and so is a model of a widened query, which need
-    /// not be one of the query.
+    /// Only a proof, or values that drop invariant candidates, is taken. A model for an
+    /// obligation is left to z3, which then holds it for the counterexample, and so is a
+    /// model of a widened query, which need not be one of the query.
     pub(super) fn second(&mut self, query: &str, rlimit: u64, names: &[&str]) -> Option<Reply> {
         if self.expired() || self.misses >= MISSES || matches!(self.bitwuzla, Second::Missing) {
             return None;
@@ -411,7 +385,6 @@ impl Solver {
             _ => 0,
         };
         let taken = match reply {
-            // A process that stopped on an error starts again on the next query.
             None => {
                 self.bitwuzla = Second::Unstarted;
                 None
@@ -426,11 +399,9 @@ impl Solver {
         taken
     }
 
-    /// The values of the Booleans `names` in a model of `query`, found with
-    /// the first side's bit-vector inputs assumed to hold values drawn from
-    /// `seed`; the assumptions the query contradicts are left out, so the
-    /// model is one of `query` itself. None when no model was found within
-    /// `rlimit`.
+    /// A model of `query` with the first side's bit-vector inputs assumed to hold values drawn
+    /// from `seed`; assumptions the query contradicts are left out, so the model is one of
+    /// `query` itself.
     pub(crate) fn sample(
         &mut self,
         query: &str,
@@ -559,7 +530,6 @@ impl Solver {
     }
 }
 
-/// What stands for a query in the kept replies.
 type Digest = [u8; 32];
 
 fn digest(query: &str, names: &str) -> Digest {
@@ -570,16 +540,12 @@ fn digest(query: &str, names: &str) -> Digest {
     hasher.finalize().into()
 }
 
-/// The reason a query past the deadline is undecided.
 const EXPIRED: &str = "time limit";
 
-/// The memory one solver process of a time-bounded check may take, in
-/// megabytes: z3 stops on a query that takes more, and the query is
-/// undecided. One query of the Rust fixtures took five gigabytes within
-/// its minute.
+/// z3 stops on a query that takes more, and the query is undecided. One query of the
+/// Rust fixtures took five gigabytes within its minute.
 const MEGABYTES: u32 = 1024;
 
-/// What z3 is asked to print after each request, marking the end of its reply.
 const END: &str = "vlk-end";
 
 impl Drop for Solver {
@@ -590,7 +556,6 @@ impl Drop for Solver {
     }
 }
 
-/// The Booleans in a reply to `get-value`, in order.
 pub(super) fn booleans(text: &str) -> Vec<bool> {
     text.split(|c: char| c.is_whitespace() || c == '(' || c == ')')
         .filter_map(|token| match token {

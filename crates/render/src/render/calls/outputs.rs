@@ -1,5 +1,3 @@
-//! Conversion and assignment of call results.
-
 use std::collections::HashSet;
 
 use super::{expression, identity_output, only_word, return_type, scalar_fusion, scalar_output};

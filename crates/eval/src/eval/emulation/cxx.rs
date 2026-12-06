@@ -1,5 +1,3 @@
-//! Concrete adapters for standard C++ stream calls.
-
 use super::{Runner, Stop};
 use crate::eval::cxx::{self, Call, Direction, Layout, Machine};
 use vlk_types::types::{CallKind, Convention};
@@ -54,7 +52,6 @@ impl Runner<'_> {
     }
 }
 
-// Every argument and memory failure aborts the call.
 impl Machine for Adapter<'_, '_> {
     type Byte = u8;
     type Value = u64;
@@ -403,8 +400,6 @@ impl Adapter<'_, '_> {
         self.write(destination, &value.to_le_bytes()[..usize::from(bits / 8)])
     }
 
-    /// Writes the second argument to standard output as a decimal integer of
-    /// `bits` bits.
     fn output_integer(&mut self, signed: bool, bits: u8) -> Result<(), Stop> {
         let value = match self.argument(1) {
             Ok(value) => value,

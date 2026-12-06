@@ -1,5 +1,3 @@
-//! Native differential checks shared by all execution interfaces.
-
 use std::fs;
 use std::io::BufReader;
 use std::path::{Path, PathBuf};

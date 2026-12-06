@@ -1,31 +1,6 @@
-//! Candidate equations that concrete runs of both sides break, dropped
-//! before the solver is asked about them.
-//!
-//! Each run starts both sides in one state the function's start allows and
-//! runs them block by block, as the product does, with what the solver may
-//! choose fixed to particular values: a call or a machine statement leaves
-//! the same values on both sides, the 32-bit ones a narrow result needs,
-//! and the original side's memory as it was before it, which keeps every
-//! byte one keeps;
-//! an operation without a model is a function of its arguments; an
-//! undefined value of the original is any value. Every state a run enters a
-//! block in is then one the solver's model reaches, so an equation false
-//! there is in no invariant the inference could find: it keeps only
-//! equations that hold from the start and that every edge keeps. Dropping
-//! such an equation before asking changes nothing the inference ends with,
-//! and spares queries with a counterexample, which the solver can take long
-//! to find.
-//!
-//! A run ends at a return, and stops where the model leaves a choice this
-//! does not make: a division by zero, a floating-point result the processor
-//! running vlk would choose, a statement other than an assignment, store,
-//! call, machine statement or branch. A rewritten side with undefined
-//! values of its own, or with calls or machine statements that change or
-//! set other registers than the original's, is not run: the product takes
-//! those from the original.
-//!
-//! The runs start from values of four kinds, as registers and memory hold
-//! any value or small ones, so that both ways of a bounds check are taken.
+//! Concrete runs from one allowed start state break candidate equations before the
+//! solver is asked, sparing slow counterexample queries. A run stops where the model
+//! leaves a choice open, such as a division by zero.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
@@ -35,12 +10,9 @@ use vlk_ir::ir::{Block, Expr, Operation, RegRef, Stmt};
 use super::{Application, Candidate, NARROW_STACK};
 use crate::smt::validate::modeled;
 
-/// How many runs start from different states.
 const RUNS: u64 = 16;
-/// How many statements both sides run at most in one run.
 const STEPS: usize = 40_000;
 
-/// For each block, the candidates some run breaks on entering it.
 pub(super) fn broken(application: &Application, candidates: &[Candidate]) -> Vec<BTreeSet<usize>> {
     let mut broken = vec![BTreeSet::new(); application.before.len()];
     if !runnable(application) {
@@ -111,7 +83,6 @@ fn chosen(parts: &[u64]) -> u64 {
     state
 }
 
-/// What one side holds.
 #[derive(Clone)]
 struct State {
     /// The run, whose two lowest bits say whether registers and memory hold
@@ -120,7 +91,6 @@ struct State {
     registers: BTreeMap<u16, u64>,
     /// The bytes written; any other holds what `chosen` gives its address.
     memory: HashMap<u64, u8>,
-    /// Whether memory holds the most significant byte of a value first.
     big_endian: bool,
 }
 
@@ -233,8 +203,6 @@ impl State {
     }
 }
 
-/// Runs both sides from one start, recording the candidates broken at each
-/// block entered.
 fn sample(
     application: &Application,
     candidates: &[Candidate],

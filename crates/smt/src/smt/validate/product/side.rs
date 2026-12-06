@@ -1,5 +1,3 @@
-//! What each side of the product holds: its registers, memory and the facts both sides share.
-
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
@@ -8,7 +6,6 @@ use crate::smt::validate::{BITS, MEMORY, Script, modeled, registers_read};
 use crate::smt::{Value, constant, low, memory_value_resolved};
 use vlk_ir::ir::{Expr, RegRef};
 
-/// One side's symbolic state within a block.
 #[derive(Clone)]
 pub(super) struct Side {
     /// The prefix of the symbols for the registers' values on entry.
@@ -18,38 +15,29 @@ pub(super) struct Side {
     pub(super) shared: Rc<BTreeSet<u16>>,
     pub(super) registers: BTreeMap<u16, String>,
     pub(super) memory: String,
-    /// Whether memory holds the most significant byte of a value first.
     pub(super) big_endian: bool,
-    /// The definedness of everything this side computed so far.
     pub(super) defined: String,
-    /// What both sides know of the one memory they share.
     pub(super) facts: Rc<Facts>,
 }
 
-/// Facts of the memory both sides of a block share.
 #[derive(Default)]
 pub(super) struct Facts {
     /// A Boolean of the script that holds of every fact so far.
     pub(super) known: RefCell<String>,
-    /// The memories calls left that keep bytes of the frame.
     pub(super) layers: RefCell<Vec<Layer>>,
 }
 
-/// The memory a statement leaves, which keeps the bytes of the memory
-/// before it that both sides' stack pointers place where `kept` says. Only
-/// a load from the stack pointer plus a constant reads a kept byte: a
-/// pointer from elsewhere may reach the frames of the function's callers,
-/// which a callee may be handed and write.
+/// Keeps the bytes of the memory before it that both sides' stack pointers place where
+/// `kept` says. Only a load from the stack pointer plus a constant reads a kept byte: a
+/// pointer from elsewhere may reach the callers' frames, which a callee may write.
 pub(super) struct Layer {
     pub(super) memory: String,
     pub(super) inner: String,
-    /// The stack pointer and the width addresses read it at.
     pub(super) sp: (u16, u8),
     pub(super) stack: (String, String),
     pub(super) kept: Kept,
 }
 
-/// Where a layer keeps the bytes before it, from the stack pointer.
 pub(super) enum Kept {
     /// At this many bytes or more past it: a call leaves the frame past
     /// the arguments it may write.
@@ -78,8 +66,6 @@ impl Side {
         }
     }
 
-    /// What the side's statements so far assume: their definedness, and
-    /// what both sides know of the memory.
     pub(super) fn premise(&self) -> String {
         let known = self.facts.known.borrow();
         if known.is_empty() {
@@ -89,9 +75,6 @@ impl Side {
         }
     }
 
-    /// For each byte `expr` loads from a memory a call left, that the
-    /// memory holds the byte the memory before the call held, where the
-    /// call keeps it: the definition of the layer, at the bytes read.
     pub(super) fn layer_facts(&self, script: &mut Script, expr: &Expr) {
         if self.facts.layers.borrow().is_empty() {
             return;
@@ -276,8 +259,6 @@ impl Side {
     }
 }
 
-/// The applications in `expr` of operations the solver does not model,
-/// each after those among its arguments.
 pub(super) fn opaque<'a>(expr: &'a Expr, found: &mut Vec<&'a Expr>) {
     for child in vlk_ir::ir::visit::children(expr) {
         opaque(child, found);
@@ -289,7 +270,6 @@ pub(super) fn opaque<'a>(expr: &'a Expr, found: &mut Vec<&'a Expr>) {
     }
 }
 
-/// The address and width of each load in `expr`.
 pub(super) fn collect_loads<'a>(expr: &'a Expr, found: &mut Vec<(&'a Expr, u8)>) {
     if let Expr::Load { addr, width, .. } = expr {
         found.push((addr, *width));
@@ -299,7 +279,6 @@ pub(super) fn collect_loads<'a>(expr: &'a Expr, found: &mut Vec<(&'a Expr, u8)>)
     }
 }
 
-/// How many undefined values `expr` applies.
 pub(super) fn undefined_count(expr: &Expr) -> usize {
     let mut found = Vec::new();
     opaque(expr, &mut found);
@@ -311,7 +290,6 @@ pub(super) fn undefined_count(expr: &Expr) -> usize {
         .count()
 }
 
-/// Whether `expr` applies an operation the solver does not model.
 pub(super) fn opaque_any(expr: &Expr) -> bool {
     let mut found = Vec::new();
     opaque(expr, &mut found);

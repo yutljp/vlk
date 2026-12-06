@@ -26,17 +26,13 @@ pub(crate) fn checked<R>(
     checked_assuming(site, ir, &Callees::default(), run)
 }
 
-/// What the summaries of a function's callees tell a pass that relies on
-/// them.
 #[derive(Debug, Default)]
 pub struct Callees {
-    /// The callees that return 32-bit values.
     pub narrow_results: Vec<u64>,
     /// The callees that take no result address in `AArch64`'s x8.
     pub without_result_address: Vec<u64>,
 }
 
-/// The same for a pass that relies on what `callees` says.
 #[inline]
 pub(crate) fn checked_assuming<R>(
     site: &'static str,
@@ -58,21 +54,15 @@ pub(crate) fn checked_assuming<R>(
     run(ir)
 }
 
-/// What checks each pass in a build with the `validate` feature: whether
-/// the checks are on, and what is told of a pass that has run, with the
-/// blocks it was given.
 #[cfg(feature = "validate")]
 pub struct Validation {
     pub enabled: fn() -> bool,
     pub applied: fn(&'static str, Vec<vlk_ir::ir::Block>, &FunctionIr, &Callees),
 }
 
-/// Set by the code that checks, when checking is first asked for.
 #[cfg(feature = "validate")]
 pub static VALIDATION: std::sync::OnceLock<Validation> = std::sync::OnceLock::new();
 
-/// A call record that names `dependencies` as the registers the call reads,
-/// for tests.
 #[cfg(test)]
 pub(crate) fn test_call_abi(
     dependencies: Vec<u16>,

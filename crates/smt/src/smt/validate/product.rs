@@ -1,82 +1,17 @@
-//! Checks a pass application as a whole, for rewrites a statement-by-
-//! statement comparison cannot justify: a register renamed throughout the
-//! function, a frame address taken from another register, a constant known
-//! from another block, or an assignment dropped or added.
-//!
-//! The function before the pass and the one after it run side by side, block
-//! by block. Assignments are private to each side; every other statement is
-//! paired with the one at the same place on the other side, and must do the
-//! same thing: store the same bytes at the same address, branch the same way,
-//! return the same value, call with the same inputs. Each block is checked
-//! from any entry states of the two sides related by that block's
-//! invariants, equations between an expression of the original function and
-//! one of the rewritten function. The invariants are inferred: candidates
-//! come from where the rewritten statements differ, and those any edge can
-//! break are dropped until every edge keeps the rest (Houdini). Both sides
-//! start the function in the same state.
-//!
-//! A callee, like a machine instruction, is taken to compute what it changes
-//! from what it reads: given the same inputs on both sides it changes the
-//! same registers and memory the same way. A call reads what the IR says it
-//! does: its expressions, the registers its convention reads unnamed, those
-//! its declaration names, and memory; the stack pointer only when its
-//! declaration names it. A pass may therefore move the stack pointer before
-//! a call of unknown arguments, though such a callee may read arguments
-//! from the stack: this check follows the IR, which counts no stack pointer
-//! among what such a call reads. A register the callee changes that one of the
-//! call's outputs takes changes only in that output's destination: the
-//! register keeps its value, as `statement_writes` has the passes read it.
-//!
-//! A callee whose summary finds it returning 32-bit values returns its
-//! result zero-extended, and one whose summary finds it taking no result
-//! address reads none in x8, for a pass that relies on the summary. A
-//! register a call reads unnamed, `AArch64`'s x8 or `SysV`'s al, is not
-//! compared where it holds a value the code also computes with, which
-//! `split_variables` takes for scratch the call passes by: this check takes
-//! that judgement as given.
-//!
-//! A callee of known arguments leaves the caller's frame alone at and above
-//! the end of its stack arguments, eight bytes for each argument from where
-//! its convention places them, when the function before the pass uses no
-//! address in its frame as a value: such a frame is reached only through
-//! the stack pointer, and the callee owns only its arguments' slots. A byte
-//! is kept only where both sides' stack pointers place it past them.
-//!
-//! An undefined value, and what a call leaves in a register no output
-//! takes, is any value. What is proved is that for every choice of the
-//! original's, the rewritten function does what the original does for some
-//! choice of its own undefined values: it may say less of a value than the
-//! original, never more. The choices tried for the rewritten side are those
-//! `run::assign_stretch` describes; where none applies, its undefined
-//! values are any values too, which asks more than is needed. Where the
-//! function hands a value to its caller or a callee, the bits of the
-//! original's value that come from undefined values, as `poison` follows
-//! them, are not compared: no code may rely on them.
-//! An operation without an SMT model is one unknown function of its
-//! arguments, the same on both sides.
-//!
-//! A division by zero is undefined, as the IR has it: where the original
-//! divides by zero, nothing after is compared. That is what x86 does, which
-//! faults. The divisions of `AArch64`, ARM, RISC-V and MIPS give a value
-//! instead, which the recording writes into both sides before the check:
-//! each division by a divisor that may be zero becomes a choice between that
-//! value and the division.
-//!
-//! A function's result is what its return type keeps, the type being the
-//! one the pass leaves: the low bits of an integer type's width, fewer when
-//! the pass has every return read one register at a narrower width, and
-//! nothing for a function returning nothing. Which type the callers see is the
-//! signature recovery's inference; this check takes it as given.
-//!
-//! An application the inferred equations do not prove is put to z3's Horn
-//! engine as a whole: one relation per block between the two sides' states
-//! on entry, which it may find any invariant for, or refute with a path
-//! from the function's start. On an architecture with 32-bit addresses the
-//! function starts with its stack pointer clear of address zero and of the
-//! top of the address space by more than any frame, as the passes take
-//! frame addresses not to wrap; and its stack pointer is aligned as the
-//! function's entry alignment says, which its convention gives, or the
-//! kernel for an executable's entry point.
+//! Checks a pass application as a whole, for rewrites a statement-by-statement
+//! comparison cannot justify. Both sides run block by block from entry states related
+//! by inferred invariants (Houdini); the rest goes to z3's Horn engine. Taken as given:
+//! - A callee changes registers and memory as a function of what the IR says it reads;
+//!   the stack pointer only when its declaration names it.
+//! - Callee summaries, the scratch registers `split_variables` finds, and the inferred
+//!   return type are right.
+//! - A callee of known arguments leaves the caller's frame alone above its stack
+//!   arguments when the original never uses a frame address as a value.
+//! - Bits from undefined values (`poison`) are not compared where a value leaves the
+//!   function, and an unmodeled operation is the same unknown function on both sides.
+//! - Nothing after a division by zero is compared, as on x86.
+//! - On 32-bit address architectures the stack pointer starts clear of zero and of the
+//!   top of the address space, aligned as the entry alignment says.
 
 mod abstraction;
 mod bitwuzla;
@@ -112,9 +47,7 @@ pub struct Frames {
     pub after: Vec<Vec<Option<i64>>>,
 }
 
-/// How far the stack pointer `sp` is from its value on entry before each
-/// statement of `blocks`, along the edges the product follows; none when a
-/// statement moves it other than by a constant or two edges bring it to a
+/// None when a statement moves it other than by a constant or two edges bring it to a
 /// block at different places.
 pub(crate) fn stack_offsets(blocks: &[Block], sp: u16) -> Option<Vec<Vec<Option<i64>>>> {
     let index: BTreeMap<u64, usize> = blocks
@@ -197,7 +130,6 @@ pub(crate) fn stack_offsets(blocks: &[Block], sp: u16) -> Option<Vec<Vec<Option<
     Some(offsets)
 }
 
-/// A pass application recorded for the whole-function check.
 #[derive(Debug, Clone)]
 pub struct Application {
     pub site: &'static str,
@@ -212,7 +144,6 @@ pub struct Application {
     pub landing_pads: bool,
     /// The stack pointer, on an architecture with 32-bit addresses.
     pub narrow_stack: Option<u16>,
-    /// Whether memory holds the most significant byte of a value first.
     pub big_endian: bool,
     /// The stack pointer, and how far each side's is from its value on
     /// entry when each block starts, original side first; empty for a side
@@ -221,12 +152,9 @@ pub struct Application {
     /// The stack pointer, when the function hands out no address of its
     /// frame.
     pub private_frame: Option<u16>,
-    /// Where, besides, each side's stack pointer is before each statement,
-    /// when only constants move it and no statement of the function
-    /// reaches memory in ways atomics cannot be ordered around, so no
-    /// atomic or barrier writes the frame below its stack pointer on entry.
+    /// Only when constants alone move each side's stack pointer and no atomic or barrier
+    /// can write the frame below the entry stack pointer.
     pub frames: Option<Frames>,
-    /// The function's calling convention.
     pub convention: vlk_types::types::Convention,
     /// The stack pointer and what the function knows of it on entry.
     pub entry_alignment: Option<(u16, vlk_types::types::EntryAlignment)>,
@@ -319,7 +247,6 @@ impl Application {
         }
     }
 
-    /// The facts the entry symbols of `registers` meet.
     fn entry_facts<'a>(&self, registers: impl Iterator<Item = &'a u16>) -> Vec<String> {
         registers
             .filter(|register| self.narrow_registers.contains(register))
@@ -333,7 +260,6 @@ impl Application {
 /// any frame, so frame addresses computed in 32 bits do not wrap.
 const NARROW_STACK: (u64, u64) = (1 << 20, (1 << 32) - (1 << 20));
 
-/// The outcome of checking an [`Application`].
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Verdict {
     /// The rewritten function does what the original did.
@@ -352,7 +278,6 @@ pub enum Verdict {
 /// its side, and one of the rewritten function, evaluated by the other.
 type Candidate = (Expr, Expr);
 
-/// Checks `application` with one solver process.
 #[must_use]
 pub fn check(application: &Application, rlimit: u64, bounded_rlimit: u64) -> Verdict {
     let Some(mut solver) = Solver::start() else {
@@ -364,10 +289,8 @@ pub fn check(application: &Application, rlimit: u64, bounded_rlimit: u64) -> Ver
     check_with(application, &mut solver, rlimit, bounded_rlimit)
 }
 
-/// The same, with where the solver work went, and with at most `seconds`
-/// of elapsed time when given. An application the time runs out on is
-/// undecided unless it was proved by then: what a query cut short leaves
-/// unproved says nothing about the rewrite.
+/// An application the time runs out on is undecided unless proved by then: a query cut
+/// short says nothing about the rewrite.
 #[must_use]
 pub fn check_measured(
     application: &Application,
@@ -425,12 +348,9 @@ fn check_models(
     rlimit: u64,
     bounded_rlimit: u64,
 ) -> Verdict {
-    // A callee that may write any memory makes queries the solver decides
-    // quickly; keeping a private frame's bytes across calls is for an
-    // application that model does not prove, a refutation saying nothing
-    // while the frame's bytes are kept out. The Horn clauses are left to
-    // the model that keeps them: it assumes more, so what they prove of the
-    // other they prove of it too, and they take long.
+    // A callee that may write any memory makes queries the solver decides quickly;
+    // keeping a private frame's bytes across calls is only for an application that
+    // model does not prove.
     let framed = application.private_frame.is_some();
     let coarse = Application {
         private_frame: None,
@@ -469,20 +389,16 @@ fn check_model(
     solver.stats.blocks = before.len();
     solver.stats.candidates = product.candidates.len();
 
-    // Each stronger strategy is for what the ones before leave undecided:
-    // the bounded one for an edge's whole group of candidates, then, if
-    // candidates were dropped undecided, for each of them. Replies are
-    // kept, so a stage asks again only what was undecided.
+    // Each stronger strategy is for what the ones before leave undecided. Replies
+    // are kept, so a stage asks again only what was undecided.
     let strategies = [
         (Strategy::WordLevel, rlimit),
         (Strategy::Integer, rlimit),
         (Strategy::Bounded, bounded_rlimit),
     ];
-    // Most applications are proved with a tenth of the limits, and a query
-    // left undecided with them is mostly left undecided with all of them,
-    // each undecided group being asked again in parts; so the inference
-    // first runs with a tenth, and only an application it leaves unproved
-    // has the whole limits.
+    // Most applications are proved with a tenth of the limits, and a query undecided
+    // with them mostly stays so with all; only an application left unproved gets the
+    // whole limits.
     let tenth = strategies.map(|(strategy, limit)| (strategy, limit / 10));
     if product
         .equations(application, solver, &tenth, false)
@@ -537,9 +453,7 @@ struct Product {
     registers: Vec<u16>,
     runs: Vec<Run>,
     start: (Script, Vec<String>),
-    /// The blocks a path from the first block reaches.
     reached: Vec<bool>,
-    /// Whether an edge leads back to the first block.
     entered_again: bool,
     /// The registers each block enters holding what a call left, on the
     /// original side.
@@ -554,16 +468,11 @@ struct Product {
 const SAMPLED: usize = 16;
 const SAMPLES: u64 = 3;
 
-/// The most candidate equations times blocks an application is checked
-/// with. Every block's run states each candidate on entry and on each way
-/// out, a kilobyte or two apiece: this many is about half a gigabyte. Of
-/// the 5718 applications of the two Rust fixtures proved in 60 s each, one
-/// was larger.
+/// Each block's run states each candidate on entry and on each way out, a kilobyte or
+/// two apiece: this many is about half a gigabyte.
 const SIZE: usize = 300_000;
 
-/// The invariants inferred and the obligation checked under them.
 struct Equations {
-    /// The first obligation the invariants leave unproved.
     failed: Option<Verdict>,
     checked: Vec<Checked>,
     /// Whether every strategy left some query undecided.
@@ -645,10 +554,8 @@ impl Product {
         })
     }
 
-    /// Infers the invariants and checks the obligations under them, asking
-    /// each query with `strategies` in turn until one decides it. The part of
-    /// an undecided group of candidates is asked with the first strategy
-    /// only, and so is a single candidate unless `thorough`.
+    /// The part of an undecided group of candidates is asked with the first strategy only,
+    /// and so is a single candidate unless `thorough`.
     fn equations(
         &self,
         application: &Application,
@@ -738,11 +645,8 @@ impl Product {
                         )
                     }
                 };
-                // Most candidates in a large group fail in states that are
-                // cheap to find with the inputs guessed, while z3 can take
-                // seconds to find one by itself; a few such states take them
-                // out first. A candidate false in a model of the edge's
-                // premises is one the solver would drop as well.
+                // Most candidates in a large group fail in states cheap to find by guessing,
+                // while z3 can take seconds to find one: a few such states take them out first.
                 if invariants[target].len() >= SAMPLED && !barren.contains(&(source, edge)) {
                     let (query, _) = script.query(&format!(
                         "(and {assumed} {path} (or true {}))",
@@ -817,10 +721,8 @@ impl Product {
                                 !group.contains(candidate) || rest.contains(candidate)
                             });
                             weakened = true;
-                            // The rest are asked about again on this edge
-                            // rather than after a pass over every other edge:
-                            // a model that breaks a few candidates at a time
-                            // takes as many passes otherwise.
+                            // The rest are asked again on this edge rather than after a pass over every
+                            // other edge: a model that breaks a few at a time takes as many passes otherwise.
                             if rest.len() < group.len() {
                                 if group.len() == whole {
                                     whole = rest.len();
@@ -946,7 +848,6 @@ struct Checked {
     index: usize,
     /// The registers the invariants make equal, one symbol on both sides.
     shared: BTreeSet<u16>,
-    /// The invariants, as Booleans of the run's script.
     invariant: Vec<String>,
     run: Run,
 }

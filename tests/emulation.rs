@@ -1,5 +1,3 @@
-//! Checks the execution interfaces against compiled C and explicit fault cases.
-
 mod common;
 #[path = "emulation/cxx.rs"]
 mod cxx;

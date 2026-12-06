@@ -1,4 +1,3 @@
-//! Memory queries agree across the CLI, JavaScript API and MCP transport.
 mod common;
 
 use std::path::Path;

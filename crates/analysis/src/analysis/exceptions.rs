@@ -1,5 +1,3 @@
-//! Landing pads of a function and the values they receive.
-
 use std::collections::HashSet;
 
 /// The addresses inside `extent` where an exception may resume: each landing

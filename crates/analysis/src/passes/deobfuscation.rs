@@ -1,5 +1,3 @@
-//! Proven integer predicates and constant dispatcher transitions.
-
 use serde::Serialize;
 
 use vlk_ir::ir::{BinOp, Expr, FunctionIr, Stmt};
@@ -8,11 +6,9 @@ mod dispatcher;
 #[cfg(test)]
 mod tests;
 
-/// Expression and control-flow simplifications proved by the analysis.
 #[derive(Debug, Default, Clone, Copy, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Simplification {
-    /// Whether an expression, predicate or dispatcher was simplified.
     pub simplified: bool,
     /// Conditional branches proved constant.
     pub predicates_removed: usize,

@@ -1,5 +1,3 @@
-//! Stack arguments of i386 calls with constant format strings.
-
 use vlk_ir::ir::{Expr, FunctionIr, Stmt};
 use vlk_loader::loader::Image;
 

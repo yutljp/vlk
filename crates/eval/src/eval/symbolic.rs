@@ -1,5 +1,3 @@
-//! Symbolic evaluation of lifted expressions using the shared SMT translation.
-
 mod cxx;
 mod files;
 mod libc;
@@ -45,7 +43,6 @@ impl State {
 }
 
 impl Term {
-    /// Creates a concrete 64-bit term.
     #[must_use]
     pub fn constant(value: u64) -> Self {
         Self {
@@ -132,7 +129,6 @@ pub struct State {
     branch_observations: Option<Rc<RefCell<BranchObservations>>>,
 }
 
-/// Result of stepping to a branch, target address, or execution boundary.
 pub enum Step {
     /// Successors, with the taken branch first; infeasible states are removed.
     Branch(Vec<State>),
@@ -156,7 +152,6 @@ impl From<Error> for Failure {
 type Evaluation<T> = Result<T, Failure>;
 
 impl State {
-    /// Creates a state at a function name or virtual address.
     pub fn new(
         binary: &dyn crate::emulation::Executable,
         start: &str,
@@ -257,7 +252,6 @@ impl State {
         Ok(state)
     }
 
-    /// Rejects option values outside the limits of the symbolic model.
     fn check_options(options: &Options) -> Result<()> {
         if options.address_limit == 0 || options.address_limit > 256 || options.path_limit == 0 {
             return Err(invalid(
@@ -334,8 +328,6 @@ impl State {
         Ok(stack)
     }
 
-    /// Places the arguments, registers, memory ranges, files and standard input
-    /// that the options name, as given values or as fresh symbols.
     fn initialize_inputs(
         &mut self,
         binary: &dyn crate::emulation::Executable,
@@ -540,7 +532,6 @@ impl State {
         Ok(())
     }
 
-    /// Creates an unconstrained 64-bit value in this state's solver session.
     pub fn symbolic(&self) -> Result<Term> {
         let text = match self.solver.borrow_mut().define(None) {
             Ok(value) => value,
@@ -650,7 +641,6 @@ impl State {
         }
     }
 
-    /// Reads byte terms from concrete addresses using emulation's memory mapping.
     pub fn read_memory(
         &self,
         binary: &dyn crate::emulation::Executable,
@@ -1207,7 +1197,6 @@ impl State {
         }
     }
 
-    /// Current instruction address, before executing its statements.
     #[must_use]
     pub fn address(&self) -> u64 {
         self.address
@@ -1629,8 +1618,6 @@ impl State {
         Ok(None)
     }
 
-    /// Runs an atomic memory instruction on the operand that the first input
-    /// addresses.
     fn atomic(
         &mut self,
         binary: &dyn crate::emulation::Executable,
@@ -1791,8 +1778,6 @@ impl State {
         Ok(())
     }
 
-    /// Runs an atomic load, store, exchange or read-modify-write of one memory
-    /// operand of `width` bytes.
     fn atomic_operation(
         &mut self,
         binary: &dyn crate::emulation::Executable,

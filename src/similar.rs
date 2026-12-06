@@ -45,7 +45,6 @@ pub struct Evidence {
 /// One ranked candidate. A score is evidence overlap, not a probability.
 #[derive(Debug, Serialize)]
 pub struct Match {
-    /// Candidate function in the searched binary.
     pub function: Function,
     /// Weighted feature overlap, between zero and one.
     pub score: f64,

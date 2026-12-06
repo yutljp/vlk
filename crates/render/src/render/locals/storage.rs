@@ -1,5 +1,3 @@
-//! Merging, typing and naming the storage of stack locals.
-
 use super::{
     CType, FrameAccess, FunctionIr, HashMap, Local, MemberIndex, debug, slot_types, ty_width,
 };
@@ -316,10 +314,8 @@ pub(super) fn region_field(
     })
 }
 
-/// The union for overlapping accesses that fill no aligned cell, as a copy
-/// of a few bytes through two overlapping moves does: each layer of
-/// accesses that do not overlap one another is a packed structure in it,
-/// whose fields are named by their offsets in the region.
+/// For overlapping accesses that fill no aligned cell, as a copy through two
+/// overlapping moves does: each layer of non-overlapping accesses is a packed structure.
 pub(super) fn layered_field(
     outer: i64,
     group: &[(i64, u8)],

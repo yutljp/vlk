@@ -1,5 +1,3 @@
-//! Symbolic inputs checked by executing the resulting concrete IR paths.
-
 mod common;
 
 use std::path::{Path, PathBuf};

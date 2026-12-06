@@ -41,12 +41,10 @@ pub(crate) fn apply_width_types(ir: &mut FunctionIr, uniform_32: &std::collectio
         .zip(decided.iter().copied())
         .zip(signed.iter().copied())
     {
-        // A type a prototype names is settled.
         if matches!(param.ty, CType::Named(_)) {
             continue;
         }
         if signed {
-            // Signedness comes from the operations, width from the body.
             if param.ty == CType::U32 || (param.ty == CType::U64 && narrow) {
                 param.ty = CType::I32;
             } else if param.ty == CType::U64 {
@@ -70,8 +68,6 @@ pub(crate) fn apply_width_types(ir: &mut FunctionIr, uniform_32: &std::collectio
             CType::U64
         };
     }
-    // As for the parameters, a returned integer no unsigned operation
-    // computes is most likely signed.
     let mut returned = SignEvidence::default();
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
         if let vlk_ir::ir::Stmt::Ret { value, .. } = stmt {
@@ -92,17 +88,13 @@ pub(crate) fn apply_width_types(ir: &mut FunctionIr, uniform_32: &std::collectio
     }
 }
 
-/// The registers signed operations read, and those unsigned ones read:
-/// comparisons, divisions and right shifts.
 #[derive(Default)]
 pub(crate) struct SignEvidence {
     pub(crate) signed: std::collections::HashSet<u16>,
     pub(crate) unsigned: std::collections::HashSet<u16>,
     /// Registers read by operations whose exact bits require unsigned C arithmetic.
     pub(crate) wrapping: std::collections::HashSet<u16>,
-    /// How many signed and unsigned operations read each register.
     pub(crate) counts: std::collections::HashMap<u16, (usize, usize)>,
-    /// Some unsigned operation was seen, whatever it read.
     any_unsigned: bool,
     /// Local C declarations also account for left shifts.
     variables: bool,
@@ -168,8 +160,6 @@ impl SignEvidence {
         }
     }
 
-    /// Whether the register reads as signed: no more unsigned operations
-    /// read it than signed ones.
     pub(crate) fn mostly_signed(&self, index: u16) -> bool {
         self.counts
             .get(&index)
@@ -228,7 +218,6 @@ impl SignEvidence {
     }
 }
 
-/// The last value assigned to a register anywhere in the body.
 fn last_definition(ir: &FunctionIr, index: u16) -> Option<&vlk_ir::ir::Expr> {
     let mut found = None;
     for block in &ir.blocks {
@@ -243,8 +232,6 @@ fn last_definition(ir: &FunctionIr, index: u16) -> Option<&vlk_ir::ir::Expr> {
     found
 }
 
-/// True when the function's last return moves a value whose 64-bit inputs
-/// are not explained by any narrow use.
 fn returns_wide(
     ir: &FunctionIr,
     outputs: &LiveCallOutputs,
@@ -457,8 +444,6 @@ fn live_call_outputs(ir: &FunctionIr) -> LiveCallOutputs {
     Some(outputs)
 }
 
-/// True when the register carries a 32-bit value: every observed write is
-/// narrow, or — when nothing writes it — every read is a 32-bit view.
 fn narrow_only(
     ir: &FunctionIr,
     register: u16,
@@ -674,7 +659,6 @@ pub(crate) fn scan_reads(
     }
 }
 
-/// True when a wide write is masked within 32 bits or provably fits in them.
 fn masked_wide(value: &vlk_ir::ir::Expr) -> bool {
     use vlk_ir::ir::Expr;
     if matches!(
@@ -947,10 +931,8 @@ pub(crate) fn apply_void_return(ir: &mut FunctionIr) {
     ir.params.retain(|param| param.index != arch::RETURN);
 }
 
-/// A function whose every return writes only the low byte or half-word of
-/// the register it returns (`sete al; ret`, or `mov r15b, 1` then
-/// `mov eax, r15d`) returns that narrow value: the convention leaves the
-/// rest of the return register undefined for the caller.
+/// A function whose every return writes only the low byte or half-word of its return
+/// register (`sete al; ret`) returns that narrow value: the rest is undefined.
 pub(crate) fn apply_partial_return(ir: &mut FunctionIr) {
     use vlk_ir::ir::{BinOp, Expr, Stmt};
     if !ir.blocks.iter().flat_map(|block| &block.stmts).any(|stmt| {
@@ -996,7 +978,6 @@ pub(crate) fn apply_partial_return(ir: &mut FunctionIr) {
         };
         Some((rhs.as_ref().clone(), bytes))
     };
-    // The register a return reads, whole or through a mask of its low bits.
     let returned = |value: &Expr| -> Option<(u16, u64)> {
         match value {
             Expr::Reg { index, .. } => Some((*index, u64::MAX)),
@@ -1040,8 +1021,6 @@ pub(crate) fn apply_partial_return(ir: &mut FunctionIr) {
         let Some(Stmt::Ret { value, .. }) = block.stmts.last() else {
             continue;
         };
-        // A register returns what each definition reaching the return puts
-        // in it.
         let mut values = Vec::new();
         match returned(value) {
             Some((register, mask)) if crate::ssa::Ssa::is_value(register) && mask >= 0xffff => {
@@ -1295,14 +1274,11 @@ pub(crate) fn apply_dwarf_types(
     }
 }
 
-/// The types the prototypes of the library functions the body calls give
-/// the values it passes them and the values they return: the variables
-/// that hold them, and the parameters it passes on unchanged where a
-/// variadic function's format string takes them.
+/// Library prototypes type the values the body passes and receives, and parameters
+/// passed on unchanged where a variadic format takes them.
 pub(crate) fn apply_prototypes(ir: &mut FunctionIr, image: &vlk_loader::loader::Image) {
     use vlk_ir::ir::{Expr, Stmt};
     use vlk_prototypes::prototypes::{called, conversion_types, preferred};
-    // The register a value is, or the low half of.
     let held = |expr: &Expr| match expr {
         Expr::Reg { index, .. } => Some(*index),
         Expr::Bin {

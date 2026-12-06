@@ -46,13 +46,10 @@ impl Architecture {
 pub struct Slice {
     /// Architecture name, preserving the arm64e subtype.
     pub arch: String,
-    /// Mach-O CPU type.
     pub cpu_type: u32,
     /// Mach-O CPU subtype, including capability bits.
     pub cpu_subtype: u32,
-    /// Offset in the universal file.
     pub offset: u64,
-    /// Length of this slice.
     pub size: u64,
 }
 

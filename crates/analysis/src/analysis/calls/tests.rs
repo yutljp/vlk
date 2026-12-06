@@ -3058,7 +3058,6 @@ fn structure(fields: Vec<TypeLayout>) -> TypeLayout {
     }
 }
 
-/// Declarations read from debug information itself.
 mod read {
     use super::*;
     use std::path::Path;

@@ -1,5 +1,3 @@
-//! Bounded decoding of Itanium language-specific exception tables.
-
 mod encoding;
 
 use std::collections::BTreeSet;

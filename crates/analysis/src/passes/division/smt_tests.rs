@@ -1,5 +1,3 @@
-//! Match real division chains and prove their returned values symbolically.
-
 use super::*;
 use vlk_base::target::Isa;
 use vlk_ir::ir::{BinOp, Cond, RegRef};

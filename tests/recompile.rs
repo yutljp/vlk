@@ -1,23 +1,6 @@
-//! The printed pseudo-C must mean what the IR means. Every fixture function
-//! whose optimized IR only computes on integer registers (no memory, calls
-//! or globals) is printed, compiled with the system C compiler, and run on
-//! the inputs the semantics test uses; its results are compared with the
-//! interpreter's. Results are kept in tests/golden/recompile.txt: a new
-//! mismatch or compile failure fails, and an improvement is blessed with
-//! `VLK_BLESS=1 cargo test --release --test recompile`.
-//!
-//! A second pass takes the functions that also read and write memory but
-//! call nothing. Their pointer arguments point into a region at a fixed
-//! address holding the bytes the interpreter's memory holds, and any other
-//! page the compiled code touches is mapped and filled the same way when
-//! it first faults; the region's bytes after the run are compared too, in
-//! `tests/golden/recompile_memory.txt`, or `recompile_memory_x86_64_linux.txt`
-//! on x86-64 Linux, to keep the exact run counts for each host.
-//!
-//! Compiler and driver results for batches of at most 32 functions are cached
-//! under target/recompile-cache; IR expectations share the cache. Comparisons are recomputed.
-//! Batches run in parallel, with results collected in fixture and batch order.
-//! Set `VLK_RECOMPILE_NO_CACHE=1` to compile and run every batch again.
+//! Fixture functions whose IR computes on registers, or on memory without calls, are
+//! printed, compiled and run against the interpreter; results are in
+//! tests/golden/recompile*.txt (`VLK_BLESS=1`). `VLK_RECOMPILE_NO_CACHE=1` ignores target/recompile-cache.
 
 #[path = "recompile/arm64_results.rs"]
 mod arm64_results;
@@ -173,9 +156,7 @@ const LEVELS: [&str; 2] = ["-O1", "-O0"];
 /// A second seed for the values of registers the setup leaves unset: a run
 /// whose result changes with it reads a register that is not a parameter.
 const OTHER_SEED: u64 = 0x5eed_0000;
-/// Rounds of dropping the functions the compiler rejects before giving up.
 const COMPILE_ROUNDS: usize = 8;
-/// The region pointer arguments point into, and its size.
 const REGION: u64 = 0x3000_0000_0000;
 const REGION_SIZE: u64 = 0x1_0000;
 const FRAME_BASE: u64 = 0x3100_0000_0000;
@@ -196,8 +177,6 @@ fn frame_base(isa: Isa) -> u64 {
     }
 }
 
-/// Which functions a pass compares: those computing on registers alone, or
-/// those reading and writing memory too.
 #[derive(Clone, Copy, PartialEq)]
 enum Mode {
     Registers,
@@ -234,10 +213,9 @@ typedef uintptr_t usize;
 typedef intptr_t isize;
 "#;
 
-/// Reads `c|r <function> <count> <arguments in hex>...` lines. `c` prints the
-/// arguments as the parameters' types hold them, sign- or zero-extended to
-/// 64 bits; `r` calls the function and prints its result, a trap, another
-/// signal, or a timeout.
+/// Reads `c|r <function> <count> <arguments in hex>...` lines: `c` prints the arguments
+/// as the parameters' types hold them, extended to 64 bits; `r` calls the function and
+/// prints its result, a trap, another signal, or a timeout.
 const DRIVER: &str = r#"
 static sigjmp_buf vlk_jump;
 static void vlk_signal(int sig) { siglongjmp(vlk_jump, sig); }
@@ -289,11 +267,9 @@ int main(void) {
 }
 "#;
 
-/// The memory pass's driver: the same requests, `r` taking the trial's
-/// seed after the count. Before each run the region holds the bytes the
-/// interpreter's memory holds for the seed, and a page the code faults on
-/// is mapped and filled the same way; after it, the run prints its result
-/// and a checksum of the region.
+/// `r` also takes the trial's seed. The region, and any page the code faults on, holds
+/// the bytes the interpreter's memory holds for the seed; a run also prints a checksum of
+/// the region.
 const MEMORY_DRIVER: &str = r#"
 #include <sys/mman.h>
 #include <unistd.h>
@@ -5351,7 +5327,6 @@ fn compare(mode: Mode, golden: &str) {
     }
 }
 
-/// A fixture's functions that qualify, printed, with their inputs.
 struct Fixture {
     name: PathBuf,
     convention: eval::Convention<'static>,
@@ -5370,7 +5345,6 @@ struct Candidate {
     states: Vec<SegmentState>,
     marshalling: Option<AggregateCall>,
     params: Vec<String>,
-    /// Each trial's argument values, in parameter order.
     inputs: Vec<Vec<u64>>,
     /// It returns nothing, so only its effects compare.
     void: bool,
@@ -5659,15 +5633,11 @@ fn calls(program: &vlk::program::Program, function: &vlk::loader::Function) -> b
         })
 }
 
-/// Whether the function `code` defines returns a structure of several
-/// results.
 fn returns_several(code: &str) -> bool {
     code.lines()
         .any(|line| line.starts_with("struct vlk_results") && line.ends_with(") {"))
 }
 
-/// How many values the structure the function `code` defines returns
-/// holds; none when it returns no such structure.
 fn returned_members(code: &str) -> usize {
     code.lines()
         .filter(|line| line.ends_with(") {"))
@@ -5677,7 +5647,6 @@ fn returned_members(code: &str) -> usize {
         .unwrap_or(0)
 }
 
-/// Why a function is outside what this test compares, if it is.
 fn qualifies(ir: &FunctionIr, no_references: bool, mode: Mode) -> Result<(), &'static str> {
     let memory = mode == Mode::Memory;
     let value = |ty: &CType| integer(ty) || (memory && ty.is_pointer());
@@ -5840,7 +5809,6 @@ fn integer(ty: &CType) -> bool {
     }
 }
 
-/// One fixture's counts and the lines it adds to the golden file.
 #[derive(Default)]
 struct Findings {
     compiled: usize,
@@ -5852,7 +5820,6 @@ struct Findings {
     lines: Vec<String>,
 }
 
-/// What a run of the compiled code printed.
 #[derive(Clone, PartialEq)]
 enum ExecutionOutcome {
     /// The result, and the region's checksum after the run in the memory
@@ -5873,14 +5840,11 @@ struct Interpretation {
     checksum: Option<u64>,
 }
 
-/// A run the interpreter finished: the function, the trial, the
-/// arguments as the parameters hold them, and the outcome.
 struct Expected {
     function: usize,
     trial: u64,
     arguments: Vec<u64>,
     outcome: ExpectedOutcome,
-    /// The region's checksum after the run, in the memory pass.
     checksum: Option<u64>,
 }
 
@@ -5938,7 +5902,6 @@ fn check_fixture(
     check_batch(fixture, &candidates, scratch, mode, compiler_args)
 }
 
-/// Whether a value is the stack pointer with a constant added.
 fn frame_address(ir: &FunctionIr, value: &Expr) -> bool {
     let sp = vlk::arch::stack_pointer(ir.isa);
     match value {
@@ -6027,7 +5990,6 @@ fn check_batch(
             .clone()
     };
 
-    // The arguments as the parameters' types hold them.
     let mut requests = String::new();
     for &index in &alive {
         for input in &candidates[index].inputs {
@@ -6585,7 +6547,6 @@ fn aggregate_state(call: &AggregateCall, arguments: &[u64], trial: u64) -> Entry
     (registers, words.into_iter().collect())
 }
 
-/// The values, traps, and memory checksums observed for a function's trials.
 fn interpretations(
     fixture: &Fixture,
     candidate: &Candidate,
@@ -6843,7 +6804,6 @@ fn region_checksum(outcome: &Outcome, trial: u64, isa: Isa) -> u64 {
     })
 }
 
-/// A run request, with the trial's seed in the memory pass.
 fn request_run(index: usize, seed: Option<u64>, arguments: &[u64]) -> String {
     let mut line = format!("r {index} {}", arguments.len());
     if let Some(seed) = seed {
@@ -6936,7 +6896,6 @@ fn compiles(
     );
 }
 
-/// The program compiled at `level`.
 fn build(source: &Program, scratch: &Path, level: &str, compiler_args: &[&str]) -> PathBuf {
     let path = scratch.join(format!("check{level}.c"));
     let output = scratch.join(format!("check{level}"));
@@ -6961,7 +6920,6 @@ fn build(source: &Program, scratch: &Path, level: &str, compiler_args: &[&str]) 
     output
 }
 
-/// A C program's text and the lines each function in it spans.
 struct Program {
     text: String,
     ranges: Vec<(usize, std::ops::RangeInclusive<usize>)>,
@@ -7196,7 +7154,6 @@ fn segment_support(
     (text, prepare, overlay)
 }
 
-/// The C program holding the functions in `alive`.
 fn aggregate_call(text: &mut String, candidate: &Candidate, index: usize, call: &AggregateCall) {
     let abi = call.signature.abi.as_ref().expect("a supported ABI");
     writeln!(text, "    case {index}: {{").expect("formatting into a String cannot fail");
@@ -7253,7 +7210,6 @@ fn aggregate_call(text: &mut String, candidate: &Candidate, index: usize, call: 
     .expect("formatting into a String cannot fail");
 }
 
-/// The C program holding the functions in `alive`.
 fn program(
     candidates: &[&Candidate],
     initial_memory: &[&[(u64, u64)]],
@@ -7454,7 +7410,6 @@ fn program(
     Program { text, ranges }
 }
 
-/// Whether `name` is a general machine register or the Go runtime pointer.
 fn machine_register(name: &str) -> bool {
     matches!(
         name,
@@ -7464,8 +7419,6 @@ fn machine_register(name: &str) -> bool {
         .is_some_and(|rest| !rest.is_empty() && rest.bytes().all(|b| b.is_ascii_digit()))
 }
 
-/// The functions the printed code declares ahead of itself, whose address
-/// it takes.
 fn declared_functions(code: &str) -> Vec<&str> {
     function_address_declarations(code)
         .into_iter()

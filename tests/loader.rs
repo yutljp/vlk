@@ -233,7 +233,6 @@ fn dynamic_relocations_fill_the_symbols_they_name() {
     );
 }
 
-/// The ELF section header of `name` given the address `addr`.
 fn place_section(bytes: &mut [u8], name: &[u8], addr: u64) {
     let read = |bytes: &[u8], at: usize, size: usize| {
         bytes[at..at + size]
@@ -255,8 +254,6 @@ fn place_section(bytes: &mut [u8], name: &[u8], addr: u64) {
     }
 }
 
-/// Code a damaged header places at the end of the address space loads,
-/// lists and analyzes without overflowing an address.
 #[test]
 fn a_section_past_the_address_space_is_left_out() {
     for fixture in ["cpp_virtual_x64.elf", "l5_switch.elf", "cold_gcc"] {
@@ -442,7 +439,6 @@ fn decompiled(binary: &mut Binary, name: &str) -> String {
         .unwrap_or_else(|error| panic!("{error}"))
 }
 
-/// Whether clang accepts the printed C without additional declarations.
 fn compiles(code: &str) -> bool {
     let output = common::compiler::run(
         std::process::Command::new("clang").args([
@@ -553,7 +549,6 @@ fn macho_library_calls_compile_with_c_headers() {
     std::fs::remove_dir_all(dir).unwrap();
 }
 
-/// Reading x0 after a void import produces an explicit undefined value.
 #[test]
 fn void_stub_clobbered_register_is_undefined() {
     let mut bytes = macho_executable("_memset_pattern16");
@@ -572,7 +567,6 @@ fn void_stub_clobbered_register_is_undefined() {
     assert!(compiles(&code));
 }
 
-/// A branch to itself in a linked image is an endless loop.
 #[test]
 fn a_linked_branch_to_itself_loops() {
     let code = decompiled(&mut open_macho("loop"), "_loop");

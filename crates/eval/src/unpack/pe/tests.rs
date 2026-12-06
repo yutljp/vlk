@@ -49,10 +49,8 @@ fn memory_replaces_section_bytes_and_the_entry_moves() {
     let text = file.section_by_name(".text").expect("the code section");
     let bytes = text.data().expect("its bytes");
     assert_eq!(&bytes[0x10..0x16], [0xb8, 42, 0, 0, 0, 0xc3]);
-    // Bytes nothing wrote are the input's.
     let original = image.read_vaddr(base + 0x1000, 0x10).expect("input bytes");
     assert_eq!(&bytes[..0x10], original);
-    // With nothing resolved, no section is added.
     assert_eq!(file.sections().count(), image.sections.len());
 }
 
@@ -64,7 +62,6 @@ fn a_mapped_program_needs_its_headers_and_the_room() {
     let file = mapped(std::slice::from_ref(&headers), base, 1 << 20).expect("a file");
     let parsed = object::File::parse(file.as_slice()).expect("a PE file");
     assert_eq!(parsed.relative_address_base(), base);
-    // Each section is where memory has it.
     for section in parsed.sections() {
         let (offset, _) = section.file_range().expect("its place in the file");
         assert_eq!(offset, section.address() - base);
@@ -110,7 +107,6 @@ fn data_after_the_last_section_is_kept() {
     assert_eq!(rebuilt.len(), without.len() + tail.len());
     let file = object::File::parse(rebuilt.as_slice()).expect("a PE file");
     assert_eq!(file.entry(), base + 0x1010);
-    // A limit the data does not fit in stops the rebuild.
     assert!(rebuild(image.input(), &[], base + 0x1010, &[], &BTreeMap::new(), 0).is_err());
 }
 
@@ -203,6 +199,5 @@ fn an_entry_or_a_region_the_image_cannot_address_is_refused() {
             .err()
             .is_some_and(|error| error.to_string().contains("outside what the PE image")),
     );
-    // A limit below the size of the sections stops the rebuild.
     assert!(rebuild(image.input(), &[], base + 0x1000, &[], &none, 0x100).is_err());
 }

@@ -49,7 +49,6 @@ pub fn deserialize<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<
 pub enum Word {
     /// An integer representable exactly in JavaScript.
     Integer(u64),
-    /// A decimal or hexadecimal integer.
     Text(String),
 }
 

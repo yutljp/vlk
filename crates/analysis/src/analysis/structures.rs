@@ -5,21 +5,14 @@ use vlk_types::types::{CType, Structure};
 
 mod pointers;
 
-/// A load or store: its address, its width, and for a load whether it
-/// sign-extends.
 pub(super) struct MemoryAccess {
     addr: Expr,
     width: u8,
     signed: Option<bool>,
 }
 
-/// Gives a pointer parameter read or written at several fixed offsets a
-/// structure of its own, one field per offset, when the accesses agree on
-/// each field's width and no two overlap. A pointer indexed by multiples of
-/// one size, or stepped by them, points into an array of such structures,
-/// each that size, and so does an integer parameter used only so; one the
-/// body indexes otherwise or moves points into an array of scalars, and
-/// keeps its scalar type.
+/// A pointer parameter read at several fixed offsets gets a structure, one field per
+/// offset; one indexed or stepped by multiples of one size points into an array of them.
 pub(crate) fn recover(ir: &mut FunctionIr) {
     let function = vlk_types::types::structure_prefix(ir.name.as_deref(), ir.addr);
     let mut structures = parameter_structures(ir, &function);
@@ -27,8 +20,6 @@ pub(crate) fn recover(ir: &mut FunctionIr) {
     ir.structures.extend(structures);
 }
 
-/// The structures the parameters point at, each named after `function`
-/// and its parameter, which gets a pointer to it as its type.
 fn parameter_structures(ir: &mut FunctionIr, function: &str) -> Vec<Structure> {
     let assigned: HashSet<u16> = ir
         .blocks
@@ -107,7 +98,6 @@ fn parameter_structures(ir: &mut FunctionIr, function: &str) -> Vec<Structure> {
     structures
 }
 
-/// The variables a constant steps, as a copy loop's pointer.
 fn stepped_variables(ir: &FunctionIr) -> HashSet<u16> {
     ir.blocks
         .iter()
@@ -124,8 +114,6 @@ fn stepped_variables(ir: &FunctionIr) -> HashSet<u16> {
         .collect()
 }
 
-/// The variables the addresses of `touches` read, and the variables copied
-/// into them, in order.
 fn pointer_variables(ir: &FunctionIr, touches: &[MemoryAccess]) -> Vec<u16> {
     let mut variables: Vec<u16> = touches
         .iter()
@@ -163,12 +151,9 @@ fn pointer_variables(ir: &FunctionIr, touches: &[MemoryAccess]) -> Vec<u16> {
     variables
 }
 
-/// A variable read or written at several fixed offsets points at a
-/// structure as a parameter does: a pointer a call returns, or one the
-/// code loads from another structure. One stepped by a constant walks an
-/// array instead; one loaded from its own field, as a walk along a list
-/// is, still points at a structure each time. Variables whose fields match
-/// share one structure, which is added to `structures`.
+/// A pointer a call returns or the code loads points at a structure as a parameter
+/// does; one loaded from its own field, as in a list walk, still does. Variables whose
+/// fields match share one structure.
 fn variable_structures(ir: &mut FunctionIr, function: &str, structures: &mut Vec<Structure>) {
     let stepped = stepped_variables(ir);
     let mut touches = memory_accesses(ir);
@@ -182,8 +167,6 @@ fn variable_structures(ir: &mut FunctionIr, function: &str, structures: &mut Vec
             continue;
         }
         let mut found = array(ir, variable, true, &touches, 2);
-        // As for a parameter, an index scaled into a register of its own
-        // is put back into the addresses, where it shows the size.
         if found.is_none()
             && let Some(blocks) = inline_indexes(ir, variable, true)
         {
@@ -264,7 +247,6 @@ fn fixed_layout(ir: &mut FunctionIr, base: u16, touches: &[MemoryAccess]) -> Opt
     layout(&aliases, touches).map(|fields| FixedLayout { fields, aliases })
 }
 
-/// Fixed offsets from a pointer, represented by locals holding its original base.
 fn adjusted_layout(
     ir: &mut FunctionIr,
     base: u16,
@@ -363,7 +345,6 @@ fn adjusted_layout(
     Some(FixedLayout { fields, aliases })
 }
 
-/// Whole-register copies whose every definition keeps the same address.
 fn copies(ir: &FunctionIr, base: u16) -> Vec<u16> {
     let mut definitions: BTreeMap<u16, Vec<Option<u16>>> = BTreeMap::new();
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
@@ -398,7 +379,6 @@ fn copies(ir: &FunctionIr, base: u16) -> Vec<u16> {
     }
 }
 
-/// Whether the function reads `register` only whole, or in sums.
 fn only_offset(ir: &FunctionIr, register: u16) -> bool {
     fn whole(expr: &Expr, register: u16, as_value: bool) -> bool {
         match expr {
@@ -421,7 +401,6 @@ fn only_offset(ir: &FunctionIr, register: u16) -> bool {
         .all(|operand| whole(operand, register, true))
 }
 
-/// Every memory access of the function, including atomic fields.
 pub(super) fn memory_accesses(ir: &FunctionIr) -> Vec<MemoryAccess> {
     let mut touches = Vec::new();
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
@@ -452,7 +431,6 @@ pub(super) fn memory_accesses(ir: &FunctionIr) -> Vec<MemoryAccess> {
     touches
 }
 
-/// Fields accessed through whole-register copies with consistent widths.
 fn layout(aliases: &[u16], touches: &[MemoryAccess]) -> Option<Vec<(u64, CType)>> {
     layout_aliases(aliases, touches, 2)
 }
@@ -465,7 +443,6 @@ pub(super) fn layout_at_least(
     layout_aliases(&[base], touches, minimum)
 }
 
-/// Check partial accesses against an element size established by another function.
 pub(super) fn layout_with_size(
     ir: &FunctionIr,
     base: u16,
@@ -494,7 +471,6 @@ pub(super) fn layout_with_size(
     }
 }
 
-/// A stride supported by indexed accesses, including a single observed field.
 pub(super) fn array_size(ir: &FunctionIr, base: u16, touches: &[MemoryAccess]) -> Option<u64> {
     array(ir, base, true, touches, 1).map(|array| array.size)
 }
@@ -565,12 +541,8 @@ fn layout_aliases(
     Some(settled)
 }
 
-/// The fields the accesses `fields` (offset and width, and whether a load
-/// extends a sign) make: one per access no other overlaps, and one per
-/// width for those that overlap in an aligned cell of two, four or eight
-/// bytes, which a union declares; `None` for overlaps that fill no cell
-/// and for fields not aligned to their width. The fields of one width in a
-/// cell share their sign.
+/// One field per access no other overlaps; overlaps within an aligned 2-, 4- or 8-byte
+/// cell become a union, and other overlaps or misaligned fields give `None`.
 fn settle(fields: &BTreeMap<(u64, u8), bool>) -> Option<Vec<(u64, CType)>> {
     let mut settled = Vec::new();
     let entries: Vec<((u64, u8), bool)> =
@@ -611,7 +583,6 @@ fn settle(fields: &BTreeMap<(u64, u8), bool>) -> Option<Vec<(u64, CType)>> {
     Some(settled)
 }
 
-/// Use unsigned storage unless an access explicitly extends the sign.
 fn field_type(width: u8, signed: bool) -> CType {
     CType::Int {
         bytes: width,
@@ -619,14 +590,11 @@ fn field_type(width: u8, signed: bool) -> CType {
     }
 }
 
-/// The largest structure an array is taken to be made of.
 const MAX_STRUCTURE_SIZE: u64 = 1 << 16;
 
-/// An array of structures a pointer parameter points into.
 struct Array {
     size: u64,
     fields: Vec<(u64, CType)>,
-    /// Variables that point at the start of an element.
     elements: Vec<u16>,
     phases: Vec<(u16, u64)>,
 }
@@ -646,12 +614,8 @@ fn split_touches<'a>(
     Some(touched)
 }
 
-/// The array of structures `param` points into: every address computed
-/// from it, directly, through a stack slot holding it, or through a
-/// register set from it, adds indexes scaled by multiples of one size and
-/// a constant, and the constants modulo that size are the fields. The
-/// fields must sit where C would place them, so that the size is the
-/// structure's own and indexing by it moves as the code does.
+/// The fields must sit where C would place them, so that the size is the structure's
+/// own and indexing by it moves as the code does.
 fn array(
     ir: &FunctionIr,
     param: u16,
@@ -715,8 +679,6 @@ fn array(
     }
 }
 
-/// The array of structures `size` bytes each that the accesses through
-/// the holders of `param` make, if their fields agree.
 fn arrange(
     size: u64,
     param: u16,
@@ -838,16 +800,12 @@ fn gcd(a: u64, b: u64) -> u64 {
     if b == 0 { a } else { gcd(b, a % b) }
 }
 
-/// What an address is computed from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Base {
     Register(u16),
-    /// A stack slot holding the parameter.
     Slot,
 }
 
-/// An address as the pointer it starts from, the scales of the indexes it
-/// adds, and its constant.
 #[derive(Debug)]
 struct AddressParts {
     base: Base,
@@ -855,13 +813,9 @@ struct AddressParts {
     constant: i64,
 }
 
-/// Where a parameter's value is kept: the parameter itself, unless the body
-/// assigns it, the stack slots only ever stored from it, and the registers
-/// every definition of which offsets one of those, itself included.
 struct PointerSources<'ir> {
     direct: Option<u16>,
     slots: HashSet<&'ir Expr>,
-    /// Each register set from the parameter, with its definitions.
     definitions: BTreeMap<u16, Vec<AddressParts>>,
 }
 
@@ -986,7 +940,6 @@ impl PointerSources<'_> {
         }
     }
 
-    /// Whether `value` adds something to a holder of the parameter.
     fn adds_to(&self, value: &Expr) -> bool {
         let mut terms = Vec::new();
         vlk_ir::ir::visit::sum_terms(value, false, &mut terms);
@@ -995,8 +948,6 @@ impl PointerSources<'_> {
             .any(|(term, negative)| !negative && self.base(term).is_some())
     }
 
-    /// `addr` as one holder of the parameter plus scaled indexes and a
-    /// constant, or `None` for any other address.
     fn split(&self, addr: &Expr) -> Option<AddressParts> {
         let mut terms = Vec::new();
         vlk_ir::ir::visit::sum_terms(addr, false, &mut terms);
@@ -1036,8 +987,6 @@ impl PointerSources<'_> {
         })
     }
 
-    /// Whether `expr` computes with the parameter's value, rather than with
-    /// what it points at.
     fn exposes(&self, expr: &Expr) -> bool {
         if self.base(expr).is_some() {
             return true;
@@ -1051,10 +1000,8 @@ impl PointerSources<'_> {
     }
 }
 
-/// Puts back into the addresses computed from `param` each register they
-/// add that holds a scaled index, `i << n`, `i * k` or `i + i * k`, set
-/// once where `i` reads as it does at the address, and drops the registers
-/// no longer read: the blocks so changed, if any address is.
+/// Puts a register holding a scaled index (`i << n`, `i * k`, `i + i * k`) back into
+/// the addresses computed from `param` where `i` reads the same there.
 fn inline_indexes(ir: &FunctionIr, param: u16, direct: bool) -> Option<Vec<vlk_ir::ir::Block>> {
     let holders = holders(ir, param, direct);
     let mut writes: HashMap<u16, usize> = HashMap::new();
@@ -1067,7 +1014,6 @@ fn inline_indexes(ir: &FunctionIr, param: u16, direct: bool) -> Option<Vec<vlk_i
             *assigns.entry(dest.index).or_default() += 1;
         }
     }
-    // Each such register, with the index, its scale, and where it is set.
     let mut indexes: HashMap<u16, (Expr, u64, (usize, usize))> = HashMap::new();
     for (at, block) in ir.blocks.iter().enumerate() {
         for (position, stmt) in block.stmts.iter().enumerate() {
@@ -1152,8 +1098,6 @@ fn inline_indexes(ir: &FunctionIr, param: u16, direct: bool) -> Option<Vec<vlk_i
     Some(changed)
 }
 
-/// `i << n`, `i * k` or `i + i * k`, scaled or not, as the index and its
-/// scale.
 fn index_scale(value: &Expr) -> Option<(&Expr, u64)> {
     match scaled(value) {
         Some((inner, scale)) => Some(match repeated(inner) {
@@ -1164,7 +1108,6 @@ fn index_scale(value: &Expr) -> Option<(&Expr, u64)> {
     }
 }
 
-/// `i + i * k` as `i` and `k + 1`.
 fn repeated(value: &Expr) -> Option<(&Expr, u64)> {
     let Expr::Bin {
         op: BinOp::Add,
@@ -1184,8 +1127,6 @@ fn repeated(value: &Expr) -> Option<(&Expr, u64)> {
         })
 }
 
-/// Replaces, in each sum adding to a holder of the parameter, the terms
-/// that add or scale a register `lookup` gives an index for.
 fn rewrite(
     expr: &mut Expr,
     holders: &PointerSources<'_>,
@@ -1247,7 +1188,6 @@ fn rewrite(
     changed
 }
 
-/// The terms of a sum, as `flatten` finds them, to change.
 fn terms_mut(expr: &mut Expr) -> Vec<&mut Expr> {
     let sum = match expr {
         Expr::Bin { op: BinOp::Add, .. } => true,
@@ -1276,7 +1216,6 @@ fn terms_mut(expr: &mut Expr) -> Vec<&mut Expr> {
     }
 }
 
-/// `i * k` or `i << n` as the index and its scale.
 fn scaled(term: &Expr) -> Option<(&Expr, u64)> {
     match term {
         Expr::Bin {

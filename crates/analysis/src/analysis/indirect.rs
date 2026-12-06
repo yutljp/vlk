@@ -1,11 +1,5 @@
-//! Indirect calls whose callee the binary fixes. A forward pass over the
-//! lifted blocks follows what each register and each word of memory the
-//! function stores holds: a constant, or an unknown value plus an offset,
-//! named for where it came from. A call whose address comes out as a known
-//! function's becomes a direct call to it, so the callee's summary gives
-//! the arguments, and keeps the table it read in a comment. One that loads
-//! the address from a slot of the table the object starts with is marked
-//! with the slot, and the functions the C++ tables hold there.
+//! Indirect calls whose callee the binary fixes, and virtual calls marked with their
+//! table slot and candidates.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
@@ -14,32 +8,22 @@ use vlk_loader::loader::Image;
 use vlk_program::program::Program;
 use vlk_types::types::Convention;
 
-/// Where an unknown value comes from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Base {
-    /// A register as the function received it.
     Entry(u16),
-    /// A register on entry to a block whose predecessors leave different
-    /// values in it.
     Join(u32, u16),
-    /// What a statement loads, by block, statement and which of its
-    /// loads, or what a call returns.
     Def(u32, u32, u32),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Value {
     Unknown,
-    /// A constant, with the table and offset it was read from when
-    /// constant data holds it.
     Const(u64, Option<(u64, u64)>),
     Sym(Base, u64),
-    /// The function an import's slot holds, by the slot.
     Import(u64),
 }
 
 impl Value {
-    /// The address as a key, whatever it was read from.
     fn key(self) -> Value {
         match self {
             Value::Const(value, _) => Value::Const(value, None),
@@ -48,7 +32,6 @@ impl Value {
     }
 }
 
-/// What the registers the state does not list hold.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Rest {
     Entry,
@@ -60,7 +43,6 @@ enum Rest {
 struct State {
     regs: BTreeMap<u16, Value>,
     rest: Rest,
-    /// The words the function stored, by address and width in bytes.
     memory: BTreeMap<(Value, u8), Value>,
 }
 
@@ -84,8 +66,6 @@ impl State {
         }
     }
 
-    /// The state on entry to `block` from two predecessors: what both
-    /// leave the same, and a name of its own for each register they do not.
     fn meet(&self, other: &State, block: u32) -> State {
         let rest = match (self.rest, other.rest) {
             (a, b) if a == b && a != Rest::Unknown => a,
@@ -118,10 +98,8 @@ impl State {
     }
 }
 
-/// What the pass decides for one call.
 enum Decision {
     Direct(u64, Via),
-    /// A call to the import whose slot the address was loaded from.
     Import(u64),
     Slot(Via),
 }
@@ -129,9 +107,7 @@ enum Decision {
 struct Tracker<'a> {
     program: &'a Program,
     sp: u16,
-    /// The address each named load reads.
     loads: std::cell::RefCell<HashMap<Base, Value>>,
-    /// Calls to constructors leave their table in the object.
     constructors: bool,
     returns: Option<std::cell::RefCell<HashMap<u64, Option<u64>>>>,
 }
@@ -176,8 +152,6 @@ impl Tracker<'_> {
         matches!(value, Value::Sym(Base::Entry(index), _) if index == self.sp)
     }
 
-    /// Whether a store of `width` bytes at `addr` may change the stored
-    /// `stored_width` bytes at `stored`.
     fn may_alias(&self, stored: Value, stored_width: u8, addr: Value, width: u8) -> bool {
         let overlap = |a: u64, b: u64| {
             let distance = if vlk_arch::arch::pointer_bytes(self.program.image.isa) == 4 {
@@ -311,9 +285,6 @@ impl Tracker<'_> {
         }
     }
 
-    /// Keeps of memory what a store of `width` bytes at `addr` leaves as
-    /// it was; with no address, what a call or an unmodeled instruction
-    /// leaves.
     fn forget(&self, state: &mut State, addr: Option<(Value, u8)>) {
         state
             .memory
@@ -454,9 +425,7 @@ impl Tracker<'_> {
         }
     }
 
-    /// The state on entry to each block, `None` for one no path reaches.
-    /// A block ending in a call that unwinds into a landing pad goes there
-    /// too.
+    /// A block ending in a call that unwinds into a landing pad also flows there.
     fn solve(&self, blocks: &[Block], pads: &[(u64, Vec<(u64, u64)>)]) -> Vec<Option<State>> {
         let mut entry: Vec<Option<State>> = vec![None; blocks.len()];
         if blocks.is_empty() {
@@ -545,7 +514,6 @@ pub(crate) fn constant_branch_targets(blocks: &[Block], program: &Program) -> Ha
     targets
 }
 
-/// The word at `addr` in constant data.
 fn read_only_word(image: &Image, addr: u64) -> Option<u64> {
     let Some(section) = image.section_at(addr) else {
         return None;
@@ -625,10 +593,8 @@ fn candidates(program: &Program, slot: u64) -> Vec<u64> {
     found
 }
 
-/// Candidate sets larger than this are left out of the comment.
 const MAX_CANDIDATES: usize = 4;
 
-/// What kind of table the word at `table + offset` belongs to.
 fn via(program: &Program, from: Option<(u64, u64)>) -> Via {
     let image = &program.image;
     let make = |table, slot| Via {
@@ -664,8 +630,6 @@ fn via(program: &Program, from: Option<(u64, u64)>) -> Via {
     make(Table::Pointer, table.wrapping_add(offset))
 }
 
-/// The table the function at `addr` leaves at offset 0 of the object its
-/// first argument points to, on every path that returns.
 fn installed_table(program: &Program, addr: u64) -> Option<u64> {
     if let Some(known) = program.installs.lock().expect("installs lock").get(&addr) {
         return *known;
@@ -893,8 +857,6 @@ fn closed_normal_flow(blocks: &[Block], edges: Edges) -> bool {
         })
 }
 
-/// Turns the indirect calls whose callee the code fixes into direct calls,
-/// and marks those through a slot of an object's table with the slot.
 pub(crate) fn resolve(blocks: &mut [Block], pads: &[(u64, Vec<(u64, u64)>)], program: &Program) {
     let image = &program.image;
     let indirect = |stmt: &Stmt| {
@@ -974,7 +936,6 @@ pub(crate) fn resolve(blocks: &mut [Block], pads: &[(u64, Vec<(u64, u64)>)], pro
                 if kind == vlk_types::types::CallKind::Invoke {
                     let results = crate::lift::stack_results(image, &summaries, target);
                     stmts.splice(position + 1..position + 1, results);
-                    // What follows a call that does not return is not run.
                     if summaries(target).noreturn {
                         stmts.truncate(position + 1);
                         stmts.push(Stmt::Trap { at: None });
@@ -1010,7 +971,6 @@ pub(crate) fn resolve(blocks: &mut [Block], pads: &[(u64, Vec<(u64, u64)>)], pro
     }
 }
 
-/// The number of register arguments every candidate takes, when they agree.
 fn common_arity(program: &Program, candidates: &[u64]) -> Option<usize> {
     let mut arity = None;
     for candidate in candidates {
@@ -1028,10 +988,8 @@ fn common_arity(program: &Program, candidates: &[u64]) -> Option<usize> {
     arity
 }
 
-/// Drops the statements that only computed the address an indirect call,
-/// now direct, went through: each assignment of a register the address
-/// read, last before the call, that nothing reads before the call or the
-/// block's code after it writes the register again or returns.
+/// Drops the assignments that only computed the address of a call now direct, when
+/// nothing reads them before the call.
 fn remove_call_target_assignments(stmts: &mut Vec<Stmt>, mut position: usize, through: &Expr) {
     let mut pending = HashSet::new();
     vlk_ir::ir::visit::collect_reads(through, &mut pending);
@@ -1094,7 +1052,6 @@ fn decide(
             ))
         }
         Value::Import(slot) => Some(Decision::Import(slot)),
-        // A slot of the table the object starts with.
         Value::Sym(name @ Base::Def(..), 0) if !vtables(program).is_empty() => {
             let loaded = tracker.loads.borrow();
             let Some(Value::Sym(table @ Base::Def(..), offset)) = loaded.get(&name).copied() else {

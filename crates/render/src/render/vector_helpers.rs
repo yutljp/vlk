@@ -1,5 +1,3 @@
-//! C definitions for integer vector operations used by printed expressions.
-
 use std::collections::BTreeMap;
 use vlk_ir::ir::{Expr, FunctionIr, LaneOp, Operation};
 mod aes;

@@ -1,5 +1,3 @@
-//! Structure and type definitions printed ahead of a function.
-
 use super::{CType, FunctionIr, HashMap, declaration, naming};
 
 /// Removes each structure definition nothing else in `out` names, and
@@ -207,5 +205,4 @@ pub(super) fn debug_definitions(
     }
 }
 
-/// The longest structure definition written on one line.
 pub(super) const MAX_INLINE_STRUCTURE_LENGTH: usize = 100;

@@ -81,7 +81,6 @@ fn results_count_while_every_path_to_a_return_sets_them() {
         target,
         at: None,
     };
-    // One path sets registers 1 and 2, the other only 1.
     let blocks = vec![
         Block {
             start: 0,
@@ -97,10 +96,8 @@ fn results_count_while_every_path_to_a_return_sets_them() {
         },
     ];
     assert_eq!(super::set_before_returning(&blocks, &[1, 2, 3], 0), 1);
-    // An argument may be returned as it came.
     assert_eq!(super::set_before_returning(&blocks, &[2, 1, 3], 1), 2);
     assert_eq!(super::set_before_returning(&blocks, &[2, 1, 3], 0), 0);
-    // What is written after the return does not count.
     let blocks = vec![Block {
         start: 0,
         stmts: vec![returns(), assign(1, Expr::Const(7))],

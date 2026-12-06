@@ -1,5 +1,3 @@
-//! Instruction locations for strict execution, without changing block boundaries.
-
 use super::{Block, Expr, Machine, RegRef, Stmt, flags};
 
 pub const DIRECTION: u16 = super::x86_64::DIRECTION;

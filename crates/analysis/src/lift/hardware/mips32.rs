@@ -1,6 +1,3 @@
-//! Runs MIPS32 integer and float code through a MIPS Linux emulator and the IR
-//! interpreter.
-
 use std::collections::HashSet;
 use std::fmt::Write as _;
 use std::fs;
@@ -12,7 +9,6 @@ use vlk_ir::ir::FunctionIr;
 
 const SYSTEM: &str = "alpine:3.20";
 
-/// Whether the C compiler on PATH can build MIPS code.
 fn compiler_available() -> bool {
     let probe = Command::new("clang")
         .args(["--target=mipsel-linux-gnu", "--print-supported-cpus"])
@@ -146,7 +142,6 @@ fn cases() -> Vec<String> {
             "addiu $sp, $sp, -16\nsw $a1, 4($sp)\n{store} $a0, 4($sp)\n{load} $v0, 4($sp)\naddiu $sp, $sp, 16"
         ));
     }
-    // An unaligned word, written and read back one byte into the frame.
     case(
         "addiu $sp, $sp, -16\nsw $a1, 4($sp)\nsw $a1, 8($sp)\nswr $a0, 5($sp)\nswl $a0, 8($sp)\nlw $v0, 4($sp)\nlw $t0, 8($sp)\nxor $v0, $v0, $t0\naddiu $sp, $sp, 16",
     );
@@ -180,7 +175,6 @@ fn cases() -> Vec<String> {
             ));
         }
     }
-    // A test for zero and for anything else, as a comparison below.
     case("sltu $v0, $zero, $a0\nsltiu $t0, $a1, 1\nsll $t0, $t0, 4\nor $v0, $v0, $t0");
     // Branches, each with a delay slot that changes an operand: the
     // branch has read it already.
@@ -208,15 +202,13 @@ fn cases() -> Vec<String> {
     float_cases(&mut case);
     case("b 1f\naddiu $a0, $a0, 3\nli $a0, 9\n1:\naddu $v0, $a0, $a1");
     case("j 1f\naddiu $a0, $a0, 3\nli $a0, 9\n1:\naddu $v0, $a0, $a1");
-    // The return's own delay slot.
     case("li $v0, 7\njr $ra\naddu $v0, $v0, $a0");
     cases
 }
 
-/// The float cases. A single takes its operands' bits from a0 and a1; a
-/// double takes a0 as the high word of the first and the low word of the
-/// second, and a1 as the other two. A NaN result is given as one fixed
-/// value: the IR does not model which NaN an operation gives.
+/// A single takes its bits from a0 and a1; a double takes a0 as the high word of the
+/// first and the low word of the second. A NaN result is given as one fixed value: the
+/// IR does not model which NaN an operation gives.
 fn float_cases(case: &mut impl FnMut(&str)) {
     const SINGLES: &str = "mtc1 $a0, $f0\nmtc1 $a1, $f2\n";
     const DOUBLES: &str = "mtc1 $a1, $f0\nmtc1 $a0, $f1\nmtc1 $a0, $f2\nmtc1 $a1, $f3\n";
@@ -293,7 +285,6 @@ fn float_cases(case: &mut impl FnMut(&str)) {
     case(
         "mtc1 $a0, $f1\nmtc1 $a1, $f0\nmov.s $f3, $f0\nmov.s $f2, $f1\nmtc1 $zero, $f0\nmfc1 $v0, $f3\nmfc1 $t0, $f2\nxor $v0, $v0, $t0\nmfc1 $t0, $f1\nxor $v0, $v0, $t0",
     );
-    // Loads and stores, of each width and by an index.
     case(
         "addiu $sp, $sp, -16\nsw $a0, 4($sp)\nsw $a1, 8($sp)\nlwc1 $f0, 4($sp)\nlwc1 $f1, 8($sp)\nswc1 $f1, 0($sp)\nswc1 $f0, 12($sp)\nlw $v0, 0($sp)\nlw $t0, 12($sp)\nsll $t0, $t0, 1\nxor $v0, $v0, $t0\naddiu $sp, $sp, 16",
     );
@@ -356,7 +347,6 @@ fn instructions_match_mips_linux() {
     matches_mips_linux(false);
 }
 
-/// The same with the most significant byte of a word first.
 #[test]
 fn instructions_match_big_endian_mips_linux() {
     if !compiler_available() {

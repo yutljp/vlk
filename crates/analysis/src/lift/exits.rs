@@ -1,9 +1,6 @@
-//! What a branch out of the function is. It is a tail call only when the
-//! stack is back at the height it had on entry and the target is a
-//! function's start. Otherwise the code it reaches runs in this function's
-//! frame, and is lifted as part of the function: another function's body
-//! entered past its start, or a function start the code jumps to with its
-//! own frame still set up.
+//! A branch out of the function is a tail call only when the stack is back at its
+//! entry height and the target is a function's start; otherwise the code it reaches is
+//! lifted as part of this function.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 
@@ -11,26 +8,17 @@ use crate::lift::{Summaries, tail_call};
 use vlk_ir::ir::{BinOp, Block, Expr, Stmt};
 use vlk_loader::loader::Image;
 
-/// Code outside the function's extent that its branches continue in, by
-/// start and size.
 pub(super) type ContinuedCode = BTreeMap<u64, u64>;
 
-/// How a branch out of the function leaves it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Leaving {
     TailCall,
-    /// The function goes on in the code at this start and size.
     Continues(u64, u64),
 }
 
-/// Lifts each branch out of the function as a tail call: a jump ends its
-/// block with it, and a conditional branch goes to a block of its own
-/// holding it, so the arguments it passes stay visible to the passes.
-/// Returns the code the branches that are no tail call continue in; until
-/// that code is lifted with the function, they stay tail calls. When the
-/// extent is only estimated, a branch past it may mean the estimate is
-/// short, so only a branch to another known function counts. `ends` gives
-/// the address of the branch ending each block.
+/// Conditional branches get a block of their own holding the tail call, so its
+/// arguments stay visible. With an estimated extent only a branch to another known
+/// function counts, since one past the extent may mean the estimate is short.
 pub(super) fn resolve_exits(
     image: &Image,
     summaries: Summaries<'_>,
@@ -45,7 +33,6 @@ pub(super) fn resolve_exits(
     let heights = stack_heights(blocks, image.isa);
     let mut exits: Vec<u64> = Vec::new();
     let mut continued_code = ContinuedCode::new();
-    // The blocks ending in a jump out, which their tail call then ends.
     let mut jumps: Vec<usize> = Vec::new();
     for (index, block) in blocks.iter().enumerate() {
         let (target, jump) = match block.stmts.last() {
@@ -120,11 +107,8 @@ pub(super) fn resolve_exits(
     continued_code
 }
 
-/// A branch to `target`, with the stack as on entry, or not, or unknown, is
-/// a tail call when it reaches a function's start with the stack as on
-/// entry, or unknown. Into another function's body, or to a start with a
-/// frame still set up, it goes on in that code, as far as the function
-/// there extends.
+/// Into another function's body, or to a start with a frame still set up, the code
+/// goes on there, as far as that function extends.
 fn leaving(image: &Image, function: u64, target: u64, at_entry: Option<bool>) -> Leaving {
     if let Some(callee) = image.functions.get(&target) {
         return match (at_entry, callee.size) {
@@ -149,13 +133,10 @@ fn leaving(image: &Image, function: u64, target: u64, at_entry: Option<bool>) ->
         })
 }
 
-/// The offsets from the entry stack pointer that registers hold.
 type Offsets = rustc_hash::FxHashMap<u16, i64>;
 
-/// How far the stack pointer stands from where it was on entry at the end
-/// of each block, where every path there agrees. Registers that hold an
-/// offset from the entry stack pointer, as a frame pointer does, carry it
-/// back when the stack pointer is restored from them.
+/// The stack pointer's offset from entry at the end of each block, where every path
+/// agrees. Registers holding such an offset, as a frame pointer does, carry it back.
 pub(crate) fn stack_heights(blocks: &[Block], isa: vlk_base::target::Isa) -> Vec<Option<i64>> {
     let sp = vlk_arch::arch::stack_pointer(isa);
     let count = blocks.len();
@@ -189,7 +170,6 @@ pub(crate) fn stack_heights(blocks: &[Block], isa: vlk_base::target::Isa) -> Vec
         if next == entry {
             break;
         }
-        // What a block leaves follows from what it enters with alone.
         for (index, block) in blocks.iter().enumerate() {
             if next[index] == entry[index] {
                 continue;
@@ -208,7 +188,6 @@ pub(crate) fn stack_heights(blocks: &[Block], isa: vlk_base::target::Isa) -> Vec
         .collect()
 }
 
-/// The offsets from the entry stack pointer the registers hold after `stmt`.
 fn step(stmt: &Stmt, state: &mut Offsets) {
     if let Stmt::Assign { dest, value, .. } = stmt
         && dest.width == 64

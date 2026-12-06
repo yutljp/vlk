@@ -2,14 +2,11 @@ use std::collections::HashMap;
 
 use vlk_ir::ir::{Block, Expr, FunctionIr, Stmt};
 
-/// Whether the function at an address returns only 32-bit values.
 pub type NarrowReturn<'a> = &'a dyn Fn(u64) -> bool;
 
-/// The widths each register is written at. A write is 32-bit when the
-/// lifter wrapped the value in a zero-extension mask, or when it is the
-/// result of a call to a function returning 32 bits; a constant that fits
-/// in 32 bits is width 0, as wide as whatever else the register holds;
-/// anything else writes all 64 bits.
+/// A write is 32-bit when the lifter wrapped it in a zero-extension mask or it is a
+/// call to a function returning 32 bits; a constant that fits 32 bits is width 0, as
+/// wide as whatever else the register holds.
 fn register_writes(blocks: &[Block], narrow_return: NarrowReturn<'_>) -> HashMap<u16, Vec<u8>> {
     use vlk_ir::ir::BinOp;
 
@@ -324,7 +321,6 @@ fn compare_words(cond: vlk_ir::ir::Cond, lhs: &mut Expr, rhs: &mut Expr) {
     }
 }
 
-/// Rewrites every expression inside `expr`, children first.
 fn rewrite_words(expr: &Expr, words: &std::collections::HashSet<u16>) -> Expr {
     let again = |expr: &Expr| rewrite_words(expr, words);
     match expr {
@@ -381,11 +377,9 @@ fn rewrite_words(expr: &Expr, words: &std::collections::HashSet<u16>) -> Expr {
     }
 }
 
-/// On a processor that keeps a 32-bit value sign-extended in its 64-bit
-/// register, the variables every assignment gives such a value become
-/// 32-bit variables: their assignments lose the extension, their reads
-/// gain it, and a comparison of two extended words compares the words.
-/// Returns those variables.
+/// Where a processor keeps a 32-bit value sign-extended in its 64-bit register, the
+/// variables only ever given such a value become 32-bit: assignments lose the
+/// extension, reads gain it.
 pub fn narrow_extended_words(ir: &mut FunctionIr) -> std::collections::HashSet<u16> {
     use std::collections::HashSet;
 

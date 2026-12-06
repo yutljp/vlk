@@ -1,5 +1,3 @@
-//! Immutable file snapshots with owned storage for relocated bytes.
-
 use std::fs;
 use std::ops::Deref;
 #[cfg(target_os = "linux")]

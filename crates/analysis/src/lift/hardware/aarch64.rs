@@ -1,5 +1,3 @@
-//! `AArch64` data-processing instructions, run natively from a code page.
-
 use std::cell::Cell;
 use std::ffi::c_void;
 use std::sync::Once;
@@ -167,7 +165,6 @@ extern "C" fn on_instruction_fault(signal: i32, _: *mut c_void, context: *mut c_
 
 const PAGE: usize = 1 << 14;
 
-/// A page the thread can write code into and run.
 struct Page {
     base: *mut u32,
     len: usize,
@@ -292,8 +289,6 @@ fn instruction(seed: u64) -> Option<(u32, a64::Instruction)> {
     register_only(&decoded).then_some((word, decoded))
 }
 
-/// A compare that sets every flag from two usable registers: `cmp`, `cmn`
-/// or `tst`, at either width.
 fn compare(seed: u64) -> u32 {
     const FORMS: [u32; 6] = [
         0xeb00_001f,
@@ -310,8 +305,6 @@ fn compare(seed: u64) -> u32 {
     FORMS[(hash(seed, 3) % 6) as usize] | register(4) << 16 | register(5) << 5
 }
 
-/// Whether the condition with encoding `code` holds for `nzcv` as the
-/// processor reads it.
 fn condition(code: u32, nzcv: u64) -> bool {
     let (n, z, c, v) = (
         nzcv >> 31 & 1 == 1,
@@ -434,7 +427,6 @@ fn check_instruction(page: &Page, seed: u64, findings: &mut Findings) {
         let Some(ir) = lift_words(&[body.as_slice(), &tail].concat()) else {
             continue;
         };
-        // Flags the lifter does not know are left to the branch.
         if branches_on_unknown_flags(&ir) {
             continue;
         }
@@ -572,10 +564,9 @@ fn sqdmulh_vector_results_match_the_processor() {
 const POINTERS: [u16; 4] = [1, 2, 3, 4];
 const BUFFER: usize = 8192;
 
-/// Whether a load or store addresses only through a pointer register, by
-/// an offset that stays within the buffer, and is not one whose result the
-/// architecture leaves unpredictable (a written-back base that is also
-/// loaded or stored).
+/// Whether a load or store addresses only through a pointer register within the
+/// buffer, and is not one the architecture leaves unpredictable (a written-back base
+/// that is also loaded or stored).
 fn buffer_access(instruction: &a64::Instruction) -> bool {
     use a64::Opcode as O;
     let plain = matches!(

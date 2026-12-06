@@ -1,5 +1,3 @@
-//! Bounded standard C++ stream calls and 64-bit string layouts.
-
 use vlk_base::target::{Format, Isa};
 use vlk_loader::loader::Image;
 
@@ -728,9 +726,7 @@ pub(super) trait Machine {
     fn constant(&self, value: u8) -> Self::Byte;
     fn argument(&mut self, index: usize) -> Result<u64, Self::Error>;
     fn indirect_result(&mut self) -> Result<u64, Self::Error>;
-    /// The instruction set of the program.
     fn isa(&self) -> Isa;
-    /// The object format of the program.
     fn format(&self) -> Format;
     /// Index of the first ordinary argument of a function that returns a
     /// class object through a hidden pointer.
@@ -1537,7 +1533,6 @@ fn string_operation<M: Machine>(
     }
 }
 
-/// Returns the capacity of the string at `object`, whose characters are at `pointer`.
 fn string_capacity<M: Machine>(
     machine: &mut M,
     object: u64,
@@ -1631,8 +1626,6 @@ fn string_capacity<M: Machine>(
     })
 }
 
-/// Moves the characters of the string at `object` into new storage that holds
-/// at least `requested` characters.
 fn reallocate_string<M: Machine>(
     machine: &mut M,
     object: u64,
@@ -1766,8 +1759,6 @@ fn reallocate_string<M: Machine>(
     Ok(())
 }
 
-/// Searches the string at `object` for a C string, a character range, another
-/// string or one character, and returns the position found.
 fn find_in_string<M: Machine>(
     machine: &mut M,
     object: u64,
@@ -1957,7 +1948,6 @@ pub(super) fn execute<M: Machine>(machine: &mut M, call: Call) -> Result<M::Valu
             }
             Ok(machine.result(0))
         }
-        // Copies the characters from the second argument up to the third.
         Call::CopyCharacters => {
             let (start, end) = match (machine.argument(1), machine.argument(2)) {
                 (Ok(start), Ok(end)) => (start, end),
@@ -2237,7 +2227,6 @@ pub(super) fn execute<M: Machine>(machine: &mut M, call: Call) -> Result<M::Valu
     }
 }
 
-/// Runs a static-initialization guard call on the guard byte at `first`.
 fn guard<M: Machine>(machine: &mut M, call: Call, first: u64) -> Result<M::Value, M::Error> {
     let value = match call {
         Call::GuardAcquire => {
@@ -2311,7 +2300,6 @@ fn allocate_string_storage<M: Machine>(machine: &mut M) -> Result<M::Value, M::E
     Ok(machine.result(pointer))
 }
 
-/// Allocates a reference-counted string representation with an empty header.
 fn allocate_shared_string<M: Machine>(machine: &mut M, first: u64) -> Result<M::Value, M::Error> {
     let requested = first;
     let old_capacity = match machine.argument(1) {
@@ -2349,7 +2337,6 @@ fn allocate_shared_string<M: Machine>(machine: &mut M, first: u64) -> Result<M::
     Ok(machine.result(allocation))
 }
 
-/// Constructs the string at `first` from a C string or a character range.
 fn construct_from_characters<M: Machine>(
     machine: &mut M,
     call: Call,
@@ -2384,7 +2371,6 @@ fn construct_from_characters<M: Machine>(
     Ok(machine.result(first))
 }
 
-/// Consumes input up to the next byte that is not whitespace.
 fn skip_whitespace<M: Machine>(machine: &mut M) -> Result<(), M::Error> {
     loop {
         let byte = match machine.input(false) {
@@ -2591,8 +2577,6 @@ fn input_string<M: Machine>(
     Ok(Some(end_of_input))
 }
 
-/// Runs a call on a stream object at `first`: checks the stream, performs the
-/// input or output and records the end of input.
 fn stream_call<M: Machine>(machine: &mut M, call: Call, first: u64) -> Result<M::Value, M::Error> {
     if matches!(call, Call::InputCharacterValue) {
         if let Err(error) = machine.stream(first, true) {
@@ -2880,8 +2864,6 @@ fn stream_state_offset<M: Machine>(
     Ok(base)
 }
 
-/// Fills in the state and format fields of a standard stream object of the
-/// LLVM library.
 fn initialize_llvm_stream<M: Machine>(
     machine: &mut M,
     object: u64,
@@ -2939,10 +2921,8 @@ fn initialize_gnu_stream<M: Machine>(
         Err(error) => return Err(error),
     };
     if input {
-        // GNU's inline stream sentry checks the streambuf get area
-        // after extraction. Keep a valid nonempty area so it can
-        // observe modeled input state without calling the real
-        // streambuf's underflow implementation.
+        // GNU's inline stream sentry checks the streambuf get area after
+        // extraction, so keep a valid nonempty area.
         let streambuf = match machine.allocate(32) {
             Ok(value) => value,
             Err(error) => return Err(error),

@@ -1,5 +1,3 @@
-//! Finite unsigned byte comparisons with an exact normalized result.
-
 use super::{Values, assignments, evaluate, subtract};
 use crate::render::{Ctx, Node};
 use vlk_ir::ir::{Cond, Expr, Stmt};

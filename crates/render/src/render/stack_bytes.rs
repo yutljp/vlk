@@ -49,8 +49,6 @@ pub(super) fn prepare(ir: &mut FunctionIr) -> Option<Plan> {
     plan
 }
 
-/// The stack parameters of a function by their offset from the first
-/// incoming byte, the bytes they initialize, and the extent they cover.
 struct IncomingParameters {
     parameters: Vec<(usize, String)>,
     initialized: InitializedBytes,
@@ -343,7 +341,6 @@ pub(super) fn origin(expr: &Expr, state: &Origins) -> Option<Option<i64>> {
     }
 }
 
-/// Whether `expr` reads a register that `state` tracks.
 pub(super) fn contains_origin<Origin>(expr: &Expr, state: &BTreeMap<u16, Origin>) -> bool {
     match expr {
         Expr::Reg { index, .. } => state.contains_key(index),
@@ -496,7 +493,6 @@ fn rewrite_address(
     }
 }
 
-/// The address `offset` bytes from the value of `register`.
 pub(super) fn address(register: u16, offset: i64) -> Expr {
     if offset == 0 {
         Expr::reg(register, 64)

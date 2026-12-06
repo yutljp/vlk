@@ -1,5 +1,3 @@
-//! ELF load permissions and zero-filled memory, including the final page.
-
 use super::*;
 
 #[test]

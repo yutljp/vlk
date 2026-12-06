@@ -55,7 +55,6 @@ pub(crate) fn operator(op: BinOp) -> &'static str {
     }
 }
 
-/// The C binding strength of a binary operator.
 fn binding(op: BinOp) -> u8 {
     match op {
         BinOp::Or => 4,
@@ -131,20 +130,17 @@ fn value_at(value: &Expr, ctx: &Ctx<'_>, bits: u32, integer: bool) -> Printed {
     if let Some(text) = local_plus_offset(value, ctx) {
         return Printed::pointer(text, 10);
     }
-    // The address of a stack local reads as that.
     if matches!(value, Expr::Bin { .. })
         && let Some(name) = ctx.slots.get(&render_expr(value, ctx))
     {
         return Printed::pointer(format!("&{name}"), 12);
     }
-    // And the address of a field of an element of an array of structures.
     if matches!(value, Expr::Bin { op: BinOp::Add, .. })
         && let Some(text) = crate::render::naming::field_address(value, ctx)
     {
         return Printed::pointer(text, 12);
     }
     match value {
-        // A constant pointing at a string reads as the string.
         Expr::Const(address) if let Some(text) = ctx.strings.get(address) => Printed::pointer(
             format!(
                 "\"{}\"",
@@ -162,10 +158,8 @@ fn value_at(value: &Expr, ctx: &Ctx<'_>, bits: u32, integer: bool) -> Printed {
         {
             Printed::pointer(name, 13)
         }
-        // Only a top-level constant becomes a function name: an immediate
-        // inside arithmetic can coincidentally equal a function address.
-        // The function is declared ahead of the one printed, and an integer
-        // takes its address as a number.
+        // Only a top-level constant becomes a function name: an immediate inside
+        // arithmetic can coincidentally equal a function address.
         Expr::Const(address)
             if *address != 0
                 && !ctx.symbols.unnamed_functions.contains(address)
@@ -307,7 +301,6 @@ pub(crate) fn render_expr(value: &Expr, ctx: &Ctx<'_>) -> String {
     print_in(value, ctx, 64, ConstantUse::Hex).text
 }
 
-/// `value` as C for a reader that looks at its low `bits` bits.
 pub(crate) fn render_at(value: &Expr, ctx: &Ctx<'_>, bits: u32) -> String {
     print(value, ctx, bits).text
 }
@@ -398,10 +391,8 @@ fn unfitted(value: &Expr, ctx: &Ctx<'_>, bits: u32, usage: ConstantUse) -> Print
                 10,
             )
         }
-        // An address in the image's data stays in hexadecimal, however
-        // round it is in decimal: it names a place, not a number. Below a
-        // page, as in an object file whose sections start at zero, a
-        // constant is more likely a number.
+        // An address in the image's data stays hexadecimal: it names a place. Below a
+        // page, as in an object whose sections start at zero, it is likely a number.
         Expr::Const(value)
             if *value >= 0x1000
                 && ctx.data_ranges.iter().any(|(start, size)| {
@@ -1261,7 +1252,6 @@ fn masked(lhs: &Expr, mask: u64, ctx: &Ctx<'_>, bits: u32) -> Printed {
     Printed::new(text, ty, exact, strength).ranging(Range::Unsigned(kept))
 }
 
-/// True when the value provably fits in `bits` bits.
 pub(crate) fn fits(expr: &Expr, bits: u32, ctx: &Ctx<'_>) -> bool {
     bits >= 64
         || value_range(expr, ctx).is_some_and(|range| range.hi <= vlk_ir::ir::semantics::mask(bits))

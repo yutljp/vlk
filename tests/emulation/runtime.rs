@@ -1,5 +1,3 @@
-//! Deterministic libc state across execution and search interfaces.
-
 use std::process::Command;
 
 use serde_json::{Value, json};

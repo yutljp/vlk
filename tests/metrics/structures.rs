@@ -1,5 +1,3 @@
-//! Compare pointer layouts with DWARF independently of stripped analysis.
-
 use super::{AttributeValue, CType, Kind, Slice, common, kind_of, truth, type_kind};
 use std::fmt::Write as _;
 use vlk::service::Binary;

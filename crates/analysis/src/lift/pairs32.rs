@@ -1,5 +1,3 @@
-//! Scalar integer declarations whose values occupy two 32-bit words.
-
 mod callers;
 pub(crate) mod inference;
 
@@ -109,12 +107,10 @@ pub(crate) enum Location {
     Stack(i64),
 }
 
-/// How many argument words travel in registers.
 pub(super) fn register_words(isa: Isa) -> u16 {
     if isa == Isa::I386 { 0 } else { 4 }
 }
 
-/// The register that carries argument word `word`.
 pub(super) fn argument_register(isa: Isa, word: u16) -> u16 {
     if isa == Isa::Mips32 { word + 2 } else { word }
 }
@@ -130,7 +126,6 @@ pub(super) fn stack_first(isa: Isa) -> i64 {
     }
 }
 
-/// Whether a 64-bit argument starts at an even word.
 pub(super) fn aligned_pairs(isa: Isa) -> bool {
     isa != Isa::I386
 }
@@ -168,13 +163,10 @@ pub(crate) fn locations(isa: Isa, params: &[CType]) -> Option<Vec<(Location, boo
     Some(result)
 }
 
-/// Whether the first of the two words of a 64-bit value, in a register
-/// pair or in memory, is its high one.
 pub(crate) fn high_first(image: &Image) -> bool {
     image.byte_order() == Some(object::Endianness::Big)
 }
 
-/// The registers that return the low and the high word of a 64-bit value.
 pub(crate) fn result_registers(image: &Image) -> (u16, u16) {
     result_pair(image.isa, high_first(image))
 }

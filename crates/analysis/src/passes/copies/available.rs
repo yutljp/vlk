@@ -1,5 +1,3 @@
-//! Copies whose source still holds the copied value at every use.
-
 use std::collections::{HashMap, HashSet};
 
 use vlk_ir::ir::visit;

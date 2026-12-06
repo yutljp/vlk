@@ -1,5 +1,3 @@
-//! Applying scalar declarations to word pairs after register variables are split.
-
 use crate::lift::pairs32::{self, Location};
 use vlk_ir::ir::{BinOp, Expr, FunctionIr};
 use vlk_loader::loader::dwarf::FunctionTypes;

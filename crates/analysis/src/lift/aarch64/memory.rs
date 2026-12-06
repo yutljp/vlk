@@ -293,7 +293,6 @@ pub(super) fn lift_pair(lifter: &mut Lifter, ops: [Operand; 4], store: MemoryAcc
             }
             _ => b,
         };
-        // A load into the zero register is discarded.
         if let Some(first) = destination(ops[0]) {
             lifter.assign(first, a);
         }

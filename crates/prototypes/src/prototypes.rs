@@ -1,15 +1,6 @@
-//! The prototypes of common library and runtime functions, for calls into
-//! code the binary only imports: the type of each parameter and of the
-//! result. A variadic function that takes a format string names it, and its
-//! conversions count the arguments that follow.
-//!
-//! Platform declarations and record layouts come from generated header libraries.
-//! Declarations they do not cover come from the tables written by hand.
-//!
-//! The declarations are written as C declares them, with two
-//! simplifications: an array parameter is written as the pointer
-//! it decays to, and a typedef is used only where its width and sign agree
-//! between Linux on x86-64 and `AArch64` and macOS on arm64.
+//! An array parameter is written as the pointer it decays to, and a typedef is used
+//! only where its width and sign agree between Linux on x86-64 and `AArch64` and macOS
+//! on arm64.
 
 use std::collections::HashMap;
 use std::sync::OnceLock;
@@ -25,28 +16,20 @@ mod tables;
 pub use generated::variable;
 use tables::{DEMANGLED, LAYOUTS, LIBRARY, RUNTIME};
 
-/// A scalar data object declared by a target library header.
 #[derive(Clone)]
 pub struct LibraryVariable {
-    /// The variable name declared by the header.
     pub name: String,
-    /// The type declared by the header.
     pub ty: CType,
-    /// The object's size in bytes on the target.
     pub size: u64,
-    /// The header that declares the object.
     pub header: String,
 }
 
-/// A target header's structure layout and supported fields.
 #[derive(Debug, Clone, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LibraryRecord {
     /// The C structure tag, including `struct`.
     pub name: String,
-    /// Size in bytes for the selected target.
     pub size: u64,
-    /// Alignment in bytes for the selected target.
     pub alignment: u64,
     /// Whether the library withholds the structure definition.
     pub opaque: bool,
@@ -54,33 +37,23 @@ pub struct LibraryRecord {
     pub fields: Vec<LibraryField>,
 }
 
-/// One field of a header-derived structure.
 #[derive(Debug, Clone, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LibraryField {
-    /// The field's C identifier.
     pub name: String,
-    /// Byte offset from the beginning of the structure.
     pub offset: u64,
-    /// Size in bytes for the selected target.
     pub width: u64,
-    /// The field's abstract C type.
     pub c_type: String,
-    /// Signature when this field is a pointer to a function.
     pub function: Option<LibraryFunction>,
 }
 
-/// The prototype stored in a function pointer field.
 #[derive(Debug, Clone, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LibraryFunction {
-    /// Abstract C types in source parameter order.
     pub parameters: Vec<String>,
-    /// The abstract C result type.
     pub return_type: String,
     /// The calling convention: c, stdcall, fastcall, thiscall, or win64.
     pub calling_convention: String,
-    /// Whether additional arguments follow the fixed parameters.
     pub variadic: bool,
 }
 
@@ -89,7 +62,6 @@ pub struct LibraryFunction {
 pub struct LibraryGuid {
     /// All matching header identifiers, in alphabetical order.
     pub names: Vec<String>,
-    /// The conventional hexadecimal GUID spelling.
     pub value: String,
     /// The bytes as stored in Windows data.
     pub bytes: [u8; 16],
@@ -101,7 +73,6 @@ pub fn guid_at(image: &Image, address: u64) -> Option<LibraryGuid> {
     generated::guid_at(image, address)
 }
 
-/// Returns a generated structure layout for the image's format and architecture.
 #[must_use]
 pub fn record(name: &str, image: &Image) -> Option<LibraryRecord> {
     generated::record(name, image)
@@ -112,12 +83,9 @@ pub use generated::{
     record_name,
 };
 
-/// What a function takes and returns.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Prototype {
-    /// The parameters before any variadic ones, in order.
     pub params: Vec<CType>,
-    /// Names supplied by a target library declaration, in parameter order.
     pub parameter_names: Vec<String>,
     pub ret: CType,
     pub variadic: bool,
@@ -129,14 +97,11 @@ pub struct Prototype {
 }
 
 impl Prototype {
-    /// How many integer and pointer arguments it takes before any variadic
-    /// ones.
     #[must_use]
     pub fn fixed(&self) -> usize {
         self.params.iter().filter(|ty| !ty.is_sse_float()).count()
     }
 
-    /// How many floating-point arguments it takes.
     #[must_use]
     pub fn floats(&self) -> usize {
         self.params.iter().filter(|ty| ty.is_sse_float()).count()
@@ -242,7 +207,6 @@ fn unprototyped_runtime_table() -> &'static Table {
     })
 }
 
-/// A declaration from the tables as its name and prototype.
 fn parse(declaration: &'static str) -> (&'static str, Prototype) {
     let open = declaration.find('(').expect("a parameter list");
     let (head, rest) = declaration.split_at(open);
@@ -368,8 +332,6 @@ fn undecorated(name: &str, macho: bool) -> &str {
     name.split('$').next().unwrap_or(name)
 }
 
-/// The prototype a library function's name gives, whatever symbol
-/// decorations it carries.
 #[must_use]
 pub fn of(name: &str, macho: bool) -> Option<&'static Prototype> {
     let name = undecorated(name, macho);
@@ -419,7 +381,6 @@ pub fn for_image(name: &str, image: &Image) -> Option<&'static Prototype> {
     of(name, image.format == vlk_base::target::Format::MachO).or_else(|| runtime(name))
 }
 
-/// The prototype of a function of the Go or Rust runtime, by its name.
 #[must_use]
 pub fn runtime(name: &str) -> Option<&'static Prototype> {
     let name = name.strip_prefix("__rustc::").unwrap_or(name);
@@ -439,7 +400,6 @@ pub fn pointer_slot(image: &Image, through: &vlk_ir::ir::Expr) -> Option<u64> {
     Some(*slot)
 }
 
-/// The name of the import whose slot `through` loads.
 pub fn import_name<'a>(image: &'a Image, through: &vlk_ir::ir::Expr) -> Option<&'a str> {
     let Some(slot) = pointer_slot(image, through) else {
         return None;
@@ -508,7 +468,6 @@ pub fn scalar_call_output<'a>(stmt: &'a Stmt, ret: &CType) -> Option<&'a vlk_ir:
     }
 }
 
-/// The members of a structure whose layout is known, by offset.
 #[must_use]
 pub fn layout(structure: &str) -> Option<&'static [(i64, &'static str)]> {
     LAYOUTS
@@ -541,11 +500,8 @@ pub fn void_pointer(ty: &CType) -> bool {
     }
 }
 
-/// The types of the integer and pointer arguments a format string's
-/// conversions take, in order, with each `*` width or precision an `int`;
-/// `%%` takes none, and a floating-point value goes in a vector register
-/// rather than an argument register. The conversions of a function that
-/// `scans` its input take pointers to what they read.
+/// Each `*` width or precision takes an `int`, `%%` takes none, and a floating-point
+/// value goes in a vector register. A function that `scans` its input takes pointers.
 #[must_use]
 pub fn conversion_types(format: &str, scans: bool) -> Vec<CType> {
     let mut types = all_conversion_types(format, scans);

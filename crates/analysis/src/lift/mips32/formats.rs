@@ -1,5 +1,3 @@
-//! The arguments of a variadic call, counted from its format string.
-
 use vlk_ir::ir::{Expr, Stmt};
 use vlk_types::types::Convention;
 
@@ -103,18 +101,11 @@ fn left_in(stmts: &[Stmt], register: u16) -> Option<u32> {
     })
 }
 
-/// The most statements of a block that is copied into the blocks before
-/// it.
 const COPIED: usize = 24;
 
-/// Gives each way of reaching a shared call its own copy of the call.
-/// Compilers merge calls of a function that reads a format, as on the
-/// error paths of several tests: the blocks before set each their own
-/// format and jump to one block that makes the call. That block is
-/// copied to the end of each block that sets a format and jumps to it,
-/// and the copy takes the arguments its format asks for. A block left
-/// with no way in is removed. `kept` names the blocks reached in ways the
-/// statements do not show.
+/// Compilers merge calls of a function that reads a format; the shared block is copied
+/// to the end of each block that sets a format and jumps to it, so each copy gets its
+/// own arguments. `kept` names blocks reached in ways the statements do not show.
 pub(in crate::lift) fn split_shared_calls(
     image: &vlk_loader::loader::Image,
     summaries: Summaries<'_>,
@@ -162,7 +153,6 @@ pub(in crate::lift) fn split_shared_calls(
         };
         let start = shared.start;
         let jumps_here = |block: &vlk_ir::ir::Block| matches!(block.stmts.last(), Some(Stmt::Br { target: Some(target), .. }) if *target == start);
-        // The blocks that set a format and jump here, with the format.
         let setting: Vec<(usize, u32)> = blocks
             .iter()
             .enumerate()
@@ -182,7 +172,6 @@ pub(in crate::lift) fn split_shared_calls(
             let (before, rest) = stmts.split_at_mut(call_at);
             count_from_block_format(image, summaries, before, &mut rest[0]);
         }
-        // Whether anything still leads to the block.
         let falls_in = !matches!(
             blocks[index - 1].stmts.last(),
             Some(
@@ -313,8 +302,6 @@ mod tests {
         let image = image();
         let mut split = blocks(&image, START, START + 5);
         split_shared_calls(&image, &summaries, &HashSet::new(), &mut split);
-        // Each block that set a format ends as the shared one did, and the
-        // shared one is gone.
         assert_eq!(
             split.iter().map(|block| block.start).collect::<Vec<_>>(),
             [0x100, 0x110, 0x120]
@@ -327,7 +314,6 @@ mod tests {
     #[test]
     fn a_shared_call_stays_where_copying_would_not_help() {
         let image = image();
-        // One format for both ways in.
         let same = blocks(&image, START, START);
         let mut split = same.clone();
         split_shared_calls(&image, &summaries, &HashSet::new(), &mut split);

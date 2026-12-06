@@ -1,5 +1,3 @@
-//! The return type of a function that returns what its callees return.
-
 use std::collections::HashSet;
 
 use vlk_ir::ir::{FunctionIr, Stmt};
@@ -8,10 +6,8 @@ use vlk_prototypes::prototypes;
 
 use super::analyze;
 
-/// A function that only ever returns what the functions it calls return
-/// returns as wide a value as they do, or nothing when they return nothing;
-/// a library function's result, or one a constant moves, is of the type
-/// its prototype gives it.
+/// A function that only returns what its callees return returns as wide a value as
+/// they do, or nothing.
 pub(super) fn apply_call_return(ir: &mut FunctionIr, program: &Program) {
     let image = &program.image;
     use vlk_ir::ir::{BinOp, Expr};
@@ -71,7 +67,6 @@ pub(super) fn apply_call_return(ir: &mut FunctionIr, program: &Program) {
         width = Some(returned_type);
     }
     match (width, &ir.ret_type) {
-        // The calls' results go nowhere.
         (Some(CType::Void), _) => {
             ir.ret_type = CType::Void;
             for block in &mut ir.blocks {
@@ -89,9 +84,8 @@ pub(super) fn apply_call_return(ir: &mut FunctionIr, program: &Program) {
     }
 }
 
-/// What the function at `addr` returns, as its own analysis decides: an
-/// integer, or nothing; `None` for anything else, or for a function already
-/// being analysed further up, as mutual tail calls are.
+/// `None` for anything but an integer or nothing, and for a function already being
+/// analysed further up, as mutual tail calls are.
 pub(super) fn returned_type(program: &Program, addr: u64) -> Option<vlk_types::types::CType> {
     let image = &program.image;
     thread_local! {

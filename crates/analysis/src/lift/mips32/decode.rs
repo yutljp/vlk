@@ -51,7 +51,6 @@ pub enum FloatOp {
     Negate,
 }
 
-/// How a conversion to a word rounds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Rounding {
     Nearest,
@@ -62,7 +61,6 @@ pub enum Rounding {
     Current,
 }
 
-/// What a float register holds before a conversion.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FloatFormat {
     Single,
@@ -70,7 +68,6 @@ pub enum FloatFormat {
     Word,
 }
 
-/// What decides a conditional move.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FloatTest {
     /// The general register `rt` is zero, or is not.
@@ -504,7 +501,6 @@ pub(crate) fn decode_word(word: u32) -> Option<Instruction> {
     })
 }
 
-/// An instruction of the float coprocessor.
 fn float(word: u32, make: &impl Fn(Op, i64) -> Instruction, signed: i64) -> Option<Instruction> {
     let format = word >> 21 & 31;
     let ft = (word >> 16 & 31) as u8;

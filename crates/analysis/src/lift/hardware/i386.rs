@@ -1,5 +1,3 @@
-//! Integer instruction checks in a Docker Linux i386 process.
-
 use std::fmt::Write;
 use std::fs;
 use std::process::Command;

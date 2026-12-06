@@ -1,6 +1,6 @@
-//! Structured code as blocks for value analysis and behavior checks.
-//! Labels keep their addresses;
-//! the joins and exits the structure implies take addresses of their own.
+//! Structured code as blocks for value analysis and behavior checks. Labels
+//! keep their addresses; the joins and exits the structure implies take
+//! addresses of their own.
 
 use super::Node;
 use vlk_ir::ir::{Block, Cond, Expr, FunctionIr, Stmt};
@@ -37,7 +37,6 @@ impl Lowering {
         self.locations.push((block, self.blocks[block].stmts.len()));
     }
 
-    /// Ends the current block, falling through to a new one at `start`.
     fn begin(&mut self, start: u64) {
         self.push(Stmt::Br {
             target: Some(start),
@@ -216,7 +215,6 @@ impl Lowering {
     }
 }
 
-/// `ir` with its blocks replaced by the structured code `nodes`.
 pub fn lower(ir: &FunctionIr, nodes: &[Node]) -> FunctionIr {
     lowered(ir, nodes).0
 }

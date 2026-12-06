@@ -85,7 +85,6 @@ fn flag_predecessors_keep_repeated_edges_and_entry_backedges() {
     }
 }
 
-/// Runs the lifted code with the given registers and returns its result.
 fn returns(isa: Isa, code: Vec<u8>, registers: &[(u16, u64)]) -> u64 {
     returns_with(isa, code, registers, &[])
 }
@@ -336,7 +335,6 @@ fn flags_carry_into_a_block_every_path_reaches_with_them() {
     }
 }
 
-/// The bytes a run of `code` leaves in memory.
 fn memory_after(
     code: Vec<u8>,
     registers: &[(u16, u64)],
@@ -420,7 +418,6 @@ fn string_instructions_cover_widths_directions_counts_and_comparisons() {
                         code.extend(repeat);
                         code.extend(&prefix);
                         code.push(opcode + u8::from(size != 1));
-                        // Return the remaining count.
                         code.extend([0x48, 0x89, 0xc8, 0xc3]);
                         let program = vlk_program::program::Program::new(Image::from_code(
                             Isa::X86_64,
@@ -1101,7 +1098,6 @@ fn caller_analysis_retains_the_lift_without_callee_summaries() {
     }
 }
 
-/// The kind and arguments of the first call lifted from `bytes`.
 fn first_call(
     bytes: Vec<u8>,
     format: vlk_base::target::Format,

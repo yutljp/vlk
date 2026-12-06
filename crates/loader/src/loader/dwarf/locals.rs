@@ -1,5 +1,3 @@
-//! Fixed stack locations of source variables.
-
 use super::{attribute, attribute_string, plausible_type, resolve_low, type_name, type_size};
 use crate::loader::Image;
 use gimli::{AttributeValue, Dwarf, EndianSlice, Operation, Register, RunTimeEndian, Unit};

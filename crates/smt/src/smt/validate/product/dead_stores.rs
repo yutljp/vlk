@@ -1,18 +1,6 @@
-//! A rewrite that only removes stores to the function's own frame and
-//! assignments of whole registers, checked without the solver: the
-//! rewritten function is the original less those statements, no path reads
-//! a removed store's bytes before it writes them again or returns, and no
-//! path reads a register a removed assignment gave its value before it is
-//! written again or the function returns. The second is what dropping the
-//! save and the restore of a register the caller keeps comes to: the
-//! register then leaves the function changed, which the function's own
-//! behaviour, as it is compared here, does not show.
-//!
-//! The frame is addressed from the stack pointer and from one other
-//! register the code sets from it, a frame pointer. Both are followed by
-//! their distance from the stack pointer's value on entry; the check gives
-//! up where that distance is not a constant or an address in the frame is
-//! used as a value in any other way.
+//! Checks without the solver a rewrite that only removes stores to the function's own
+//! frame and whole-register assignments: no path reads what was removed before writing
+//! it again or returning.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -20,7 +8,6 @@ use vlk_ir::ir::{BinOp, Block, Expr, Stmt};
 
 use super::Application;
 
-/// `register` or `register + c`: the register and the constant.
 fn based(expr: &Expr) -> Option<(u16, i64)> {
     match expr {
         Expr::Reg { index, width: 64 } => Some((*index, 0)),
@@ -46,7 +33,6 @@ fn based(expr: &Expr) -> Option<(u16, i64)> {
     }
 }
 
-/// What the frame pointer holds before a statement.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Held {
     /// No frame address: what it held on entry, or a value given since.
@@ -66,16 +52,12 @@ impl Held {
     }
 }
 
-/// How far the stack pointer is from its value on entry, and what the
-/// frame pointer holds, before a statement.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct Place {
     stack: i64,
     frame: Held,
 }
 
-/// The registers that address the frame, and where each statement finds
-/// them.
 struct Frame {
     sp: u16,
     fp: Option<u16>,
@@ -83,7 +65,6 @@ struct Frame {
 }
 
 impl Frame {
-    /// The frame of `blocks`, or why it is not followed.
     fn of(blocks: &[Block], sp: u16) -> Result<Self, &'static str> {
         // The one register the code sets from the stack pointer.
         let set: BTreeSet<u16> = blocks
@@ -237,8 +218,6 @@ impl Frame {
         }
     }
 
-    /// Whether a register holds, or may hold, a frame address at a
-    /// statement.
     fn holds(&self, register: u16, at: (usize, usize)) -> bool {
         register == self.sp
             || (Some(register) == self.fp
@@ -246,10 +225,8 @@ impl Frame {
     }
 }
 
-/// What a statement does with the frame: the bytes it loads, each as its
-/// distance from the stack pointer on entry and its width, and whether it
-/// uses a frame address as a value, which lets it go where this check does
-/// not follow it.
+/// Whether a statement uses a frame address as a value lets it go where this check does
+/// not follow.
 #[derive(Default)]
 struct Reads {
     loads: Vec<(i64, u8)>,
@@ -272,7 +249,6 @@ impl Reads {
         }
     }
 
-    /// What a statement reads, a store's own address apart.
     fn of_statement(stmt: &Stmt, frame: &Frame, at: (usize, usize)) -> Self {
         let mut reads = Self::default();
         match stmt {
@@ -311,10 +287,7 @@ impl Reads {
     }
 }
 
-/// The register an assignment writes, when it is not the stack pointer:
-/// a reload from the frame, or the return address set before a call. An
-/// assignment of any width leaves the register holding nothing but what
-/// it wrote.
+/// An assignment of any width leaves the register holding nothing but what it wrote.
 fn reload(stmt: &Stmt, sp: u16) -> Option<u16> {
     match stmt {
         Stmt::Assign { dest, .. } if dest.index != sp => Some(dest.index),
@@ -322,9 +295,8 @@ fn reload(stmt: &Stmt, sp: u16) -> Option<u16> {
     }
 }
 
-/// The stores and the assignments that the rewritten blocks lack, by block and position, when the rewritten blocks
-/// are otherwise the original ones statement for statement; none when they
-/// differ in any other way or in nothing.
+/// `None` when the rewritten blocks differ from the original in any other way, or in
+/// nothing.
 fn removed(before: &[Block], after: &[Block]) -> Option<Vec<(usize, usize)>> {
     if before.len() != after.len() {
         return None;
@@ -351,8 +323,6 @@ fn removed(before: &[Block], after: &[Block]) -> Option<Vec<(usize, usize)>> {
     (!removed.is_empty()).then_some(removed)
 }
 
-/// Whether `[start, start + width)` and `[other, other + other_width)`
-/// share a byte.
 fn overlap(start: i64, width: u8, other: i64, other_width: u8) -> bool {
     start < other + i64::from(other_width) && other < start + i64::from(width)
 }
@@ -372,10 +342,8 @@ fn link_register(convention: vlk_types::types::Convention) -> Option<u16> {
     }
 }
 
-/// Checks an application that only removes stores and assignments. `None`
-/// when it is not one, or removes assignments alone; else whether every
-/// removed statement is dead in the original, or why that was not
-/// established.
+/// `None` when the application does not only remove stores and assignments, or removes
+/// assignments alone.
 pub(super) fn check(application: &Application) -> Option<Result<(), &'static str>> {
     let sp = application.stack_entries.0;
     let removed = removed(&application.before, &application.after)?;
@@ -484,10 +452,8 @@ fn dead(
             continue;
         }
         if let Some(register) = reload(&blocks[block].stmts[position], sp) {
-            // Only a register the convention has the function keep for its
-            // caller, or the one it returns through, may leave it changed
-            // without the comparison showing. The frame pointer is such a
-            // register, and no frame address once its reload is gone.
+            // Only a register the convention keeps for the caller, or the link register,
+            // may leave changed without the comparison showing it.
             if application.convention.clobbered().contains(&register)
                 && link_register(application.convention) != Some(register)
             {
@@ -509,7 +475,6 @@ fn dead(
         if start + i64::from(*width) > 0 {
             return Err("a removed store is to the caller's frame");
         }
-        // The places still to follow: a block and the statement to go on from.
         let mut pending = vec![(block, position + 1)];
         let mut entered = vec![false; blocks.len()];
         while let Some((current, from)) = pending.pop() {
@@ -619,11 +584,8 @@ fn unread(
     Ok(())
 }
 
-/// Checks a function whose moves of the stack pointer were removed: every
-/// move is gone, the moves bring the stack pointer back to where it was
-/// wherever the function returns, and nothing that is kept uses the stack
-/// pointer or the frame, so that nothing can tell where the stack pointer
-/// stands in between.
+/// Every move of the stack pointer is gone, the moves balance at each return, and
+/// nothing kept uses the stack pointer or the frame.
 fn unframed(
     blocks: &[Block],
     frame: &Frame,

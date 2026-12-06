@@ -426,7 +426,6 @@ fn a_signed_comparison_of_a_masked_byte_reads_the_byte_as_signed() {
         mask(Expr::reg(byte, 64), 0xff),
         Expr::Const(0),
     );
-    // Only ever read as a signed byte, the variable is one.
     assert_eq!(text, "v1 < 0");
     // An unsigned comparison of the same byte needs no mask, as the
     // variable holds only the byte.
@@ -454,7 +453,6 @@ fn a_signed_comparison_of_a_masked_byte_reads_the_byte_as_signed() {
 #[test]
 fn an_unsigned_comparison_of_a_signed_parameter_reads_it_unsigned() {
     use vlk_ir::ir::Cond;
-    // C compares a signed parameter signed.
     let render_comparison = |cond| {
         compared(
             Isa::X86_64,
@@ -500,7 +498,6 @@ fn both_operands_of_a_signed_32_bit_comparison_are_read_as_signed() {
         ),
     );
     assert_eq!(text, "(int32_t)a0 <= (int32_t)(a1 - 2)");
-    // A 32-bit signed parameter needs no cast.
     let text = compared(
         Isa::X86_64,
         &[(
@@ -516,7 +513,6 @@ fn both_operands_of_a_signed_32_bit_comparison_are_read_as_signed() {
         Expr::Const(5),
     );
     assert_eq!(text, "a0 < 5");
-    // Nor does one whose register is masked to its width.
     let text = compared(
         Isa::AArch64,
         &[(
@@ -656,7 +652,6 @@ fn variables_are_declared_with_the_types_their_uses_give() {
     assert!(text.contains("    double v1 ="), "{text}");
     assert!(text.contains("    double *v2 ="), "{text}");
     assert!(text.contains("    int64_t v3 ="), "{text}");
-    // The pointer moved by bytes moves by bytes in C too.
     assert!(
         text.contains("v2 = (double *)((uint8_t *)v2 + v3);"),
         "{text}"
@@ -1343,7 +1338,6 @@ fn a_spilled_32_bit_parameter_reads_as_itself() {
     assert!(text.contains("return a0;"), "{text}");
     let text = rendered_with(8);
     assert!(text.contains("local_0 = a0;"), "{text}");
-    // A byte of it reads the parameter's low byte.
     let text = rendered_with(1);
     assert!(!text.contains("local_0"), "{text}");
     assert!(text.contains("a0"), "{text}");
@@ -1493,7 +1487,6 @@ fn several_results_of_a_call_are_members_of_what_it_returns() {
         value: Expr::Const(0),
         at: None,
     };
-    // Two of three are read: one variable takes the structure.
     let mut ir = after_go_call(vec![store(0), store(1), returned.clone()]);
     ir.callee_results.insert(0x1000, 3);
     let text = rendered(&ir);
@@ -1507,13 +1500,11 @@ fn several_results_of_a_call_are_members_of_what_it_returns() {
         "{text}"
     );
     assert!(!text.contains("also returned by the call"), "{text}");
-    // One is read: the member is taken from the call.
     let mut ir = after_go_call(vec![store(3), returned.clone()]);
     ir.callee_results.insert(0x1000, 3);
     let text = rendered(&ir);
     assert!(text.contains("sub_1000().r1;"), "{text}");
     assert!(!text.contains("results ="), "{text}");
-    // A register past what the callee returns is no member.
     let mut ir = after_go_call(vec![store(0), store(1), returned]);
     ir.callee_results.insert(0x1000, 2);
     let text = rendered(&ir);
@@ -1550,7 +1541,6 @@ fn a_call_through_a_pointer_returns_as_many_values_as_are_read_after_it() {
             }
         }
     };
-    // rax and rbx, the first two result registers, are read.
     let mut ir = after_go_call(vec![store(0), store(3), returned.clone()]);
     through_pointer(&mut ir);
     let text = rendered(&ir);
@@ -1563,7 +1553,6 @@ fn a_call_through_a_pointer_returns_as_many_values_as_are_read_after_it() {
         "{text}"
     );
     assert!(!text.contains("also returned by the call"), "{text}");
-    // One value read is the plain result of the call.
     let mut ir = after_go_call(vec![store(0), returned.clone()]);
     through_pointer(&mut ir);
     let text = rendered(&ir);
@@ -1605,10 +1594,8 @@ fn a_go_callee_takes_its_float_arguments_as_numbers() {
     };
     let mut ir = FunctionIr::single_block(Isa::X86_64, vec![call(true), returned]);
     ir.convention = convention;
-    // Nothing known of the callee: the argument is passed as its bits.
     let text = rendered(&ir);
     assert!(text.contains(".bits);"), "{text}");
-    // The callee takes its last argument in a floating-point register.
     ir.callee_floats.insert(0x1000, 1);
     let text = rendered(&ir);
     assert!(
@@ -1627,7 +1614,6 @@ fn results_passed_on_whole_return_the_call() {
     passed(&mut ir);
     let text = rendered(&ir);
     assert!(text.contains("    return sub_1000();"), "{text}");
-    // In another order they are taken apart.
     let mut ir = after_go_call(vec![results(&[Expr::reg(3, 64), Expr::reg(0, 64)])]);
     passed(&mut ir);
     let text = rendered(&ir);
@@ -1662,7 +1648,6 @@ fn returns_of_different_counts_keep_the_further_values_in_a_comment() {
     let text = rendered(&ir);
     assert!(text.contains("/* also returns 2, 3 */"), "{text}");
     assert!(!text.contains("vlk_results"), "{text}");
-    // So does a function of a convention that returns one register.
     let mut ir = FunctionIr::single_block(
         Isa::X86_64,
         vec![results(&[Expr::Const(1), Expr::Const(2)])],
@@ -1809,7 +1794,6 @@ fn returning(params: &[(u16, CType)], ret_type: CType, value: Expr) -> String {
     rendered(&ir)
 }
 
-/// The expression of the function's return statement.
 fn returned(params: &[(u16, CType)], ret_type: CType, value: Expr) -> String {
     let text = returning(params, ret_type, value);
     text.lines()
@@ -1826,7 +1810,6 @@ fn a_logical_shift_of_a_signed_value_shifts_it_without_its_sign() {
         Expr::bin(BinOp::Shr, Expr::reg(0, 32), Expr::Const(31)),
     );
     assert_eq!(text, "(uint32_t)a0 >> 31");
-    // An unsigned one needs no cast.
     let text = returned(
         &[(0, CType::U32)],
         CType::I32,
@@ -1847,7 +1830,6 @@ fn a_product_whose_high_bits_are_read_is_computed_at_64_bits() {
         ),
     );
     assert_eq!(text, "(uint64_t)a0 * a1 >> 1");
-    // Read only in its low 32 bits, it stays as C computes it.
     let text = returned(
         &[(0, CType::U32), (1, CType::U32)],
         CType::U32,
@@ -1895,7 +1877,6 @@ fn a_mask_stays_on_a_sum_that_can_carry_out_of_it() {
         mask(Expr::bin(BinOp::Add, low(1), low(0)), 0xffff_ffff),
     );
     assert_eq!(text, "(int64_t)((uint64_t)a1 + a0) & 0xffffffff");
-    // Read in its low 32 bits only, it goes.
     let text = returned(
         &[(0, CType::I64), (1, CType::I64)],
         CType::I32,
@@ -3449,7 +3430,6 @@ fn runtime_type_names_cannot_start_a_c_identifier_with_a_digit() {
     );
 }
 
-/// Functions analysed from code and then printed.
 mod analysed {
     use super::*;
     use vlk_analysis::analysis::analyze;

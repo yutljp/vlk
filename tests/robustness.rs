@@ -6,7 +6,6 @@ mod common;
 use vlk::eval;
 use vlk::service::Binary;
 
-/// Variants of `bytes`: cut at several lengths, and with a few bytes overwritten.
 fn damaged(bytes: &[u8]) -> Vec<Vec<u8>> {
     let mut variants = Vec::new();
     for fraction in [1, 2, 3, 5, 8] {

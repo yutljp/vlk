@@ -1,5 +1,3 @@
-//! ARM ELF import linkage instruction decoding.
-
 pub fn slot(words: [u32; 3], address: u32) -> Option<u32> {
     if words[0] & 0xffff_f000 != 0xe28f_c000
         || words[1] & 0xffff_f000 != 0xe28c_c000

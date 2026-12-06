@@ -1,9 +1,6 @@
-//! Tests that only complete another one, joined with it as `&&` or `||`.
-//! A compiler lowers `if (a && b)` to two branches that share where the
-//! test fails, so the block after the whole condition has two entries and
-//! structuring it as nested tests needs a goto. Joined, the condition is
-//! one test again, a choice of truth values that reads as `&&` and `||`
-//! and, like C's operators, evaluates its second test only when needed.
+//! A compiler lowers `if (a && b)` to two branches sharing where the test fails, so the
+//! block after the condition has two entries and needs a goto. Joined, the condition is
+//! one test whose second part runs only when needed, as in C.
 
 use std::collections::HashMap;
 
@@ -11,7 +8,6 @@ use super::Node;
 use vlk_ir::ir::cfg::predecessor_counts;
 use vlk_ir::ir::{Cond, Expr, FunctionIr, Stmt};
 
-/// The most tests one joined condition holds.
 const MAX_TESTS: usize = 4;
 
 pub(super) fn fold_conditions(nodes: &mut Vec<Node>) {
@@ -209,7 +205,6 @@ fn value_comparison(cond: Cond) -> bool {
     !matches!(cond, Cond::Mi | Cond::Pl | Cond::Vs | Cond::Vc)
 }
 
-/// A test the condition can join: a comparison of values, not of flags.
 fn test(stmt: Option<&Stmt>) -> Option<(Cond, &Expr, &Expr, u64)> {
     match stmt {
         Some(Stmt::Brif {
@@ -369,7 +364,6 @@ fn truth(cond: Cond, lhs: &Expr, rhs: &Expr) -> Expr {
     }
 }
 
-/// A choice whose every outcome is zero or one.
 fn is_truth(expr: &Expr) -> bool {
     match expr {
         Expr::Select { then, els, .. } => [then, els]
@@ -379,7 +373,6 @@ fn is_truth(expr: &Expr) -> bool {
     }
 }
 
-/// How many comparisons a truth value makes.
 fn comparison_count(expr: &Expr) -> usize {
     match expr {
         Expr::Select { lhs, then, els, .. } => {

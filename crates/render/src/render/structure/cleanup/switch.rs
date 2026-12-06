@@ -134,7 +134,6 @@ pub(crate) fn order_switch_cases(nodes: &mut [Node]) {
                 position += 1;
             }
         }
-        // The first case that starts at each label.
         let mut first = std::collections::HashMap::new();
         for (position, (_, body)) in arms.iter().enumerate() {
             for node in body {
@@ -591,12 +590,9 @@ fn share_case_prefixes(node: &Node) -> Option<Node> {
     })
 }
 
-/// Folds the tests a compiler puts before a switch into it. A bounds check,
-/// `v = x - k; if (v > n) t else switch (x) { ... }` with cases for every
-/// value from `k` to `k + n`, is the switch with `t` as its default; a
-/// test for one more value, `if (x == c) t` right before `switch (x)`, is
-/// a case of it when `t` leaves. Neither takes a `t` with a `break` for an
-/// enclosing loop, which in a switch would leave the switch instead.
+/// A bounds check `v = x - k; if (v > n) t else switch (x)` covering `k..=k+n` makes `t`
+/// the default; `if (x == c) t` right before the switch is a case when `t` leaves. A `t`
+/// with a `break` for an enclosing loop is never taken.
 pub(crate) fn absorb_switch_tests(nodes: &mut Vec<Node>) {
     let mut reads = HashMap::new();
     count_reads(nodes, &mut reads);
@@ -741,7 +737,6 @@ fn narrowed(expr: &Expr) -> Expr {
     }
 }
 
-/// How many times the code reads each register.
 fn count_reads(nodes: &[Node], counts: &mut HashMap<u16, usize>) {
     fn count_expr_reads(value: &Expr, counts: &mut HashMap<u16, usize>) {
         if let Expr::Reg { index, .. } = value {
@@ -793,7 +788,6 @@ fn absorb_equality(nodes: &mut Vec<Node>, index: usize) -> bool {
         Cond::Ne => (els, then),
         _ => return false,
     };
-    // Where the switch is: inside the `if`, or right after it.
     let inside = match other.as_slice() {
         [Node::Switch { .. }] => true,
         [] if *cond == Cond::Eq => false,

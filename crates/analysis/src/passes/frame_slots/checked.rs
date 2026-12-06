@@ -1,5 +1,3 @@
-//! Checked recognition of simple stack-frame offsets.
-
 use vlk_ir::ir::{BinOp, Expr};
 
 pub fn checked_frame_slot(expr: &Expr, frame: i64, sp: u16) -> Option<i64> {

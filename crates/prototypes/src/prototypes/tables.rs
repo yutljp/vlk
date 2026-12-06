@@ -1,9 +1,5 @@
-//! Declarations and structure layouts written by hand, for what the
-//! generated header libraries do not cover.
-
 /// The C library and POSIX, and the entry points of the C++ runtime.
 pub(super) const LIBRARY: &[&str] = &[
-    // Process start and exit.
     "void abort(void)",
     "void exit(int)",
     "void _exit(int)",
@@ -17,7 +13,6 @@ pub(super) const LIBRARY: &[&str] = &[
     "void __assert_fail(const char *, const char *, unsigned int, const char *)",
     "void __assert_rtn(const char *, const char *, int, const char *)",
     "void *__tls_get_addr(void *)",
-    // The C++ runtime.
     "void *_Znwm(size_t)",
     "void *_Znam(size_t)",
     "void *_ZnwmRKSt9nothrow_t(size_t, const void *)",
@@ -44,7 +39,6 @@ pub(super) const LIBRARY: &[&str] = &[
     "void __cxa_guard_abort(int64_t *)",
     "void __cxa_pure_virtual(void)",
     "void _Unwind_Resume(void *)",
-    // stdlib.h
     "void *malloc(size_t)",
     "void *calloc(size_t, size_t)",
     "void *realloc(void *, size_t)",
@@ -88,7 +82,6 @@ pub(super) const LIBRARY: &[&str] = &[
     "char *realpath(const char *, char *)",
     "int mkstemp(char *)",
     "char *mkdtemp(char *)",
-    // string.h and strings.h
     "void *memcpy(void *, const void *, size_t)",
     "void *memmove(void *, const void *, size_t)",
     "void *mempcpy(void *, const void *, size_t)",
@@ -170,7 +163,6 @@ pub(super) const LIBRARY: &[&str] = &[
     "int *__error(void)",
     "int *__errno(void)",
     "int *__h_errno_location(void)",
-    // stdio.h
     "FILE *fopen(const char *, const char *)",
     "FILE *fopen64(const char *, const char *)",
     "FILE *fdopen(int, const char *)",
@@ -238,7 +230,6 @@ pub(super) const LIBRARY: &[&str] = &[
     "void warn(const char *format, ...)",
     "void warnx(const char *format, ...)",
     "void error(int, int, const char *format, ...)",
-    // fcntl.h, unistd.h, sys/wait.h, signal.h
     "int open(const char *, int, ...)",
     "int open64(const char *, int, ...)",
     "int openat(int, const char *, int, ...)",
@@ -318,7 +309,6 @@ pub(super) const LIBRARY: &[&str] = &[
     "int setrlimit(int, const struct rlimit *)",
     "int tcgetattr(int, struct termios *)",
     "int tcsetattr(int, int, const struct termios *)",
-    // sys/stat.h, dirent.h
     "int stat(const char *, struct stat *)",
     "int fstat(int, struct stat *)",
     "int lstat(const char *, struct stat *)",
@@ -336,7 +326,6 @@ pub(super) const LIBRARY: &[&str] = &[
     "int closedir(DIR *)",
     "void rewinddir(DIR *)",
     "int dirfd(DIR *)",
-    // sys/mman.h
     "void *mmap(void *, size_t, int, int, int, off_t)",
     "void *mmap64(void *, size_t, int, int, int, off_t)",
     "int munmap(void *, size_t)",
@@ -347,7 +336,6 @@ pub(super) const LIBRARY: &[&str] = &[
     "int munlock(const void *, size_t)",
     "int shm_open(const char *, int, mode_t)",
     "int shm_unlink(const char *)",
-    // pthread.h, sched.h
     "int pthread_create(pthread_t *, const pthread_attr_t *, void *(*)(void *), void *)",
     "int pthread_join(pthread_t, void **)",
     "int pthread_detach(pthread_t)",
@@ -383,7 +371,6 @@ pub(super) const LIBRARY: &[&str] = &[
     "int pthread_rwlock_wrlock(pthread_rwlock_t *)",
     "int pthread_rwlock_unlock(pthread_rwlock_t *)",
     "int sched_yield(void)",
-    // time.h, sys/time.h
     "time_t time(time_t *)",
     "clock_t clock(void)",
     "int clock_gettime(clockid_t, struct timespec *)",
@@ -400,7 +387,6 @@ pub(super) const LIBRARY: &[&str] = &[
     "char *ctime(const time_t *)",
     "char *asctime(const struct tm *)",
     "double difftime(time_t, time_t)",
-    // math.h
     "double sqrt(double)",
     "double cbrt(double)",
     "double fabs(double)",
@@ -464,7 +450,6 @@ pub(super) const LIBRARY: &[&str] = &[
     "float fmaxf(float, float)",
     "float ldexpf(float, int)",
     "long lroundf(float)",
-    // sys/socket.h, netdb.h, arpa/inet.h, poll.h, sys/select.h, sys/epoll.h
     "int socket(int, int, int)",
     "int socketpair(int, int, int, int *)",
     "int bind(int, const struct sockaddr *, socklen_t)",
@@ -499,7 +484,6 @@ pub(super) const LIBRARY: &[&str] = &[
     "int epoll_create1(int)",
     "int epoll_ctl(int, int, int, struct epoll_event *)",
     "int epoll_wait(int, struct epoll_event *, int, int)",
-    // dlfcn.h, locale.h
     "void *dlopen(const char *, int)",
     "void *dlsym(void *, const char *)",
     "int dlclose(void *)",
@@ -550,9 +534,9 @@ pub(super) const DEMANGLED: &[(&str, &str)] = &[
     ("std::terminate()", "_ZSt9terminatev"),
 ];
 
-/// Functions of compiler and language runtimes whose arguments have stayed the
-/// same across releases, as their arguments arrive in the registers of the
-/// language's own convention. A Go `int` and `uintptr` are 64 bits.
+/// Runtime functions whose arguments have stayed the same across releases,
+/// in the registers of the language's own convention. A Go `int` and
+/// `uintptr` are 64 bits.
 pub(super) const RUNTIME: &[&str] = &[
     "int32_t __divsi3(int32_t, int32_t)",
     "uint32_t __udivsi3(uint32_t, uint32_t)",

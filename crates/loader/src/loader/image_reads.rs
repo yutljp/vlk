@@ -1,5 +1,3 @@
-//! Checked file ranges and concrete image words.
-
 use super::Image;
 
 pub(super) fn read_range(bytes: &[u8], slice_offset: u64, offset: u64, len: u64) -> Option<&[u8]> {

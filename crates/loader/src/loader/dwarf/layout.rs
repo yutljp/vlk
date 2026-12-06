@@ -172,8 +172,6 @@ pub fn read(
 /// The size, natural alignment, kind and triviality of a type.
 type LayoutParts = (u64, Option<u64>, LayoutKind, bool);
 
-/// The layout of the array type at `offset`: its element's layout
-/// repeated by its count.
 fn array_layout(
     unit: &Unit<Reader<'_>>,
     offset: gimli::UnitOffset,
@@ -535,8 +533,6 @@ pub(super) fn generated(
     }
 }
 
-/// The layout of the array at `offset` as its generated definition lays it
-/// out: the generated layout of its element, repeated.
 fn generated_array(
     dwarf: &Dwarf<Reader<'_>>,
     unit: &Unit<Reader<'_>>,
@@ -575,10 +571,8 @@ fn generated_array(
     })
 }
 
-/// The layout of the structure or union at `offset` as its generated
-/// definition lays it out: its declared members, with bytes for each range
-/// no declared member covers. A member the definition would place elsewhere
-/// than the source does makes the definition incompatible.
+/// As the generated definition lays it out, with bytes for each range no declared
+/// member covers; a member it would place elsewhere than the source makes it incompatible.
 fn generated_aggregate(
     dwarf: &Dwarf<Reader<'_>>,
     unit: &Unit<Reader<'_>>,

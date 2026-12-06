@@ -47,8 +47,6 @@ fn call() -> Stmt {
     call_of(Convention::SysV, Some(Vec::new()), None)
 }
 
-/// A call to 0x2000 of `convention` with `args`, declared when `abi` is
-/// given.
 fn call_of(
     convention: Convention,
     args: Option<Vec<Expr>>,
@@ -175,7 +173,6 @@ fn functions_are_compared_across_blocks_and_loops() {
     if !crate::smt::z3_available("product validation") {
         return;
     }
-    // A register renamed throughout the function.
     let renamed = |k| {
         verdict(
             vec![
@@ -226,7 +223,6 @@ fn functions_are_compared_across_blocks_and_loops() {
     assert_eq!(framed(r(5)), Verdict::Proved);
     assert!(not_proved(&framed(plus(5, 1))));
 
-    // A constant another block assigned, or a value it did not fix.
     let constant = |value: Expr| {
         verdict(
             vec![
@@ -293,7 +289,6 @@ fn functions_are_compared_across_blocks_and_loops() {
     );
     assert!(not_proved(&routed(Vec::new())));
 
-    // A dropped assignment no one reads, and one the return reads.
     let dropped = |read| {
         verdict(
             vec![block(0, vec![assign(2, plus(0, 1)), ret(r(read))])],
@@ -303,8 +298,6 @@ fn functions_are_compared_across_blocks_and_loops() {
     assert_eq!(dropped(0), Verdict::Proved);
     assert!(not_proved(&dropped(2)));
 
-    // An undefined value for bits nothing reads after, and for bits the
-    // return reads.
     let undefined = |kept: u64| {
         let merged = |high: Expr| {
             raw_bin(
@@ -331,11 +324,9 @@ fn functions_are_compared_across_blocks_and_loops() {
     assert_eq!(undefined(0xff), Verdict::Proved);
     assert!(not_proved(&undefined(0x1ff)));
 
-    // An undefined value both sides assign alike, stored in the next block
-    // after an assignment no one reads is dropped: one value on both sides.
-    // So too when both assign it twice there, or the rewritten side assigns
-    // it at another place, the rewritten side's values being chosen as the
-    // original's in order; not when the original assigns a value there.
+    // An undefined value both sides assign alike, stored after a dropped assignment:
+    // one value on both sides, also when assigned twice or elsewhere on the rewritten
+    // side; not when the original assigns a value there.
     let alike = |times: usize, place: u64| {
         let unknown = |at: u64| Stmt::Assign {
             at: Some(at),
@@ -435,8 +426,6 @@ fn functions_are_compared_across_blocks_and_loops() {
     assert_eq!(stored(1), Verdict::Proved);
     assert!(not_proved(&stored(2)));
 
-    // An operation the solver does not model, applied to the same
-    // arguments on both sides of a renaming, and to others.
     let crc = |second: u16| {
         Expr::apply(
             vlk_ir::ir::Operation::Crc32 {
@@ -549,10 +538,9 @@ fn functions_are_compared_across_blocks_and_loops() {
     };
     assert_eq!(settled, Verdict::Proved);
 
-    // A slot among a Go register-convention callee's arguments, which only
-    // a caller of that convention keeps clear of what it reads afterwards;
-    // and a slot reached through a register that holds a frame address,
-    // which a kept byte is not read through.
+    // A slot among a Go register-convention callee's arguments, which only a caller of
+    // that convention keeps clear; and a slot reached through a register holding a frame
+    // address, which a kept byte is not read through.
     let go = |caller: Convention, callee: Convention, count: usize, through: bool| {
         let sp = if callee == Convention::Aapcs64 { 31 } else { 4 };
         let slot = raw_bin(BinOp::Add, r(sp), Expr::Const(16));
@@ -669,10 +657,9 @@ fn functions_are_compared_across_blocks_and_loops() {
     assert_eq!(atomic(Some(plus(4, -32)), 16, true), Verdict::Proved);
     assert!(not_proved(&atomic(Some(plus(4, -32)), 32, true)));
 
-    // A call of unknown arguments between two functions of the AArch64
-    // standard, after the function moved its stack pointer down by 48:
-    // whether a slot at `slot` past it, at or past where the stack pointer
-    // was on entry, survives the call.
+    // A call of unknown arguments between two `AArch64` standard functions, after the
+    // stack pointer moved down by 48: whether a slot at or past the entry stack pointer
+    // survives the call.
     let unknown = |slot: u64, caller: Convention, frames: bool| {
         let sp = 31;
         let address = raw_bin(BinOp::Add, r(sp), Expr::Const(slot));
@@ -828,8 +815,6 @@ fn functions_are_compared_across_blocks_and_loops() {
         }
     ))));
 
-    // Registers renamed through a loop, every assignment with them; and
-    // a renaming one use misses.
     let loop_with = |count: u16, index: u16, missed: bool| {
         vec![
             block(0, vec![assign(count, r(6)), assign(index, Expr::Const(0))]),
@@ -859,8 +844,6 @@ fn functions_are_compared_across_blocks_and_loops() {
         loop_with(4352, 4353, true)
     )));
 
-    // A result cut to the return type's width, which keeps its low byte
-    // only, or nothing at all.
     let cut = |returned| {
         returning(
             vec![block(0, vec![ret(r(0))])],
@@ -875,7 +858,6 @@ fn functions_are_compared_across_blocks_and_loops() {
     assert_eq!(cut(None), Verdict::Proved);
     assert!(not_proved(&cut(Some(16))));
 
-    // A call's result taken as 32 bits, as the callee's summary finds it.
     let result = |narrow: BTreeSet<u64>| {
         let mut calling = call();
         if let Stmt::Call { outputs, .. } = &mut calling {
@@ -1032,10 +1014,9 @@ fn functions_are_compared_across_blocks_and_loops() {
     assert_eq!(later32([unmoved.clone(), unmoved]), (Verdict::Proved, true));
     assert_eq!(later32([Vec::new(), Vec::new()]), (Verdict::Proved, false));
 
-    // A slot one side reaches below pushes in this block and an earlier one
-    // and the other from where the function entered: the blocks agree on it
-    // alone only knowing how far apart the two stack pointers start, which
-    // the stack entries say, or the address put over the entry values.
+    // A slot one side reaches below pushes in two blocks and the other from the entry:
+    // the blocks agree alone only knowing how far apart the stack pointers start, from
+    // the stack entries or the address put over the entry values.
     let pushed = |entries: [Vec<Option<i64>>; 2]| {
         let push = || assign(4, plus(4, -8));
         let mut application = application(
@@ -1063,7 +1044,6 @@ fn functions_are_compared_across_blocks_and_loops() {
     };
     assert!(pushed([vec![Some(0), Some(-16)], vec![Some(0), Some(0)]]));
     assert!(pushed([Vec::new(), vec![Some(0), Some(0)]]));
-    // A slot at another distance is another slot.
     let push = || assign(4, plus(4, -8));
     assert!(not_proved(&verdict(
         vec![
@@ -1095,10 +1075,9 @@ fn functions_are_compared_across_blocks_and_loops() {
     assert_eq!(passed_by([((0, 1), [18].into())].into()), Verdict::Proved);
     assert!(not_proved(&passed_by(BTreeMap::new())));
 
-    // A mask a later block drops from a sum of a register a byte load
-    // assigned: the blocks agree alone only knowing the register keeps
-    // within a byte, which no differing expression says, the sum being
-    // computed in the block.
+    // A mask a later block drops from a sum of a register a byte load assigned: the
+    // blocks agree alone only knowing the register keeps within a byte, which no
+    // differing expression says.
     let byte = Expr::Load {
         addr: Box::new(Expr::Const(0x4000)),
         width: 1,
@@ -1132,7 +1111,6 @@ fn functions_are_compared_across_blocks_and_loops() {
             .is_none()
     };
     assert!(within(byte.clone()));
-    // A load of two bytes does not keep within one.
     let Expr::Load { addr, .. } = byte else {
         unreachable!()
     };
@@ -1175,7 +1153,6 @@ fn functions_are_compared_across_blocks_and_loops() {
         )
     };
     assert_eq!(kept(true), Verdict::Proved);
-    // An expression in its place is no choice.
     assert!(not_proved(&kept(false)));
 
     // The same undefined upper bits folded away, as `simplify` takes an
@@ -1231,8 +1208,6 @@ fn functions_are_compared_across_blocks_and_loops() {
     );
     assert!(not_proved(&masked(undefined(), Expr::Const(0))));
 
-    // The register read in a later block than the call that left it, on
-    // every path; with a path that sets it first, it is no choice.
     let later = |set: bool| {
         let read = |upper: Expr| {
             vec![
@@ -1487,9 +1462,8 @@ fn functions_are_compared_across_blocks_and_loops() {
     assert!(pinned(4));
     assert!(!pinned(3));
 
-    // A 32-bit load a branch checks is not negative as a 32-bit value: a
-    // later block sets the low bit of its low 32 bits and drops the sign
-    // extension only knowing the check's bound; setting the sign bit
+    // A 32-bit load a branch checks is not negative: a later block sets the low bit and
+    // drops the sign extension only knowing the check's bound; setting the sign bit
     // instead is no such rewrite.
     let nonnegative = |bit: u64| {
         let blocks = |last: Expr| {
@@ -1643,7 +1617,6 @@ fn functions_are_compared_across_blocks_and_loops() {
     assert_eq!(scratch([0x2000].into()), Verdict::Proved);
     assert!(not_proved(&scratch(BTreeSet::new())));
 
-    // A division by zero the rewrite makes, though nothing reads it.
     assert!(not_proved(&verdict(
         vec![block(0, vec![ret(r(0))])],
         vec![block(
@@ -1708,8 +1681,6 @@ fn a_load_after_stores_to_other_bytes_suggests_an_equation_at_the_entry() {
         width: 8,
         signed: false,
     };
-    // The block stores, then returns what one side loads and the other
-    // side holds in a register.
     let proposed = |first: Stmt| {
         let blocks = |returned: Expr| {
             vec![block(
@@ -1768,13 +1739,11 @@ fn a_difference_after_an_assignment_suggests_an_equation_over_the_entry_values()
         verdict(blocks(52, tested(r(1))), blocks(52, shifted(r(1)))),
         Verdict::Proved
     ));
-    // A count that may reach 64 leaves the two apart.
     assert!(not_proved(&verdict(
         blocks(5000, tested(r(1))),
         blocks(5000, shifted(r(1)))
     )));
 
-    // A register written by a call, or read in part, is not followed.
     let after_call = |value: Expr| vec![block(0, vec![assign(1, r(2)), call(), ret(value)])];
     let found = candidates(&application(
         after_call(plus(1, 1)),
@@ -1784,7 +1753,6 @@ fn a_difference_after_an_assignment_suggests_an_equation_over_the_entry_values()
         !found.iter().any(|(old, _)| *old == plus(2, 1)),
         "{found:?}"
     );
-    // Nor is one assigned an operation the solver has no meaning for.
     let divided = Expr::Apply {
         op: vlk_ir::ir::Operation::WideDivide {
             signed: false,
@@ -1905,7 +1873,6 @@ fn a_register_replaced_by_a_constant_suggests_that_it_holds_the_constant() {
         blocks(0x147c, original.clone()),
         blocks(0x147c, rewritten)
     )));
-    // A register still read where it was is not proposed.
     let found = candidates(&application(
         blocks(0x147b, original.clone()),
         blocks(0x147b, low(original)),
@@ -1958,7 +1925,6 @@ fn a_register_one_side_lacks_is_put_over_the_entry_values() {
         verdict(blocks(load.clone(), true), blocks(load, false)),
         Verdict::Proved
     ));
-    // A counter that may pass a byte is not the masked copy.
     let wide = Expr::Load {
         addr: Box::new(plus(4, 0x17)),
         width: 4,
@@ -2013,20 +1979,16 @@ fn a_time_limit_leaves_what_it_cuts_short_undecided_and_never_refuted() {
     let limited = |application: &Application, seconds| {
         check_measured(application, 50_000_000, 1_000_000_000, seconds).0
     };
-    // Time enough changes neither verdict.
     for seconds in [None, Some(600)] {
         assert_eq!(limited(&renamed(1), seconds), Verdict::Proved);
         assert!(not_proved(&limited(&renamed(2), seconds)));
     }
-    // With none, the rewrite that holds and the one that does not are both
-    // undecided, and say why.
     for k in [1, 2] {
         let Verdict::Unknown { reason, .. } = limited(&renamed(k), Some(0)) else {
             panic!("a verdict without time for a query");
         };
         assert_eq!(reason, "time limit of 0 s");
     }
-    // What needs no query is decided all the same.
     let mut unwinding = renamed(1);
     unwinding.landing_pads = true;
     assert!(matches!(
@@ -2070,7 +2032,6 @@ fn a_solver_past_its_deadline_stops_a_running_query_and_asks_no_more() {
         solver.horn("(check-sat)", 1_000_000),
         Reply::Unknown(reason) if reason == "time limit"
     ));
-    // Without a deadline none passes.
     assert!(!Solver::start().expect("z3").expired());
 }
 
@@ -2097,8 +2058,6 @@ fn a_solver_past_its_memory_leaves_the_query_undecided_and_answers_the_next() {
     ));
 }
 
-/// An application over a frame no address of which is handed out, with the
-/// stack pointer followed on both sides.
 fn framed(before: Vec<Block>, after: Vec<Block>) -> Application {
     const SP: u16 = 4;
     let frames = Frames {
@@ -2121,7 +2080,6 @@ fn frame_load(offset: i64) -> Expr {
     }
 }
 
-/// `sp -= 32`, the statements, `sp += 32`, return.
 fn in_frame(stmts: Vec<Stmt>) -> Vec<Block> {
     let mut all = vec![assign(4, raw_bin(BinOp::Sub, r(4), Expr::Const(32)))];
     all.extend(stmts);
@@ -2140,7 +2098,6 @@ fn removal(before: Vec<Stmt>, after: Vec<Stmt>) -> Verdict {
 
 #[test]
 fn a_frame_store_nothing_reads_may_go() {
-    // Never read before the return.
     assert_eq!(
         removal(
             vec![store(plus(4, 8), r(1)), assign(0, r(2))],
@@ -2148,7 +2105,6 @@ fn a_frame_store_nothing_reads_may_go() {
         ),
         Verdict::Proved
     );
-    // Written again before it is read.
     assert_eq!(
         removal(
             vec![
@@ -2160,7 +2116,6 @@ fn a_frame_store_nothing_reads_may_go() {
         ),
         Verdict::Proved
     );
-    // A call that names its arguments reads none of the frame.
     assert_eq!(
         removal(vec![store(plus(4, 8), r(1)), call()], vec![call()]),
         Verdict::Proved
@@ -2173,7 +2128,6 @@ fn a_frame_store_something_may_read_stays_unproved() {
         Verdict::Unchecked(reason) => reason,
         other => panic!("{other:?}"),
     };
-    // Read back.
     assert_eq!(
         unchecked(
             vec![store(plus(4, 8), r(1)), assign(0, frame_load(8))],
@@ -2181,7 +2135,6 @@ fn a_frame_store_something_may_read_stays_unproved() {
         ),
         "a removed store is read"
     );
-    // Read in part: four bytes into the eight.
     assert_eq!(
         unchecked(
             vec![store(plus(4, 8), r(1)), assign(0, frame_load(12))],
@@ -2189,7 +2142,6 @@ fn a_frame_store_something_may_read_stays_unproved() {
         ),
         "a removed store is read"
     );
-    // Written again only in part.
     let half = Stmt::Store {
         at: None,
         addr: plus(4, 8),
@@ -2207,12 +2159,10 @@ fn a_frame_store_something_may_read_stays_unproved() {
         ),
         "a removed store is read"
     );
-    // The caller's bytes, at or past the stack pointer on entry.
     assert_eq!(
         unchecked(vec![store(plus(4, 32), r(1))], Vec::new()),
         "a removed store is to the caller's frame"
     );
-    // A frame address stored where anything may read through it.
     assert_eq!(
         unchecked(
             vec![store(plus(4, 8), r(1)), store(r(9), plus(4, 8))],
@@ -2220,8 +2170,6 @@ fn a_frame_store_something_may_read_stays_unproved() {
         ),
         "a store was removed from a frame whose address is used as a value"
     );
-    // One register set from the stack pointer is followed as a frame
-    // pointer; a second is not.
     assert_eq!(
         removal(
             vec![store(plus(4, 8), r(1)), assign(5, plus(4, 8))],
@@ -2240,7 +2188,6 @@ fn a_frame_store_something_may_read_stays_unproved() {
         ),
         "a store was removed from a frame several registers address"
     );
-    // A call whose arguments are not known.
     let mut unknown = call();
     if let Stmt::Call { args, .. } = &mut unknown {
         *args = None;
@@ -2310,7 +2257,6 @@ fn a_save_and_its_reload_may_go_where_the_register_is_not_read_after() {
         Verdict::Unchecked(reason) => reason,
         other => panic!("{other:?}"),
     };
-    // Read after the reload: the two functions would differ there.
     assert_eq!(
         unchecked(
             vec![saved(), body(), reload(), assign(0, r(3))],
@@ -2318,8 +2264,6 @@ fn a_save_and_its_reload_may_go_where_the_register_is_not_read_after() {
         ),
         "a register whose reload was removed is read"
     );
-    // The reload gone and the save kept is a store nothing reads: proved
-    // too, the register being unread after.
     assert_eq!(
         removal(vec![saved(), body(), reload()], vec![saved(), body()]),
         Verdict::Proved
@@ -2399,25 +2343,20 @@ fn a_frame_addressed_from_a_frame_pointer_is_followed_too() {
             1_000_000_000,
         )
     };
-    // A local reached through the frame pointer, apart from the save.
     assert_eq!(
         checked(vec![store(plus(6, 16), r(1)), assign(0, through(16))]),
         Verdict::Proved
     );
-    // The save's own bytes read through the frame pointer.
     assert_eq!(
         checked(vec![assign(0, through(8))]),
         Verdict::Unchecked("a removed store is read")
     );
-    // The frame pointer handed on as a value.
     assert_eq!(
         checked(vec![assign(7, plus(6, 16))]),
         Verdict::Unchecked("a store was removed from a frame whose address is used as a value")
     );
 }
 
-/// An application over two functions whose frames the solver's side does
-/// not follow, as on a 32-bit target or with a frame pointer.
 fn framed_unfollowed(before: Vec<Block>, after: Vec<Block>) -> Application {
     Application {
         stack_entries: (4, Default::default()),
@@ -2447,19 +2386,16 @@ fn the_moves_of_the_stack_pointer_may_go_with_the_saves_they_made_room_for() {
             1_000_000_000,
         )
     };
-    // Nothing else uses the frame, with a call that names its arguments.
     assert_eq!(
         checked(vec![assign(3, plus(1, 1)), call(), assign(0, r(3))]),
         Verdict::Proved
     );
-    // A local in the frame would be found somewhere else.
     assert_eq!(
         checked(vec![store(plus(4, 16), r(1))]),
         Verdict::Unchecked(
             "the stack pointer's moves were removed from a function that uses its frame"
         )
     );
-    // A call that may take arguments from the stack.
     let mut unknown = call();
     if let Stmt::Call { args, .. } = &mut unknown {
         *args = None;
@@ -2477,8 +2413,6 @@ fn aapcs_call(abi: Option<std::sync::Arc<vlk_types::types::calls::CallAbi>>) -> 
     call
 }
 
-/// A declared call reading `dependencies`, passing something through
-/// memory when `deferred_memory` is set.
 fn declared(
     dependencies: Vec<u16>,
     deferred_memory: bool,
@@ -2517,7 +2451,6 @@ fn a_frame_store_a_callee_may_reach_stays() {
         other => panic!("{other:?}"),
     };
     let reached = "a store was removed from a frame whose address is used as a value";
-    // A declared callee that passes something through memory.
     let deferred = aapcs_call(Some(declared(Vec::new(), true)));
     assert_eq!(
         unchecked(
@@ -2526,7 +2459,6 @@ fn a_frame_store_a_callee_may_reach_stays() {
         ),
         reached
     );
-    // The frame's address in x8, which the callee reads unnamed.
     assert_eq!(
         unchecked(
             vec![
@@ -2560,7 +2492,6 @@ fn a_callee_passing_memory_keeps_no_frame_bytes() {
 #[test]
 fn a_rewrite_undefined_where_the_original_is_defined_is_refused() {
     let divided = assign(9, raw_bin(BinOp::DivU, r(1), r(2)));
-    // Before a return of nothing.
     assert!(matches!(
         returning(
             vec![block(0, vec![ret(r(0))])],
@@ -2569,7 +2500,6 @@ fn a_rewrite_undefined_where_the_original_is_defined_is_refused() {
         ),
         Verdict::NotProved { .. }
     ));
-    // At the end of the last block.
     assert!(matches!(
         returning(
             vec![block(0, vec![assign(3, r(0))])],
@@ -2607,10 +2537,8 @@ fn concrete_runs_break_only_equations_some_state_breaks() {
     ];
     let broken = samples::broken(&application(blocks.clone(), blocks.clone()), &candidates);
     assert_eq!(broken[1], BTreeSet::from([1]));
-    // r1 is any value on entering block 0.
     assert_eq!(broken[0], BTreeSet::from([1]));
 
-    // A rewritten side with an undefined value of its own is not run.
     let mut undefined = blocks.clone();
     undefined[0].stmts[0] = assign(1, Expr::apply(vlk_ir::ir::Operation::Undefined, Vec::new()));
     let broken = samples::broken(&application(blocks, undefined), &candidates);
@@ -2659,15 +2587,12 @@ fn undefined_bits_handed_on_may_be_anything() {
         verdict(blocks(partial()), blocks(set))
     };
     let ret = |value: Expr| ret(value);
-    // The bits the original defines are kept; the others may be any.
     assert_eq!(returned(Expr::Const(1), ret), Verdict::Proved);
     assert_eq!(returned(Expr::Const(0x1201), ret), Verdict::Proved);
     assert!(not_proved(&returned(Expr::Const(7), ret)));
-    // A callee is handed the value as the caller is.
     let called = |value: Expr| call_of(Convention::SysV, Some(vec![value]), None);
     assert_eq!(returned(Expr::Const(1), called), Verdict::Proved);
     assert!(not_proved(&returned(Expr::Const(7), called)));
-    // A branch on the value is compared whole.
     let branched = |value: Expr| Stmt::Brif {
         at: None,
         cond: Cond::Eq,
@@ -2687,8 +2612,6 @@ fn samples_are_models_of_the_query() {
     let declared = "(declare-const a0 (_ BitVec 64))\n(declare-const b0 (_ BitVec 64))\n\
                     (define-fun d0 () Bool (= b0 a0))\n\
                     (define-fun d1 () Bool (bvult a0 (_ bv2 64)))\n";
-    // A guessed input the query contradicts is left out, and the values
-    // are those of a model of the query.
     let pinned = format!("{declared}(assert (and d0 (= a0 (_ bv7 64))))\n");
     for seed in 0..8 {
         assert_eq!(
@@ -2696,7 +2619,6 @@ fn samples_are_models_of_the_query() {
             Some(vec![true, false])
         );
     }
-    // No model, no sample.
     let contradicted = format!("{declared}(assert (and d0 (not d0)))\n");
     assert_eq!(solver.sample(&contradicted, 5_000_000, &["d0"], 0), None);
     // Sampling leaves the solver's own process able to use the tactics
@@ -2747,7 +2669,6 @@ fn bitwuzla_replies_are_taken_only_where_sound() {
     let declared = "(declare-const a0 (_ BitVec 64))\n(declare-const b0 (_ BitVec 64))\n\
                     (define-fun d0 () Bool (= b0 a0))\n\
                     (define-fun d1 () Bool (bvult a0 (_ bv2 64)))\n";
-    // Values that drop candidates, and a proof.
     let query = format!("{declared}(assert (and d0 (= a0 (_ bv7 64))))\n");
     assert!(matches!(
         solver.second(&query, 5_000_000, &["d0", "d1"]),
@@ -2758,10 +2679,8 @@ fn bitwuzla_replies_are_taken_only_where_sound() {
         solver.second(&query, 5_000_000, &[]),
         Some(Reply::Unsat)
     ));
-    // A model for an obligation is left to z3.
     let query = format!("{declared}(assert d1)\n");
     assert!(solver.second(&query, 5_000_000, &[]).is_none());
-    // So is a model of a widened query; a proof of one holds.
     let float = "(declare-const a0 (_ BitVec 64))\n\
                  (define-fun d0 () Bool (= a0 (fp.to_ieee_bv ((_ to_fp 11 53) a0))))\n";
     assert!(
@@ -2777,7 +2696,6 @@ fn bitwuzla_replies_are_taken_only_where_sound() {
         ),
         Some(Reply::Unsat)
     ));
-    // A query Bitwuzla rejects stops it; the next query starts it again.
     assert!(
         solver
             .second("(assert (= undeclared true))\n", 5_000_000, &[])
@@ -2812,7 +2730,6 @@ fn slow_computations_are_abstracted_alike() {
             product(x)
         )
     };
-    // The same computation of equal values is equal, without floating point.
     let alike = format!(
         "{declared}(define-fun d0 () Bool (= b1 a1))\n\
          (define-fun d1 () Bool (= {} {}))\n(assert (and d0 (not d1)))\n",
@@ -2827,8 +2744,6 @@ fn slow_computations_are_abstracted_alike() {
         solver.answer(&text, 5_000_000, Strategy::WordLevel, &[]),
         Reply::Unsat
     ));
-    // What only floating point makes true is not proved: no value is less
-    // than itself.
     let less = format!("{declared}(assert (fp.lt ((_ to_fp 11 53) a1) ((_ to_fp 11 53) a1)))\n");
     assert!(matches!(
         solver.answer(&less, 5_000_000, Strategy::WordLevel, &[]),
@@ -2839,8 +2754,6 @@ fn slow_computations_are_abstracted_alike() {
         solver.answer(&text, 5_000_000, Strategy::WordLevel, &[]),
         Reply::Sat(_)
     ));
-    // A model of the abstraction is taken only when its constants satisfy
-    // the query itself, so it drops no candidate the query keeps.
     assert!(matches!(
         solver.values(&less, 5_000_000, Strategy::WordLevel, &[]),
         Reply::Unsat
@@ -2849,7 +2762,6 @@ fn slow_computations_are_abstracted_alike() {
         "{declared}(define-fun d0 () Bool (fp.lt ((_ to_fp 11 53) a1) ((_ to_fp 11 53) a1)))\n\
          (assert d0)\n"
     );
-    // Not before it is set to: until then the abstraction's values guess.
     assert!(matches!(
         solver.values(&named, 5_000_000, Strategy::WordLevel, &["d0"]),
         Reply::Sat(values) if values == [true]
@@ -2872,8 +2784,6 @@ fn slow_computations_are_abstracted_alike() {
         solver.values(doubled, 5_000_000, Strategy::WordLevel, &["d0"]),
         Reply::Sat(values) if values == [true]
     ));
-    // So are products of two variables and division by one, but not a
-    // product with a constant.
     let products = "(declare-const a0 (_ BitVec 64))\n(declare-const b0 (_ BitVec 64))\n\
                     (declare-const c0 (_ BitVec 64))\n\
                     (assert (and (= a0 b0) (not (= (bvmul a0 (bvsdiv c0 a0)) \
@@ -2900,7 +2810,6 @@ fn slow_computations_are_abstracted_alike() {
         ),
         None
     );
-    // A query without such computations has nothing to abstract.
     assert_eq!(
         abstracted("(declare-const a0 (_ BitVec 64))\n(assert true)\n"),
         None

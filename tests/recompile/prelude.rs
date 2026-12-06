@@ -60,8 +60,6 @@ fn combined_vector_prelude_compiles_and_runs() {
     assert!(Command::new(executable).status().unwrap().success());
 }
 
-/// The printed definitions of the operations on tables of halves compute
-/// what the interpreter computes.
 #[test]
 fn table_operation_definitions_match_the_interpreter() {
     use vlk::ir::Operation;

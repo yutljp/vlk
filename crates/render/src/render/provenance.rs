@@ -1,4 +1,3 @@
-//! Local pointer facts for proving that memory ranges do not overlap.
 use std::collections::HashMap;
 
 use super::{Ctx, Node};

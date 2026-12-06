@@ -1,8 +1,6 @@
-//! Function extents from the unwind tables. Every function a compiler emits
-//! with unwind information has a frame description covering it exactly; the
-//! state the description starts in tells a function entry, where only the
-//! return address is saved, from a fragment split off a function, such as
-//! its cold part, which starts inside the parent's frame.
+//! Function extents from the unwind tables. The state a frame description
+//! starts in tells a function entry, where only the return address is saved,
+//! from a fragment split off a function, such as its cold part.
 
 mod lsda;
 mod macho;
@@ -189,8 +187,6 @@ pub(crate) fn stack_rows(image: &Image) -> Vec<StackRow> {
     rows
 }
 
-/// The landing pads the exception tables name, each with the code ranges
-/// whose calls unwind into it.
 pub(crate) fn exception_regions(image: &Image) -> Vec<Region> {
     let mut regions = macho::regions(image);
     let Some((eh_frame, bases)) = eh_frame_and_bases(image) else {

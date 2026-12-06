@@ -1,5 +1,3 @@
-//! Scalar virtual-method declarations whose result type is in a specification.
-
 use gimli::{AttributeValue, Dwarf, EndianSlice, RunTimeEndian};
 
 use crate::loader::Image;

@@ -1,5 +1,3 @@
-//! Express an adjusted pointer as a pointer to its original base.
-
 use vlk_ir::ir::{BinOp, Expr, FunctionIr, Stmt, VARIABLE_BASE};
 
 #[cfg(test)]

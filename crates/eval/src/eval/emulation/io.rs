@@ -1,5 +1,3 @@
-//! Bounded standard stream input and output.
-
 mod arguments;
 mod files;
 mod formatting;
@@ -68,7 +66,6 @@ pub(crate) fn next_input<T: Clone>(input: &[T], position: &mut usize) -> Option<
 }
 
 impl Runner<'_> {
-    // Setup failures invalidate the entire run.
     pub(super) fn initialize_io(&mut self, start: u64, stack: u64) -> Result<(), String> {
         if self.recovery.is_some() {
             return Ok(());
@@ -227,7 +224,6 @@ impl Runner<'_> {
         }
         let mut bytes = Vec::new();
         for offset in 0..length.unwrap_or(HEAP_SIZE as usize) {
-            // Invalid memory aborts this whole operation.
             let location = match address(base, offset) {
                 Ok(value) => value,
                 Err(error) => return Err(error),
@@ -248,7 +244,6 @@ impl Runner<'_> {
     }
 
     pub(super) fn store_bytes(&mut self, base: u64, bytes: &[u8]) -> Result<(), Stop> {
-        // A failed range check or write aborts the whole hook.
         if let Err(error) = self.check_memory_range(base, bytes.len() as u64, /* write */ true) {
             return Err(error);
         }
@@ -264,7 +259,6 @@ impl Runner<'_> {
         Ok(())
     }
 
-    // Each failed argument, format or memory operation stops the whole hook.
     pub(super) fn io_hook(
         &mut self,
         operation: Operation,
@@ -371,8 +365,6 @@ impl Runner<'_> {
         }
     }
 
-    /// Models the `printf` family: formats the arguments and writes the text to
-    /// the stream or the destination buffer.
     fn print_hook(
         &mut self,
         operation: Operation,
@@ -453,7 +445,6 @@ impl Runner<'_> {
         Ok(bytes.len() as u64)
     }
 
-    /// Models `write` and `fwrite`.
     fn write_hook(
         &mut self,
         operation: Operation,
@@ -517,7 +508,6 @@ impl Runner<'_> {
         Ok(result)
     }
 
-    /// Models `read`, `fread`, `fgets` and `gets` from the configured input.
     fn read_hook(
         &mut self,
         operation: Operation,
@@ -632,7 +622,6 @@ impl Runner<'_> {
         })
     }
 
-    /// Models the `scanf` family on the configured input or a source string.
     fn scan_hook(
         &mut self,
         operation: Operation,

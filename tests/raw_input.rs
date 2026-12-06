@@ -1,5 +1,3 @@
-//! Headerless code uses the same printed-C and execution interfaces as object files.
-
 mod common;
 
 use std::fs;

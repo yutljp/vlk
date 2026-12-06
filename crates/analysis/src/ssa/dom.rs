@@ -85,7 +85,6 @@ pub fn dominators(successors: &[Vec<usize>]) -> Dominators {
     Dominators { idom }
 }
 
-/// The dominance frontier of each block: where its dominance ends.
 pub(crate) fn frontiers(successors: &[Vec<usize>], dominators: &Dominators) -> Vec<Vec<usize>> {
     let count = successors.len();
     let predecessors = predecessors(successors);

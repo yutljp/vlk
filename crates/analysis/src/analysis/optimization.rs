@@ -1,5 +1,3 @@
-//! Optimization scheduling before and after variable splitting and type recovery.
-
 use std::collections::HashSet;
 use std::time::Instant;
 use vlk_program::program::Program;
@@ -55,7 +53,6 @@ pub(super) fn optimize(
         Ok(value) => value,
         Err(error) => return Err(error),
     };
-    // A variable passed where a callee takes a pointer holds one.
     ir.pointer_values = pointer_arguments(&ir, program);
     if let Err(error) = apply_prototype_types(&mut ir, image, deadline) {
         return Err(error);
@@ -77,9 +74,6 @@ pub(super) fn optimize(
     })
 }
 
-/// Rewrites the frame accesses of the targets that pass arguments on the
-/// stack against the entry frame, after recovering what a 32-bit x86
-/// function needs for that.
 fn prepare_frame(
     ir: &mut FunctionIr,
     image: &vlk_loader::loader::Image,
@@ -98,10 +92,6 @@ fn prepare_frame(
     }
 }
 
-/// Narrows register widths, counts the arguments of variadic calls and runs
-/// the first round of simplification, while the function is still written
-/// in machine registers. Returns the registers only used at 32 bits and what
-/// the simplification changed.
 fn simplify_registers(
     ir: &mut FunctionIr,
     program: &Program,
@@ -138,8 +128,6 @@ fn simplify_registers(
     Ok((uniform_32, simplification))
 }
 
-/// Sets up the arguments of the function, splits its registers into the
-/// variables they hold and folds away the copies that leaves.
 fn split_into_variables(
     ir: &mut FunctionIr,
     program: &Program,
@@ -161,10 +149,8 @@ fn split_into_variables(
         return Err(error);
     }
     passes::dce::dce(ir);
-    // Every general register becomes the variables it holds, apart from the
-    // stack pointer, and the frame pointer while it addresses the frame.
-    // So do the vector registers, each half on its own, and the registers
-    // the lifter keeps flag operands and exchanged values in.
+    // Every general register but the stack pointer splits, and the frame pointer only
+    // while it does not address the frame; vector registers split per half.
     let general = registers_to_split(ir);
     // Bits no read looks at go first, so the variables they tied split apart;
     // a narrow return reads fewer of them.
@@ -205,8 +191,6 @@ fn split_into_variables(
     Ok(())
 }
 
-/// Whether no call of the function can reach its frame in a way the
-/// arguments do not show.
 fn may_promote_frame_slots(ir: &FunctionIr, image: &vlk_loader::loader::Image) -> bool {
     ir.blocks.iter().flat_map(|block| &block.stmts).all(|stmt| {
         let Stmt::Call {
@@ -248,7 +232,6 @@ fn may_promote_frame_slots(ir: &FunctionIr, image: &vlk_loader::loader::Image) -
     })
 }
 
-/// The registers that are split into the variables they hold.
 fn registers_to_split(ir: &FunctionIr) -> Vec<u16> {
     let sp = vlk_arch::arch::stack_pointer(ir.isa);
     let fp = vlk_arch::arch::frame_pointer(ir.isa);
@@ -269,7 +252,6 @@ fn registers_to_split(ir: &FunctionIr) -> Vec<u16> {
     } else {
         &[]
     };
-    // The wide x86 vector and mask slots, in the few functions that use them.
     let wide = ir.isa == vlk_base::target::Isa::X86_64
         && !vlk_ir::ir::visit::named_wide_x86_registers(
             ir.blocks.iter().flat_map(|block| &block.stmts),
@@ -279,7 +261,6 @@ fn registers_to_split(ir: &FunctionIr) -> Vec<u16> {
         vlk_base::target::Isa::AArch64 | vlk_base::target::Isa::RiscV64 => {
             (0..=30).collect::<Vec<u16>>()
         }
-        // The general registers, then HI and LO, and the condition flags.
         vlk_base::target::Isa::Mips32 => (0..=32)
             .chain(vlk_arch::arch::mips32::FLAG0..vlk_arch::arch::mips32::FLAG0 + 8)
             .collect(),
@@ -301,9 +282,6 @@ fn registers_to_split(ir: &FunctionIr) -> Vec<u16> {
         .collect()
 }
 
-/// Types the variables from the widths they are used at, the returns, and
-/// the declared or inferred signature of the function, then simplifies what
-/// the types made redundant.
 fn apply_types(
     ir: &mut FunctionIr,
     program: &Program,
@@ -377,8 +355,6 @@ fn apply_types(
     Ok(())
 }
 
-/// Names the result written through a pointer, recovers structure accesses
-/// and, unless the return type is declared, types a returned pointer.
 fn recover_structures(
     ir: &mut FunctionIr,
     image: &vlk_loader::loader::Image,
@@ -415,9 +391,6 @@ fn recover_structures(
     Ok(())
 }
 
-/// Folds literals, collects the references of the function and settles its
-/// frame, dropping the reads and stores that leaves unused. Returns the
-/// references.
 fn settle_frame(
     ir: &mut FunctionIr,
     program: &Program,
@@ -490,7 +463,6 @@ fn settle_frame(
     Ok(references)
 }
 
-/// The variables passed where a callee takes a pointer.
 fn pointer_arguments(ir: &FunctionIr, program: &Program) -> Vec<u16> {
     let mut pointer_values = Vec::new();
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
@@ -518,8 +490,6 @@ fn pointer_arguments(ir: &FunctionIr, program: &Program) -> Vec<u16> {
     pointer_values
 }
 
-/// Types the function from the prototypes and records of what it calls,
-/// marks variadic use and applies the types of Go functions.
 fn apply_prototype_types(
     ir: &mut FunctionIr,
     image: &vlk_loader::loader::Image,
@@ -558,8 +528,6 @@ fn apply_prototype_types(
     Ok(())
 }
 
-/// Records what the renderer needs to know of the callees: their
-/// signatures, results and, in a Go program, their register arguments.
 fn record_callees(ir: &mut FunctionIr, program: &Program) {
     let image = &program.image;
     ir.callee_signatures = crate::analysis::calls::printable_signatures(program, &*ir);
@@ -696,12 +664,10 @@ fn cleanup_after_types(ir: &mut FunctionIr, deadline: Option<Instant>) -> Result
         return Err(error);
     }
     passes::simplify::simplify(ir);
-    // With the variables split, what they hold narrows again.
     if let Err(error) = passed(deadline) {
         return Err(error);
     }
     crate::ssa::ranges::simplify(ir);
-    // Simplifying can fold a variable's value into its readers.
     if let Err(error) = passed(deadline) {
         return Err(error);
     }
@@ -713,8 +679,6 @@ fn cleanup_after_types(ir: &mut FunctionIr, deadline: Option<Instant>) -> Result
     Ok(())
 }
 
-/// What the summaries say of the callees `ir` calls directly, for the
-/// rewrite validation of a pass that relies on them.
 fn callees(ir: &FunctionIr, program: &Program) -> passes::Callees {
     let mut callees = passes::Callees::default();
     if !cfg!(feature = "validate") {

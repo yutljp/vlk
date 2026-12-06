@@ -3,10 +3,8 @@ use super::{
     Stmt, Write, gpr, hold, load_at, memory_address, operand, xmm,
 };
 
-/// The vector moves and bitwise operations: on the halves of an xmm
-/// register, or the quarters of a ymm one. A VEX instruction that writes an
-/// xmm register clears the bits above it, up to the top of its zmm
-/// register. None, with nothing lifted, for any other instruction.
+/// A VEX instruction that writes an xmm register clears the bits above it, up to the
+/// top of its zmm register. None, with nothing lifted, for any other instruction.
 pub(super) fn lift_vector(lifter: &mut Lifter, ins: &Instruction) -> Option<()> {
     use vlk_arch::arch::x86::{XMM0, vector_slot};
     let clear_upper = |lifter: &mut Lifter, slot: u16| {
@@ -53,7 +51,6 @@ pub(super) fn lift_vector(lifter: &mut Lifter, ins: &Instruction) -> Option<()> 
     Some(())
 }
 
-/// The ymm register's slots, lowest quarter first.
 fn ymm(reg: Register) -> Option<[u16; 4]> {
     (reg.is_ymm() && reg.number() < 16).then(|| {
         let low = vlk_arch::arch::x86::XMM0 + 2 * reg.number() as u16;
@@ -62,11 +59,8 @@ fn ymm(reg: Register) -> Option<[u16; 4]> {
     })
 }
 
-/// The 256-bit moves, bitwise operations and byte compares, each quarter
-/// from the same quarter of the sources.
 fn lift_ymm(lifter: &mut Lifter, ins: &Instruction) -> Option<()> {
     use Mnemonic::*;
-    // The quarters of a ymm operand or of the 32 bytes at a memory one.
     let quarters = |index: u32| -> Option<[Expr; 4]> {
         match ins.op_kind(index) {
             OpKind::Register => {
@@ -283,8 +277,6 @@ fn test_bits(lifter: &mut Lifter, a: &[Expr], b: &[Expr]) {
     lifter.set_flags(super::Flags::stored(byte, Some(Expr::constant(0))));
 }
 
-/// The SSE moves and bitwise operations, on the 64-bit halves of each xmm
-/// register. None, with nothing lifted, for any other instruction.
 fn lift_xmm(lifter: &mut Lifter, ins: &Instruction) -> Option<()> {
     use Mnemonic::*;
     let destination = xmm(ins.op0_register());
@@ -376,8 +368,6 @@ fn lift_xmm(lifter: &mut Lifter, ins: &Instruction) -> Option<()> {
             lifter.assign(to, 64, low_half);
             lifter.assign(to + 1, 64, high_half);
         }
-        // One 16-bit lane written from a general register or memory, or read
-        // out to a general register.
         (Pinsrw | Vpinsrw, OpKind::Register, _) => {
             let Some(to) = destination else {
                 return None;

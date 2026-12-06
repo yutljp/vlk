@@ -1,4 +1,3 @@
-//! Persistent, binary-bound analysis annotations.
 mod apply;
 pub use apply::origins;
 pub(crate) use apply::scalar_parameters;
@@ -56,7 +55,6 @@ pub enum Target {
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
-/// Machine storage or a split definition origin.
 pub enum Storage {
     Register {
         register: u16,
@@ -75,7 +73,6 @@ pub enum Storage {
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
-/// User-provided metadata for one target.
 pub struct Annotation {
     pub target: Target,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -127,7 +124,6 @@ impl Project {
         Ok(())
     }
 
-    /// Returns the annotation for a target, if present.
     #[must_use]
     pub fn get(&self, target: &Target) -> Option<&Annotation> {
         self.annotations
@@ -148,7 +144,6 @@ impl Project {
         }
     }
 
-    /// Removes a target and reports whether it existed.
     pub fn remove(&mut self, target: &Target) -> bool {
         let count = self.annotations.len();
         self.annotations.retain(|entry| &entry.target != target);

@@ -446,8 +446,6 @@ fn call_with_reader(
     None
 }
 
-/// `call` and the statement after it as one, when that statement only takes
-/// the call's result.
 fn fused_call(call: &Stmt, next: &Stmt, ctx: &Ctx<'_>) -> Option<String> {
     if let Stmt::Ret { value, .. } = next {
         return calls::returned(call, value, ctx)

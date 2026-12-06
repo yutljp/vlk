@@ -1,17 +1,7 @@
-//! Registers MIPS code reads after a call.
-
 use std::collections::HashSet;
 
-/// Takes a call to leave alone the argument and temporary registers the
-/// code reads after it before writing them.
-///
-/// The convention lets a callee change those registers, and none of them
-/// returns a value. Compiled code reads one after a call only where the
-/// compiler knows the callee and that it leaves the register as it was,
-/// which it does for the functions of its own module. Here the callee of
-/// a call through a pointer is not known, and the summary of a known one
-/// may say more than the compiler found, as when it calls through a
-/// pointer itself; the read says what the compiler knew.
+/// Compiled code reads an argument or temporary register after a call only where the
+/// compiler knows the callee keeps it, which the callee's summary may not show.
 pub(super) fn keep_registers_read_after_calls(blocks: &mut [vlk_ir::ir::Block]) {
     use vlk_ir::ir::Stmt;
     use vlk_types::types::{CallKind, Convention, Registers};
@@ -30,8 +20,6 @@ pub(super) fn keep_registers_read_after_calls(blocks: &mut [vlk_ir::ir::Block]) 
     if !blocks.iter().flat_map(|block| &block.stmts).any(unknown) {
         return;
     }
-    // The candidates a statement reads, other than as what a call or a
-    // return passes on, and those it writes.
     let reads = |stmt: &Stmt| -> Registers {
         if matches!(stmt, Stmt::Call { .. } | Stmt::Ret { .. }) {
             return Registers::default();
@@ -51,8 +39,6 @@ pub(super) fn keep_registers_read_after_calls(blocks: &mut [vlk_ir::ir::Block]) 
             .filter(|register| candidates.contains(*register))
             .collect()
     };
-    // The registers read before they are written from `position` on in
-    // a block, given those read after it.
     let live_from = |block: &vlk_ir::ir::Block, position: usize, after: Registers| {
         let mut live = after;
         for stmt in block.stmts[position..].iter().rev() {

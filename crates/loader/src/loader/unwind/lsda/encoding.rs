@@ -1,5 +1,3 @@
-//! Scalar decoding of exception-table values.
-
 pub(super) fn uleb(mut take: impl FnMut(u64) -> Option<u64>) -> Option<u64> {
     let mut value = 0;
     for shift in (0..64).step_by(7) {

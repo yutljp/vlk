@@ -221,7 +221,6 @@ int main(void) {{
     }
 }
 
-/// The code of the function `name` of the fixture `fixture`.
 fn named_function(fixture: &str, name: &str) -> String {
     let mut binary = Binary::open(&common::fixtures_dir().join(fixture)).expect("a fixture");
     let address = binary
@@ -239,7 +238,6 @@ fn named_function(fixture: &str, name: &str) -> String {
 #[test]
 fn go_results_types_and_returned_strings_read_by_name() {
     for fixture in ["go_probe_arm64", "go_probe_arm64_1_27"] {
-        // Two values are members of one structure, on both sides.
         let callee = named_function(fixture, "main.divmod");
         assert!(
             callee.contains("struct vlk_results2 { int64_t r0; int64_t r1; };")
@@ -258,7 +256,6 @@ fn go_results_types_and_returned_strings_read_by_name() {
             !caller.contains("also returned by the call"),
             "{fixture}: {caller}"
         );
-        // A string returned as a pointer and a length reads as its text.
         let returned = named_function(fixture, "runtime.debugCallCheck");
         assert!(
             returned.contains(
@@ -266,7 +263,6 @@ fn go_results_types_and_returned_strings_read_by_name() {
             ),
             "{fixture}: {returned}"
         );
-        // A type switch compares with the descriptor of the type.
         let switched = named_function(fixture, "runtime.preprintpanics.func1");
         assert!(
             switched.contains("== (uintptr_t)(&type_string)")
@@ -294,7 +290,6 @@ fn go_results_types_and_returned_strings_read_by_name() {
             "{fixture}: {method}"
         );
     }
-    // An interface table reads as its type and its interface.
     for (fixture, function, table) in [
         (
             "go_probe_arm64",
@@ -333,7 +328,6 @@ fn a_value_returned_in_two_registers_is_a_structure_of_both() {
                 && callee.contains("return (struct vlk_results2){ "),
             "{fixture}: {callee}"
         );
-        // A caller takes both members.
         let caller = named_function(
             fixture,
             "addr2line::function::name_entry::<gimli::read::endian_slice::EndianSlice<gimli::endianity::LittleEndian>>",

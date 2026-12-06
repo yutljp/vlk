@@ -42,7 +42,6 @@ pub fn children(expr: &Expr) -> Vec<&Expr> {
     }
 }
 
-/// Counts occurrences of a register in an expression, including repeated reads.
 pub fn count_register(expr: &Expr, register: u16) -> usize {
     match expr {
         Expr::Reg { index, .. } => usize::from(*index == register),
@@ -144,9 +143,6 @@ pub fn collect_reads<S: std::hash::BuildHasher>(
     }
 }
 
-/// Substitutes register reads with values, for folding a loop header into
-/// the condition that consumes it.
-/// Replaces the reads of each register in a statement with its value.
 pub fn replace_reads(stmt: &mut Stmt, values: &[(u16, Expr)]) {
     let replace = |expr: &mut Expr| *expr = substitute_values(expr.clone(), values);
     match stmt {
@@ -356,7 +352,6 @@ pub fn named_wide_x86_registers<'a>(
     named
 }
 
-/// Adds the registers `stmt` reads to `reads`.
 pub fn collect_statement_reads<S: std::hash::BuildHasher>(
     stmt: &Stmt,
     reads: &mut std::collections::HashSet<u16, S>,
@@ -451,12 +446,10 @@ pub fn assignment(stmt: &Stmt) -> Option<(crate::ir::RegRef, &Expr)> {
     }
 }
 
-/// Whether evaluating the expression reads memory.
 pub fn reads_memory(expr: &Expr) -> bool {
     matches!(expr, Expr::Load { .. }) || children(expr).into_iter().any(reads_memory)
 }
 
-/// Whether evaluating the expression may fault, as a division does.
 pub fn faults(expr: &Expr) -> bool {
     matches!(
         expr,

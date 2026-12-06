@@ -1,5 +1,3 @@
-//! Counts explicit conversions in printed C.
-
 /// Casts to a scalar, pointer or structure type, such as `(int8_t)` or `(struct s1 *)`.
 /// A type before a brace, as in `(struct s1){ 1, 2 }`, writes a value of
 /// the type and converts nothing.

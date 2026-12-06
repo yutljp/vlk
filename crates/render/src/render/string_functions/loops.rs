@@ -1,5 +1,3 @@
-//! Inductive checks of scalar byte comparison and search loops.
-
 use std::collections::BTreeSet;
 
 use super::{Values, add, assignments, byte, evaluate, narrow, subtract};

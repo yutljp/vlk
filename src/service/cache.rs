@@ -23,7 +23,6 @@ static NEXT: AtomicU64 = AtomicU64::new(0);
 pub enum Location {
     /// Whether to use the default sidecar; false disables reads and writes.
     Enabled(bool),
-    /// An explicit cache file path.
     Path(PathBuf),
 }
 
@@ -151,7 +150,6 @@ impl Saved {
         }
     }
 
-    /// Gives the program what the analysis had found.
     pub(crate) fn restore_analysis(self, program: &Program) {
         program
             .summaries
@@ -483,7 +481,6 @@ impl Stamp {
         metadata.is_file().then_some((modified, metadata.len()))
     }
 
-    /// Whether every file is as it was looked at, and had settled by then.
     pub(super) fn holds(&self) -> bool {
         self.files.iter().all(|(path, seen)| {
             Self::look(path) == *seen

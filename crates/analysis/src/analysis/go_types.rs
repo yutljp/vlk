@@ -1,5 +1,3 @@
-//! Go runtime signatures and types proven by allocation descriptors.
-
 use std::collections::{BTreeMap, HashMap};
 
 use vlk_ir::ir::{Expr, FunctionIr, Stmt};

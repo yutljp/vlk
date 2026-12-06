@@ -29,10 +29,9 @@ use vlk_ir::ir::visit::statement_registers;
 use vlk_ir::ir::{Expr, FunctionIr, Stmt};
 use vlk_types::types::CType;
 
-/// Rewrites division and remainder by a constant (multiply by a magic number,
-/// then shift) back to `x / d` and `x % d` when the constants prove the result
-/// exact over the dividend's domain, and adjusts parameter and return types to
-/// that domain.
+/// Rewrites division and remainder by a constant (multiply by a magic number, then
+/// shift) to `x / d` and `x % d` when the constants prove the result exact over the
+/// dividend's domain.
 pub fn recover_divisions(ir: &mut FunctionIr) {
     crate::passes::checked(
         "passes::division::recover_divisions",
@@ -71,7 +70,6 @@ fn recover_divisions_unchecked(ir: &mut FunctionIr) {
     {
         ir.ret_type = CType::I64;
     }
-    // Retype dividend parameters to the width the chain proved.
     for param in ir.params.iter_mut() {
         for (index, signed) in domains.iter() {
             if *index == param.index && !param.ty.is_pointer() {
@@ -84,7 +82,6 @@ fn recover_divisions_unchecked(ir: &mut FunctionIr) {
     }
 }
 
-/// True when `reg` is the return register or is copied into it or returned.
 fn reaches_return(ir: &FunctionIr, reg: u16) -> bool {
     let is_reg =
         |value: &Expr| matches!(strip_and_mask(value), Expr::Reg { index, .. } if *index == reg);
@@ -651,7 +648,6 @@ pub(crate) fn unwrap_leaf(expr: &Expr) -> Option<u16> {
     }
 }
 
-/// Strips an outer `& 0xffffffff` zero-extension mask.
 pub(crate) fn strip_and_mask(expr: &Expr) -> &Expr {
     match expr {
         Expr::Bin {
@@ -676,7 +672,6 @@ fn single_use(stmts: &[Stmt], span_start: usize, span_end: usize, reg: u16) -> b
         if position >= span_start && position <= span_end {
             continue;
         }
-        // A return reads the chain's rewritten output.
         if matches!(stmt, Stmt::Ret { .. }) {
             continue;
         }

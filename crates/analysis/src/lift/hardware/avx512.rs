@@ -1,9 +1,6 @@
-//! The AVX-512 instructions, and the VEX ones that clear the bits above
-//! them, run on a processor that has AVX-512 (`avx512.c`) and as lifted
-//! code. Each instruction form the lifter models is built with random
-//! registers, opmask and immediate, so every vector length, register past
-//! xmm15 and masking mode is tried. Elsewhere the comparison does not run
-//! and says so.
+//! AVX-512 instructions, and the VEX ones that clear the bits above them, run on an
+//! AVX-512 processor (`avx512.c`) and as lifted code, with random registers, opmask and
+//! immediate. Elsewhere the comparison does not run and says so.
 
 use std::io::Write as _;
 use std::path::PathBuf;
@@ -47,8 +44,6 @@ const GENERAL: [Register; 14] = [
     Register::R14,
 ];
 
-/// Whether the processor running the test has `feature`; false for any
-/// feature the comparison does not look for.
 fn has(feature: CpuidFeature) -> bool {
     #[cfg(target_arch = "x86_64")]
     {
@@ -233,8 +228,6 @@ fn compared(mnemonic: Mnemonic) -> bool {
     )
 }
 
-/// A register of operand kind `kind` chosen by `pick`, or None for a kind
-/// the comparison does not build.
 fn operand(kind: OpCodeOperandKind, evex: bool, pick: u64) -> Option<Register> {
     use OpCodeOperandKind as K;
     let vectors = if evex { 32 } else { 16 };
@@ -259,9 +252,6 @@ fn operand(kind: OpCodeOperandKind, evex: bool, pick: u64) -> Option<Register> {
     })
 }
 
-/// The instruction `code` with random operands, opmask and immediate, or
-/// None when it has an operand the comparison does not build or the
-/// processor lacks a feature it needs.
 fn build(code: Code, seed: u64, available: &dyn Fn(CpuidFeature) -> bool) -> Option<Instruction> {
     let info = code.op_code();
     let evex = info.encoding() == EncodingKind::EVEX;
@@ -367,7 +357,6 @@ fn lifted(isa: Isa, code: Vec<u8>) -> Option<vlk_ir::ir::FunctionIr> {
     Some(ir)
 }
 
-/// The state words a case starts from, in the runner's order.
 fn state(case: &Case) -> Vec<u64> {
     let mut words = vec![0; STATE_WORDS];
     words[16] = 0x2;
@@ -377,7 +366,6 @@ fn state(case: &Case) -> Vec<u64> {
     words
 }
 
-/// Where a register slot lies among the runner's state words.
 fn word(index: u16) -> usize {
     if index < 16 {
         return usize::from(index);
@@ -409,7 +397,6 @@ fn runner() -> Option<PathBuf> {
     Some(binary)
 }
 
-/// Each case's state after the processor ran it, and the signal it raised.
 fn run(runner: PathBuf, cases: &[Case]) -> Vec<(Vec<u64>, u8)> {
     let mut input = Vec::new();
     for case in cases {
@@ -528,8 +515,6 @@ fn compared_avx512_forms_lift() {
     assert!(cases.len() > 2000, "{}", cases.len());
 }
 
-/// The slots of a vector register, lowest first, as the lifted code leaves
-/// them after `instructions` run from `registers`.
 fn run_lifted(
     instructions: &[Instruction],
     registers: &[(u16, u64)],
@@ -564,7 +549,6 @@ fn slots(after: &std::collections::HashMap<u16, u64>, number: u16) -> [u64; 8] {
     std::array::from_fn(|part| after[&vector_slot(number, part as u16).expect("a slot")])
 }
 
-/// Bytes `f(0)` to `f(63)` as the eight slots of a zmm register.
 fn bytes(f: impl Fn(u64) -> u64) -> [u64; 8] {
     std::array::from_fn(|part| {
         (0..8).fold(0, |slot, byte| {
@@ -586,7 +570,6 @@ fn avx512_forms_give_the_documented_results() {
     const MASK0: u16 = vlk_arch::arch::x86::K0;
     use Register::*;
     let i3 = |code, a, b, c| Instruction::with3(code, a, b, c).expect("an instruction");
-    // A byte permute that reverses the bytes.
     let mut registers = zmm(1, bytes(|i| 63 - i));
     registers.extend(zmm(2, bytes(|i| i)));
     let after = run_lifted(
@@ -673,7 +656,6 @@ fn avx512_forms_give_the_documented_results() {
             [10, 12, 15, 17, rest[0], rest[1], rest[2], rest[3]]
         );
     }
-    // A byte move merged under a mask of every other byte.
     let mut registers = zmm(1, [0x1111_1111_1111_1111; 8]);
     registers.extend(zmm(0, [0x2222_2222_2222_2222; 8]));
     registers.push((MASK0 + 3, 0x5555_5555_5555_5555));
@@ -728,7 +710,6 @@ fn avx512_forms_give_the_documented_results() {
     let after = run_lifted(&[Instruction::with(Code::VEX_Vzeroupper)], &registers);
     assert_eq!(slots(&after, 1), [3, 3, 0, 0, 0, 0, 0, 0]);
     assert_eq!(slots(&after, 17), [4; 8]);
-    // A byte population count.
     let registers = zmm(5, bytes(|i| i));
     let after = run_lifted(
         &[

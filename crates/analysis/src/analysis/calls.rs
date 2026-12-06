@@ -1,5 +1,4 @@
-//! Resolving a callee's declaration for printing. Binding a declaration to
-//! a call's registers and stack slots runs in the tests only and lives there.
+//! Binding a declaration to a call's registers runs in the tests only and lives there.
 
 use std::collections::{BTreeSet, HashSet};
 use std::sync::Arc;
@@ -77,7 +76,6 @@ pub(crate) fn printable_signatures(
         {
             found.insert(*target, signature.clone());
         } else {
-            // Every call sharing the prototype must fit it.
             found.remove(target);
             refused.insert(*target);
         }
@@ -116,7 +114,6 @@ pub(crate) fn printable_signatures(
     found
 }
 
-/// Scalar virtual-call declarations with object pointers represented as void pointers.
 pub fn virtual_signature(program: &Program, address: u64) -> Option<DeclaredSignature> {
     let image = &program.image;
     let Some(types) = vlk_loader::loader::dwarf::virtual_calls::function_types(image, address)

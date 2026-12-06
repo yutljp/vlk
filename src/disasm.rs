@@ -16,7 +16,6 @@ enum Extent {
     Whole,
 }
 
-/// One decoded instruction and the name or string found at its referenced address.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DisassemblyLine {
@@ -26,7 +25,6 @@ pub struct DisassemblyLine {
     pub comment: Option<String>,
 }
 
-/// Disassembles a function and attaches comments for statically known references.
 pub fn listing(
     image: &Image,
     addr: u64,
@@ -86,7 +84,6 @@ fn literal_strings(image: &Image, instructions: &[RawInstruction]) -> HashMap<u6
     literals
 }
 
-/// Renders instruction records as lines, aligning comments to the same column.
 pub fn format_lines(lines: &[DisassemblyLine]) -> Vec<String> {
     let prefixes: Vec<String> = lines
         .iter()

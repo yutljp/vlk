@@ -89,7 +89,6 @@ pub struct StringLiteral {
     pub xrefs: Vec<Xref>,
 }
 
-/// Reads a string that begins at an address in a loaded data section.
 pub(crate) fn string_at(image: &Image, address: u64) -> Option<String> {
     strings::at(image, address)
 }
@@ -342,9 +341,6 @@ fn name(image: &Image, target: u64) -> Option<String> {
         .or_else(|| image.data_symbols.get(&target).cloned())
 }
 
-/// Adds the references a call makes: its target, the import slot that a
-/// linkage stub stands for, and the slot and candidates of a call through a
-/// table. Other statements add nothing.
 fn add_call_references(
     stmt: &Stmt,
     image: &Image,

@@ -1,13 +1,6 @@
 //! Header-derived declarations and record layouts, loaded on first use.
-//!
-//! Each format uses its own lazily loaded dataset. Target-specific declarations
-//! and record layouts are checked by the generator with the target compiler.
-//! Unsupported calling sequences remain with the handwritten declarations.
-//! Aggregate values, variadic calls, and mixed integer/float parameters
-//! are excluded from import signatures. Function pointer fields retain their
-//! prototypes and calling conventions. Unsupported typedef
-//! spellings resolve to scalar or pointer types; their original spellings remain
-//! in the source data.
+//! Aggregate values, variadic calls and mixed integer/float parameters are
+//! left out of import signatures.
 
 use std::collections::{HashMap, HashSet};
 use std::sync::OnceLock;
@@ -497,7 +490,6 @@ fn qualified_name<'a>(name: &'a str, image: &'a Image) -> Option<&'a str> {
     qualified
 }
 
-/// The names of the functions known of the Windows library `dll`.
 pub fn library_functions(image: &Image, dll: &str) -> Vec<&'static str> {
     let Some(target) = target_library(image).filter(|_| image.format == Format::Pe) else {
         return Vec::new();

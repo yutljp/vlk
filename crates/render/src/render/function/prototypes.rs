@@ -1,5 +1,3 @@
-//! Declarations of the functions a body calls or takes the address of.
-
 use std::collections::{BTreeSet, HashMap};
 
 use super::{CType, FunctionIr, declaration, unused_signature, variables};
@@ -14,7 +12,6 @@ pub(super) struct Input<'a> {
     pub(super) body: &'a str,
     pub(super) mentions: &'a variables::Mentions<'a>,
     pub(super) code_names: &'a rustc_hash::FxHashSet<&'a str>,
-    /// The functions the body names outside a call.
     pub(super) taken: &'a BTreeSet<String>,
     pub(super) call_returns_used: &'a HashMap<String, bool>,
 }
@@ -192,7 +189,6 @@ pub(super) fn callees(input: &Input<'_>) -> String {
                 name == *taken
             }) {
                 let ret = call_returns.get(taken).copied().unwrap_or(&CType::U64);
-                // In the order the function declares them.
                 let ordered: Vec<CType> = match symbols.function_orders.get(address) {
                     Some(order)
                         if order.len() == types.len()

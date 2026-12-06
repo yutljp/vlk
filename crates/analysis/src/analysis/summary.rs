@@ -1,10 +1,5 @@
-//! What each function is as a callee: how many arguments it reads and
-//! whether it can return. A function's summary depends on its callees', so
-//! summaries are settled one strongly connected part of the call graph at a
-//! time, callees first, repeating within a part until nothing changes. Parts
-//! that do not call each other, and the functions of one round within a
-//! part, are summarized in parallel. The result is the same whichever
-//! function is asked about first, and however many threads there are.
+//! Summaries settle one strongly connected part of the call graph at a time, callees
+//! first, so the result depends neither on query order nor on the thread count.
 
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -128,8 +123,6 @@ pub fn summary(program: &Program, addr: u64) -> Summary {
     cache.get(&addr).copied().unwrap_or_default()
 }
 
-/// Summarizes `roots`, which have no summary yet, and every function they
-/// reach that has none.
 fn summarize(program: &Program, roots: &[u64], cache: &mut HashMap<u64, Summary>, bodies: Bodies) {
     let image = &program.image;
     let known_runtime = image.go && image.isa == vlk_base::target::Isa::X86_64;
@@ -141,7 +134,6 @@ fn summarize(program: &Program, roots: &[u64], cache: &mut HashMap<u64, Summary>
     cache.extend(settled);
 }
 
-/// Known Go runtime functions need no body analysis when their effects are known.
 fn known_runtime_summary(image: &Image, addr: u64) -> Option<Summary> {
     if !image.go || image.isa != vlk_base::target::Isa::X86_64 {
         return None;
@@ -234,7 +226,6 @@ fn known_runtime_summary(image: &Image, addr: u64) -> Option<Summary> {
     })
 }
 
-/// Whether a callee can require parameter types that change under C promotions.
 pub fn needs_parameter_analysis(program: &Program, addr: u64) -> bool {
     let image = &program.image;
     let Some(function) = image.functions.get(&addr) else {
@@ -254,10 +245,8 @@ pub fn needs_parameter_analysis(program: &Program, addr: u64) -> bool {
             if declaration.signature.params.iter().any(|(_, ty)| vlk_types::types::promoted_parameter(ty)))
 }
 
-/// What `prepare` does with the bodies it lifted without callee summaries.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Bodies {
-    /// Kept for a caller that reads every body next.
     Kept,
     /// Dropped as the summaries settle; what needs one lifts again.
     Dropped,
@@ -327,8 +316,6 @@ fn summary_for_interior_entry(program: &Program, addr: u64) -> Summary {
     }
 }
 
-/// The functions a body calls or jumps to, among the known functions, and
-/// whether it calls itself.
 fn callees(program: &Program, addr: u64) -> (Vec<u64>, bool) {
     let image = &program.image;
     let Some(blocks) = body(program, addr, &|_| Summary::default()) else {
@@ -373,8 +360,6 @@ pub(super) fn body(
     }
 }
 
-/// The size and the extra block starts `body` lifts the function at `addr`
-/// with.
 fn lifted_as(image: &Image, addr: u64) -> Option<(u64, HashSet<u64>)> {
     let Some(function) = image.functions.get(&addr) else {
         return None;
@@ -388,9 +373,6 @@ fn lifted_as(image: &Image, addr: u64) -> Option<(u64, HashSet<u64>)> {
     ))
 }
 
-/// The calls of every function reachable from `roots` and not yet
-/// summarized, to others of them, and those of them that call themselves.
-/// Each round lifts the functions the one before found, in parallel.
 fn call_graph(
     program: &Program,
     roots: &[u64],
@@ -407,10 +389,8 @@ fn call_graph(
     while !round.is_empty() {
         let found = vlk_base::parallel::map(&round, |addr| {
             let found = callees(program, *addr);
-            // A function that calls another is lifted again once its
-            // callees are summarized, so only the body of one that calls
-            // nothing is worth keeping until then: every function of the
-            // binary is lifted here before the first is settled.
+            // Only the body of a function that calls nothing is kept: the others are
+            // lifted again once their callees are summarized.
             if bodies == Bodies::Dropped
                 && (found.1 || !found.0.is_empty())
                 && let Some((size, starts)) = lifted_as(image, *addr)
@@ -449,8 +429,6 @@ fn call_graph(
     (edges, recursive)
 }
 
-/// The strongly connected parts of the call graph from `roots`, callees
-/// before callers.
 fn strongly_connected_components(roots: &[u64], edges: &HashMap<u64, Vec<u64>>) -> Vec<Vec<u64>> {
     struct Node {
         index: usize,
@@ -461,7 +439,6 @@ fn strongly_connected_components(roots: &[u64], edges: &HashMap<u64, Vec<u64>>) 
     let mut stack: Vec<u64> = Vec::new();
     let mut parts = Vec::new();
     let mut counter = 0;
-    // Each frame: a function and how far through its callees the walk is.
     let mut walk: Vec<(u64, usize)> = Vec::new();
     let mut enter = |addr: u64,
                      nodes: &mut HashMap<u64, Node>,
@@ -524,10 +501,8 @@ fn strongly_connected_components(roots: &[u64], edges: &HashMap<u64, Vec<u64>>) 
     parts
 }
 
-/// Settles each part once the parts it calls are, those that do not
-/// depend on each other on different threads. A part reads only the
-/// summaries of its callees, which are final by then, so the order the
-/// parts go in changes nothing.
+/// A part reads only its callees' summaries, final by then, so the order the parts go
+/// in changes nothing.
 fn settle_parts(
     program: &Program,
     parts: &[Vec<u64>],
@@ -648,11 +623,8 @@ impl<F: Fn(usize) + Sync> PendingParts<F> {
     }
 }
 
-/// Summarizes the functions of one part, whose callees outside it are
-/// settled, as `outside` gives them.
-/// A part that is no cycle needs one pass: nothing in it depends on itself.
-/// In a cycle, a function is summarized again only when one it calls
-/// changed.
+/// A part that is no cycle needs one pass; in a cycle a function is summarized again
+/// only when a callee changed.
 fn settle(
     program: &Program,
     part: &[u64],
@@ -674,7 +646,6 @@ fn settle(
         let (found, _) = compute(program, addr, &lookup, None, /* with_clobbers */ true);
         return HashMap::from([(addr, merge(initial, found))]);
     }
-    // Who calls each function, within the part.
     let members: HashSet<u64> = part.iter().copied().collect();
     let mut callers: HashMap<u64, Vec<u64>> = HashMap::new();
     for caller in part {
@@ -683,7 +654,6 @@ fn settle(
                 callers.entry(*callee).or_default().push(*caller);
             }
         }
-        // One calling itself depends on itself.
         callers.entry(*caller).or_default().push(*caller);
     }
     // Settle register changes before recovering arguments across calls in
@@ -693,11 +663,8 @@ fn settle(
         .iter()
         .map(|addr| (*addr, assumed(image, *addr, /* cyclic */ true)))
         .collect();
-    // Start from what can only grow: no arguments, and returning unless the
-    // name says otherwise; a pass can only add arguments and remove
-    // returns and narrow returns, so the work ends.
-    // Each round summarizes again, in parallel, every function one it calls
-    // changed in the round before.
+    // Start from what can only grow: no arguments, and returning unless the name says
+    // otherwise; a pass only adds arguments and removes returns, so the work ends.
     let mut pending: Vec<u64> = part.to_vec();
     let mut passes: HashMap<u64, usize> = HashMap::new();
     let mut seen: HashMap<u64, CachedSignature> = HashMap::new();
@@ -763,7 +730,6 @@ fn settle(
     current
 }
 
-/// What a function of a part is taken to be before its first pass.
 fn assumed(image: &Image, addr: u64, cyclic: bool) -> Summary {
     let named = by_name(image, addr);
     let none = cyclic.then_some(0);
@@ -776,11 +742,8 @@ fn assumed(image: &Image, addr: u64, cyclic: bool) -> Summary {
     }
 }
 
-/// The registers each function of a cycle changes, from none: a function
-/// changes what some way out of it does, its callees' changes included.
-/// Each round finds them again, in parallel, for every function one it
-/// calls changed in the round before. A round can only add registers, so
-/// the work ends; given up on before it does, they are not known.
+/// A round can only add registers, so the work ends; given up on before it does, they
+/// are not known.
 fn settle_clobbers(
     program: &Program,
     part: &[u64],
@@ -788,10 +751,8 @@ fn settle_clobbers(
     outside: &(dyn Fn(u64) -> Option<Summary> + Sync),
 ) -> HashMap<u64, Option<Registers>> {
     let image = &program.image;
-    // Each function is lifted once, the rest of the cycle as the settling
-    // of the other fields starts it: each call returns unless the name says
-    // otherwise, which only adds ways out, and passes no arguments. What
-    // its calls into the cycle change is then looked up each round.
+    // Each function is lifted once, with calls into the cycle returning and passing no
+    // arguments; what those calls change is looked up each round.
     let lookup = |target: u64| match part.binary_search(&target) {
         Ok(_) => assumed(image, target, true),
         Err(_) => outside(target).unwrap_or_default(),
@@ -845,9 +806,7 @@ fn settle_clobbers(
     current
 }
 
-/// The body of the function at `addr` as its own registers flow through
-/// it, lifted knowing of its callees what `summaries` says: none for a
-/// linkage stub, whose callee is in another module.
+/// A linkage stub is lifted knowing nothing of its callee, which is in another module.
 fn own_body(
     program: &Program,
     addr: u64,
@@ -876,7 +835,6 @@ fn without_stack_growth(image: &Image, blocks: &[Block]) -> Vec<Block> {
     blocks
 }
 
-/// The registers the function at `addr`, lifted as `blocks`, changes.
 fn clobbers_of(image: &Image, addr: u64, blocks: &[Block]) -> Option<Registers> {
     let convention = crate::lift::convention_of(image, addr);
     let sp = vlk_arch::arch::stack_pointer(image.isa);
@@ -886,8 +844,6 @@ fn clobbers_of(image: &Image, addr: u64, blocks: &[Block]) -> Option<Registers> 
     super::clobbers::clobbers(&without_stack_growth(image, blocks), convention, sp)
 }
 
-/// What a function is known to be once a pass finds `next`: what only
-/// grows keeps the most either says.
 fn merge(current: Summary, next: Summary) -> Summary {
     Summary {
         promoted_parameters: match (current.promoted_parameters, next.promoted_parameters) {
@@ -919,7 +875,6 @@ fn merge(current: Summary, next: Summary) -> Summary {
     }
 }
 
-/// What the name alone says: a known library function that never returns.
 fn by_name(image: &Image, addr: u64) -> Summary {
     let Some(function) = image.functions.get(&addr) else {
         return Summary::default();
@@ -930,14 +885,10 @@ fn by_name(image: &Image, addr: u64) -> Summary {
     named(image, name, function.sources.contains(&NameSource::Plt))
 }
 
-/// What is known of an imported function another module defines, by its
-/// name.
 pub(crate) fn import(image: &Image, name: &str) -> Summary {
     named(image, name, true)
 }
 
-/// What a function's name says; an import's also gives the arguments its
-/// prototype takes.
 fn named(image: &Image, name: &str, imported: bool) -> Summary {
     let unprefixed = name
         .strip_prefix('_')
@@ -971,7 +922,6 @@ fn named(image: &Image, name: &str, imported: bool) -> Summary {
     }
 }
 
-/// A body, its signature and exception ranges, kept when both inputs agree.
 struct CachedSignature {
     #[allow(
         clippy::rc_buffer,
@@ -984,10 +934,8 @@ struct CachedSignature {
 
 type LandingPads = Vec<(u64, Vec<(u64, u64)>)>;
 
-/// The signature of `function` from its body `blocks`. On the 64-bit ARM
-/// and RISC-V conventions, a function that never writes the return register
-/// and whose callers all ignore it is read as returning nothing, so that
-/// the register is no parameter it returns unchanged.
+/// On the 64-bit ARM and RISC-V conventions, a function that never writes the return
+/// register and whose callers ignore it returns nothing.
 fn recover_signature(
     program: &Program,
     function: &vlk_loader::loader::Function,
@@ -1013,7 +961,6 @@ fn recover_signature(
     signature::recover_for(image, function, &blocks, landing_pads)
 }
 
-/// How many of `registers` pass arguments to a function of `signature`.
 fn argument_count(
     signature: &signature::Signature,
     convention: vlk_types::types::Convention,
@@ -1040,8 +987,6 @@ fn argument_count(
         .count()
 }
 
-/// The summary of the function at `addr` from its body; the registers it
-/// changes are left unknown unless `with_clobbers`.
 fn compute(
     program: &Program,
     addr: u64,
@@ -1174,8 +1119,6 @@ fn compute(
             },
             vlk_prototypes::prototypes::Prototype::narrow_return,
         ),
-        // What the debug information declares, or else what the body
-        // leaves in the float return register on every path.
         float_return: match (runtime, super::calls::declaration(image, addr)) {
             (Some(prototype), _) => prototype.ret.precision(),
             (None, Ok(Some(declaration))) => declaration.signature.ret.precision(),

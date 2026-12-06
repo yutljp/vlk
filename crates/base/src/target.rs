@@ -1,5 +1,3 @@
-//! What a program was built for: its instruction set and its file format.
-
 use std::fmt;
 
 use serde::{Deserialize, Serialize};

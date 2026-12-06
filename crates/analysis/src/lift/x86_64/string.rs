@@ -6,7 +6,6 @@ use super::{
 pub(in crate::lift) const STRING_FLAGS: u16 = vlk_ir::ir::TEMP_BASE + 0x4e;
 pub(in crate::lift) const STRING_OVERFLOW: u16 = vlk_ir::ir::TEMP_BASE + 0x4f;
 
-/// The element size of a string instruction with 32- or 64-bit addresses.
 pub(super) fn string_size(ins: &Instruction) -> Option<u8> {
     use Mnemonic::*;
     let size = match ins.mnemonic() {

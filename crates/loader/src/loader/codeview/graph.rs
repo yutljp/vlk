@@ -1,5 +1,3 @@
-//! Source identities for debug callee declarations.
-
 use super::SOURCE;
 use super::types::Types;
 use vlk_types::types::calls::{CallMember, CallType, TypeGraph, TypeSource};

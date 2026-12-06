@@ -1,6 +1,3 @@
-//! Calls whose arguments a format string counts, where one call in the
-//! code is printed once for each way of reaching it.
-
 use std::collections::HashMap;
 
 use vlk_ir::ir::{Expr, FunctionIr, Stmt};
@@ -8,12 +5,8 @@ use vlk_types::types::Convention;
 
 use crate::render::structure::Node;
 
-/// Leaves a call to a function that reads a format only the arguments the
-/// format asks for, where the statements before the call in its sequence
-/// set the format to one string. A call reached with several formats
-/// passes what the longest of them reads; printed once for each, it
-/// passes what that one reads. `strings` gives the text at an address.
-/// Returns each call changed, as it was and as it is.
+/// A call reached with several formats passes what the longest of them reads; printed
+/// once for each, it passes what that one reads.
 pub(in crate::render) fn trim(
     nodes: &mut [Node],
     ir: &FunctionIr,
@@ -46,8 +39,6 @@ fn trim_sequence(
     }
 }
 
-/// Follows the constants `stmt` leaves in variables and trims it where it
-/// is such a call.
 fn statement(
     stmt: &mut Stmt,
     ir: &FunctionIr,

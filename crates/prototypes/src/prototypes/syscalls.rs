@@ -1,9 +1,5 @@
-//! The system calls of Linux: their numbers under each convention and how
-//! many arguments each takes.
-
 mod mips;
 
-/// How many arguments the Linux system call `name` takes.
 pub fn arity(name: &str) -> Option<usize> {
     Some(match name {
         "fork" | "getegid" | "geteuid" | "getgid" | "getpgrp" | "getpid" | "getppid" | "gettid"
@@ -131,8 +127,6 @@ pub fn arity(name: &str) -> Option<usize> {
     })
 }
 
-/// The Linux name of a system call number, for the calls programs make
-/// most.
 pub fn name(convention: vlk_types::types::Convention, number: u64) -> Option<&'static str> {
     const X86: &[(u64, &str)] = &[
         (0, "read"),

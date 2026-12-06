@@ -10,7 +10,6 @@ use serde_json::{Value, json};
 use crate::error::{Error, Result};
 use crate::script::{Engine, ScriptSession};
 
-/// Reads requests from standard input and writes one response per line.
 pub fn serve() -> Result<()> {
     let engine = match Engine::new() {
         Ok(engine) => engine,

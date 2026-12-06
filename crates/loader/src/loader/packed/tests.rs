@@ -1,5 +1,3 @@
-//! Header mutations and marker changes on self-built reference inputs.
-
 use super::*;
 
 fn fixture(name: &str) -> Vec<u8> {

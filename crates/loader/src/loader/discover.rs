@@ -8,8 +8,6 @@ mod extents;
 
 pub use extents::refine as refine_sizes;
 
-/// What finding the functions of code needs of its instruction set, where
-/// nothing in the file names them.
 pub trait Scan: Sync {
     /// Where functions start in the executable section `bytes` of `image`,
     /// loaded at `base`.
@@ -44,31 +42,24 @@ pub trait Scan: Sync {
     }
 }
 
-/// Decodes the instructions of one instruction set.
 pub trait Decode: Sync {
     /// The instruction that `bytes` begin with at `address`, or none where
     /// they are no instruction.
     fn step(&self, bytes: &[u8], address: u64) -> Option<Step>;
 }
 
-/// One decoded instruction, as following code needs it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Step {
-    /// The address of the instruction after it.
     pub next: u64,
     pub transfer: Transfer,
 }
 
-/// How control leaves an instruction.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Transfer {
     /// To the next instruction, as also after an indirect call.
     Next,
-    /// A direct call.
     Call(u64),
-    /// A conditional branch.
     Branch(u64),
-    /// An unconditional branch.
     Jump(u64),
     IndirectJump,
     Return,
@@ -195,7 +186,6 @@ fn relocated(image: &super::Image, address: u64, target: u64) -> u64 {
     image.relocations.get(&address).copied().unwrap_or(target)
 }
 
-/// Names the function that ELF startup code passes to the C runtime `main`.
 pub fn startup_main(image: &mut super::Image, scan: &dyn Scan) {
     if image.format != vlk_base::target::Format::Elf {
         return;

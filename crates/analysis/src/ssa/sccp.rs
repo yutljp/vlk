@@ -30,7 +30,6 @@ struct Solver<'a> {
     ssa: &'a Ssa,
     values: HashMap<u16, Lattice>,
     executable: Vec<bool>,
-    /// Edges that can run, as (predecessor, successor).
     edges: HashSet<(usize, usize)>,
     starts: HashMap<u64, usize>,
 }
@@ -40,7 +39,6 @@ impl Solver<'_> {
         self.values.get(&value).copied().unwrap_or(Lattice::Unknown)
     }
 
-    /// The expression's lattice value from the values it reads.
     fn expression(&self, expr: &Expr) -> Lattice {
         if matches!(
             expr,
@@ -95,7 +93,6 @@ impl Solver<'_> {
         self.starts.get(&address).copied()
     }
 
-    /// One pass over the blocks that can run; true when anything changed.
     fn sweep(&mut self) -> bool {
         let ssa = self.ssa;
         let mut changed = false;
@@ -198,10 +195,8 @@ impl Solver<'_> {
     }
 }
 
-/// Replaces each read of a constant value with the constant, where the
-/// replacement keeps the width every enclosing operation sees: under a
-/// comparison or a signed operation, a register's width decides the
-/// operation's, and a constant has none.
+/// Under a comparison or a signed operation a register's width decides the operation's
+/// and a constant has none, so a read is replaced only where the width stays.
 fn substitute(expr: &mut Expr, constants: &HashMap<u16, u64>, sensitive: bool) {
     match expr {
         Expr::Reg { index, width } => {
@@ -246,8 +241,6 @@ fn substitute(expr: &mut Expr, constants: &HashMap<u16, u64>, sensitive: bool) {
     }
 }
 
-/// Replaces a whole expression whose value is constant with the constant,
-/// or else the constant reads inside it.
 fn replace(expr: &mut Expr, constants: &HashMap<u16, u64>) {
     if let Expr::Apply {
         op: Operation::Results,
@@ -302,7 +295,6 @@ fn constant_values(solver: &Solver<'_>) -> HashMap<u16, u64> {
         .collect()
 }
 
-/// The constant each value holds on every path that can run.
 #[must_use]
 pub fn constants(ssa: &Ssa) -> HashMap<u16, u64> {
     if ssa.ir.blocks.is_empty() {

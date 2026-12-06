@@ -1,5 +1,3 @@
-//! Go binary function-name recovery through the pclntab/moduledata tables.
-
 use std::collections::HashSet;
 
 use crate::loader::Image;
@@ -41,22 +39,16 @@ const MODULE_TYPES: u64 = 296;
 /// Where the module data holds what Go releases have moved.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) struct ModuleLayout {
-    /// The end of the type region.
     pub(super) types_end: u64,
-    /// The base that function data offsets are from.
     pub(super) function_data: u64,
     /// The slice of type offsets and the slice of interface tables, in
     /// the releases that keep them.
     pub(super) links: Option<(u64, u64)>,
 }
 
-/// The layout of the module data at `module`, told by where the slice of
-/// text sections sits: its length is no more than its capacity, both
-/// small, and what precedes it is an address. Go 1.26 put the end of the
-/// function table before that slice; Go 1.27 also added the size of the
-/// type descriptors and the place of the interface tables before it and
-/// dropped the two slices of links after it. `None` when the words fit no
-/// known layout, or more than one.
+/// Told by where the slice of text sections sits. Go 1.26 put the end of the function
+/// table before that slice; Go 1.27 also added the type descriptors' size and the
+/// interface tables' place before it and dropped the two link slices after it.
 pub(super) fn module_layout(image: &Image, module: u64, pclntab: u64) -> Option<ModuleLayout> {
     let word = |offset: u64| {
         module
@@ -217,8 +209,6 @@ pub fn functions(image: &Image) -> Vec<GoFunction> {
         .collect()
 }
 
-/// The function table, the function data and names it points into, and
-/// the start of the text the entries are offsets into.
 struct Tables<'a> {
     entries: &'a [u8],
     data: &'a [u8],

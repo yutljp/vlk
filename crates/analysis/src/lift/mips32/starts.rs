@@ -1,12 +1,9 @@
-//! Where the functions of a run of code start.
-
 use std::collections::HashSet;
 
 use super::decode::{self, Alu, Branch, Instruction, Op};
 use super::steps::always_taken;
 use super::text;
 
-/// Every direct call and jump in `bytes`, as its address and its target.
 pub(crate) fn direct_transfers(bytes: &[u8], base: u64, big: bool) -> Vec<(u64, u64)> {
     let mut out = Vec::new();
     for (index, word) in bytes.as_chunks::<4>().0.iter().enumerate() {
@@ -23,12 +20,9 @@ pub(crate) fn direct_transfers(bytes: &[u8], base: u64, big: bool) -> Vec<(u64, 
     out
 }
 
-/// Function starts in code without symbols: the target of every call,
-/// and the instruction past the delay slot of a return or of a jump that
-/// no branch of the same function goes to. One of the latter whose address
-/// is in `tabled`, the code addresses read-only data holds, is taken for
-/// a case of a switch unless it opens a frame or sets gp, as a function
-/// does, or padding comes before it.
+/// Function starts in code without symbols: call targets, and the instruction past the
+/// delay slot of a return or unreferenced jump. One in `tabled` is a switch case unless
+/// it opens a frame, sets gp, or follows padding.
 pub(crate) fn function_starts(
     bytes: &[u8],
     base: u64,
@@ -78,7 +72,6 @@ pub(crate) fn function_starts(
     // The candidates read-only data points at that do not begin as a
     // function does.
     let mut doubtful = HashSet::new();
-    // The candidates that begin by setting gp from a constant.
     let mut entries = HashSet::new();
     // Counts down the delay slot of what closed the code.
     let mut closing = 0;
@@ -188,7 +181,6 @@ pub(crate) fn function_starts(
         }
     }
     let possible: HashSet<u64> = candidates.iter().copied().collect();
-    // Every jump, by where it is.
     let mut leaving: Vec<(u64, u64)> = jumps
         .iter()
         .flat_map(|(target, sources)| sources.iter().map(|source| (*source, *target)))

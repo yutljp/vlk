@@ -1,5 +1,3 @@
-//! Symbolic C file streams with replayable initial byte inputs.
-
 use super::{Evaluation, State, Term};
 use crate::eval::emulation::io::Operation;
 use crate::symbolic::invalid;
@@ -100,7 +98,6 @@ impl State {
         Ok(Some(Term::constant(count_read)))
     }
 
-    // Every failed argument or memory operation stops the current call.
     pub(super) fn file_hook(
         &mut self,
         binary: &dyn crate::emulation::Executable,

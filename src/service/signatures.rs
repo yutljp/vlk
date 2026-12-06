@@ -1,5 +1,3 @@
-//! Library signatures: building them, matching them and naming functions by them.
-
 use std::collections::BTreeMap;
 use std::time::Instant;
 

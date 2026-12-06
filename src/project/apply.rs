@@ -1,4 +1,3 @@
-//! Application of annotations to inferred analysis.
 mod signatures;
 
 use std::collections::HashSet;
@@ -304,7 +303,6 @@ fn resolve_local_storage(ir: &FunctionIr, storage: &Storage) -> Result<u16> {
     }
 }
 
-/// Returns stable annotation selectors for inferred parameters and locals, with their names and types.
 #[must_use]
 pub fn origins(ir: &FunctionIr) -> Vec<serde_json::Value> {
     use serde_json::json;

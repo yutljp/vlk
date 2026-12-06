@@ -1,5 +1,3 @@
-//! Linux system calls with deterministic standard stream models.
-
 use vlk_base::target::Isa;
 use vlk_types::types::Convention;
 

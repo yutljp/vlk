@@ -1,5 +1,3 @@
-//! Deterministic Windows process state and user-mode API calls.
-
 mod crt;
 mod io;
 mod loader;

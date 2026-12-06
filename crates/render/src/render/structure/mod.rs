@@ -117,11 +117,9 @@ pub(super) fn breaks_out(nodes: &[Node]) -> bool {
     })
 }
 
-/// Structures the function by its dominator tree, also with compare chains
-/// rebuilt as switches, keeping the result with the fewest labels, and of
-/// those the fewest gotos. A function
-/// that tree cannot cover, such as one with code only an indirect jump
-/// reaches, is structured in address order instead.
+/// Keeps the dominator-tree structuring, also with compare chains as switches, with the
+/// fewest labels, then gotos. One with code only an indirect jump reaches is structured
+/// in address order instead.
 #[must_use]
 pub fn structure_best(ir: &FunctionIr) -> Vec<Node> {
     best_structure(ir).0
@@ -339,8 +337,6 @@ fn by_dominance(ir: &FunctionIr) -> Option<Vec<Node>> {
     Some(best)
 }
 
-/// The address-order structuring and its variants, keeping the one with the
-/// fewest labels.
 fn by_layout(ir: &FunctionIr) -> Vec<Node> {
     let primary = structure(ir);
     if label_count(&primary) == 0 {
@@ -367,7 +363,6 @@ fn by_layout(ir: &FunctionIr) -> Vec<Node> {
     best
 }
 
-/// True when every jump to a block of the function has exactly one label.
 fn labels_resolve(ir: &FunctionIr, nodes: &[Node]) -> bool {
     fn labels(nodes: &[Node], found: &mut Vec<u64>) {
         for node in nodes {

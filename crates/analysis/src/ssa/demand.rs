@@ -2,10 +2,9 @@ use super::{Ssa, build, lower};
 use std::collections::{HashMap, HashSet};
 use vlk_ir::ir::{Expr, FunctionIr, Stmt};
 
-/// The bits of each value its reads look at, given the bits each use needs:
-/// a store needs its width, a mask its bits, and the low bits of a sum, a
-/// product or a bitwise operation need only the operands' bits up to the
-/// highest one needed. Anything else needs every bit.
+/// A store needs its width, a mask its bits, and the low bits of a sum, product or
+/// bitwise operation only the operands' bits up to the highest one needed. Anything
+/// else needs every bit.
 pub(super) fn demanded_bits(
     ssa: &Ssa,
     returns: Option<&[u64]>,

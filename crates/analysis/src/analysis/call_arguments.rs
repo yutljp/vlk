@@ -1,5 +1,3 @@
-//! Argument registers of calls whose callee does not say what it reads.
-
 use std::collections::{HashMap, HashSet};
 
 use vlk_ir::ir::{BinOp, Block, Expr, FunctionIr, Stmt};
@@ -8,10 +6,8 @@ use vlk_types::types::{CallKind, Convention};
 
 use super::abi;
 
-/// The argument registers the system call `number` reads, when its
-/// argument count is known; they pass no more arguments than there are of
-/// them. `operation` is what the block set its second argument to, when
-/// that is a constant: some calls take fewer arguments for some operations.
+/// `operation` is the second argument when the block set it to a constant: some
+/// calls take fewer arguments for some operations.
 pub(crate) fn system_call_arguments(
     convention: Convention,
     number: u64,
@@ -37,7 +33,6 @@ pub(crate) fn system_call_arguments(
     registers.get(1..(arity + 1).min(registers.len()))
 }
 
-/// The registers an expression reads other than as the base of a load.
 fn collect_used(expr: &Expr, out: &mut HashSet<u16>) {
     match expr {
         Expr::Load { addr, .. } => match addr.as_ref() {
@@ -87,10 +82,8 @@ fn incoming_arguments(
     incoming
 }
 
-/// The constants registers hold.
 type Constants = HashMap<u16, u64>;
 
-/// The constants each block leaves in registers after its last statement.
 fn constants_left(blocks: &[Block]) -> Vec<Constants> {
     blocks
         .iter()
@@ -114,8 +107,6 @@ fn constants_left(blocks: &[Block]) -> Vec<Constants> {
         .collect()
 }
 
-/// The constant every block before `block` leaves in `register`, when they
-/// all leave the same one. The entry block starts with none.
 fn carried_constant(
     entering: &[Vec<usize>],
     left: &[Constants],
@@ -136,11 +127,8 @@ fn carried_constant(
         .then_some(value)
 }
 
-/// Gives a call whose callee's arguments are unknown, such as one through a
-/// pointer, the argument registers the code sets up for it: up to the last
-/// one written since the block's previous call and not used again before
-/// the call, as a register holding scratch is. Loading through a register,
-/// as a virtual call loads its table through the object, is no such use.
+/// Up to the last argument register written since the previous call and not used
+/// again before it; a load through a register, as a virtual call's, is no such use.
 pub(super) fn set_up_arguments(
     ir: &mut FunctionIr,
     types: Option<&vlk_loader::loader::dwarf::FunctionTypes>,
@@ -161,9 +149,7 @@ pub(super) fn set_up_arguments(
         } else {
             HashSet::new()
         };
-        // The registers the block has set to constants.
         let mut constants = Constants::new();
-        // Those it has written at all.
         let mut touched: HashSet<u16> = HashSet::new();
         for stmt in &mut block.stmts {
             touched.extend(vlk_ir::ir::visit::statement_registers(stmt).0);
@@ -205,7 +191,6 @@ pub(super) fn set_up_arguments(
                 written.extend(vlk_ir::ir::visit::statement_registers(stmt).0);
                 continue;
             };
-            // The register holding the callee's address is no argument.
             if let Some(through) = through {
                 let mut read = HashSet::new();
                 vlk_ir::ir::visit::collect_reads(through, &mut read);

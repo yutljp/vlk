@@ -1,10 +1,6 @@
-//! An interpreter for checking that optimization passes preserve a function's
-//! behavior. Values the function did not produce (registers it reads before
-//! writing, memory it never stored) come from a seeded hash, so two runs with
-//! the same seed see the same inputs.
-//!
-//! Signed operations act at their operands' width, so a signed division or
-//! comparison of two 32-bit registers behaves as a 32-bit instruction does.
+//! Values the function did not produce come from a seeded hash, so two runs with the
+//! same seed see the same inputs. Signed operations act at their operands' width, as a
+//! 32-bit instruction does.
 
 use std::collections::{BTreeMap, HashMap};
 
@@ -21,7 +17,6 @@ use vlk_ir::ir::{Block, Expr, FunctionIr, RegRef, Stmt};
 
 pub const STACK_TOP: u64 = 0x7fff_ff00_0000;
 
-/// The initial stack address, within the architecture's address space.
 #[must_use]
 pub fn stack_top(isa: vlk_base::target::Isa) -> u64 {
     if vlk_arch::arch::pointer_bytes(isa) == 4 {
@@ -31,7 +26,6 @@ pub fn stack_top(isa: vlk_base::target::Isa) -> u64 {
     }
 }
 
-/// The registers a call reads its arguments from and the ones it may overwrite.
 pub struct Convention<'a> {
     pub arguments: &'a [u16],
     pub clobbered: &'a [u16],
@@ -78,7 +72,6 @@ struct Machine<'a> {
     strict_memory: Option<crate::emulation::Memory<'a>>,
     source: Option<&'a MachineSource<'a>>,
     isa: vlk_base::target::Isa,
-    /// Whether memory holds the most significant byte of a value first.
     big_endian: bool,
     convention: &'a Convention<'a>,
     seed: u64,
@@ -129,7 +122,6 @@ pub fn registers_after(
     Ok(state.0)
 }
 
-/// Registers by index and memory by address.
 pub type State = (HashMap<u16, u64>, HashMap<u64, u8>);
 
 /// The registers and every byte of memory the run wrote, or that the setup
@@ -248,7 +240,6 @@ fn x86_nan(op: vlk_ir::ir::Operation, args: &[u64], result: u64) -> u64 {
     }
 }
 
-/// A well-mixed 64-bit value derived from the seed and `key`.
 #[must_use]
 pub fn hash(seed: u64, key: u64) -> u64 {
     let mut value = seed ^ key.wrapping_mul(0x9e37_79b9_7f4a_7c15);

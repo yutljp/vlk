@@ -1,6 +1,3 @@
-//! What is found out about a whole program as its functions are analysed,
-//! kept so that it is found out once.
-
 pub mod pairs32;
 
 use std::collections::{HashMap, HashSet};
@@ -10,12 +7,9 @@ use vlk_base::error::LiftError;
 use vlk_ir::ir::Block;
 use vlk_loader::loader::{Image, Summary};
 
-/// A loaded image and what the analysis of its functions has found so
-/// far.
 #[derive(Debug)]
 pub struct Program {
     pub image: Image,
-    /// What is known of each function as a callee, filled on demand.
     pub summaries: std::sync::RwLock<HashMap<u64, Summary>>,
     /// The direct calls and jumps the code makes, by target: the address of
     /// each instruction. Built on first use.
@@ -36,7 +30,6 @@ pub struct Program {
     /// What each function returns as its own analysis decides, for the
     /// callers that return its result; filled on demand.
     pub returned_types: std::sync::Mutex<HashMap<u64, Option<vlk_types::types::CType>>>,
-    /// The lifts made so far, shared by everything that lifts the same.
     pub lifts: Lifts,
     pub word_pairs: pairs32::Cache,
     /// The table each function leaves at the start of the object its first
@@ -65,10 +58,8 @@ impl Program {
 
 type Lifted = Result<Arc<Vec<Block>>, LiftError>;
 
-/// The lifts made so far, by function start, size and extra block starts,
-/// each with what it asked of its callees. Lifting reads nothing else that
-/// changes, so a lift whose callees all still answer the same is the lift
-/// made again.
+/// Lifting reads nothing else that changes, so a lift whose callees all still answer
+/// the same is the lift made again.
 #[derive(Debug, Default)]
 pub struct Lifts(Mutex<HashMap<LiftKey, Vec<Arc<CachedLift>>>>);
 
@@ -158,7 +149,6 @@ impl Lifts {
         }
     }
 
-    /// Drops every lift of one function.
     pub fn forget(&self, addr: u64, size: u64, targets: &HashSet<u64>) {
         self.0
             .lock()
@@ -166,7 +156,6 @@ impl Lifts {
             .remove(&key(addr, size, targets));
     }
 
-    /// Drops every lift.
     pub fn clear(&self) {
         self.0.lock().expect("lifts lock").clear();
     }
@@ -175,7 +164,6 @@ impl Lifts {
         self.0.try_lock().is_err()
     }
 
-    /// The most lifts kept of any one function.
     pub fn most_kept(&self) -> usize {
         let lifts = self.0.lock().expect("lifts lock");
         lifts.values().map(Vec::len).max().unwrap_or(0)

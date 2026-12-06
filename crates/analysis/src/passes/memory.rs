@@ -97,14 +97,9 @@ fn forward_stored_values_unchecked(ir: &mut FunctionIr) {
                             }
                         }
                     }
-                    // A callee of Go's register convention spills its
-                    // arguments to the area at the bottom of the frame that
-                    // is its own, which the caller stores nothing to: a slot
-                    // the caller stored to keeps its value. Only a call of
-                    // unknown arguments, or of another convention, may write
-                    // more. A callee of Go's stack convention writes its
-                    // results past its arguments, how far no declaration
-                    // says.
+                    // A callee of Go's register convention spills its arguments to the bottom
+                    // of the frame, which the caller stores nothing to. A callee of Go's stack
+                    // convention writes results past its arguments, how far no declaration says.
                     let spilled = match args {
                         _ if convention.go_assembly() => i64::MAX,
                         Some(_) if spills && convention.go_registers() => 0,
@@ -282,11 +277,9 @@ fn private_loads(value: &Expr, sp: u16) -> bool {
     }
 }
 
-/// Atomics order potentially shared memory, even when its address is disjoint.
-/// Only register expressions and loads from an unescaped frame may cross one.
-/// A frame address used as an atomic operand counts as escaping, so these
-/// retained slots cannot overlap the atomic access, for any memory ordering.
-/// Incoming stack arguments remain potentially shared with the caller.
+/// Atomics order shared memory even at a disjoint address: only register expressions
+/// and loads from an unescaped frame may cross one. Incoming stack arguments remain
+/// shared with the caller.
 pub(crate) fn crosses_atomic(value: &Expr, sp: u16, private_frame: bool) -> bool {
     !vlk_ir::ir::visit::reads_memory(value) || (private_frame && private_loads(value, sp))
 }
@@ -541,7 +534,6 @@ fn fuse_block(
             index += 1;
             continue;
         }
-        // Then the temporary must be stored back to the same address.
         let mut store_at = None;
         let mut blocked = false;
         for probe in op_at + 1..block.stmts.len().min(op_at + 8) {
@@ -578,7 +570,6 @@ fn fuse_block(
             index += 1;
             continue;
         }
-        // Nothing may read the temporary after the store either.
         if read_later(&block.stmts, store_at + 1, dest, live_out) {
             index += 1;
             continue;
@@ -603,7 +594,6 @@ fn fuse_block(
     block.stmts = kept;
 }
 
-/// `t = *p` (optionally masked to the load's width).
 fn temporary_load(stmt: &Stmt) -> Option<(u16, Expr, Expr)> {
     let Stmt::Assign { dest, value, .. } = stmt else {
         return None;
@@ -619,7 +609,6 @@ fn temporary_load(stmt: &Stmt) -> Option<(u16, Expr, Expr)> {
     ))
 }
 
-/// `t = op(t, rhs)` as the operator and its other operand.
 fn update_of(stmt: &Stmt, dest: u16) -> Option<(vlk_ir::ir::BinOp, Expr)> {
     let Stmt::Assign {
         dest: written,
@@ -644,8 +633,6 @@ fn update_of(stmt: &Stmt, dest: u16) -> Option<(vlk_ir::ir::BinOp, Expr)> {
     Some((*op, rhs.as_ref().clone()))
 }
 
-/// `t = op(*p, x)` as the temporary, the address it updated and the new
-/// value of the location.
 fn inline_update(stmt: &Stmt) -> Option<(u16, Expr, Expr)> {
     let Stmt::Assign { dest, value, .. } = stmt else {
         return None;
@@ -657,7 +644,6 @@ fn inline_update(stmt: &Stmt) -> Option<(u16, Expr, Expr)> {
     let Expr::Load { addr, .. } = read else {
         return None;
     };
-    // Same shape as the three-statement fusion produces.
     Some((
         dest.index,
         addr.as_ref().clone(),
@@ -729,7 +715,6 @@ fn store_pair(stmt: &Stmt) -> Option<(&Expr, &Expr)> {
     }
 }
 
-/// True when the expression is a read of the register, possibly masked.
 fn reads_temporary(value: &Expr, dest: u16) -> bool {
     let Expr::Reg { index, .. } = strip_mask(value) else {
         return false;
@@ -755,16 +740,9 @@ pub(crate) fn strip_mask(expr: &Expr) -> &Expr {
     }
 }
 
-/// Reads a frame slot as the variable it holds where the function stores
-/// that variable there once and only reads it back: a value kept across
-/// calls in the frame, `local_0 = v1; ... f(local_0)`, reads `f(v1)`, and
-/// the store goes. The slot must be private to the frame and touched only
-/// whole, stored once by a variable defined once, before the store and
-/// outside any loop unless in the store's block, and read only where that
-/// store has run; no call may take it as an argument on the stack, and no
-/// Go call of unknown arguments may run after the store. Slots are told
-/// apart by their offset from the stack pointer on entry, which tracks the
-/// stack pointer's moves.
+/// Reads a frame slot as the variable it holds where the function stores that variable
+/// there once and only reads it back (`local_0 = v1; ... f(local_0)` reads `f(v1)`);
+/// the slot must be private, touched whole, and read only after the store has run.
 pub fn forward_spilled_variables(ir: &mut FunctionIr) {
     crate::passes::checked(
         "passes::memory::forward_spilled_variables",
@@ -804,14 +782,11 @@ fn forward_spilled_variables_unchecked(ir: &mut FunctionIr) {
         }
         frame.checked_add(offset)
     };
-    // Every access of each slot: (block, position, width, is store).
     let mut accesses: HashMap<i64, Vec<(usize, usize, u8, bool)>> = HashMap::new();
     let mut overlapping: Vec<(i64, u8)> = Vec::new();
-    // The slots a call passes on the stack.
     let mut passed: std::collections::HashSet<i64> = std::collections::HashSet::new();
     // The Go calls of unknown arguments, which may spill over any slot.
     let mut unknown: Vec<(usize, usize)> = Vec::new();
-    // How many times each variable is given a value, and where.
     let mut definitions: HashMap<u16, Vec<(usize, usize)>> = HashMap::new();
     for (block, stmts) in ir.blocks.iter().enumerate() {
         let Some(mut frame) = frames[block] else {
@@ -920,7 +895,6 @@ fn forward_spilled_variables_unchecked(ir: &mut FunctionIr) {
             || !private_slot(*offset, width, spill_range(ir))
             || passed.contains(offset)
             || uses.iter().any(|(.., used, _)| *used != width)
-            // Another access reaching into the slot from elsewhere.
             || overlapping.iter().any(|(other, other_width)| {
                 other != offset
                     && *other < offset + i64::from(width)
@@ -1028,7 +1002,6 @@ fn forward_spilled_variables_unchecked(ir: &mut FunctionIr) {
     }
 }
 
-/// How far `sp = value` moves the stack pointer, when by a constant.
 fn stack_pointer_delta(value: &Expr, sp: u16) -> Option<i64> {
     let Expr::Bin { op, lhs, rhs } = value else {
         return None;
@@ -1043,7 +1016,6 @@ fn stack_pointer_delta(value: &Expr, sp: u16) -> Option<i64> {
     }
 }
 
-/// The address and width of every load in `expr`.
 fn collect_loads<'e>(expr: &'e Expr, out: &mut Vec<(&'e Expr, u8)>) {
     if let Expr::Load { addr, width, .. } = expr {
         out.push((addr, *width));

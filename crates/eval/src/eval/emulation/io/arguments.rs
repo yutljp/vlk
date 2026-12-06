@@ -1,5 +1,3 @@
-//! Integer argument slots in direct and `va_list` calls.
-
 use vlk_base::target::{Format, Isa};
 use vlk_types::types::{CallKind, Convention};
 
@@ -36,7 +34,6 @@ impl Arguments {
         }
     }
 
-    // An invalid va_list prevents the entire hook from executing.
     pub(super) fn set_list(&mut self, runner: &Runner<'_>, base: u64) -> Result<(), Stop> {
         self.list = Some(match runner.program.image.isa {
             Isa::X86_64 if self.convention == Convention::SysV => {
@@ -121,7 +118,6 @@ impl Arguments {
         Ok(())
     }
 
-    // An unavailable argument aborts the entire hook; no guessed values are used.
     pub(super) fn next(&mut self, runner: &Runner<'_>, width: u8) -> Result<u64, Stop> {
         if let Some(list) = &mut self.list {
             let location = match list {

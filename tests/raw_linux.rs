@@ -1,5 +1,3 @@
-//! Linux assembly instructions through rendering and execution interfaces.
-
 mod common;
 
 use std::path::{Path, PathBuf};

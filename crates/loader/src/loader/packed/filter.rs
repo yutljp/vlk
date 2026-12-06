@@ -1,5 +1,3 @@
-//! Reverse branch-address transforms after decompression.
-
 use super::DecodeError;
 
 pub(super) fn decode(bytes: &mut [u8], filter: u8, target: u8) -> Result<(), DecodeError> {
@@ -129,10 +127,9 @@ mod proofs {
         decode_length::<12>(filter);
     }
 
-    /// The packer's direction, written from the instruction formats rather
-    /// than from `decode`: the branch field of word `index` gains `index`
-    /// (the word distance from the buffer start). The last byte of the buffer
-    /// never starts a filtered word.
+    /// The packer's direction, written from the instruction formats rather than from
+    /// `decode`: the branch field of word `index` gains `index`. The last byte of the
+    /// buffer never starts a filtered word.
     fn encode_words(bytes: &mut [u8], arm: bool) {
         let words = bytes.len().saturating_sub(1) / 4;
         for index in 0..words {

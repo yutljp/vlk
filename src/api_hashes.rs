@@ -1,5 +1,3 @@
-//! Export-name candidates connected to hash resolver results.
-
 use std::collections::{HashMap, HashSet};
 use std::time::Instant;
 
@@ -19,7 +17,6 @@ const EXPORT_NAMES: &str = include_str!("api_hashes/exports.txt");
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ApiHash {
-    /// Basic block containing the lookup or indirect call.
     #[serde(serialize_with = "crate::addr::serialize")]
     pub block: u64,
     /// Statement within the optimized block, not a machine address.
@@ -36,7 +33,6 @@ pub struct ApiHash {
     pub hash: String,
     /// Names found by evaluation; resolver emulation reports the export it returned.
     pub candidates: Vec<String>,
-    /// Whether the evaluation covered its full search domain.
     pub complete: bool,
 }
 

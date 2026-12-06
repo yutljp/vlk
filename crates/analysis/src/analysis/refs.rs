@@ -1,12 +1,9 @@
-//! Data-reference recovery: string literals and code/data targets.
-
 use vlk_ir::ir::{Expr, FunctionIr, Stmt};
 use vlk_loader::loader::Image;
 use vlk_program::program::Program;
 
 const MAX_STRING: u64 = 96;
 
-/// Constants up to this are taken for numbers rather than addresses.
 const SMALL_CONSTANT: u64 = 0x10000;
 
 #[derive(Debug, Clone)]
@@ -15,7 +12,6 @@ pub struct Reference {
     pub section: String,
     pub text: Option<String>,
     pub pointer: Option<u64>,
-    /// Matching Windows header GUID identifiers and their exact bytes.
     pub guid: Option<vlk_prototypes::prototypes::LibraryGuid>,
 }
 
@@ -171,11 +167,9 @@ pub fn collect(ir: &FunctionIr, program: &Program) -> Vec<Reference> {
             guid,
         });
     }
-    // A call passing a pointer and a length, as Go and Rust pass a string,
-    // names that many characters, which need end in no zero byte. A small
-    // constant where the callee takes a pointer, or a format string, points
-    // at a string in read-only data too, as in a position-independent
-    // executable whose data starts low.
+    // A pointer and a length, as Go and Rust pass a string, name that many characters
+    // with no terminating zero. A small constant passed as a pointer or format points
+    // into read-only data too, as in a PIE whose data starts low.
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
         let Stmt::Call {
             args: Some(args),
@@ -281,8 +275,6 @@ pub fn collect(ir: &FunctionIr, program: &Program) -> Vec<Reference> {
     references
 }
 
-/// Records the `length` characters at `addr` as a string, unless the
-/// address already reads as one or as an identifier.
 fn note_sized_string(references: &mut Vec<Reference>, image: &Image, addr: u64, length: u64) {
     let known = references.iter().position(|known| known.addr == addr);
     if known
@@ -311,7 +303,6 @@ fn string_section(name: &str) -> bool {
         .any(|kind| name.contains(kind))
 }
 
-/// The `length` printable characters at `addr` in data, when they are.
 fn sized_string(image: &Image, addr: u64, length: u64) -> Option<(String, String)> {
     if !(2..=256).contains(&length) {
         return None;

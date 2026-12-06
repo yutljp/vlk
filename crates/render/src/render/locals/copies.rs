@@ -1,5 +1,3 @@
-//! Redundant local copies after structured variables have their final types.
-
 use std::collections::HashMap;
 
 use crate::render::expr::Ctx;

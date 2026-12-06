@@ -1,4 +1,3 @@
-//! Query results shared by CLI and scripts.
 use crate::error::{Error, Result};
 use crate::service::Binary;
 use serde::Deserialize;
@@ -13,7 +12,6 @@ pub enum Query {
     Search {
         /// Text interpreted according to the selected encoding.
         pattern: String,
-        /// Pattern encoding and section or address restrictions.
         #[serde(default)]
         options: crate::memory::Search,
     },
@@ -56,7 +54,6 @@ pub enum Query {
         #[serde(default = "enabled", rename = "decode")]
         decode: bool,
     },
-    /// Classifies indicators in static and recovered strings.
     Iocs,
     Constants {
         value: String,

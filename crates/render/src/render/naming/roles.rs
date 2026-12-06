@@ -482,10 +482,8 @@ pub(in crate::render) fn name_parameters(ir: &mut FunctionIr, symbols: &Symbols)
     {
         return;
     }
-    // A loop names its counter only where a statement sets it before the
-    // loop and another steps it inside, reading it, so a parameter written
-    // less than twice, or by no statement that reads it, gets no name from
-    // the loops and they need not be found.
+    // A parameter written less than twice, or by no statement that reads it, cannot
+    // be a loop counter, so the loops need not be found.
     let mut writes = BTreeMap::<u16, usize>::new();
     let mut stepped = BTreeSet::new();
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {

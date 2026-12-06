@@ -1,5 +1,3 @@
-//! ARM encodings not handled by the general instruction decoder.
-
 use std::fmt;
 
 use yaxpeax_arm::armv7::ConditionCode;

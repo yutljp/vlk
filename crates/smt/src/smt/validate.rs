@@ -1,10 +1,6 @@
-//! Checks each rewrite as decompilation applies it: the rewritten statement
-//! must mean what the original meant, given the statements before it in its
-//! block, for every register value and memory content at the block's entry.
-//!
-//! Passes record one obligation per changed statement. Nothing is recorded
-//! until [`begin`] is called, so a build with the `validate` feature behaves
-//! like any other until a caller asks for the checks.
+//! Checks each rewrite as decompilation applies it: the rewritten statement must mean
+//! what the original meant, given the statements before it in its block. Nothing is
+//! recorded until [`begin`] is called.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
@@ -44,10 +40,9 @@ struct State {
     applied: usize,
     unchecked: BTreeSet<usize>,
     fingerprints: BTreeMap<usize, u64>,
-    /// The applications to hand over whole, instead of checking
-    /// statements, and what takes each as its pass returns: a large
-    /// function's applications, each with the function before and after,
-    /// would take gigabytes if they were kept until it is decompiled.
+    /// Applications to hand over whole instead of checking statements: keeping each
+    /// application's function before and after until a large function is done would take
+    /// gigabytes.
     revisit: Option<(BTreeSet<usize>, Sink)>,
 }
 
@@ -57,7 +52,6 @@ type Sink = Box<dyn FnMut(product::Application) + Send>;
 /// that the rewrite changed what the statement does.
 #[derive(Debug, Clone)]
 pub struct Obligation {
-    /// The pass and rewrite that changed the statement.
     pub site: &'static str,
     /// What the caller of [`begin`] named the work being decompiled.
     pub tag: String,
@@ -74,7 +68,6 @@ pub struct Obligation {
     pub key: Digest,
 }
 
-/// The SHA-256 digest of a query.
 pub type Digest = [u8; 32];
 
 /// A digest of the source the checks are built from and read the IR
@@ -90,15 +83,11 @@ pub struct Repeat {
     pub key: Digest,
 }
 
-/// What was recorded since the last [`take`].
 #[derive(Debug, Default)]
 pub struct Recorded {
     pub obligations: Vec<Obligation>,
-    /// Rewrites that could not be checked, by site and reason.
     pub skipped: BTreeMap<(&'static str, String), usize>,
-    /// Changed statements whose query repeated an earlier one.
     pub repeats: Vec<Repeat>,
-    /// Statements a pass visited without changing them.
     pub unchanged: usize,
     /// Applications with a rewrite the statement checks could not take.
     pub unchecked: BTreeSet<usize>,
@@ -197,7 +186,6 @@ pub fn collect() -> Recorded {
     }
 }
 
-/// Has the passes report each application here.
 fn install() {
     let _ =
         vlk_analysis::passes::VALIDATION.set(vlk_analysis::passes::Validation { enabled, applied });
@@ -436,7 +424,6 @@ fn applied(
     }
 }
 
-/// Whether `isa` faults on a zero divisor, as the IR's division has it.
 fn divisions_fault(isa: vlk_base::target::Isa) -> bool {
     matches!(
         isa,
@@ -446,10 +433,8 @@ fn divisions_fault(isa: vlk_base::target::Isa) -> bool {
     )
 }
 
-/// `blocks` with each division by a divisor that may be zero choosing, when
-/// it is zero, what `isa` computes instead of faulting: zero for a quotient
-/// on `AArch64` and ARM, all ones on RISC-V, and the dividend for a
-/// remainder on those three; any value on MIPS.
+/// A zero divisor gives zero for a quotient on `AArch64` and ARM, all ones on RISC-V,
+/// the dividend for a remainder on those three, and any value on MIPS.
 fn zero_divisors(
     mut blocks: Vec<vlk_ir::ir::Block>,
     isa: vlk_base::target::Isa,
@@ -564,7 +549,6 @@ fn effects(stmt: &Stmt) -> Vec<Effect<'_>> {
     }
 }
 
-/// An operation the SMT translation does not model, if `expr` applies one.
 fn unmodeled(expr: &Expr) -> Option<Operation> {
     if let Expr::Apply { op, .. } = expr
         && !modeled(*op)
@@ -641,10 +625,8 @@ fn registers_read(expr: &Expr, out: &mut BTreeSet<u16>) {
 const BITS: &str = "(_ BitVec 64)";
 const MEMORY: &str = "(Array (_ BitVec 64) (_ BitVec 8))";
 
-/// SMT definitions and free symbols, from which queries take what they use.
 #[derive(Default)]
 struct Script {
-    /// Name, sort and body of each definition, in the order made.
     definitions: Vec<(String, &'static str, String)>,
     named: BTreeMap<String, usize>,
     /// Symbols no statement determines, with their sorts.
@@ -702,7 +684,6 @@ impl Script {
         self.define(BITS, body)
     }
 
-    /// The declarations of the functions of `functions`.
     fn declarations(functions: &BTreeMap<String, usize>) -> String {
         let mut text = String::new();
         for (name, arity) in functions {
@@ -716,8 +697,6 @@ impl Script {
         text
     }
 
-    /// The script that asserts `assertion` with every definition it needs,
-    /// and the bit-vector symbols it leaves free.
     fn query(&self, assertion: &str) -> (String, Vec<String>) {
         let (needed, free) = self.needed(&[assertion]);
         let mut script = String::from(PREAMBLE);
@@ -768,12 +747,9 @@ impl Script {
                 .any(|&index| self.definitions[index].2.contains("count8"))
     }
 
-    /// The Horn clause that `head` holds whenever `body` does, for every
-    /// value of the free symbols, each definition an equation in the body;
-    /// and whether it needs the bit-counting function. A function standing
-    /// for an unmodeled operation would be one the solver may choose, so
-    /// each of its applications is a value of its own, equal to another
-    /// where their arguments are.
+    /// The Horn clause `body => head` over the free symbols, and whether it needs the
+    /// bit-counting function. An unmodeled operation's applications are values of their own,
+    /// equal where their arguments are, so the solver cannot choose the function.
     fn clause(&self, body: &str, head: &str) -> (String, bool) {
         let (needed, free) = self.needed(&[body, head]);
         let mut variables = String::new();
@@ -825,9 +801,7 @@ pub(crate) struct Block {
     /// After a call, the prefix of the fresh symbols registers read as.
     clobbered: Option<String>,
     memory: String,
-    /// Whether memory holds the most significant byte of a value first.
     big_endian: bool,
-    /// The definedness of every statement so far.
     defined: String,
     /// Why the state no longer describes the block, once it does not.
     lost: Option<&'static str>,
@@ -1098,7 +1072,6 @@ const COUNT8: &str = "(define-fun count8 ((x (_ BitVec 8))) (_ BitVec 4) (bvadd 
     ((_ zero_extend 3) ((_ extract 4 4) x)) ((_ zero_extend 3) ((_ extract 5 5) x)) \
     ((_ zero_extend 3) ((_ extract 6 6) x)) ((_ zero_extend 3) ((_ extract 7 7) x))))\n";
 
-/// How the solver looks for a state that tells two statements apart.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Strategy {
     /// Word-level reasoning, quick for most rewrites.
@@ -1106,16 +1079,12 @@ pub enum Strategy {
     /// Word-level reasoning after bounds propagation, which settles address
     /// arithmetic under masks that ranges keep exact.
     Bounded,
-    /// Linear integer arithmetic over the query's integer values: each
-    /// linear operation exact, memory an array of integers, and each other
-    /// operation, such as a product of two variables, any function of its
-    /// operands. Only its proofs are taken: a model it finds is left to the
-    /// other strategies.
+    /// Linear integer arithmetic, other operations being any function of their operands.
+    /// Only its proofs are taken: a model it finds is left to the other strategies.
     Integer,
 }
 
 impl Strategy {
-    /// The command that checks the query asserted before it.
     #[must_use]
     pub fn check(self) -> &'static str {
         match self {
@@ -1133,7 +1102,6 @@ impl Strategy {
         }
     }
 
-    /// `query` as the strategy asks it, or None when it cannot.
     pub(crate) fn query(self, query: &str) -> Option<std::borrow::Cow<'_, str>> {
         match self {
             Self::Integer => integer::translate(query).map(std::borrow::Cow::Owned),
@@ -1142,7 +1110,6 @@ impl Strategy {
     }
 }
 
-/// What the solver said about one obligation.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Answer {
     /// No state tells the two statements apart.
@@ -1272,7 +1239,6 @@ mod tests {
         }
     }
 
-    /// The answer for rewriting `before` to `after` after `prefix`.
     fn answer(prefix: &[Stmt], before: &Stmt, after: &Stmt) -> Option<Answer> {
         let _serial = SERIAL.lock().expect("serial validation tests");
         begin("test");
@@ -1569,7 +1535,6 @@ mod tests {
         }
         let r = |index| Expr::reg(index, 64);
         let sum = |index, k| raw_bin(BinOp::Add, r(index), Expr::Const(k));
-        // A wrong constant is told apart.
         assert!(refuted(answer(
             &[],
             &assign(1, 64, sum(0, 1)),
@@ -1616,7 +1581,6 @@ mod tests {
             ),
             &assign(1, 64, Expr::Const(0))
         )));
-        // A stored value is read back.
         let store = Stmt::Store {
             at: None,
             addr: r(0),

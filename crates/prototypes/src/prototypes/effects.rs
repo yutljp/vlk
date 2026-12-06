@@ -1,4 +1,3 @@
-//! Known library effects used by rendering.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Allocation {
     Fresh,

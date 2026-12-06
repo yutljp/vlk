@@ -1,5 +1,3 @@
-//! Reconstruct PE headers, sections, compressed imports, and base relocations.
-
 use std::collections::BTreeMap;
 
 use super::format::{Checksum, number, slice};
@@ -590,8 +588,6 @@ pub(super) fn unpack(bytes: &[u8]) -> Result<Vec<u8>, DecodeError> {
     Ok(output)
 }
 
-/// Checks the pack header at `offset` and decompresses the data after it.
-/// Returns the decompressed bytes and the size of the original file.
 fn decode_payload(
     bytes: &[u8],
     offset: usize,

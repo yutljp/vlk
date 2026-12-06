@@ -348,7 +348,6 @@ struct EntryStorage<'a> {
 
 struct PreparedBody {
     nodes: Vec<Node>,
-    /// The calls left fewer arguments, as they were and as they are.
     trimmed_calls: Vec<(vlk_ir::ir::Stmt, vlk_ir::ir::Stmt)>,
     #[cfg(test)]
     classification: (FunctionIr, Vec<Node>),
@@ -630,7 +629,6 @@ fn render_with(
         .clone()
         .unwrap_or_else(|| format!("sub_{:x}", ir.addr));
     out.push_str(&leading_comments(ir, references, &name, &ctx));
-    // The function goes by the name its callers use.
     let name = symbols.functions.get(&ir.addr).cloned().unwrap_or(name);
     // Each definition, to drop the ones nothing in the function names once
     // it is written: folding values into their readers can leave a
@@ -818,7 +816,6 @@ fn referenced_strings(references: &[Reference]) -> HashMap<u64, String> {
         .collect()
 }
 
-/// Types the registers a landing pad receives as plain 64-bit integers.
 fn type_exception_registers(ctx: &mut Ctx<'_>) {
     for index in [vlk_ir::ir::EXCEPTION, vlk_ir::ir::SELECTOR] {
         ctx.pointer_types.remove(&index);
@@ -829,8 +826,6 @@ fn type_exception_registers(ctx: &mut Ctx<'_>) {
     }
 }
 
-/// Types the register that holds the incoming stack bytes and records the
-/// address of each access into them.
 fn bind_incoming_bytes(incoming: &stack_bytes::Plan, ctx: &mut Ctx<'_>) {
     ctx.pointer_types
         .insert(incoming.register, "unsigned char *".to_owned());
@@ -870,7 +865,6 @@ fn leading_comments(
     out
 }
 
-/// Whether the body holds a machine instruction that `wanted` accepts.
 fn uses_machine_instruction(
     ir: &FunctionIr,
     wanted: impl Fn(&vlk_ir::ir::MachineInstruction) -> bool,
@@ -891,7 +885,6 @@ struct Providers<'a> {
     return_slot: Option<&'a str>,
 }
 
-/// A declaration for each provider the body names.
 fn provider_prototypes(
     providers: &Providers<'_>,
     ctx: &Ctx<'_>,

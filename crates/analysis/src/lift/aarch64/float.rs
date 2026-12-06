@@ -38,7 +38,6 @@ fn integer_conversion(opcode: a64::Opcode) -> Option<(bool, Rounding)> {
     })
 }
 
-/// `2^exponent` as a float of `precision`.
 fn power_of_two(exponent: u32, precision: Precision) -> Expr {
     let value = 2f64.powi(exponent as i32);
     Expr::constant(match precision {
@@ -104,8 +103,6 @@ fn float_lanes(
     (low, high)
 }
 
-/// The floating-point instructions on vectors, and on scalars where only
-/// the vector forms' encodings give them.
 pub(super) fn lift_vector_float(lifter: &mut Lifter, ins: &Instruction) -> Option<()> {
     use a64::Opcode as O;
     let ops = ins.operands;
@@ -288,7 +285,6 @@ pub(super) fn lift_vector_float(lifter: &mut Lifter, ins: &Instruction) -> Optio
             };
             float_lanes(shape, &[first_source], |mut lane| {
                 let value = lane.remove(0);
-                // A fixed-point result keeps that many fraction bits.
                 let value = if fraction > 0 {
                     apply(
                         Operation::FloatMul(p),
@@ -390,7 +386,6 @@ pub(super) fn lift_vector_float(lifter: &mut Lifter, ins: &Instruction) -> Optio
     Some(())
 }
 
-/// The scalar instructions on floating-point registers.
 pub(super) fn lift_float(lifter: &mut Lifter, ins: &Instruction) -> Option<()> {
     use a64::Opcode as O;
     let ops = ins.operands;
@@ -594,7 +589,6 @@ pub(super) fn lift_float(lifter: &mut Lifter, ins: &Instruction) -> Option<()> {
             let Some((signed, rounding)) = integer_conversion(ins.opcode) else {
                 return None;
             };
-            // A fixed-point result keeps that many fraction bits.
             let a = match ops[2] {
                 Operand::Immediate(fraction) if fraction > 0 => float(
                     Operation::FloatMul(from),
@@ -669,7 +663,6 @@ pub(super) fn lift_float(lifter: &mut Lifter, ins: &Instruction) -> Option<()> {
                 };
                 lifter.write_simd(slot, bits, (Expr::constant(pattern), Expr::constant(0)));
             }
-            // The constant in every lane.
             (Operand::SIMDRegisterElements(..), Operand::ImmediateDouble(value)) => {
                 let Some(dest) = vector(ops[0]) else {
                     return None;
@@ -684,7 +677,6 @@ pub(super) fn lift_float(lifter: &mut Lifter, ins: &Instruction) -> Option<()> {
                 let half = Expr::constant(replicated(pattern, dest.2));
                 lifter.write_vector(dest, half.clone(), half);
             }
-            // The upper half of a 128-bit register, which the rest keeps.
             (Operand::SIMDRegisterElementsLane(_, number, a64::SIMDSizeCode::D, 1), source) => {
                 let Some(value) = lifter.operand(source, 64) else {
                     return None;
@@ -706,7 +698,6 @@ pub(super) fn lift_float(lifter: &mut Lifter, ins: &Instruction) -> Option<()> {
             }
             _ => return None,
         },
-        // A lane read out to a scalar or general register.
         O::DUP | O::UMOV | O::SMOV if lane(ops[1]).is_some() && vector(ops[0]).is_none() => {
             let Some(source) = lane(ops[1]) else {
                 return None;
@@ -775,7 +766,6 @@ pub(super) fn lift_float(lifter: &mut Lifter, ins: &Instruction) -> Option<()> {
                 merged,
             );
         }
-        // Zero, or a 64-bit pattern in each half.
         // A shifted immediate (or its complement) in every lane.
         O::MOVI | O::MVNI if matches!(ops[1], Operand::ImmShift(..) | Operand::ImmShiftMSL(..)) => {
             let Some(dest) = vector(ops[0]) else {
@@ -787,6 +777,7 @@ pub(super) fn lift_float(lifter: &mut Lifter, ins: &Instruction) -> Option<()> {
             let half = Expr::constant(replicated(lane, dest.2));
             lifter.write_vector(dest, half.clone(), half);
         }
+        // Zero, or a 64-bit pattern in each half.
         O::MOVI => {
             let Operand::Imm64(value) = ops[1] else {
                 return None;

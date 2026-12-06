@@ -1,5 +1,3 @@
-//! Recover simple x86-32 COM calls from header types and debug parameters.
-
 use std::collections::HashMap;
 
 use vlk_base::target::{Format, Isa};

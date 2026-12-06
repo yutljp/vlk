@@ -1,5 +1,3 @@
-//! Symbol references retained by relocations and Mach-O binding streams.
-
 use std::collections::BTreeMap;
 
 use object::{Object, ObjectSection, ObjectSegment, ObjectSymbol, RelocationTarget};

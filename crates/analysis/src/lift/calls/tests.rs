@@ -42,8 +42,6 @@ fn returns() -> Stmt {
     }
 }
 
-/// Settles `stmts` as the statements of one instruction that begins a
-/// function, and says whether they end the block.
 fn settle(image: &Image, rules: Rules, summary: Summary, stmts: &mut Vec<Stmt>) -> bool {
     let mut calls = Calls::new(rules, START);
     calls.enter(START, None);
@@ -86,13 +84,11 @@ fn a_call_through_a_register_with_a_known_address_is_direct() {
         Summary::default(),
         &mut stmts
     ));
-    // The call says that the code made it through a register.
     assert!(
         matches!(&stmts[1], Stmt::Call { target: Some(CALLEE), through: None, via: Some(via), .. }
             if via.table == Table::Register),
         "{stmts:?}"
     );
-    // A register whose value the block does not give stays the way to it.
     let mut stmts = vec![through(&image)];
     settle(&image, Rules::default(), Summary::default(), &mut stmts);
     assert!(
@@ -106,7 +102,6 @@ fn a_call_through_a_register_with_a_known_address_is_direct() {
         ),
         "{stmts:?}"
     );
-    // Where the convention calls through a register, nothing is noted.
     let image = self::image(Isa::Mips32);
     let mut stmts = vec![
         assign(T9, Expr::Const(CALLEE)),
@@ -138,7 +133,6 @@ fn a_call_that_does_not_return_ends_the_block() {
         assign(5, Expr::Const(0)),
     ];
     assert!(settle(&image, Rules::default(), summary, &mut stmts));
-    // Nothing of the instruction is left after the trap.
     assert!(
         matches!(stmts.as_slice(), [Stmt::Call { .. }, Stmt::Trap { .. }]),
         "{stmts:?}"
@@ -199,7 +193,6 @@ fn what_is_known_is_written_into_the_statements_where_the_rules_fold() {
             GP,
             Expr::bin(BinOp::Add, Expr::reg(GP, 32), Expr::reg(T9, 32)),
         ),
-        // A read of gp inside an address.
         assign(
             2,
             Expr::Load {
@@ -208,7 +201,6 @@ fn what_is_known_is_written_into_the_statements_where_the_rules_fold() {
                 signed: false,
             },
         ),
-        // The reload of gp from the frame.
         assign(
             GP,
             Expr::Load {
@@ -232,7 +224,6 @@ fn what_is_known_is_written_into_the_statements_where_the_rules_fold() {
             if **addr == Expr::Const(gp + 8)),
         "{stmts:?}"
     );
-    // The reload is left out, and the jump goes to the address t9 holds.
     assert_eq!(stmts.len(), 4, "{stmts:?}");
     assert!(
         matches!(
@@ -244,7 +235,6 @@ fn what_is_known_is_written_into_the_statements_where_the_rules_fold() {
         ),
         "{stmts:?}"
     );
-    // Without folding the statements stay as the lifter wrote them.
     let plain = vec![
         assign(1, Expr::Const(4)),
         assign(2, Expr::bin(BinOp::Add, Expr::reg(1, 64), Expr::Const(4))),

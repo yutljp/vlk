@@ -1,5 +1,3 @@
-//! UPX ELF block layout and reconstruction of the original file ranges.
-
 use super::format::{Checksum, number, slice};
 use super::{DecodeError, MAX_FILE_SIZE, decompress, filter};
 
@@ -343,10 +341,8 @@ fn pack_header<'a>(
     Ok((pack, pack_offset))
 }
 
-/// Rebuilds the original file of `size` bytes from the blocks of `stream`:
-/// first the program headers, then each load segment, then what lies
-/// between and after the segments, whose blocks follow the loader segment
-/// of the packed file.
+/// The program headers come first, then each load segment, then what lies between and
+/// after the segments, whose blocks follow the packed file's loader segment.
 fn recover(
     stream: &mut Stream<'_>,
     bytes: &[u8],
@@ -431,8 +427,6 @@ fn recover(
     Ok(output)
 }
 
-/// Checks the sizes and checksums of everything read through `stream`
-/// against those the packer's header stores.
 fn check_totals(pack: &[u8], pack_offset: usize, stream: &Stream<'_>) -> Result<(), DecodeError> {
     let stored_uncompressed_size = match number(pack, 8, 4) {
         Ok(value) => value,

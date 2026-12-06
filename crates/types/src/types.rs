@@ -77,7 +77,6 @@ pub enum Passing {
 pub struct ValueAbi {
     pub aggregate: bool,
     pub size: u64,
-    /// Alignment of the generated representative C object.
     pub alignment: u64,
     /// Object bit offset and bit count, excluding padding and unused bit-fields.
     pub defined_bits: Vec<(u64, u64)>,
@@ -215,7 +214,6 @@ impl CType {
         (words.contains(&"float") || words.contains(&"double")) && !words.contains(&"long")
     }
 
-    /// Whether the type is `float` or `double`, None for any other type.
     #[must_use]
     pub fn precision(&self) -> Option<Precision> {
         let CType::Named(name) = self else {
@@ -235,7 +233,6 @@ impl CType {
         matches!(self, CType::Int { bytes: 4, .. })
     }
 
-    /// True for a type whose values fit in 32 bits.
     #[must_use]
     pub fn is_narrow(&self) -> bool {
         match self {
@@ -248,8 +245,6 @@ impl CType {
         }
     }
 
-    /// The width in bits and the sign of an integer type, None for any
-    /// other type or one whose width is not known.
     #[must_use]
     pub fn integer(&self) -> Option<(u32, bool)> {
         match self {
@@ -259,7 +254,6 @@ impl CType {
                 if words.iter().any(|word| matches!(*word, "float" | "double")) {
                     return None;
                 }
-                // Rust's integers name their width and sign.
                 if let [word] = words.as_slice()
                     && let Some((sign, digits)) = word.split_at_checked(1)
                     && matches!(sign, "u" | "i")
@@ -299,7 +293,6 @@ impl CType {
         }
     }
 
-    /// The size of the scalar a pointer points at: 4 for `int *`.
     #[must_use]
     pub fn pointee_size(&self) -> Option<u8> {
         let CType::Pointer(target) = self else {
@@ -312,7 +305,6 @@ impl CType {
         }
     }
 
-    /// `pair` for `struct pair *`.
     pub fn pointee_struct(&self) -> Option<&str> {
         match self {
             CType::Pointer(target) => match target.as_ref() {
@@ -323,7 +315,6 @@ impl CType {
         }
     }
 
-    /// Declare a value, including names nested inside function pointer declarators.
     #[must_use]
     pub fn declaration(&self, name: &str) -> String {
         match self {
@@ -376,8 +367,6 @@ fn typedef_integer(name: &str) -> Option<(u32, bool)> {
     })
 }
 
-/// The size of a scalar C type named by the debug info, ignoring
-/// qualifiers; None for anything else.
 fn scalar_size(name: &str) -> Option<u8> {
     let words: Vec<&str> = name
         .split_whitespace()
@@ -469,7 +458,6 @@ pub struct Param {
     pub ty: CType,
 }
 
-/// A parameter passed in the caller's stack frame.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct StackParam {
     /// Where it lies, from the stack pointer on entry.
@@ -481,16 +469,12 @@ pub struct StackParam {
     pub position: usize,
 }
 
-/// The fields a function reads or writes through one pointer parameter.
 #[derive(Debug, Clone)]
 pub struct Access {
     pub register: u16,
-    /// `(byte offset, type)` in offset order.
     pub fields: Vec<(u64, CType)>,
 }
 
-/// A structure recovered from the accesses through a pointer, its fields
-/// in offset order.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Structure {
     pub name: String,
@@ -501,15 +485,12 @@ pub struct Structure {
     pub elements: Vec<u16>,
 }
 
-/// A structure or union the debug info defines, as C declares it.
 #[derive(Debug, Clone)]
 pub struct Definition {
-    /// `struct pair` or `union value`.
     pub name: String,
     /// Each member's declaration, `int a;`, with gaps where the layout
     /// leaves bytes no member names, such as bit-fields.
     pub members: Vec<String>,
-    /// The names its members are accessed by.
     pub fields: Vec<String>,
     /// The structures and unions it holds by value, which C defines first.
     pub contains: Vec<String>,
@@ -565,7 +546,6 @@ pub fn promoted_parameter(ty: &CType) -> bool {
         || matches!(ty, CType::Named(name) if ty.is_sse_float() && name.split_whitespace().any(|word| word == "float"))
 }
 
-/// The name with every character a C identifier cannot hold replaced by `_`.
 pub fn sanitize(name: &str) -> String {
     let mut sanitized = String::with_capacity(name.len());
     for c in name.chars() {
@@ -578,7 +558,6 @@ pub fn sanitize(name: &str) -> String {
     sanitized
 }
 
-/// Whether the name is a C keyword.
 pub fn reserved_identifier(name: &str) -> bool {
     matches!(
         name,
@@ -665,7 +644,6 @@ pub fn reserved_identifier(name: &str) -> bool {
     )
 }
 
-/// The name of the C integer type `width` bytes wide.
 pub fn type_of(width: u8, signed: bool) -> &'static str {
     match (width, signed) {
         (1, false) => "uint8_t",

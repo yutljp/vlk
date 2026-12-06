@@ -1,5 +1,3 @@
-//! Bounded normalization of mixed bitwise and arithmetic expressions.
-
 use std::collections::BTreeMap;
 
 use vlk_ir::ir::{BinOp, Expr, FunctionIr, Stmt};

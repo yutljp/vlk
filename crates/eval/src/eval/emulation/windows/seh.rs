@@ -1,5 +1,3 @@
-//! Dispatches hardware exceptions to registered Windows handlers.
-
 mod unwind;
 
 use std::collections::{HashMap, HashSet};

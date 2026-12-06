@@ -56,7 +56,6 @@ struct Case {
     /// xmm0 to xmm7, as halves, low first, then the upper halves of ymm0
     /// to ymm7 the same way.
     vectors: [u64; 32],
-    /// The buffer's contents, for a case that reads or writes memory.
     memory: Option<Vec<u8>>,
 }
 
@@ -65,7 +64,6 @@ struct Outcome {
     flags: u64,
     vectors: [u64; 32],
     memory: Option<Vec<u8>>,
-    /// The signal the code raised, or zero.
     signal: u8,
 }
 
@@ -82,17 +80,13 @@ fn vector_word(index: u16) -> Option<usize> {
     }
 }
 
-/// The vector slots a case sets and compares: xmm0 to xmm7 and the upper
-/// halves of ymm0 to ymm7.
 fn vector_slots() -> impl Iterator<Item = u16> {
     use vlk_arch::arch::x86::{XMM0, YMM_UPPER};
     (XMM0..XMM0 + 16).chain(YMM_UPPER..YMM_UPPER + 16)
 }
 
-/// Builds the runner once for every test, or None when this machine has
-/// no compiler for it. Test processes running at once each compile to a
-/// file of their own and rename it into place, so none runs a runner
-/// another is still writing.
+/// Test processes running at once each compile to a file of their own and rename it
+/// into place, so none runs a runner another is still writing.
 fn runner() -> Option<Command> {
     static BUILT: std::sync::OnceLock<Option<PathBuf>> = std::sync::OnceLock::new();
     let translated = cfg!(target_arch = "aarch64");
@@ -411,7 +405,6 @@ fn random_instruction(
     Some((bytes, decoded))
 }
 
-/// `cmp a, b` on two usable registers at 32 or 64 bits.
 fn compare(seed: u64) -> Vec<u8> {
     let register = |key| {
         let index = (hash(seed, key) % 16) as u8;
@@ -427,7 +420,6 @@ fn compare(seed: u64) -> Vec<u8> {
     vec![rex, 0x39, 0xc0 | (b & 7) << 3 | (a & 7)]
 }
 
-/// The flags each condition code reads, and whether it holds for `flags`.
 fn condition(code: u8, flags: u64) -> (u32, bool) {
     let bit = |shift: u32| flags >> shift & 1 == 1;
     let (cf, pf, zf, sf, of) = (bit(0), bit(2), bit(6), bit(7), bit(11));
@@ -625,10 +617,8 @@ fn lifted_instructions_match_the_processor() {
 /// of the buffer; every other register holds a small value.
 const POINTERS: [u16; 4] = [3, 6, 7, 12];
 
-/// One of the instructions that take a memory operand, addressed through
-/// a pointer register with a small index and displacement: the opcode
-/// bytes, then `modrm` with a SIB byte, a byte displacement and room for
-/// an immediate.
+/// The opcode bytes, then `modrm` with a SIB byte, a byte displacement and room for an
+/// immediate, addressed through a pointer register.
 fn memory_instruction(
     seed: u64,
     info: &mut InstructionInfoFactory,
@@ -933,7 +923,6 @@ fn fixture_simd_flags_and_reverse_strings_match_the_processor() {
             codes.push(vec![0x66, 0x0f, 0x3a, 0x22, source, 0xfc | lane]);
         }
     }
-    // Record the condition flags in registers for comparison.
     for (kind, code) in codes.iter_mut().enumerate() {
         code.splice(0..0, [0x48, 0x39, 0xd0]); // cmp rax, rdx
         if cfg!(target_arch = "aarch64") && (2..=5).contains(&kind) {

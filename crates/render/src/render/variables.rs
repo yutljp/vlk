@@ -195,7 +195,6 @@ fn pointer_constraint(
     }
 }
 
-/// Whether `name` stands in `text` as a whole word.
 pub(crate) fn mentions(text: &str, name: &str) -> bool {
     WordSearch::new(name).contains(text)
 }

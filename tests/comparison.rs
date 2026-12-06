@@ -53,7 +53,6 @@ impl Fixture {
             &second,
         )
         .expect("comparison fixture must be valid");
-        // The same data reference is present in both versions, even without symbols.
         let read = first_debug
             .find("read_total")
             .expect("comparison fixture must be valid")

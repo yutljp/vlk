@@ -1,5 +1,3 @@
-//! Bounded UTF-8/UTF-16 conversion and string lengths.
-
 use super::{Runner, Stop};
 
 fn utf8_with_replacements(bytes: &[u8]) -> String {

@@ -1,10 +1,5 @@
-//! Addresses of locals a register carries, written as the stack pointer
-//! plus an offset. Code that keeps the address of a local in a register and reaches
-//! the local's bytes through it at offsets reads, once printed, as an access
-//! through a pointer to that local; the slots it reaches are then not seen
-//! as part of the local, and the printed object is too small for them.
-//! Unoptimized code with a large frame also keeps such an address in a
-//! frame slot of its own and loads it back before each use.
+//! Addresses of locals a register carries, rewritten as the stack pointer plus an
+//! offset. Unoptimized code may also spill such an address to a frame slot of its own.
 
 mod objects;
 
@@ -14,12 +9,9 @@ use super::stack_bytes::{Origins, origin, origins, transfer};
 use vlk_ir::ir::{BinOp, Expr, FunctionIr, Stmt};
 use vlk_types::types::Convention;
 
-/// Rewrites each value that a register holding the address of a local, plus
-/// or minus constants, computes into the stack pointer plus an offset.
-/// A variadic function's register save area is left alone: its end, which
-/// the argument list points at, names the area and not the slot above it.
-/// Only the C conventions are taken: a callee under another may write its
-/// results into the caller's frame.
+/// A variadic function's register save area is left alone: its end names the area, not
+/// the slot above it. Only the C conventions are taken: a callee under another may write
+/// its results into the caller's frame.
 pub(super) fn rebase(ir: &mut FunctionIr) -> Vec<(i64, i64)> {
     if ir.blocks.is_empty()
         || ir.variadic
@@ -176,17 +168,12 @@ fn frame_address(sp: u16, delta: i64) -> Expr {
     }
 }
 
-/// Replaces each load of a local slot that only ever holds one local's
-/// address, stored there whole and read back whole, by that address. The
-/// stores stay, as a callee may read the slot as an argument. Nothing takes
-/// the slot's address, so only a store at an unknown place in the frame
-/// could change it, and none may be present.
+/// The stores stay, as a callee may read the slot as an argument. Nothing takes the
+/// slot's address, so only a store at an unknown place in the frame could change it.
 fn unspill(ir: &mut FunctionIr, sp: u16) {
     let Some(entries) = origins(ir, &Origins::from([(sp, Some(0))])) else {
         return;
     };
-    // Every access at a known frame offset, with its width and, for a
-    // store, the frame address it stores.
     let mut accesses: Vec<(i64, u8, Option<Option<i64>>)> = Vec::new();
     let mut taken: HashSet<i64> = HashSet::new();
     for (block, entry) in ir.blocks.iter().zip(&entries) {
@@ -270,10 +257,8 @@ enum OperandUse {
     Value,
 }
 
-/// Notes the frame offsets an operand loads from, and those whose address
-/// it takes as a value rather than to load through. A slot loaded where
-/// its value could not be rewritten as an address, as under a mask, counts
-/// as taken: it stays as it is.
+/// A slot loaded where its value could not be rewritten as an address, as under a mask,
+/// counts as taken: it stays as it is.
 fn frame_uses(
     expr: &Expr,
     state: &Origins,
@@ -354,8 +339,6 @@ fn reload(
     }
 }
 
-/// The register a sum or difference of one register and constants starts
-/// from.
 fn base_register(expr: &Expr) -> Option<u16> {
     match expr {
         Expr::Reg { index, width: 64 } => Some(*index),

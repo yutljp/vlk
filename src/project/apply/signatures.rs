@@ -1,4 +1,3 @@
-//! Scalar signature overrides for annotated functions and calls.
 use super::scalar_parameters;
 use crate::error::Result;
 use crate::ir::{FunctionIr, Stmt};

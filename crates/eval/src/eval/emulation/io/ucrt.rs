@@ -1,12 +1,9 @@
-//! UCRT integer formatting and scanning through its exported stdio entry points.
-
 use vlk_base::target::Isa;
 use vlk_types::types::{CallKind, Convention};
 
 use super::{Arguments, Runner, Stop, address, error};
 
 impl Runner<'_> {
-    // A bad option, locale, argument or memory range stops the complete UCRT call.
     pub(in crate::eval::emulation) fn windows_ucrt_io(
         &mut self,
         name: &str,

@@ -1,5 +1,3 @@
-//! Compiler execution for integration tests with caller-supplied arguments and input.
-
 use std::fs;
 use std::path::Path;
 use std::process::{Command, Output, Stdio};

@@ -19,25 +19,19 @@ use crate::target::Isa;
 use crate::types::{CType, Convention};
 use crate::xrefs::{Kind, Xref};
 
-/// A one-to-one function match, with evidence and reviewable text differences.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct FunctionMatch {
-    /// Function in the original binary.
     pub first: Function,
-    /// Function in the updated binary.
     pub second: Function,
-    /// Evidence used to establish this pair.
     pub rule: &'static str,
     /// Agreement of the matching evidence, from zero to one.
     pub similarity: f64,
     /// A unified replacement hunk of the printed C, or empty for equal text.
     pub c_diff: String,
-    /// A unified replacement hunk of the optimized IR blocks.
     pub block_diff: String,
 }
 
-/// Comparison results, with changed functions first and failures kept visible.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Report {
@@ -49,9 +43,7 @@ pub struct Report {
     pub only_first: Vec<Function>,
     /// Unmatched updated functions, including ambiguous candidates.
     pub only_second: Vec<Function>,
-    /// Analysis failures qualified by binary side and function address.
     pub failures: Vec<String>,
-    /// Annotation results when transfer was requested.
     pub transfer: Option<TransferReport>,
 }
 
@@ -87,8 +79,6 @@ struct Snapshot {
 }
 
 impl Entry {
-    /// Records what the analysed function gives the comparison: its shape
-    /// hash, blocks, storage layout, annotation origins and constants.
     fn record_analysis(&mut self, ir: &crate::ir::FunctionIr) {
         self.hash = Some(crate::sigs::shape_hash(ir));
         self.blocks = ir.render();

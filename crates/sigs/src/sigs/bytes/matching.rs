@@ -1,5 +1,3 @@
-//! Full-body matching and conservative direct-call graph confirmation.
-
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::time::Instant;
 
@@ -21,8 +19,6 @@ struct PossibleMatch<'database> {
     name_eligible: bool,
 }
 
-/// The entries of a database for one instruction set, by their normalized
-/// bytes, with the sizes that occur among them.
 struct EntryIndex<'database> {
     by_bytes: HashMap<&'database [u8], Vec<&'database Entry>>,
     sizes: HashSet<u64>,
@@ -182,10 +178,8 @@ fn body_match<'database>(
     ))
 }
 
-/// Removes each entry whose calls the function's calls cannot be: a callee
-/// must have the expected name already or an entry of that name among its
-/// own. Repeats until nothing more goes, since removing an entry of a
-/// callee can leave its callers without a match.
+/// A callee must have the expected name already or an entry of that name among its own.
+/// Repeats, since removing a callee's entry can leave its callers without a match.
 fn reject_unmatched_calls(
     image: &Image,
     possible: &mut BTreeMap<u64, PossibleMatch<'_>>,

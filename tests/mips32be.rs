@@ -64,7 +64,6 @@ fn every_mips32be_fixture_function_has_valid_c_syntax() {
                 fixture.display()
             );
             let symbols = vlk::render::callee_names(binary.program());
-            // The headers declare the imported library functions.
             let imported =
                 |address: &u64| {
                     binary.image().functions.get(address).is_some_and(|callee| {
@@ -321,10 +320,8 @@ fn mips32be_stack_arguments_match_the_interpreter_and_printed_c() {
                 (SP, top),
                 (RA, 0x200000),
             ];
-            // The fifth and sixth arguments lie past the sixteen bytes kept
-            // for the four in registers.
-            // The interpreter stores this most significant byte first, so
-            // the fifth argument is the high half.
+            // The fifth and sixth arguments lie past the sixteen bytes kept for the four in
+            // registers; stored most significant byte first, the fifth is the high half.
             let memory = [(top + 16, 13 | (11 << 32))];
             let setup = eval::Setup {
                 seed: 0,
@@ -525,8 +522,6 @@ fn mips32be_object_files_are_relocated() {
     let address = binary.find("fill_bytes").unwrap().addr;
     let code = binary.decompile(address, None, None).unwrap();
     assert!(code.contains("memset(a0, "), "{code}");
-    // The same functions as in the linked program, with nothing left
-    // unresolved.
     let linked =
         Binary::open(&common::fixtures_dir().join("mips32be/memory.O2.nodebug.elf")).unwrap();
     assert_eq!(binary.functions().len(), linked.functions().len());
@@ -548,7 +543,6 @@ fn mips32be_constant_search_reads_immediates() {
     assert!(!found.is_empty());
 }
 
-/// Code without a header, read most significant byte first on request.
 #[test]
 fn mips32be_raw_code_is_read_in_the_order_asked_for() {
     use vlk::loader::{ByteOrder, RawArchitecture, RawOptions};
@@ -682,17 +676,15 @@ fn mips32be_a_local_whose_address_is_passed_on_is_read_from_the_frame() {
     let code = binary.decompile(address, None, None).unwrap();
     assert!(!code.contains("return 5 + g"), "{code}");
     assert!(code.contains("scan("), "{code}");
-    // The table of addresses is still reached through its frame slot.
     let address = binary.find("kept").unwrap().addr;
     let code = binary.decompile(address, None, None).unwrap();
     assert!(code.contains("g"), "{code}");
     assert!(!code.contains("vlk_jump_target"), "{code}");
 }
 
-/// A call to a function of the program that takes further arguments
-/// passes what its format asks for: none for a format without
-/// conversions, those on the stack past the fourth word, and no word for
-/// the gap before a 64-bit value. Skipped without the compiler.
+/// A call to a variadic function of the program passes what its format asks for: none
+/// without conversions, those past the fourth word on the stack, and no word for the
+/// gap before a 64-bit value. Skipped without the compiler.
 #[test]
 fn mips32be_calls_pass_what_the_format_of_a_local_function_asks_for() {
     let scratch = common::root().join("target/mips32be-further-arguments");
@@ -756,7 +748,6 @@ fn mips32be_calls_pass_what_the_format_of_a_local_function_asks_for() {
     let lng = code("lng");
     assert!(lng.contains(r#"say("%lu", "#), "{lng}");
     assert!(lng.contains("a0"), "{lng}");
-    // A format the call does not set leaves every register passed.
     let passed = code("passed");
     assert!(
         passed.contains("say((uint32_t)a0, (uint32_t)a1, (uint32_t)a2, (uint32_t)a3)"),

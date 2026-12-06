@@ -1,5 +1,3 @@
-//! Shared storage for the two words of a vector value.
-
 use std::collections::{BTreeMap, HashSet};
 
 use vlk_ir::ir::{BinOp, Expr, FunctionIr, Operation, Stmt};

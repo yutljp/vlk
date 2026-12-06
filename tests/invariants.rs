@@ -126,7 +126,6 @@ fn ir_runs_off_the_end(ir: &FunctionIr, reachable: &HashSet<usize>) -> bool {
         )
 }
 
-/// True when execution can reach the end of the nodes.
 fn falls_through(nodes: &[Node]) -> bool {
     // A `break` in a `switch` leaves the switch, not the loop around it.
     fn breaks(nodes: &[Node]) -> bool {
@@ -167,7 +166,6 @@ fn falls_through(nodes: &[Node]) -> bool {
     }
 }
 
-/// The blocks reachable from the entry through direct branches.
 fn reachable(ir: &FunctionIr) -> HashSet<usize> {
     let position = |target: &u64| ir.blocks.iter().position(|block| block.start == *target);
     let mut seen = HashSet::new();
@@ -194,9 +192,6 @@ fn reachable(ir: &FunctionIr) -> HashSet<usize> {
     seen
 }
 
-/// The stores, calls, returns and unsupported instructions of the reachable
-/// IR that the structured body leaves out; folding may rewrite assignments
-/// and branches, but never drops an effect or an exit.
 /// What a statement does, to look for in the structured code: a return as
 /// one, whose value the execution tests compare, as the structuring may put
 /// the constant a path left in its place.
@@ -247,6 +242,9 @@ fn effect_comparison_ignores_origins_and_retains_memory_operands() {
     assert_ne!(effect(&other), effect(&original));
 }
 
+/// The stores, calls, returns and unsupported instructions of the reachable
+/// IR that the structured body leaves out; folding may rewrite assignments
+/// and branches, but never drops an effect or an exit.
 fn dropped_effects(ir: &FunctionIr, nodes: &[Node], reachable: &HashSet<usize>) -> Vec<String> {
     fn collect(nodes: &[Node], kept: &mut HashSet<String>) {
         for node in nodes {
@@ -300,7 +298,6 @@ fn dropped_effects(ir: &FunctionIr, nodes: &[Node], reachable: &HashSet<usize>) 
     dropped
 }
 
-/// The text with every string literal's contents dropped.
 fn without_strings(text: &str) -> String {
     let mut out = String::new();
     let mut inside = false;
@@ -345,11 +342,9 @@ fn labels_can_precede_a_null_statement() {
     assert_eq!(missing_labels("goto L_10;\nL_11:;\n"), ["L_10"]);
 }
 
-/// Registers the body reads that are neither parameters nor assigned
-/// anywhere, apart from the stack, frame and link registers and the
-/// callee-saved registers a prologue spills. A void function's return reads
-/// nothing. An unsupported instruction may write any register, so a body with
-/// one is not checked.
+/// Registers the body reads that are neither parameters nor assigned, apart from the
+/// stack, frame and link registers and the callee-saved ones a prologue spills. A body
+/// with an unsupported instruction, which may write any register, is not checked.
 fn unassigned_reads(ir: &FunctionIr, isa: Isa) -> HashSet<u16> {
     let stmts = || ir.blocks.iter().flat_map(|block| &block.stmts);
     if stmts().any(|stmt| matches!(stmt, Stmt::Unsupported { .. })) {

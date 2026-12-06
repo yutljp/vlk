@@ -140,7 +140,6 @@ fn a_float_register_saved_and_restored_as_two_words_is_kept() {
         clobbers(&[block(0x1000, stmts)], Convention::O32, SP).unwrap()
     };
     assert!(!body(true).contains(F20));
-    // One word put back leaves the other changed.
     assert!(body(false).contains(F20));
 }
 
@@ -658,7 +657,6 @@ fn a_call_changes_what_its_callee_does_and_a_save_survives_it() {
     let changed = clobbers(&[block(0x1000, stmts.clone())], Convention::SysV, RSP).unwrap();
     assert!(!changed.contains(RBP) && !changed.contains(RBX));
     assert!(changed.contains(0) && changed.contains(11));
-    // A callee known to change only rbx changes only rbx.
     stmts[2] = Stmt::Call {
         kind: vlk_types::types::CallKind::Invoke,
         target: Some(0x2000),
@@ -752,7 +750,6 @@ fn an_unknown_way_out_leaves_the_registers_unknown() {
         }],
     )];
     assert_eq!(clobbers(&blocks, Convention::SysV, RSP), None);
-    // So does a return with the stack pointer elsewhere.
     let blocks = [block(
         0x1000,
         push(RBX).into_iter().chain([ret()]).collect(),

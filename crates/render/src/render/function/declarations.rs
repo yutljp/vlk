@@ -1,5 +1,3 @@
-//! Local declaration emission and initializer placement candidates.
-
 use super::{
     CType, Ctx, FunctionIr, SegmentBase, abi, declaration, expr, indent, stack_bytes, type_of,
     union_declaration, variables,
@@ -187,7 +185,6 @@ fn declare_entry_values(input: Input<'_>, out: &mut String) {
     }
 }
 
-/// Declares each machine register the body names that is no variable.
 fn declare_machine_registers(input: Input<'_>, out: &mut String) {
     let Input {
         ir,
@@ -221,7 +218,6 @@ fn declare_machine_registers(input: Input<'_>, out: &mut String) {
     }
 }
 
-/// Declares the variables that hold what calls return.
 fn declare_call_values(input: Input<'_>, out: &mut String) {
     let Input {
         ctx,
@@ -250,8 +246,6 @@ fn declare_call_values(input: Input<'_>, out: &mut String) {
     }
 }
 
-/// Declares each typed variable the body names that is no parameter and
-/// no field of a grouped value.
 fn declare_variables(input: Input<'_>, out: &mut String) {
     let Input {
         ir,
@@ -297,7 +291,6 @@ fn declare_variables(input: Input<'_>, out: &mut String) {
     }
 }
 
-/// Declares each stack local the body names, with its frame offset.
 fn declare_locals(input: Input<'_>, out: &mut String) {
     let Input {
         mentions, decls, ..

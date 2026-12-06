@@ -1,5 +1,3 @@
-//! Bounded chained pointers in each supported format.
-
 use object::LittleEndian;
 use object::read::macho::{DyldChainedFixups, Fixup};
 

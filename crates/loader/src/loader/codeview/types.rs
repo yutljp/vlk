@@ -1,5 +1,3 @@
-//! `CodeView` types and verified C structure layouts.
-
 use super::records::{Reader, records};
 use std::collections::BTreeMap;
 use vlk_types::types::abi::{LayoutField, LayoutKind, TypeLayout};
@@ -278,10 +276,8 @@ impl Types {
         }
     }
 
-    /// The layout of the structure or class record at `index`, from the
-    /// offsets of its members. `None` for a packed or non-trivial one, where
-    /// members overlap or are misaligned, and where the size is not the end
-    /// of the last member rounded up to the alignment.
+    /// `None` for a packed or non-trivial record, where members overlap or are misaligned,
+    /// or where the size is not the end of the last member rounded up to the alignment.
     fn structure_layout(&self, index: u32, depth: usize, budget: &mut usize) -> Option<TypeLayout> {
         let Some(index) = self.complete(index) else {
             return None;

@@ -1,5 +1,3 @@
-//! Windows x64 language-specific exception tables.
-
 use object::Object;
 
 use super::{Image, NameSource, unwind, upsert};

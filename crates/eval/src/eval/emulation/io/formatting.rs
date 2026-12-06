@@ -1,5 +1,3 @@
-//! Integer and string printf conversions for the target data model.
-
 use super::{Arguments, HEAP_SIZE, Runner, Stop, error};
 
 #[derive(Default)]
@@ -51,7 +49,6 @@ fn signed_magnitude(value: u64, bits: u8) -> u64 {
 }
 
 impl Runner<'_> {
-    // Any unsupported conversion or failed argument read invalidates the entire output hook.
     pub(super) fn format_output(
         &mut self,
         format: &[u8],

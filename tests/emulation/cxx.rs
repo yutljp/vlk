@@ -1,5 +1,3 @@
-//! Standard C++ streams compared with the compiled program.
-
 use std::fs;
 use std::io::Write as _;
 use std::path::{Path, PathBuf};

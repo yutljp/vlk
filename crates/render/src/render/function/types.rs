@@ -1,6 +1,3 @@
-//! The types of the registers and locals of one function, as the context
-//! of its body holds them.
-
 use super::{
     CType, FunctionIr, FunctionSymbols, HashMap, Locals, MemberIndex, Stmt, abi, expr, naming,
     stack_bytes, stack_pointer, union_views,
@@ -30,7 +27,6 @@ pub(super) fn capture_declaration(ir: &FunctionIr, register: u16) -> expr::Decla
     .expect("an integer")
 }
 
-/// The printed type of each parameter and variable that is a pointer.
 pub(super) fn register_pointer_types(
     ir: &FunctionIr,
     variable_types: &std::collections::BTreeMap<u16, CType>,
@@ -95,8 +91,6 @@ pub(super) fn readonly_floats(
         .collect()
 }
 
-/// Gives the machine registers that hold integers the width their uses
-/// need.
 pub(super) fn type_machine_integers(
     ir: &FunctionIr,
     machine: &[(u16, String)],
@@ -129,7 +123,6 @@ pub(super) fn type_machine_integers(
     }
 }
 
-/// The registers typed `float` or `double`, with their precision.
 pub(super) fn float_registers(
     ir: &FunctionIr,
     variable_types: &std::collections::BTreeMap<u16, CType>,
@@ -150,8 +143,6 @@ pub(super) fn float_registers(
         .collect()
 }
 
-/// The size of each structure the function or its debug information
-/// defines, by name.
 pub(super) fn structure_layouts(ir: &FunctionIr) -> HashMap<String, naming::Layout> {
     let mut arrays: HashMap<String, naming::Layout> = ir
         .structures
@@ -168,7 +159,6 @@ pub(super) fn structure_layouts(ir: &FunctionIr) -> HashMap<String, naming::Layo
     arrays
 }
 
-/// The registers typed as pointers whose arithmetic C scales.
 pub(super) fn scaled_registers(
     ir: &FunctionIr,
     variable_types: &std::collections::BTreeMap<u16, CType>,
@@ -192,7 +182,6 @@ pub(super) fn scaled_registers(
     scaled
 }
 
-/// What each register typed as a pointer points at.
 pub(super) fn register_element_types(
     ir: &FunctionIr,
     variable_types: &std::collections::BTreeMap<u16, CType>,
@@ -208,8 +197,6 @@ pub(super) fn register_element_types(
         .collect()
 }
 
-/// The names of the parameters, variables and locals typed as pointers
-/// to plain `char`.
 pub(super) fn plain_char_names(
     ir: &FunctionIr,
     variable_types: &std::collections::BTreeMap<u16, CType>,
@@ -253,7 +240,6 @@ pub(super) fn plain_char_names(
     plain_chars
 }
 
-/// The type of each local that is a pointer, by name.
 pub(super) fn local_pointer_types(
     locals: &[super::super::locals::Local],
 ) -> HashMap<String, String> {
@@ -269,7 +255,6 @@ pub(super) fn local_pointer_types(
         .collect()
 }
 
-/// What each local that is a pointer points at, by name.
 pub(super) fn local_element_types(
     locals: &[super::super::locals::Local],
 ) -> HashMap<String, CType> {
@@ -283,7 +268,6 @@ pub(super) fn local_element_types(
         .collect()
 }
 
-/// The names of the locals whose pointer arithmetic C scales.
 pub(super) fn scaled_locals(
     locals: &[super::super::locals::Local],
 ) -> std::collections::HashSet<String> {
@@ -295,7 +279,6 @@ pub(super) fn scaled_locals(
         .collect()
 }
 
-/// The precision of each local typed `float` or `double`, by name.
 pub(super) fn local_floats(
     locals: &[super::super::locals::Local],
 ) -> HashMap<String, vlk_types::types::Precision> {
@@ -316,7 +299,6 @@ pub(super) fn local_floats(
         .collect()
 }
 
-/// The names of the locals that hold signed integers.
 pub(super) fn signed_locals(
     locals: &[super::super::locals::Local],
 ) -> std::collections::HashSet<String> {
@@ -403,7 +385,6 @@ pub(super) fn structure_members(ir: &FunctionIr) -> StructureMembers {
     }
 }
 
-/// The general and vector slots the body reads or writes, except the stack pointer.
 pub(super) fn machine_registers(
     ir: &FunctionIr,
 ) -> (
@@ -443,8 +424,6 @@ pub(super) fn machine_registers(
     (used, written)
 }
 
-/// How each parameter, variable and register named for the body is
-/// declared, where its type is an integer or a pointer.
 pub(super) fn declared_types(
     ir: &FunctionIr,
     variables: &std::collections::BTreeMap<u16, CType>,
@@ -462,7 +441,6 @@ pub(super) fn declared_types(
     types
 }
 
-/// How a value of type `ty` is declared, for an integer or a pointer.
 pub(super) fn declared(ty: &CType, param: bool) -> Option<expr::Declared> {
     match ty.integer() {
         Some((bits, signed)) => Some(expr::Declared {

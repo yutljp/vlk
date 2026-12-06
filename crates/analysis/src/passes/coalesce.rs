@@ -1,7 +1,5 @@
-//! Variables joined where a copy moves a value from one to the other and
-//! their lives do not overlap. Leaving SSA form names each value apart and
-//! connects them with copies, as `v4 = v1; ... v1 = v4;` around a loop;
-//! when no point needs both, they are one variable, and the copies go.
+//! Leaving SSA form names each value apart and connects them with copies, as
+//! `v4 = v1; ... v1 = v4;` around a loop; variables whose lives do not overlap are joined.
 
 use std::collections::{HashMap, HashSet};
 
@@ -116,8 +114,6 @@ fn coalesce(
             *most = (*most).max(u32::from(output.dest.width));
         }
     }
-    // A copy of another variable's value, as itself or masked to bits that
-    // cover it.
     let same_value = |stmt: &Stmt| {
         let Stmt::Assign { dest, value, .. } = stmt else {
             return None;
@@ -191,7 +187,6 @@ fn coalesce(
         for kind in kinds {
             for (at, variable) in kind.iter().enumerate() {
                 for earlier in &kind[..at] {
-                    // Nor through a copy already joined to one.
                     let addressed = |member: u16| {
                         groups
                             .group(member)
@@ -232,7 +227,6 @@ fn coalesce(
         })
         .collect();
     for (index, block) in ir.blocks.iter_mut().enumerate() {
-        // A copy within one variable now moves nothing.
         if matches!(mode, CoalesceMode::Analysis) {
             let mut at = 0;
             block.stmts.retain(|_| {
@@ -290,7 +284,6 @@ fn interference(
     (interferes, copies, entry)
 }
 
-/// Variables joined so far, each group named by its lowest variable.
 #[derive(Default)]
 struct Groups {
     leader: HashMap<u16, u16>,
@@ -298,7 +291,6 @@ struct Groups {
 }
 
 impl Groups {
-    /// The members of the group `variable` is in.
     fn group(&self, variable: u16) -> Vec<u16> {
         let leader = self.find(variable);
         self.members
@@ -339,7 +331,6 @@ impl Groups {
         if clash {
             return false;
         }
-        // The lower index names the group, as the earlier variable does.
         let (keep, drop) = if a < b { (a, b) } else { (b, a) };
         self.leader.insert(drop, keep);
         let mut all = first;
@@ -350,7 +341,6 @@ impl Groups {
     }
 }
 
-/// The registers `expr`'s loads read their addresses from.
 fn address_reads(expr: &Expr, out: &mut HashSet<u16>) {
     if let Expr::Load { addr, .. } = expr {
         vlk_ir::ir::visit::collect_reads(addr, out);
@@ -360,12 +350,8 @@ fn address_reads(expr: &Expr, out: &mut HashSet<u16>) {
     }
 }
 
-/// Moves the definition of a value a copy later in the block moves on down
-/// to just before that copy, when nothing between reads what it defines or
-/// changes what it reads. A loop computes its next value early, as
-/// `v4 = v4 >> 4; v5 = v1 & 0xf; ... v1 = v4;`, and the old value stays in
-/// use beside the new one; given just before the copy, the two no longer
-/// overlap and can be one variable.
+/// A loop computes its next value early, as `v4 = v4 >> 4; v5 = v1 & 0xf; ... v1 = v4;`,
+/// so old and new overlap; moved just before the copy they can be one variable.
 fn sink_copied_definitions(
     stmts: &mut Vec<Stmt>,
     same_value: &impl Fn(&Stmt) -> Option<(u16, u16)>,
@@ -402,7 +388,6 @@ fn sink_copied_definitions(
     }
 }
 
-/// Gives each variable `renamed` names the variable it joined.
 pub fn rename(stmt: &mut Stmt, renamed: &HashMap<u16, u16>) {
     for dest in vlk_ir::ir::visit::statement_destinations_mut(stmt) {
         if let Some(joined) = renamed.get(&dest.index) {

@@ -1,5 +1,3 @@
-//! The Horn clauses of the product, for invariants equations cannot state.
-
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 use std::io::Write as _;
@@ -10,12 +8,9 @@ use super::{Application, Checked, NARROW_STACK};
 use crate::smt::constant;
 use crate::smt::validate::{BITS, MEMORY};
 
-/// The wall-clock bound on one Horn query, in seconds, besides its
-/// resource limit, which the Horn engine does not always heed. A query it
-/// stops leaves the verdict the equations gave, so the bound can only turn a
-/// proof into that verdict, never the other way.
+/// Besides the resource limit, which the Horn engine does not always heed. A stopped
+/// query leaves the equations' verdict, so the bound can only turn a proof into that.
 pub(super) const HORN_SECONDS: u32 = 120;
-/// The memory bound on one Horn query, in megabytes.
 pub(super) const HORN_MEGABYTES: u32 = 2048;
 
 /// Whether the Horn clauses `text` are satisfiable, asked of a z3 process of
@@ -52,12 +47,9 @@ pub(super) fn solve_horn(text: &str, rlimit: u64, seconds: u32) -> Reply {
     }
 }
 
-/// Horn clauses over one relation per block, between the two sides' states
-/// on entry, that are satisfiable exactly when some invariant keeps every
-/// obligation from failing. A relation takes only the registers and memory
-/// its block, or a block after it, still reads; the inferred invariants,
-/// inductive already, hold in every clause from their block, and a register
-/// they make equal on the two sides is one argument.
+/// One relation per block between the two sides' entry states, satisfiable exactly when
+/// some invariant keeps every obligation from failing. A relation takes only what its
+/// block or a later one still reads.
 pub(super) fn horn(application: &Application, checked: &[Checked], registers: &[u16]) -> String {
     let position: BTreeMap<usize, usize> = checked
         .iter()
@@ -264,7 +256,6 @@ pub(super) fn horn(application: &Application, checked: &[Checked], registers: &[
     text
 }
 
-/// Whether `name` is a symbol for a value a block enters with.
 pub(super) fn is_entry(name: &str) -> bool {
     name == "m"
         || ["s", "b", "a"].iter().any(|prefix| {

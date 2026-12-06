@@ -1,6 +1,5 @@
-//! Recovery accuracy against debug information. Each case in tests/fixtures/metrics
-//! comes as `*.debug.elf` / `*.debug.dll` (DWARF, the ground truth) and a stripped copy
-//! (neither, what vlk analyzes). The scores and per-function results are kept in
+//! Recovery accuracy of the stripped copies in tests/fixtures/metrics against the DWARF
+//! of their `*.debug.elf` / `*.debug.dll` builds. Results are kept in
 //! tests/golden/metrics.txt; any change fails until blessed with `VLK_BLESS=1`.
 
 mod common;
@@ -129,7 +128,6 @@ fn recovery_metrics_match_the_recorded_scores() {
     }
 }
 
-/// The summary lines whose scores differ, marked as improved or regressed.
 fn summary_changes(before: &str, after: &str) -> String {
     let scores = |text: &str| -> HashMap<String, (usize, usize)> {
         text.lines()
@@ -405,7 +403,6 @@ fn kind_of(ty: &CType) -> Kind {
 
 type Slice<'a> = EndianSlice<'a, LittleEndian>;
 
-/// Functions with a symbol and a DWARF description, by address.
 fn truth(path: &Path) -> BTreeMap<u64, Truth> {
     let bytes = std::fs::read(path).unwrap_or_else(|error| panic!("{}: {error}", path.display()));
     let file =

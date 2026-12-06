@@ -64,8 +64,6 @@ impl Structurer<'_> {
         Some((position, cond, lhs, rhs))
     }
 
-    /// The first later block that closes a loop with an unconditional branch
-    /// back to this block.
     fn back_edge_latch(&self, index: usize, to: usize) -> Option<usize> {
         let Some(_) = self.blocks.get(index) else {
             return None;
@@ -217,7 +215,6 @@ impl Structurer<'_> {
         }
     }
 
-    /// True when the blocks in `[from, to)` fall through to `to` in order.
     fn region_falls_into(&self, from: usize, to: usize) -> bool {
         if from >= to {
             return false;
@@ -288,7 +285,6 @@ impl Structurer<'_> {
                 continue;
             }
 
-            // A bottom-tested loop starts here and ends at its latch.
             if let Some((latch, cond, lhs, rhs)) = self.bottom_latch(index, to) {
                 let mut body = self.statement_nodes(&block.stmts);
                 body.extend(self.emit(index + 1, latch));
@@ -448,10 +444,8 @@ impl Structurer<'_> {
                     return destination;
                 }
 
-                // if/else: the fallthrough block jumps past the
-                // target region to the join. Only blocks that just
-                // return, inlined where they are reached, may lie
-                // between.
+                // if/else: the fallthrough block jumps past the target region to the join; only
+                // blocks that just return, inlined where reached, may lie between.
                 if let Some(join) = self.terminal_edge(fallthrough, to)
                     && join > destination
                     && destination > fallthrough
@@ -604,10 +598,8 @@ impl Structurer<'_> {
                 .unwrap_or(to)
         };
         out.extend(self.statement_nodes(&block.stmts[..block.stmts.len() - 1]));
-        // The cases print in value order, not in the order their
-        // bodies fall into each other, so a body that runs into
-        // the next one says so with a `goto`; only the last falls
-        // out of the switch.
+        // The cases print in value order, so a body that runs into the next one says so
+        // with a `goto`; only the last falls out of the switch.
         let last = bounds.last().copied().unwrap_or(to);
         let after = end_of(last).max(last);
         let falls_into = |start: usize, structurer: &Self| {
@@ -667,7 +659,6 @@ impl Structurer<'_> {
         end_of(last).max(last)
     }
 
-    /// A block that never falls through into the next one.
     fn prevents_fallthrough(&self, index: usize) -> bool {
         matches!(
             self.blocks[index].stmts.last(),
@@ -728,7 +719,6 @@ impl Structurer<'_> {
     }
 }
 
-/// The direct branch targets of a block's statements.
 pub(super) fn branch_targets(block: &vlk_ir::ir::Block) -> impl Iterator<Item = u64> + '_ {
     block.stmts.iter().flat_map(|stmt| match stmt {
         Stmt::Br {

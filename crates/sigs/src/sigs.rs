@@ -1,5 +1,3 @@
-//! Signature databases and informational IR shape hashes.
-
 use std::io::Read as _;
 use std::path::Path;
 
@@ -19,13 +17,9 @@ const TOKEN_LIMIT: usize = 128;
 const VERSION: u32 = 3;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-/// A named instruction signature or informational IR shape.
 pub struct Entry {
-    /// Function name from the source symbol table.
     pub name: String,
-    /// Instruction set used to decode the body.
     pub isa: Isa,
-    /// Function body length in bytes.
     pub size: u64,
     /// Informational IR shape digest; empty for instruction signatures.
     pub hash: String,
@@ -37,7 +31,6 @@ pub struct Entry {
     /// Direct destination names in instruction order.
     #[serde(default)]
     pub calls: Vec<String>,
-    /// Signature set that supplied this entry.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub set: Option<String>,
     /// Exact bytes read through supported PC-relative constant loads, in instruction order.
@@ -46,11 +39,8 @@ pub struct Entry {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-/// Versioned signatures and the input files from which they were built.
 pub struct Database {
-    /// Serialization format version.
     pub version: u32,
-    /// Candidate function signatures.
     pub entries: Vec<Entry>,
     /// Input file names and archive member names.
     #[serde(default)]
@@ -123,7 +113,6 @@ impl Database {
         }
     }
 
-    /// Validates the format version and deserializes a database.
     pub fn from_json(value: serde_json::Value) -> Result<Self> {
         let found = value.get("version").and_then(serde_json::Value::as_u64);
         if found != Some(u64::from(VERSION)) {
@@ -175,7 +164,6 @@ pub fn entry(name: &str, size: Option<u64>, ir: &FunctionIr) -> Option<Entry> {
     })
 }
 
-/// Computes an informational digest of the lifted IR shape.
 #[must_use]
 pub fn shape_hash(ir: &FunctionIr) -> String {
     hash(&tokens(ir))

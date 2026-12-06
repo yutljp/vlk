@@ -1,4 +1,3 @@
-//! Compiled memory effects and recognition data across the public interfaces.
 mod common;
 
 use std::fs;

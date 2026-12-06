@@ -1,14 +1,10 @@
-//! Removal of the stack protector.
-
 use std::collections::HashSet;
 
 use vlk_ir::ir::{FunctionIr, Stmt};
 use vlk_loader::loader::Image;
 
-/// Drops the stack protector: the guard value copied into the frame on
-/// entry, and the test before each return that calls the runtime to abort
-/// when the copy no longer matches. Neither is part of what the function
-/// does. The blocks only that test reached go too.
+/// Drops the stack protector's guard copy on entry and its check before each return,
+/// with the blocks only that check reached.
 pub(super) fn drop_stack_protector(ir: &mut FunctionIr, image: &Image) {
     use vlk_ir::ir::Expr;
     let fails = |block: &vlk_ir::ir::Block| {
@@ -36,7 +32,6 @@ pub(super) fn drop_stack_protector(ir: &mut FunctionIr, image: &Image) {
         }
         _ => false,
     };
-    // The frame copy and the guard each test compares it with.
     let mut guarded: Vec<(Expr, Expr)> = Vec::new();
     for index in 0..ir.blocks.len() {
         let next = ir.blocks.get(index + 1).map(|block| block.start);
@@ -83,7 +78,6 @@ pub(super) fn drop_stack_protector(ir: &mut FunctionIr, image: &Image) {
             }))
         });
     }
-    // The failing blocks nothing reaches any more.
     loop {
         let reached: HashSet<usize> = (0..ir.blocks.len())
             .flat_map(|from| vlk_ir::ir::cfg::block_successors(&ir.blocks, from))

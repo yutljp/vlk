@@ -1,9 +1,6 @@
-//! C string operations and integer conversions used by library hooks.
-
 use super::{CallKind, Convention, HEAP_SIZE, Hook, Runner, Stop};
 
 impl Runner<'_> {
-    // Argument and memory failures abort the call rather than guessing a result.
     pub(super) fn scalar_string_hook(
         &mut self,
         hook: Hook,

@@ -1,10 +1,6 @@
-//! The condition flags as the instruction that last set them leaves them,
-//! and each condition as a test on that instruction's values.
-//!
-//! A subtraction's flags are what a comparison of its operands decides,
-//! but a sum's carry and overflow, and the carry a logical operation
-//! clears, are not; each condition is turned into the comparison that
-//! decides it exactly, preferring one that reads as the source would.
+//! Each condition becomes the comparison that decides it exactly: a subtraction's
+//! flags are a comparison of its operands, but a sum's carry and overflow, and the
+//! carry a logical operation clears, are not.
 
 use vlk_base::target::Isa;
 use vlk_ir::ir::semantics::{mask, operand_width};
@@ -14,22 +10,13 @@ use vlk_types::types::Precision;
 #[cfg(test)]
 mod smt_tests;
 
-/// The flags as the code of the block so far leaves them, for a lifter
-/// that models them. The block builder sets them where a block begins and
-/// reads them where it ends.
 #[derive(Default)]
 pub(super) struct State {
-    /// How the flags were last set, where that is known.
     pub pending: Option<Flags>,
-    /// Whether an instruction since the block began may have changed the
-    /// flags.
     pub touched: bool,
-    /// Whether the instruction being lifted has said how it leaves the
-    /// flags.
     pub written: bool,
 }
 
-/// The operation whose result set the flags.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Source {
     /// `lhs - rhs`, as a compare or a subtraction sets them.
@@ -88,7 +75,6 @@ pub(super) struct Choice {
     pub otherwise: u8,
 }
 
-/// What a condition is under the flags.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) enum Test {
     Always,
@@ -121,7 +107,6 @@ impl Flags {
         Self::new(Source::Logic, result, Expr::constant(0))
     }
 
-    /// A logical result of an operation `width` bits wide.
     pub fn logic_at(result: Expr, width: u32) -> Self {
         Self {
             width: Some(width),
@@ -191,7 +176,6 @@ impl Flags {
         }
     }
 
-    /// The value whose low bits set parity and adjust.
     fn value(&self) -> Expr {
         let op = match self.source {
             Source::Difference => BinOp::Sub,
@@ -201,8 +185,6 @@ impl Flags {
         Expr::bin(op, self.lhs.clone(), self.rhs.clone())
     }
 
-    /// Flags loaded from `byte` as x86 `sahf` loads them, with the overflow
-    /// as one or zero when known.
     pub fn stored(byte: Expr, overflow: Option<Expr>) -> Self {
         let known = overflow.is_some();
         Self::new(
@@ -212,7 +194,6 @@ impl Flags {
         )
     }
 
-    /// The same flags with parity and adjust clear.
     pub fn clearing_low(self) -> Self {
         Self {
             low_cleared: true,
@@ -291,7 +272,6 @@ impl Flags {
         operands
     }
 
-    /// The flags with the carry left unknown.
     pub fn keeping_carry(self) -> Self {
         Self {
             carry: false,
@@ -434,7 +414,6 @@ impl Flags {
     }
 }
 
-/// Whether bit `bit` of `value` is set.
 fn bit_set(value: &Expr, bit: u64) -> Test {
     let shifted = match bit {
         0 => value.clone(),
@@ -447,8 +426,6 @@ fn bit_set(value: &Expr, bit: u64) -> Test {
     )
 }
 
-/// `cond` under x86 flags loaded from `byte`, with the overflow as one or
-/// zero in `overflow` when `known`.
 fn stored_test(byte: &Expr, overflow: &Expr, known: bool, cond: Cond) -> Test {
     let zero = || Expr::constant(0);
     let sign = || {
@@ -485,7 +462,6 @@ fn stored_test(byte: &Expr, overflow: &Expr, known: bool, cond: Cond) -> Test {
     }
 }
 
-/// The test that a floating-point comparison holds.
 fn holds(op: Operation, a: &Expr, b: &Expr) -> Test {
     Test::Compare(
         Cond::Ne,
@@ -503,7 +479,6 @@ fn float_test(a: &Expr, b: &Expr, precision: Precision, cond: Cond, isa: Isa) ->
     let less_equal = |x, y| holds(Operation::FloatLessEqual(precision), x, y);
     let equal = holds(Operation::FloatEqual(precision), a, b);
     let unordered = holds(Operation::FloatUnordered(precision), a, b);
-    // Equal, or not comparable.
     let equal_or_unordered = || not(both(not(equal.clone()), not(unordered.clone())));
     match isa {
         Isa::I386 | Isa::X86_64 => match cond {
@@ -533,7 +508,6 @@ fn float_test(a: &Expr, b: &Expr, precision: Precision, cond: Cond, isa: Isa) ->
     }
 }
 
-/// `cond` after `a + b` at `bits` wide.
 fn sum(a: &Expr, b: &Expr, bits: u32, cond: Cond, isa: Isa) -> Test {
     let all = mask(bits);
     let lowest = 1u64 << (bits - 1);
@@ -626,7 +600,6 @@ pub(super) fn borrow_out(a: &Expr, b: &Expr, borrow: Expr) -> Expr {
     choose(borrow, below(Cond::Ls), below(Cond::Cc))
 }
 
-/// `then` when `bit` is set and `els` otherwise.
 fn choose(bit: Expr, then: Expr, els: Expr) -> Expr {
     Expr::Select {
         cond: Cond::Ne,
@@ -637,7 +610,6 @@ fn choose(bit: Expr, then: Expr, els: Expr) -> Expr {
     }
 }
 
-/// One when the test holds and zero otherwise.
 fn truth(test: Test) -> Expr {
     test.select(Expr::constant(1), Expr::constant(0))
         .expect("a decided test")
@@ -652,7 +624,6 @@ fn not(test: Test) -> Test {
     }
 }
 
-/// Both tests hold, as one comparison of a selected value with zero.
 fn both(first: Test, second: Test) -> Test {
     match (first, second) {
         (Test::Never, _) | (_, Test::Never) => Test::Never,
@@ -673,8 +644,6 @@ fn both(first: Test, second: Test) -> Test {
 }
 
 impl Test {
-    /// `then` when the test holds and `els` otherwise; None when the flags
-    /// do not decide it.
     pub fn select(self, then: Expr, els: Expr) -> Option<Expr> {
         // A test that a truth value is nonzero, choosing one or zero, is
         // that truth value.
@@ -728,7 +697,6 @@ impl Test {
     }
 }
 
-/// Whether `cond` holds for `AArch64` flags N, Z, C, V given as four bits.
 fn fixed_holds(cond: Cond, nzcv: u8) -> bool {
     let (n, z, c, v) = (nzcv & 8 != 0, nzcv & 4 != 0, nzcv & 2 != 0, nzcv & 1 != 0);
     match cond {
@@ -749,7 +717,6 @@ fn fixed_holds(cond: Cond, nzcv: u8) -> bool {
     }
 }
 
-/// Whether `expr` is one or zero: a choice between truth values.
 fn is_truth(expr: &Expr) -> bool {
     match expr {
         Expr::Const(0 | 1) => true,
@@ -841,7 +808,6 @@ mod tests {
                     } & mask(bits);
                     let (a, b) = (pick(1), pick(2));
                     let lhs = Expr::reg(0, bits as u8);
-                    // The second operand both as a register and as a constant.
                     for rhs in [Expr::reg(1, bits as u8), Expr::constant(b)] {
                         for kind in 0..3u8 {
                             let flags = match kind {

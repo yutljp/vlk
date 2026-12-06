@@ -1,5 +1,3 @@
-//! Windows debug declarations shared with the other debug-information consumers.
-
 mod graph;
 mod inputs;
 mod locations;

@@ -1,5 +1,3 @@
-//! What Go code does on entry to every function.
-
 use std::collections::HashSet;
 
 use vlk_ir::ir::Stmt;
@@ -50,11 +48,8 @@ pub(super) fn initialize_go_registers(
     }
 }
 
-/// Drops the check a Go function starts with, which compares the stack
-/// pointer with the goroutine's stack limit and, when it runs low, calls the
-/// runtime to grow the stack and starts the function again. It is no part
-/// of what the function does. The blocks that grow the stack and restart
-/// go too.
+/// Drops the stack-growth check a Go function starts with, and the blocks that grow
+/// the stack and restart.
 pub(super) fn drop_stack_growth_check(blocks: &mut Vec<vlk_ir::ir::Block>, image: &Image) {
     let grows = |target: u64| {
         image
@@ -107,13 +102,11 @@ pub(super) fn drop_stack_growth_check(blocks: &mut Vec<vlk_ir::ir::Block>, image
             kept -= 1;
         }
         stmts.drain(kept..stmts.len() - 1);
-        // The check falls through into the body.
         *blocks[index].stmts.last_mut().expect("a branch") = Stmt::Br {
             target: Some(next),
             at: None,
         };
         dropped.insert(growth);
-        // The restart: arguments reloaded, then back to the entry.
         if let Some(next) = blocks.get(growth + 1)
             && matches!(next.stmts.last(), Some(Stmt::Br { target: Some(start), .. }) if *start == entry)
         {

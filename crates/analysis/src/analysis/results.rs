@@ -1,12 +1,5 @@
-//! Whether the callers of a function read what it returns. A function
-//! leaves a value in the return register whether or not it means one, so
-//! its own body cannot tell a `void` function that last computed into that
-//! register from one that returns it; its callers can. A call's result is
-//! read when some path from the call reads the register before writing it.
-//! A path that reaches the caller's own return passes the result on, which
-//! reads it only when the caller returns a value in turn. An assignment used
-//! only by the return, or a constant, is evidence of a result even when the
-//! known callers discard it.
+//! Whether callers read what a function returns: its own body cannot tell a `void`
+//! function from one that returns the register's value.
 
 use std::collections::{HashMap, HashSet};
 
@@ -16,8 +9,6 @@ use vlk_ir::ir::{Block, Expr, Stmt};
 use vlk_loader::loader::{Image, NameSource};
 use vlk_program::program::Program;
 
-/// Whether the function at `addr` has direct callers, none of them reads
-/// its result, and it has no explicit result.
 pub(crate) fn ignored_by_callers(program: &Program, addr: u64) -> bool {
     let Some(blocks) = body(program, addr) else {
         return false;
@@ -28,21 +19,14 @@ pub(crate) fn ignored_by_callers(program: &Program, addr: u64) -> bool {
     !reads(program, addr, &mut HashSet::new()).0
 }
 
-/// How many integer results past the first the function returns, as its
-/// callers read them: the furthest result register some path from a call
-/// reads before writing it counts with every one before it. Only for Go,
-/// whose functions return several values in registers and whose callers
-/// take them at once.
+/// Go only: its functions return several values in registers. The furthest result
+/// register a path after a call reads counts with every one before it.
 pub(crate) fn further_results(program: &Program, addr: u64) -> usize {
     further(program, addr, PASSED_ON)
 }
 
-/// How many callers in a row are followed where each returns the results
-/// of the one it calls.
 const PASSED_ON: u8 = 2;
 
-/// The integer registers the Go method at `addr` returns in, where the
-/// method table of its type tells.
 pub(crate) fn method_results(image: &Image, addr: u64) -> Option<usize> {
     if !image.go {
         return None;
@@ -56,7 +40,6 @@ pub(crate) fn method_results(image: &Image, addr: u64) -> Option<usize> {
         .flatten()
 }
 
-/// `further_results`, following `passes` callers that return the results.
 fn further(program: &Program, addr: u64, passes: u8) -> usize {
     let image = &program.image;
     if let Some(results) = method_results(image, addr) {
@@ -83,8 +66,6 @@ fn further(program: &Program, addr: u64, passes: u8) -> usize {
     found
 }
 
-/// The values the Go functions `ir` calls directly return, for those that
-/// return more than one: a function returns as many as its callers read.
 /// The functions `ir` calls directly that return a float, with its type.
 /// A function of the image with a known prototype is left to that.
 pub(crate) fn callee_float_returns(
@@ -144,13 +125,9 @@ pub(crate) fn callee_results(
     found
 }
 
-/// How many of the first `results` every path from the entry of `blocks`
-/// writes before it returns, the first `taken` counting as written from
-/// the start. A call writes them all.
 fn set_before_returning(blocks: &[Block], results: &[u16], taken: usize) -> usize {
     let all = (1u32 << results.len()) - 1;
     let edges = vlk_ir::ir::cfg::all_edges(blocks, &[]);
-    // What each block writes, and what is written where it returns.
     let mut written = vec![0u32; blocks.len()];
     for (index, block) in blocks.iter().enumerate() {
         for stmt in &block.stmts {
@@ -171,7 +148,6 @@ fn set_before_returning(blocks: &[Block], results: &[u16], taken: usize) -> usiz
             }
         }
     }
-    // What is written on every path to the start of each block.
     let mut entered = vec![all; blocks.len()];
     if let Some(first) = entered.first_mut() {
         *first = all & ((1u32 << taken.min(31)) - 1);
@@ -215,9 +191,6 @@ fn assembly(image: &Image, addr: u64) -> bool {
         .is_some_and(|name| name.ends_with(".abi0"))
 }
 
-/// Whether what the function returns is known without its callers: from
-/// debug information that gives a type it can name, from the prototype of a library function it is
-/// named after, or because it only jumps on to such a function.
 fn declared(image: &Image, addr: u64) -> bool {
     let Some(function) = image.functions.get(&addr) else {
         return true;
@@ -258,26 +231,16 @@ fn further_result_registers(
         .collect()
 }
 
-/// What the callers of one function read of its results past the first.
 struct ResultReads<'a> {
     program: &'a Program,
-    /// The result registers past the first, in order.
     results: &'a [u16],
-    /// Whether a caller that returns with results unread passes them on
-    /// to its own callers.
     passed_on: bool,
-    /// How many callers in a row are still followed through such returns.
     passes: u8,
-    /// How many of `results` some caller reads.
     furthest: usize,
-    /// Whether some caller returns with results still unread.
     returned: bool,
 }
 
 impl ResultReads<'_> {
-    /// Follows the paths in `caller` from statement `from` of block
-    /// `first`, just after a call, to the reads of the results the call
-    /// left.
     fn follow(
         &mut self,
         caller: u64,
@@ -303,12 +266,8 @@ impl ResultReads<'_> {
                         ..
                     }
                 );
-                // Another call writes them all; a return passes
-                // on the ones the caller returns in turn. What a
-                // callee without such a list takes as arguments
-                // is not counted: the number is an estimate.
-                // A callee whose arguments Go lists takes what it
-                // is passed from these registers.
+                // Another call writes them all; a return passes on those the caller
+                // returns. A callee whose arguments Go lists takes them from here.
                 if let Stmt::Call {
                     target: Some(callee),
                     through: None,
@@ -382,7 +341,6 @@ impl ResultReads<'_> {
                     break;
                 }
             }
-            // The ones up to the furthest found add nothing.
             pending &= !((1u32 << self.furthest) - 1);
             if pending == 0 {
                 continue;
@@ -399,7 +357,6 @@ impl ResultReads<'_> {
     }
 }
 
-/// The count, and whether some caller returns with results still unread.
 fn read_further_results(program: &Program, addr: u64, passes: u8) -> (usize, bool) {
     let image = &program.image;
     let convention = vlk_types::types::Convention::of(image.isa, image.format, image.go);
@@ -421,10 +378,8 @@ fn read_further_results(program: &Program, addr: u64, passes: u8) -> (usize, boo
     let Some(own) = body(program, addr) else {
         return (0, false);
     };
-    // Elsewhere the second register is no argument register of the same
-    // position, and a function may leave it unset where the value it
-    // returns has no second word, as an absent slice has none: there a
-    // caller reading it tells enough.
+    // Elsewhere a function may leave the second register unset where its
+    // value has no second word, as an absent slice has none.
     let taken = if go {
         summary.arity.map_or(0, |arity| arity.saturating_sub(1))
     } else {
@@ -504,8 +459,6 @@ fn value_reads(expr: &Expr, into: &mut HashSet<u16>) {
     }
 }
 
-/// Whether `value` is `(register & mask) | x` with `x` free of the register:
-/// a write of part of it.
 fn partial_write_of(value: &Expr, register: u16) -> bool {
     let Expr::Bin {
         op: vlk_ir::ir::BinOp::Or,
@@ -538,7 +491,6 @@ pub(crate) fn returns_unset(blocks: &[Block], convention: vlk_types::types::Conv
         .enumerate()
         .map(|(position, block)| (block.start, position))
         .collect();
-    // Whether the register may still be unset as each block starts.
     let mut unset = vec![false; blocks.len()];
     unset[0] = true;
     let mut pending = vec![0];
@@ -593,9 +545,7 @@ pub(crate) fn returns_unset(blocks: &[Block], convention: vlk_types::types::Conv
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 enum Fate {
-    /// Every path writes the register first, or ends in a trap.
     Unused,
-    /// Some path reaches the caller's return with it.
     Returned,
     Read,
 }
@@ -686,7 +636,6 @@ fn reads(program: &Program, addr: u64, active: &mut HashSet<u64>) -> (bool, bool
     (read, provisional && !read)
 }
 
-/// The functions with a direct call or jump to `addr`.
 pub fn callers(program: &Program, addr: u64) -> Vec<u64> {
     let image = &program.image;
     let index = program.branches_to.get_or_init(|| branches(image));
@@ -708,8 +657,6 @@ pub fn callers(program: &Program, addr: u64) -> Vec<u64> {
     out
 }
 
-/// Every direct call and jump in the executable sections, by target, and
-/// those the object's relocations name.
 fn branches(image: &Image) -> HashMap<u64, Vec<u64>> {
     let mut out: HashMap<u64, Vec<u64>> = HashMap::new();
     for section in image.sections.iter().filter(|section| section.executable) {
@@ -789,8 +736,6 @@ fn branches(image: &Image) -> HashMap<u64, Vec<u64>> {
     out
 }
 
-/// Whether some path writes the return register, as any value-returning
-/// body does.
 fn writes_result(blocks: &[Block]) -> bool {
     blocks.iter().flat_map(|block| &block.stmts).any(|stmt| {
         matches!(stmt, Stmt::Assign { dest, .. } if dest.index == RETURN)
@@ -842,8 +787,6 @@ fn returns_value(blocks: &[Block]) -> bool {
     false
 }
 
-/// What becomes of the return register from statement `position` of block
-/// `index` on.
 fn fate(blocks: &[Block], index: usize, position: usize, memo: &mut HashMap<usize, Fate>) -> Fate {
     for stmt in &blocks[index].stmts[position..] {
         if let Some(fate) = event(stmt) {
@@ -876,7 +819,6 @@ fn fate(blocks: &[Block], index: usize, position: usize, memo: &mut HashMap<usiz
     worst
 }
 
-/// The register a call passes its first integer argument in.
 fn first_argument(stmt: &Stmt) -> u16 {
     match stmt {
         Stmt::Call { convention, .. } => {
@@ -886,7 +828,6 @@ fn first_argument(stmt: &Stmt) -> u16 {
     }
 }
 
-/// What `stmt` does with the return register, if it decides its fate.
 fn event(stmt: &Stmt) -> Option<Fate> {
     let reads = |expr: &Expr| {
         let mut read = std::collections::HashSet::new();

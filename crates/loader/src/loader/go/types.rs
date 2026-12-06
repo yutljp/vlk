@@ -90,7 +90,6 @@ impl Reader<'_> {
         Some((size, alignment, bytes[23] & 31))
     }
 
-    /// The name the descriptor at `addr` gives its type.
     fn type_name(&self, addr: u64) -> Option<String> {
         let Some(header) = self.bytes(addr, 48) else {
             return None;
@@ -167,11 +166,9 @@ impl Reader<'_> {
         found.into_iter().flatten().collect()
     }
 
-    /// The integer registers a value of the type at `addr` fills when Go
-    /// passes it in registers: one for each word of a string, a slice or
-    /// an interface, and those of each field of a structure. `None` for
-    /// a type with a float in it and for an array of several elements,
-    /// which is passed on the stack.
+    /// One register per word of a string, slice or interface, and those of each field of a
+    /// structure. `None` for a type holding a float and for an array of several elements,
+    /// which go on the stack.
     fn registers(&self, addr: u64, depth: u8) -> Option<usize> {
         let Some((size, _, kind)) = self.header(addr) else {
             return None;
@@ -269,10 +266,8 @@ impl Reader<'_> {
         found
     }
 
-    /// The interface tables laid one after another in the `length` bytes
-    /// at `offset` of the region, as Go 1.27 keeps them: each is its
-    /// interface, its type, a hash and one function for each method of
-    /// the interface.
+    /// As Go 1.27 keeps them: each is its interface, its type, a hash and one function per
+    /// method of the interface.
     fn tables(&self, offset: u64, length: u64) -> Vec<(u64, u64, u64)> {
         let mut found = Vec::new();
         let Some(mut at) = self.start.checked_add(offset) else {

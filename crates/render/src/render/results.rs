@@ -4,10 +4,8 @@
 use vlk_ir::ir::{Expr, FunctionIr, Operation, Stmt};
 use vlk_types::types::CType;
 
-/// How many values the function returns in a structure: what every return
-/// of it holds, when each holds the same number and more than one. Only
-/// for Go's register convention, whose callers take the values from the
-/// call; those of its assembly one read them from their own frame.
+/// More than one only when every return holds that many, and only under Go's register
+/// convention: callers of its assembly one read results from their own frame.
 pub(super) fn count(ir: &FunctionIr) -> usize {
     if !ir.convention.several_results()
         || ir.ret_type == CType::Void

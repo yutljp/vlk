@@ -1,5 +1,3 @@
-//! Conversions required when separately printed functions share typed definitions.
-
 use std::collections::HashMap;
 
 #[derive(Clone, Copy, PartialEq)]
@@ -13,7 +11,6 @@ struct Token<'code> {
     text: &'code str,
 }
 
-/// Where `token`, a token of `code`, starts in it.
 fn offset(code: &str, token: &Token<'_>) -> usize {
     token.text.as_ptr() as usize - code.as_ptr() as usize
 }
@@ -211,7 +208,6 @@ fn pointer_type(tokens: &[Token<'_>]) -> u64 {
     hash.finish()
 }
 
-/// The name a declaration declares, its type and the type of its address.
 fn declaration<'code>(tokens: &[Token<'code>]) -> Option<(&'code str, Type, Type)> {
     let Some((last, declared)) = tokens.split_last() else {
         return None;
@@ -334,15 +330,10 @@ fn expression(
     None
 }
 
-/// The parameters of a function: the name, type and address type of each
-/// one that reads as a declaration.
 type Parameters<'code> = Vec<Option<(&'code str, Type, Type)>>;
 
-/// The functions defined at the top level of `tokens`: the tokens of each
-/// body with the parameters, the token after the last definition or
-/// declaration, and whether every bracket closed: the functions after one
-/// left open are not found. Their signatures and return types go into the
-/// two maps.
+/// The functions after a bracket left open are not found. Their signatures and return
+/// types go into the two maps.
 fn definitions<'code>(
     tokens: &[Token<'code>],
     signatures: &mut HashMap<&'code str, Parameters<'code>>,
@@ -488,7 +479,6 @@ fn conversions<'code>(
     }
 }
 
-/// `code` with each text inserted at its offset, after `before`.
 fn edited(before: &str, code: &str, mut edits: Vec<(usize, String)>) -> String {
     edits.sort_by_key(|(at, _)| *at);
     let inserted: usize = edits.iter().map(|(_, insertion)| insertion.len()).sum();
@@ -531,12 +521,8 @@ fn balanced(tokens: &[Token<'_>]) -> bool {
 
 const FUNCTION: &str = "/* vlk pseudo-C:";
 
-/// The same as [`conform_whole`] for the outputs of many functions, read
-/// one function at a time so that only its tokens are held. `None` when
-/// some part does not stand alone: a bracket, comment or literal runs past
-/// its end. Text a part leaves after its last definition, such as a line
-/// printed between two functions, is read with the next part, whose first
-/// declaration it belongs to in the whole text.
+/// `None` when some part does not stand alone: a bracket, comment or literal runs past
+/// its end. Text a part leaves after its last definition is read with the next part.
 fn conform_parts(before: &str, code: &str) -> Option<String> {
     let mut starts = vec![0];
     starts.extend(
@@ -585,7 +571,6 @@ fn conform_whole(before: &str, code: &str) -> String {
     edited(before, code, edits)
 }
 
-/// `code` with the conversions its calls need, after `before`.
 pub(super) fn conform_after(before: &str, code: &str) -> String {
     conform_parts(before, code).unwrap_or_else(|| conform_whole(before, code))
 }

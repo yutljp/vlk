@@ -1,5 +1,3 @@
-//! SIMD structure loads, stores, and load-and-replicate forms.
-
 use super::{
     BinOp, Expr, Instruction, Lifter, Operand, RegRef, Stmt, Write, a64, lane_value, mask_bits,
     memory,

@@ -1,4 +1,3 @@
-// Compare fixture databases with independent function names.
 const results = [];
 const originalNames = new Map();
 function check(database, source, target, kind) {

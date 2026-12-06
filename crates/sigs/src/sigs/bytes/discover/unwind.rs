@@ -1,5 +1,3 @@
-//! A32 entry addresses recorded in the ARM exception index.
-
 use std::time::Instant;
 use vlk_base::error::Result;
 use vlk_loader::loader::{ArmMode, Image};

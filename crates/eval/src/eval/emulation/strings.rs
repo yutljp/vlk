@@ -1,5 +1,3 @@
-//! Conservative observation of buffer transformations during strict execution.
-
 mod returns;
 
 use serde::Serialize;
@@ -579,7 +577,6 @@ fn stored_byte(fact: Fact, offset: u64) -> Fact {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DecodedString {
-    /// Address of the output buffer in the emulated address space.
     #[serde(serialize_with = "vlk_base::addr::serialize")]
     pub addr: u64,
     /// Function containing the call or inline decoding instructions.
@@ -591,11 +588,9 @@ pub struct DecodedString {
     /// Function that produced the bytes; the containing function for inline code.
     #[serde(serialize_with = "vlk_base::addr::serialize")]
     pub decoder: u64,
-    /// Loaded name of the decoding function, when available.
     pub decoder_name: Option<String>,
     /// Constant argument immediately after the buffer length, when available.
     pub key: Option<u64>,
-    /// Whether the buffer belongs to the emulated stack.
     pub stack: bool,
     /// Strictly validated encoding: UTF-8 or little-endian UTF-16.
     pub encoding: &'static str,

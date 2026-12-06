@@ -1,5 +1,3 @@
-//! Values that code reads from the literal pools between its functions.
-
 use std::collections::HashSet;
 
 use yaxpeax_arm::armv7::{self, Instruction, Opcode, Operand};

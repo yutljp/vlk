@@ -6,7 +6,6 @@ use std::path::Path;
 
 use syn::visit::Visit;
 
-/// The functions whose bodies run the pipeline.
 const PIPELINE: [(&str, Option<&str>); 2] = [
     ("crates/analysis/src/analysis/optimization.rs", None),
     ("crates/analysis/src/passes/mod.rs", Some("optimize")),
@@ -82,7 +81,6 @@ fn functions(root: &Path) -> BTreeMap<String, bool> {
     found
 }
 
-/// The last segment of a called path.
 fn last(func: &syn::Expr) -> Option<String> {
     match func {
         syn::Expr::Path(path) => path
@@ -139,13 +137,11 @@ fn runs_checked(functions: &BTreeMap<String, bool>, name: &str) -> bool {
     same.peek().is_some() && same.all(|(_, checked)| *checked)
 }
 
-/// Methods that change the vector they are called on.
 const CHANGING: [&str; 12] = [
     "iter_mut", "retain", "push", "insert", "remove", "clear", "swap", "sort", "sort_by", "drain",
     "truncate", "extend",
 ];
 
-/// Whether `expr` is `ir.blocks`, or a part of it.
 fn blocks(expr: &syn::Expr) -> bool {
     match expr {
         syn::Expr::Field(field) => {

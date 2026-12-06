@@ -1,5 +1,3 @@
-//! Call arguments, output tracking, rendering, and result fusion.
-
 use std::collections::{HashMap, HashSet};
 
 use crate::render::expr::Ctx;
@@ -10,7 +8,6 @@ use vlk_ir::ir::{BinOp, CallOutput, Cond, Expr, FunctionIr, Stmt, VARIABLE_BASE}
 /// The longest statement, without its indentation, a call may be written
 /// into.
 const LINE: usize = 100;
-/// The longest call a condition may take in.
 const CONDITION_CALL: usize = 60;
 
 mod expression;
@@ -246,7 +243,6 @@ impl Outputs {
             .retain(|register, _| writes.get(register) == Some(&1));
     }
 
-    /// The numbers of values the calls through pointers return.
     pub(super) fn site_results(&self) -> impl Iterator<Item = usize> + '_ {
         self.sites.values().copied()
     }
@@ -269,10 +265,8 @@ impl Outputs {
     }
 }
 
-/// Each call of Go's register convention through a pointer, with the
-/// registers some path reads after it before writing them. What a later
-/// call takes as arguments is counted as read only where Go lists the
-/// arguments of the callee: elsewhere the number is itself an estimate.
+/// A later call's arguments count as read only where Go lists the callee's arguments:
+/// elsewhere the number is itself an estimate.
 fn read_after_pointer_calls(ir: &FunctionIr) -> Vec<(&Stmt, HashSet<u16>)> {
     let through_pointer = |stmt: &Stmt| {
         matches!(stmt, Stmt::Call { target, through, convention, .. }
@@ -402,7 +396,6 @@ fn return_type<'a>(call: &Stmt, ctx: &'a Ctx<'_>) -> Option<&'a vlk_types::types
     }
 }
 
-/// How many values the callee returns in one structure, when it does.
 pub(super) fn results(call: &Stmt, ctx: &Ctx<'_>) -> Option<usize> {
     let target = match call {
         Stmt::Call {
@@ -421,7 +414,6 @@ pub(super) fn results(call: &Stmt, ctx: &Ctx<'_>) -> Option<usize> {
     ctx.ir.callee_results.get(target).copied()
 }
 
-/// Which of the integer values a callee returns `output` is.
 fn result_position(call: &Stmt, output: &CallOutput) -> Option<usize> {
     let Stmt::Call { convention, .. } = call else {
         return None;
@@ -492,7 +484,6 @@ fn identity_output(call: &Stmt, output: &CallOutput, ctx: &Ctx<'_>) -> bool {
         })
 }
 
-/// The variables the structured function reads exactly once.
 pub(super) fn read_once(nodes: &[Node]) -> HashSet<u16> {
     let mut counts = HashMap::new();
     count_nodes(nodes, &mut counts);
@@ -574,11 +565,8 @@ fn count_expr(expr: &Expr, counts: &mut HashMap<u16, usize>) {
     }
 }
 
-/// `call` written into `next`, the node after it, when `next` is the one
-/// reader of the call's result, as an argument, a stored
-/// or returned value, or one side of an equality test. No other part of
-/// `next` reads memory, which the call may change, so the order C leaves
-/// open among them does not matter.
+/// `call` written into `next` when that is the one reader of its result. No other part
+/// of `next` reads memory, so the evaluation order C leaves open does not matter.
 pub(super) fn call_in_reader(
     call: &Stmt,
     next: &Node,

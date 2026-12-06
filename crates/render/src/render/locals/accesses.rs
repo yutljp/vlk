@@ -1,5 +1,3 @@
-//! The frame accesses the body of a function makes.
-
 use super::{
     BUFFER_REACH, BinOp, Expr, FunctionIr, HashMap, Local, Stack, Step, Stmt, frame_slot, indexed,
     region_field, stack_offset,
@@ -163,12 +161,9 @@ pub(super) fn build_regions(
     within: &HashMap<i64, i64>,
     accesses: &[FrameAccess],
 ) {
-    // The fields of each region. An access no other overlaps is a field of
-    // its own. Accesses that overlap one another become the members of one
-    // union when they fill an aligned cell of two, four or eight bytes, each
-    // a whole number of its widths into it, or else of a union of their
-    // layers. A region read at an index has fields too: the index counts
-    // from the region's first byte, so what it reaches is the same storage.
+    // Overlapping accesses become one union's members when they fill an aligned
+    // cell of 2, 4 or 8 bytes, else a union of their layers. An index counts from
+    // the region's first byte, so an indexed region has fields too.
     let regions: Vec<(i64, i64)> = slot_names
         .values()
         .filter(|local| local.size > 0 && !within.contains_key(&local.slot))
@@ -234,12 +229,8 @@ pub(super) fn build_regions(
 /// and for a load whether it extends the value with its sign.
 pub(super) type FrameAccess = (Option<i64>, Expr, u8, Option<bool>);
 
-/// Every frame-relative store and load, with its slot (when known), the
-/// address expression as written, its width, and for a load whether it
-/// extends the value with its sign; a buffer whose address is taken counts
-/// as a load of no width extended with zeros. Also the width of the
-/// elements read or written at an index from each indexed buffer, when all
-/// such accesses agree on one.
+/// A buffer whose address is taken counts as a load of no width extended with zeros.
+/// Also the element width read or written at an index into each buffer, when all agree.
 pub(super) fn frame_accesses(
     ir: &FunctionIr,
     sp: u16,
@@ -291,8 +282,6 @@ pub(super) fn frame_accesses(
                     Some(*signed),
                 ));
             }
-            // Loads anywhere in the statement, and the addresses of locals
-            // it takes as values.
             let mut found = Vec::new();
             let mut taken = Vec::new();
             for value in stmt.operands() {

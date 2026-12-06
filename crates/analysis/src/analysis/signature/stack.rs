@@ -1,68 +1,47 @@
-//! Recovery of arguments and results in the caller's stack frame.
-
 use std::collections::HashMap;
 
 use vlk_base::target::Isa;
 use vlk_ir::ir::{Block, Expr, Stmt};
 use vlk_types::types::Convention;
 
-/// What the body uses of the caller's frame past the register arguments.
 #[derive(Default)]
 pub(super) struct StackFrame {
-    /// The offsets of the 8-byte arguments.
     pub(super) offsets: Vec<i64>,
     /// How many bytes of each argument the body reads, under Go's assembly
     /// ABI; eight elsewhere.
     pub(super) widths: Vec<u8>,
-    /// The results the body writes past the arguments, under Go's assembly
-    /// ABI: offset and width.
     pub(super) results: Vec<(i64, u8)>,
 }
 
-/// How many 8-byte slots of the caller's frame are followed.
 const STACK_SLOTS: usize = 64;
 
-/// The registers holding a known offset from the stack pointer on entry.
 type Frame = std::collections::BTreeMap<u16, i64>;
 
-/// One bit for each followed byte of the caller's frame the body has written.
 type Written = [u8; STACK_SLOTS];
 
-/// Where the stack arguments of a function lie and which registers may
-/// address them.
 struct CallerFrame {
     isa: Isa,
     sp: u16,
     fp: u16,
-    /// The offset of the first stack argument from the stack pointer on entry.
     start: i64,
     slot_bytes: i64,
-    /// Whether results follow the arguments, as under Go's assembly ABI.
     go_assembly: bool,
     /// Whether the body may write an argument's slot before reading it:
     /// then only a read of bytes it has not written reads an argument.
     tracks_writes: bool,
 }
 
-/// What the body does with the caller's frame.
 #[derive(Default)]
 struct FrameUses {
-    /// The last argument slot read.
     last: Option<i64>,
-    /// How far into each slot the body reads.
     extent: HashMap<i64, i64>,
-    /// The bytes the body writes: offset and width.
     written: Vec<(i64, i64)>,
-    /// The slots whose address the body passes to a call.
     handed: Vec<i64>,
 }
 
-/// The offsets of the arguments past the registers the body reads: loads
-/// from the caller's frame, through the stack pointer or a frame pointer
-/// set from it, up to the last one read. And under Go's assembly ABI, the
-/// results that follow them: what the body writes past the last argument
-/// read, or the slot whose address it hands to a call. The arguments then
-/// run up to the first result.
+/// Arguments are loads from the caller's frame up to the last one read. Under Go's
+/// assembly ABI results follow: what the body writes past the last argument read, or
+/// a slot whose address it hands to a call.
 pub(super) fn stack_arguments(
     blocks: &[Block],
     landing_pads: &[(u64, Vec<(u64, u64)>)],
@@ -142,7 +121,6 @@ fn based(expr: &Expr, i386: bool) -> Option<(u16, i64)> {
     }
 }
 
-/// Every load in `expr`, the ones vector operations make included.
 fn all_loads<'a>(expr: &'a Expr, out: &mut Vec<(&'a Expr, u8)>) {
     if let Expr::Load { addr, width, .. } = expr {
         out.push((addr, *width));
@@ -152,8 +130,6 @@ fn all_loads<'a>(expr: &'a Expr, out: &mut Vec<(&'a Expr, u8)>) {
     }
 }
 
-/// The frame and the written bytes each block starts with, and the blocks
-/// still to be followed.
 struct EntryStates {
     frames: Vec<Option<Frame>>,
     written: Vec<Written>,
@@ -162,8 +138,6 @@ struct EntryStates {
 }
 
 impl EntryStates {
-    /// Joins the state a predecessor leaves into what block `next` starts
-    /// with, and queues the block when that changes.
     fn offer(&mut self, next: usize, frame: &Frame, written: &Written) {
         let merged = match &self.frames[next] {
             None => frame.clone(),
@@ -189,11 +163,8 @@ impl EntryStates {
 }
 
 impl CallerFrame {
-    /// Whether the offset `register` holds from the stack pointer on entry
-    /// is followed from block to block: the stack pointer and the frame
-    /// pointer, and under Go's assembly ABI, whose code may keep the stack
-    /// pointer in another register while it moves to another stack, any
-    /// register.
+    /// Under Go's assembly ABI, whose code may keep the stack pointer in another register
+    /// while it moves to another stack, any register is tracked.
     fn tracked(&self, register: u16) -> bool {
         register == self.sp
             || register == self.fp
@@ -201,13 +172,10 @@ impl CallerFrame {
             || self.go_assembly
     }
 
-    /// The first offset of the slot holding `at`.
     fn slot(&self, at: i64) -> i64 {
         at - (at - self.start).rem_euclid(self.slot_bytes)
     }
 
-    /// The offset `expr` holds from the stack pointer on entry, when it is
-    /// a tracked register of `frame` plus a constant.
     fn offset_of(&self, expr: &Expr, frame: &Frame) -> Option<i64> {
         let (base, delta) = match expr {
             Expr::Reg { .. }
@@ -241,8 +209,6 @@ impl CallerFrame {
         frame.get(&base).and_then(|at| at.checked_add(delta))
     }
 
-    /// The offset of `addr` when it lies in the followed part of the
-    /// caller's frame, through a register of `frame` or one of `held`.
     fn located(&self, addr: &Expr, frame: &Frame, held: &HashMap<u16, i64>) -> Option<i64> {
         let through = based(addr, self.isa == Isa::I386)
             .and_then(|(base, delta)| held.get(&base).and_then(|at| at.checked_add(delta)));
@@ -251,8 +217,6 @@ impl CallerFrame {
             .filter(|at| *at >= self.start && at - self.start < 8 * STACK_SLOTS as i64)
     }
 
-    /// The offsets of the `width` bytes at `at`, when they end inside the
-    /// followed part of the caller's frame.
     fn bounded_bytes(&self, at: i64, width: u8) -> Option<std::ops::Range<i64>> {
         if !matches!(width, 1 | 2 | 4 | 8) {
             return None;
@@ -263,9 +227,6 @@ impl CallerFrame {
         (end <= self.start + 8 * STACK_SLOTS as i64).then_some(at..end)
     }
 
-    /// Follows one statement: marks in `written` the bytes of the caller's
-    /// frame it stores to, and updates the registers of `frame` and `held`,
-    /// those the block set to an address in the caller's frame.
     fn step(
         &self,
         stmt: &Stmt,
@@ -325,8 +286,6 @@ impl CallerFrame {
         }
     }
 
-    /// The frame and the written bytes every path to each block agrees on,
-    /// along the normal and the exceptional edges.
     fn entry_states(
         &self,
         blocks: &[Block],
@@ -401,10 +360,6 @@ impl CallerFrame {
         entries
     }
 
-    /// Records what `block` reads of the caller's frame, starting from
-    /// `frame` with the bytes of `initialized` written, and with `effects`
-    /// also what it writes there and the addresses in it that it passes to
-    /// a call.
     fn scan(
         &self,
         block: &Block,
@@ -464,8 +419,6 @@ impl CallerFrame {
         }
     }
 
-    /// The arguments up to the last one read or the first result, and at
-    /// most `result_limit` results from the first one on.
     fn arguments_and_results(&self, uses: &FrameUses, result_limit: usize) -> StackFrame {
         let last = uses.last;
         // A result follows every argument read. An address handed on may be

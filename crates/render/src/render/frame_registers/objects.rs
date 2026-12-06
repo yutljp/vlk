@@ -1,5 +1,3 @@
-//! Fixed frame ranges accessed through addresses held in immutable locals.
-
 use std::collections::{BTreeMap, HashMap};
 
 use super::{Origins, base_register, origin, transfer};

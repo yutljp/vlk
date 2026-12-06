@@ -1,5 +1,3 @@
-//! Instruction comments checked against disassembly and native C execution.
-
 mod common;
 
 use std::collections::BTreeMap;

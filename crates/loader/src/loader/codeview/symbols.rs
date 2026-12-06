@@ -1,5 +1,3 @@
-//! Procedure declarations and fixed storage from `CodeView` symbols.
-
 use super::{
     CodeViewData, Procedure, locations,
     records::{Reader, records, u32_at},

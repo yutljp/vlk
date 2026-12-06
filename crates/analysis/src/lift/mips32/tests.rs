@@ -43,7 +43,6 @@ fn instructions_decode_to_their_usual_text() {
         let instruction = decode::decode_word(word).unwrap();
         assert_eq!(text::text(&instruction, 0x1000), expected, "{word:#x}");
     }
-    // A reserved word does not decode.
     assert_eq!(decode::decode_word(0x0000_0005), None);
     assert_eq!(decode::decode(&[0, 0], false), None);
 }
@@ -118,7 +117,6 @@ fn the_two_halves_of_an_unaligned_word_are_one_access() {
 
 #[test]
 fn halves_a_few_instructions_apart_are_one_access() {
-    // Each half on its own goes through the aligned word.
     let whole = |words: &[u32]| !lifted(code(words)).render().contains("#0xfffffffc");
     // lwl $v0, 3($a0); lw $t1, 0($sp); lwr $v0, 0($a0); jr $ra; nop
     assert!(whole(&[0x8882_0003, 0x8fa9_0000, 0x9882_0000, RETURN, NOP]));
@@ -347,7 +345,6 @@ fn an_argument_the_callee_does_not_read_keeps_its_place() {
             })
             .unwrap()
     };
-    // The two it does not read are passed as zero, in their places.
     let plain = arguments(0);
     assert_eq!(plain.len(), 4, "{plain:?}");
     assert!(matches!(plain[1], vlk_ir::ir::Expr::Const(0)));
@@ -391,7 +388,6 @@ fn a_format_set_across_a_block_start_counts_the_arguments() {
                 sources: Vec::new(),
             },
         );
-        // The callee names one argument and takes further ones.
         let blocks =
             crate::lift::lift_shared(&program, 0x1000, 0x24, &|_| vlk_loader::loader::Summary {
                 arity: Some(4),
@@ -411,7 +407,6 @@ fn a_format_set_across_a_block_start_counts_the_arguments() {
                 _ => None,
             })
     };
-    // A format without conversions: the format alone.
     assert_eq!(arguments(&words), Some(1));
     // The branch's slot leaves another address in a0: every register.
     words[1] = 0x3c04_0001;
@@ -479,7 +474,6 @@ fn a_call_whose_address_is_set_across_a_block_start_names_its_callee() {
             .iter()
             .any(|stmt| matches!(stmt, Stmt::Ret { .. }))
     );
-    // A callee that does not return ends the code there.
     let ending = lift(&words, true);
     assert!(direct(&ending), "{ending:?}");
     let call = ending
@@ -593,7 +587,6 @@ fn a_table_address_kept_in_a_frame_slot_is_read_where_the_jump_is() {
     // table's.
     assert!(!folded(&function(0x1008, vec![assign(1, Expr::Const(1))])));
     assert!(!folded(&function(0x5000, vec![assign(1, Expr::Const(1))])));
-    // Another store to the slot, whole or in part, leaves it unknown.
     assert!(!folded(&function(
         0x2000,
         vec![store(0x20, Expr::reg(4, 32))]
@@ -607,8 +600,6 @@ fn a_table_address_kept_in_a_frame_slot_is_read_where_the_jump_is() {
             at: None,
         }]
     )));
-    // So does a stack pointer that moves in between, or a copy of it
-    // kept as a frame pointer.
     assert!(!folded(&function(
         0x2000,
         vec![assign(
@@ -705,9 +696,7 @@ fn a_table_address_set_across_a_block_start_is_still_one_stored() {
         matches!(&blocks[2].stmts[2], Stmt::BrIndirect { target: Expr::Bin { lhs, .. }, .. }
             if **lhs == Expr::Const(0x2010))
     };
-    // Both ways in leave the same high part.
     assert!(folded(0x2000));
-    // One leaves another: the address stored is not known.
     assert!(!folded(0x2040));
 }
 
@@ -1073,9 +1062,7 @@ fn float_instructions_decode_to_their_usual_text() {
         let instruction = decode::decode_word(word).unwrap();
         assert_eq!(text::text(&instruction, 0x1000), expected, "{word:#x}");
     }
-    // A conversion to the format the value already has is not defined.
     assert_eq!(decode::decode_word(0x4600_0120), None);
-    // Another coprocessor's instruction decodes as one not modelled.
     assert_eq!(
         decode::decode_word(0x4080_6000).unwrap().op,
         decode::Op::Other
@@ -1108,15 +1095,12 @@ fn a_conversion_rounds_as_the_control_register_was_just_told_to() {
     words[2] = 0x3821_0001;
     let text = shown(&words);
     assert!(text.contains("rounding: Up"), "{text}");
-    // A value whose low bits are not known: the rounding is not either.
     words[3] = 0x44c4_f800;
     let text = shown(&words);
     assert!(text.contains("Unsupported"), "{text}");
-    // Another control register does not say how to round.
     words[3] = 0x44c1_e000;
     let text = shown(&words);
     assert!(text.contains("Unsupported"), "{text}");
-    // Without a write the register is taken to hold its default.
     words[3] = NOP;
     words[5] = NOP;
     let text = shown(&words);
@@ -1169,7 +1153,6 @@ fn a_jump_to_a_function_that_takes_a_format_counts_its_arguments() {
                 _ => None,
             })
     };
-    // A format without conversions: the format alone.
     assert_eq!(arguments(&words), Some(1));
     // "%d%s": two more.
     words[12] = u32::from_le_bytes(*b"%d%s");

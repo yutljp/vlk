@@ -1,6 +1,3 @@
-//! Callee declarations from DWARF: which subprogram starts at each
-//! address, and the types its parameters and result name.
-
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, OnceLock};
 
@@ -15,7 +12,6 @@ use vlk_types::types::abi::TypeLayout;
 use vlk_types::types::calls::{CallDeclaration, CallType, FunctionSource, TypeGraph, TypeSource};
 use vlk_types::types::{AbiIssue, AbiProfile, CType};
 
-/// What a call's callee is declared as, or why it cannot be told.
 pub type Answer = Result<Option<Arc<CallDeclaration>>, AbiIssue>;
 
 type UnitCell = Arc<OnceLock<Result<Arc<CallUnit>, AbiIssue>>>;
@@ -666,8 +662,6 @@ fn unit_functions(
     Ok(supported)
 }
 
-/// The types of a unit that declarations of callees may name, with the
-/// structure definitions made from them.
 fn type_graph(
     image: &Image,
     dwarf: &Dwarf<EndianSlice<'_, RunTimeEndian>>,

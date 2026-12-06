@@ -2,7 +2,6 @@ use std::collections::HashMap;
 
 use vlk_ir::ir::{BinOp, Expr, FunctionIr, Stmt};
 
-/// Propagates constants within a basic block and simplifies expressions.
 pub fn simplify(ir: &mut FunctionIr) {
     crate::passes::checked("passes::simplify::simplify", ir, simplify_unchecked)
 }
@@ -137,7 +136,6 @@ fn simplify_stmt(stmt: &mut Stmt, constants: &mut HashMap<u16, u64>) {
             for arg in args.iter_mut().flatten() {
                 *arg = simplify_expr(arg.clone(), constants);
             }
-            // A call may clobber registers.
             constants.clear();
         }
         Stmt::Machine {
@@ -151,7 +149,6 @@ fn simplify_stmt(stmt: &mut Stmt, constants: &mut HashMap<u16, u64>) {
             }
         }
         Stmt::Unsupported { .. } => {
-            // Unknown effects may clobber registers.
             constants.clear();
         }
         Stmt::Br { .. } | Stmt::BrifFlags { .. } | Stmt::Trap { .. } => {}
@@ -386,10 +383,8 @@ fn simplify_expr(expr: Expr, constants: &HashMap<u16, u64>) -> Expr {
     }
 }
 
-/// The bits of one value an Or-tree puts back where they were: each term
-/// is `x & m` with contiguous `m`, or `((x >> k) & m) << k`; when the
-/// terms are disjoint and cover bits 0 up to some width, the tree is `x`
-/// within that width.
+/// Each term of the Or-tree is `x & m` with contiguous `m`, or `((x >> k) & m) << k`;
+/// disjoint terms covering bits 0 up to some width make the tree `x` within that width.
 fn reassembled(expr: &Expr) -> Option<Expr> {
     use vlk_ir::ir::BinOp;
     let mut terms = Vec::new();
@@ -407,7 +402,6 @@ fn reassembled(expr: &Expr) -> Option<Expr> {
     if terms.len() < 2 {
         return None;
     }
-    // A contiguous run of ones: its lowest bit and how many.
     let run = |mask: u64| -> Option<(u32, u32)> {
         if mask == 0 {
             return None;
@@ -542,7 +536,6 @@ fn low32(expr: &Expr) -> &Expr {
     }
 }
 
-/// Whether `expr` provably holds less than 2^32.
 fn fits32(expr: &Expr) -> bool {
     crate::ssa::ranges::of(expr).hi <= 0xffff_ffff
 }
@@ -818,7 +811,6 @@ pub fn algebraic(expr: Expr) -> Expr {
         {
             lhs.as_ref().clone()
         }
-        // `(x & a) & b` is `x & (a & b)`.
         vlk_ir::ir::BinOp::And
             if let (
                 Expr::Const(outer),

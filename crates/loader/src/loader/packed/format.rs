@@ -1,5 +1,3 @@
-//! Checked reads and checksums shared by UPX executable formats.
-
 use super::DecodeError;
 
 /// The longest run of bytes whose sums cannot overflow before they are reduced.

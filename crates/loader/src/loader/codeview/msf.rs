@@ -1,5 +1,3 @@
-//! MSF 7 stream directories and PDB module symbol streams.
-
 use super::records::{Reader, u32_at};
 
 pub(super) struct Msf<'a> {

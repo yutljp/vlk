@@ -1,5 +1,3 @@
-//! Whether a function without debug information returns a float.
-
 use std::collections::HashSet;
 
 use vlk_ir::ir::{Block, Expr, Stmt};
@@ -22,13 +20,9 @@ pub(super) fn float_return_slot(isa: vlk_base::target::Isa) -> Option<u16> {
     }
 }
 
-/// Whether, without debug info, the function returns a float, and which:
-/// every path to a return writes the float return register, and either
-/// some path leaves the integer one as it came in, or every path writes it
-/// before the float one. On x86-64 an untouched integer register means
-/// nothing, and on `AArch64` it is the first argument, which a function
-/// returning a float does not return. A float is a single when the last
-/// write on every path that says computes or loads one.
+/// Every path to a return writes the float return register, and some path leaves
+/// the integer one as it came in or every path writes it first. On `AArch64` an
+/// untouched integer register is the first argument, which says nothing.
 #[cfg(test)]
 pub(super) fn float_result(
     blocks: &[Block],
@@ -38,14 +32,8 @@ pub(super) fn float_result(
     float_result_read(blocks, image, callee_float, false)
 }
 
-/// As `float_result`, for the function at `addr`. On MIPS the integer
-/// return register is also the first a compiler takes for a value it needs
-/// for a moment, so a function may write it after its float result is
-/// set. There, a function is taken to return a float when a caller reads
-/// the float return register after a call to it, before writing it: what
-/// the caller reads is what the function left, as long as the function
-/// writes that register or calls something, and so does not just keep
-/// the caller's own value in it.
+/// On MIPS a compiler may write the integer return register after the float result,
+/// so there a caller reading the float register after the call decides it.
 pub(super) fn float_result_of(
     blocks: &[Block],
     program: &Program,
@@ -61,9 +49,6 @@ pub(super) fn float_result_of(
     float_result_read(blocks, image, callee_float, read)
 }
 
-/// The functions some caller reads the float return register after,
-/// before the caller writes it or calls again, and the functions those
-/// end by jumping to, which return for them.
 pub(super) fn float_readers(program: &Program) -> HashSet<u64> {
     let image = &program.image;
     let Some(slot) = float_return_slot(image.isa) else {
@@ -137,23 +122,15 @@ pub(super) fn float_readers(program: &Program) -> HashSet<u64> {
     }
 }
 
-/// What the paths to a point of the function have written of its return
-/// registers.
 #[derive(Clone, Copy, Default, PartialEq)]
 struct Written {
-    /// Whether every path wrote the float return register.
     float: bool,
-    /// Whether every path wrote the integer return register.
     int: bool,
-    /// Whether every path wrote the float register after the integer one.
     float_last: bool,
-    /// The precision the last write to the float register shows, when the
-    /// paths agree.
     precision: Option<Precision>,
 }
 
 impl Written {
-    /// What holds after both `self` and `other`.
     fn join(self, other: Self) -> Self {
         Written {
             float: self.float && other.float,
@@ -168,8 +145,6 @@ impl Written {
     }
 }
 
-/// The precision of the float the call `stmt` returns, when its prototype
-/// or `callee_float` says it returns one.
 fn returned_precision(
     image: &Image,
     stmt: &Stmt,
@@ -192,8 +167,6 @@ fn returned_precision(
     }
 }
 
-/// What has been written of the return registers at each return a path
-/// from the entry reaches. `slot` is the float return register.
 fn written_at_returns(
     blocks: &[Block],
     image: &Image,
@@ -245,7 +218,6 @@ fn written_at_returns(
                         state.int = true;
                         state.float_last = false;
                     }
-                    // A callee known to return a float gives this one.
                     let returned = returned_precision(image, stmt, callee_float);
                     if written.contains(&slot)
                         && let Some(precision) = returned
@@ -273,9 +245,6 @@ fn written_at_returns(
     returns
 }
 
-/// `float_result`, also taking the function to return a float when
-/// `read_by_callers` and it writes the float return register or calls
-/// something.
 fn float_result_read(
     blocks: &[Block],
     image: &Image,
@@ -313,9 +282,7 @@ fn float_result_read(
     })
 }
 
-/// The precision of the float a write to the vector register `slot` puts
-/// in its low half: what an operation computes or a load reads. x86 merges
-/// a single into the register's other bits, and `AArch64` clears them.
+/// x86 merges a single into the register's other bits, and `AArch64` clears them.
 pub(super) fn written_precision(value: &Expr, slot: u16) -> Option<Precision> {
     use vlk_ir::ir::BinOp;
     match value {

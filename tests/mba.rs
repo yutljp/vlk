@@ -1,5 +1,3 @@
-//! Compare printed MBA functions with native source and unsigned formulas.
-
 mod common;
 
 use std::path::{Path, PathBuf};

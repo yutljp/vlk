@@ -1,4 +1,3 @@
-//! JSON annotation operations.
 use super::{Annotation, Project, Target, error};
 use crate::error::Result;
 use serde_json::{Value, json};
@@ -37,7 +36,6 @@ pub enum Command {
     Import { file: PathBuf },
 }
 
-/// Executes an annotation operation and returns its JSON response.
 pub fn execute(cli: Cli) -> Result<Value> {
     execute_cached(cli, &mut None)
 }

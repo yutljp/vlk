@@ -1,5 +1,3 @@
-//! Cache validity includes every source of whole-image analysis.
-
 use super::*;
 use crate::loader::{RawArchitecture, RawOptions};
 use crate::service::{Binary, Session, SignatureOptions};
@@ -132,7 +130,6 @@ fn keys_cover_mapping_signatures_annotations_version_and_format() {
         );
     }
     let mut envelope: Envelope = serde_json::from_slice(&original).unwrap();
-    // A different build, release, or format produces a different key.
     envelope.key = digest(format!("{key}-different-format-version-build").as_bytes());
     fs::write(&cache_path, serde_json::to_vec(&envelope).unwrap()).unwrap();
     assert!(
@@ -309,7 +306,6 @@ fn summaries_round_trip_full_register_masks_and_lazy_navigation() {
         serde_json::to_value(cache.read_navigation().unwrap()).unwrap(),
         navigation
     );
-    // Corruption of the separate index never reaches a query.
     let mut file = fs::OpenOptions::new()
         .append(true)
         .open(&cache.path)
@@ -344,7 +340,6 @@ fn cached_default_signature_decision_matches_initial_load() {
     }
 }
 
-/// A file of `length` bytes last modified `age` seconds before `now`.
 fn aged(path: &Path, length: usize, now: std::time::SystemTime, age: u64) {
     fs::write(path, vec![0; length]).unwrap();
     fs::File::options()
@@ -380,7 +375,6 @@ fn a_stamp_holds_only_for_settled_files_that_look_the_same() {
     assert!(!fresh(60, 1, 60).holds());
     assert!(!fresh(60, 60, 1).holds());
 
-    // Another size or another time on any of the files.
     for changed in [&binary, &debug, &extra] {
         let stamp = fresh(60, 60, 60);
         aged(changed, 9, now, 60);
@@ -390,7 +384,6 @@ fn a_stamp_holds_only_for_settled_files_that_look_the_same() {
         assert!(!stamp.holds(), "{}", changed.display());
     }
 
-    // A file that goes away, and one that appears.
     let stamp = fresh(60, 60, 60);
     fs::remove_file(&debug).unwrap();
     assert!(!stamp.holds());
@@ -424,7 +417,6 @@ fn sessions_open_a_settled_input_again_without_reading_it() {
     let opened = session.open_input(&binary, None, &options).unwrap();
     assert!(opened.stamp.lock().unwrap().holds());
     let first = opened.source_digest.clone();
-    // A change of size is seen whatever the time says.
     let modified = fs::metadata(&binary).unwrap().modified().unwrap();
     let mut bytes = fs::read(&binary).unwrap();
     bytes.push(0);

@@ -30,7 +30,6 @@ use vlk_ir::ir::{BinOp, Expr, FunctionIr, Stmt};
 use vlk_types::types::CType;
 use vlk_types::types::type_of;
 
-/// A named frame slot with its access type and byte-array extent.
 pub(super) struct Local {
     pub(super) name: String,
     pub(super) slot: i64,
@@ -45,7 +44,6 @@ pub(super) struct Local {
 }
 
 impl Local {
-    /// The local, its fields and their union members.
     pub(super) fn named(&self) -> impl Iterator<Item = &Local> {
         std::iter::once(self)
             .chain(&self.fields)
@@ -384,11 +382,9 @@ pub(super) fn stack_locals_with_roles(
         if *slot >= top || *width != 0 {
             continue;
         }
-        // An address taken as a value may reach anything up to another
-        // buffer or the top of the frame: what is done through it is not
-        // seen here. An index reaches its elements too. In a variadic
-        // function an address may be the end of the register save area,
-        // which reaches below it instead.
+        // An address taken as a value may reach anything up to another buffer or the
+        // top of the frame; in a variadic function it may be the end of the register
+        // save area, which reaches below it instead.
         let next = match signed {
             Some(false) => indexed_end(
                 *slot,
@@ -854,7 +850,6 @@ fn ty_width(ty: &CType) -> Option<u8> {
     }
 }
 
-/// `float` or `double`.
 fn float_type(precision: vlk_types::types::Precision) -> CType {
     CType::Named(
         match precision {
@@ -865,11 +860,9 @@ fn float_type(precision: vlk_types::types::Precision) -> CType {
     )
 }
 
-/// The float or pointer type of each local slot: the type of a variable or
-/// parameter stored in it or loaded from it, where those agree, or else a
-/// float when a float operation reads it, and a pointer when an address
-/// adds offsets to it. Pointers that disagree on what they point at point
-/// at `void`.
+/// From the variables stored in or loaded from each slot where they agree, else a float
+/// when a float operation reads it, a pointer when an address adds offsets to it.
+/// Pointers that disagree on what they point at point at `void`.
 fn slot_types(
     ir: &FunctionIr,
     sp: u16,
@@ -1100,8 +1093,6 @@ fn slot_types(
     (types, signs, points_to)
 }
 
-/// The walk `slot_types` makes, with the evidence it gathers by slot:
-/// what is stored and loaded, and how the slot is used.
 struct Walk {
     frame: i64,
     sp: u16,
@@ -1115,7 +1106,6 @@ struct Walk {
 }
 
 impl Walk {
-    /// The local slot an address names.
     fn local(&self, addr: &Expr) -> Option<i64> {
         frame_slot(addr, self.frame, self.sp).filter(|slot| *slot < 0)
     }
@@ -1133,8 +1123,6 @@ impl Walk {
         }
     }
 
-    /// Notes the slots loaded anywhere in the operands of an operation of
-    /// the given sign, other than for an address.
     fn sign(&mut self, signed: bool, operands: &[&Expr]) {
         for operand in operands {
             if let Some(slot) = self.loaded(operand) {

@@ -9,7 +9,6 @@ pub struct Recovered {
     pub index: Expr,
     pub cases: Vec<(i64, u64)>,
     pub default: Option<u64>,
-    /// The table location and size, used to remove decoded table data.
     pub table: (u64, u64),
 }
 
@@ -21,11 +20,8 @@ impl Recovered {
     }
 }
 
-/// The jump tables of the blocks. A table with no bounds check, as a
-/// dispatch on an enum whose range the compiler knows, has its entries read
-/// while they point into `extent` and before any address the code computes,
-/// where the next table would begin. A table's address held in a register
-/// since an earlier block counts, as found through the tables already read.
+/// A table with no bounds check has its entries read while they point into `extent`
+/// and before any address the code computes.
 pub fn recover(
     blocks: &[Block],
     program: &Program,
@@ -193,9 +189,6 @@ pub(crate) fn bound(block: &Block) -> Option<Bound> {
     })
 }
 
-/// What a bounds check before a table jump tells: how many cases pass it,
-/// where the others go, the switch value of case 0 and the expression it is
-/// read from.
 pub(crate) struct Bound {
     count: i64,
     default: Option<u64>,
@@ -203,8 +196,6 @@ pub(crate) struct Bound {
     switch_base: Expr,
 }
 
-/// The constant a bounds check takes off or adds to the switch value
-/// before comparing it with the case count.
 #[derive(Clone, Copy)]
 enum Adjustment {
     Sub(u64),
@@ -235,13 +226,10 @@ fn case_count(inclusive: bool, limit: u64) -> Option<i64> {
     }
 }
 
-/// The switch value of the case at `position`.
 fn case_value(minimum: i64, position: i64) -> i64 {
     minimum.wrapping_add(position)
 }
 
-/// The address of entry `position` in a table of `entry_bytes`-byte entries,
-/// unless it passes the end of the address space.
 fn entry_address(table: u64, position: u64, entry_bytes: u64) -> Option<u64> {
     let Some(distance) = position.checked_mul(entry_bytes) else {
         return None;
@@ -249,8 +237,6 @@ fn entry_address(table: u64, position: u64, entry_bytes: u64) -> Option<u64> {
     table.checked_add(distance)
 }
 
-/// The address of entry `position` in a table of 4-byte addresses in a
-/// 32-bit address space, unless the entry would pass the end of that space.
 fn entry_address32(table: u64, position: u64) -> Option<u64> {
     let Some(at) = entry_address(table, position, 4) else {
         return None;
@@ -258,8 +244,6 @@ fn entry_address32(table: u64, position: u64) -> Option<u64> {
     (at <= u64::from(u32::MAX) - 3).then_some(at)
 }
 
-/// A byte entry shifted into its offset from the base, unless the shift
-/// amount is outside a 64-bit value.
 fn byte_offset(byte: u8, scale: i64) -> Option<i64> {
     let Ok(scale) = u32::try_from(scale) else {
         return None;
@@ -279,7 +263,6 @@ pub fn apply(blocks: &mut [Block], recovered: &[Recovered]) {
             continue;
         }
         let at = block.stmts.pop().and_then(|stmt| stmt.origin());
-        // A register the block leaves holding the index names it best.
         if let Some(register) = register_holding_index(block, &entry.index) {
             block.stmts.push(Stmt::Switch {
                 index: Expr::reg(register, 64),
@@ -359,7 +342,6 @@ pub(super) fn drop_data(
     });
 }
 
-/// A 64-bit register the block's statements leave holding `index`.
 fn register_holding_index(block: &Block, index: &Expr) -> Option<u16> {
     let mut environment = std::collections::HashMap::new();
     let mut found = None;
@@ -389,29 +371,21 @@ fn largest(index: &Expr) -> u64 {
         .map_or(u64::MAX, |fact| fact.hi)
 }
 
-/// Where an unchecked table's entries may lead and where other tables begin.
 struct Limits<'a> {
     extent: std::ops::Range<u64>,
     tables: &'a std::collections::HashSet<u64>,
-    /// The registers holding a constant as the block starts.
     held: &'a std::collections::HashMap<u16, Expr>,
 }
 
-/// The values registers are known to hold: a constant, or a table's
-/// address plus an index.
 type Held = std::collections::HashMap<u16, Expr>;
 
-/// Whether `expr` reads `register`.
 fn reads(expr: &Expr, register: u16) -> bool {
     let mut read = std::collections::HashSet::new();
     vlk_ir::ir::visit::collect_reads(expr, &mut read);
     read.contains(&register)
 }
 
-/// Whether `expr` is computed from registers and constants alone, as a
-/// table's address plus an index, and is small enough to keep: it holds
-/// while none of the registers is written. Sets `named` when one of the
-/// constants is a table's address, as `table` says.
+/// Sets `named` when one of the constants is a table's address.
 fn computed(expr: &Expr, table: &dyn Fn(u64) -> bool, budget: &mut u32, named: &mut bool) -> bool {
     if *budget == 0 {
         return false;
@@ -429,14 +403,11 @@ fn computed(expr: &Expr, table: &dyn Fn(u64) -> bool, budget: &mut u32, named: &
     }
 }
 
-/// A write of `register` ends what it held and what was computed from it.
 fn forget(held: &mut Held, register: u16) {
     held.remove(&register);
     held.retain(|_, value| !reads(value, register));
 }
 
-/// Before `register` is written again: writes what `held` computed from
-/// it out in what `local` says the register itself was computed from.
 fn write_out(held: &mut Held, local: &Held, register: u16) {
     let Some(was) = local.get(&register) else {
         return;
@@ -449,9 +420,6 @@ fn write_out(held: &mut Held, local: &Held, register: u16) {
     }
 }
 
-/// What the registers hold after `block`, given what they hold before it.
-/// With `table`, which says whether an address is a table's, the sum of
-/// such an address and an index is followed too.
 fn held_after(block: &Block, mut held: Held, table: Option<&dyn Fn(u64) -> bool>) -> Held {
     // What the block itself computed from registers alone, as an index
     // scaled before it is added to a table's address.
@@ -504,8 +472,6 @@ fn held_after(block: &Block, mut held: Held, table: Option<&dyn Fn(u64) -> bool>
     held
 }
 
-/// The blocks the last statement of block `at` leads to directly, by a
-/// branch or by running on. `index` gives the position of each block start.
 fn direct_successors(
     blocks: &[Block],
     index: &std::collections::HashMap<u64, usize>,
@@ -624,7 +590,6 @@ pub(crate) fn referenced_addresses(image: &Image) -> std::collections::HashSet<u
     out
 }
 
-/// The address `lea r64, [rip + d]` at `site` computes.
 fn rip_relative_lea(bytes: &[u8], site: u64) -> Option<u64> {
     if bytes[0] & 0xf8 != 0x48 || bytes[1] != 0x8d || bytes[2] & 0xc7 != 0x05 {
         return None;
@@ -656,8 +621,6 @@ fn adrp_add(adrp: u32, add: u32, site: u64) -> Option<u64> {
     )
 }
 
-/// The registers the block's assignments leave, as expressions of the
-/// registers it receives, given those known to hold `environment`.
 fn environment_from(
     block: &Block,
     mut environment: std::collections::HashMap<u16, Expr>,
@@ -671,19 +634,14 @@ fn environment_from(
     environment
 }
 
-/// A jump table as the code reads it.
 struct Table {
-    /// The address an entry's offset is added to.
     base: u64,
-    /// The address of the first entry.
     start: u64,
-    /// How far the code shifts a byte entry left.
     scale: i64,
     entry: Entry,
 }
 
 impl Table {
-    /// The size of one entry.
     fn entry_bytes(&self) -> u64 {
         match self.entry {
             Entry::Absolute => 8,
@@ -693,7 +651,6 @@ impl Table {
         }
     }
 
-    /// The address entry `position` leads to, when it is code.
     fn read_case(&self, image: &Image, position: u64) -> Option<u64> {
         let offset = match self.entry {
             Entry::Absolute => {
@@ -777,9 +734,6 @@ impl Table {
     }
 }
 
-/// The jump table the indirect jump to `target` ending `block` goes
-/// through, with its cases. `bound` is what a bounds check before the jump
-/// says of the index, and `checked_block` the block that makes the check.
 fn recognize(
     block: &Block,
     target: &Expr,
@@ -813,7 +767,6 @@ fn recognize(
         return None;
     }
     let entry_bytes = table.entry_bytes();
-    // A known index leaves one way to go.
     if let Some(value) = constant(&index)
         && value < 4096
     {
@@ -833,10 +786,8 @@ fn recognize(
     }
     let (count, default, minimum, switch_base) = match bound {
         Some(bound) => (bound.count, bound.default, bound.minimum, bound.switch_base),
-        // An index masked to its low bits, or otherwise bounded, takes
-        // every value up to its largest, unless the table ends sooner: a
-        // dispatch on an enum masks the index to its byte without checking
-        // the variants, and what follows the table is other data.
+        // A masked or bounded index takes every value up to its largest unless the table
+        // ends sooner: an enum dispatch masks the index without a check.
         None if let largest = largest(&index)
             && largest < 4096 =>
         {
@@ -878,10 +829,8 @@ fn recognize(
         cases.push((case_value(minimum, position), case));
     }
 
-    // The value the bounds check tested before taking the cases' lowest
-    // off, while the registers it reads still hold it; otherwise the
-    // table's index as the switch block receives it, moved back to the
-    // values the cases name.
+    // The value the bounds check tested, while its registers still hold it; otherwise
+    // the table's index moved back to the values the cases name.
     let index = if minimum == 0 {
         index
     } else if base_still_held {
@@ -898,23 +847,15 @@ fn recognize(
     })
 }
 
-/// How a table entry gives its case's address.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Entry {
-    /// A byte, shifted and added to a base.
     Byte,
-    /// A signed 32-bit offset from a base.
     Offset32,
-    /// A 4-byte offset added to the base in 32 bits.
     Wrapped32,
-    /// The address itself.
     Absolute,
-    /// An unsigned 32-bit address.
     Absolute32,
 }
 
-/// Reads of table entries the image fixes before it runs, as the
-/// addresses they hold.
 fn fixed_entries(expr: Expr, image: &Image) -> Expr {
     match expr {
         Expr::Load {
@@ -955,10 +896,8 @@ fn fixed_entries(expr: Expr, image: &Image) -> Expr {
     }
 }
 
-/// A sum taken in 32 bits whose parts are themselves sums taken in 32
-/// bits, as code that adds a table's address in several instructions
-/// leaves it: one sum of the parts, its constants joined, taken in 32 bits
-/// once. Loads inside are treated the same way.
+/// Joins nested 32-bit sums, as code adding a table's address in several
+/// instructions leaves them, into one 32-bit sum.
 fn flatten(expr: Expr) -> Expr {
     fn terms(expr: Expr, parts: &mut Vec<Expr>, constant: &mut u64) {
         match expr {
@@ -1053,7 +992,6 @@ fn flatten(expr: Expr) -> Expr {
     }
 }
 
-/// `(x - k) + k` and `(x + k) - k` are `x`.
 fn cancel(expr: Expr) -> Expr {
     if let Expr::Bin { op, lhs, rhs } = &expr
         && let Expr::Bin {
@@ -1133,7 +1071,6 @@ pub(crate) fn constant(expr: &Expr) -> Option<u64> {
     }
 }
 
-/// Strips `& 0xffffffff` and `& u64::MAX` masks around the index.
 fn unwrap_mask(expr: &Expr) -> &Expr {
     if let Expr::Bin {
         op: BinOp::And,
@@ -1150,13 +1087,9 @@ fn unwrap_mask(expr: &Expr) -> &Expr {
     expr
 }
 
-/// Matches `base + (table[index] << scale)` with a byte table,
-/// `base + sext(table[index])` with a 32-bit signed offset table, or
-/// `table[index]` with a table of 8-byte addresses or of 4-byte addresses,
-/// whose address may be masked to 32 bits.
-/// A table of 32-bit addresses read at a register the block before, which
-/// checks the bound, left the index in times four: the index is that
-/// register over four.
+/// Matches `base + (table[index] << scale)`, `base + sext(table[index])`, or
+/// `table[index]` of 8- or 4-byte addresses. A 32-bit table whose index the checking
+/// block left times four reads that register over four.
 fn scaled_before(
     expr: &Expr,
     checked_block: Option<&Block>,
@@ -1294,7 +1227,6 @@ fn table_pattern(expr: &Expr) -> Option<(u64, u64, Expr, i64, Entry)> {
         return Option::None;
     };
 
-    // Variant A: base + (load1(table + index) << scale)
     let (base, value) = match (constant(lhs), constant(rhs)) {
         (Some(base), None) => (base, rhs.as_ref()),
         (None, Some(base)) => (base, lhs.as_ref()),
@@ -1324,8 +1256,6 @@ fn table_pattern(expr: &Expr) -> Option<(u64, u64, Expr, i64, Entry)> {
         }
     }
 
-    // Variant B: base + sext(load4(table + (index << 2))), the sign extension
-    // either in the load or around it.
     let entry = match strip_constant_masks(value) {
         Expr::SignExtend { value, width: 4 } => strip_constant_masks(value),
         other => other,
@@ -1344,8 +1274,6 @@ fn table_pattern(expr: &Expr) -> Option<(u64, u64, Expr, i64, Entry)> {
     Option::None
 }
 
-/// Whether a 4-byte table load reads `table + index * 4` or a constant
-/// address, the forms a table of 4-byte addresses takes.
 fn absolute32_address(address: &Expr) -> bool {
     let scaled = match address {
         Expr::Const(_) => return true,
@@ -1392,7 +1320,6 @@ fn index_expression(expr: &Expr) -> Option<Expr> {
                 None
             }
         }
-        // The index folded into the table's address.
         Expr::Const(_) => Some(Expr::Const(0)),
         _ => None,
     }
@@ -1446,8 +1373,6 @@ mod tests;
 mod proofs {
     use super::*;
 
-    /// `lea` and `adrp`/`add` give the address the instruction definitions
-    /// name, written here from the bit fields, at every site address.
     #[kani::proof]
     fn referenced_addresses_follow_the_encodings() {
         let bytes: [u8; 7] = kani::any();
@@ -1479,10 +1404,8 @@ mod proofs {
         kani::cover!(pair && pages < 0, "a page below the site");
     }
 
-    /// At every width, for every constant a check may add or take off and
-    /// both unsigned checks, the values that pass are exactly the case
-    /// positions `0..count`, and each gets back its own switch value modulo
-    /// the check's width (exactly, at 64 bits).
+    /// The values passing a check are exactly `0..count`, each mapped back to its switch
+    /// value modulo the check's width.
     #[kani::proof]
     fn case_values_name_the_checked_value() {
         let bits: u32 = kani::any();

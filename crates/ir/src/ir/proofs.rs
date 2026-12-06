@@ -1,5 +1,3 @@
-//! Width-dependent scalar helper properties.
-
 #[kani::proof]
 fn bit_fields() {
     let value: u64 = kani::any();

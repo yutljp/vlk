@@ -28,7 +28,6 @@ impl Random {
         }
     }
 
-    /// A handful of values of one kind, and the fact that joins them.
     fn sample(&mut self) -> (Vec<u64>, Fact) {
         let kind = self.next();
         let count = 1 + self.next() % 5;

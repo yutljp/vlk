@@ -26,7 +26,6 @@ fn drop_dead_frame_stores_unchecked(ir: &mut FunctionIr) {
     } else {
         crate::passes::memory::spill_range(ir)
     };
-    // Every frame-slot range the body reads, and whether a frame address escapes.
     let mut read: Vec<(u64, u8)> = Vec::new();
     let mut escaped = false;
     let mut stores: Vec<(usize, usize, u64, u8)> = Vec::new();
@@ -201,7 +200,6 @@ fn overwritten(stmts: &[Stmt], index: usize, slot: u64, width: u8, sp: u16) -> b
     false
 }
 
-/// The offset `k` of an address that is exactly `sp + k`.
 fn frame_slot_of(addr: &Expr, sp: u16) -> Option<u64> {
     match addr {
         Expr::Reg { index, .. } if *index == sp => Some(0),
@@ -289,13 +287,8 @@ fn address_uses_frame(expr: &Expr, sp: u16) -> bool {
     }
 }
 
-/// Removes callee-saved register spills (a register stored to a slot and
-/// reloaded from it, untouched in between), plus the stack adjustments when
-/// the stack has no other use.
-///
-/// The frame displacement on entry to each block follows the control flow,
-/// so the save and the restores resolve to the same slot across blocks and
-/// stack adjustments.
+/// Removes callee-saved register spills (stored to a slot and reloaded untouched). The
+/// frame displacement follows the control flow so save and restores resolve to one slot.
 pub fn elide_callee_saves(ir: &mut FunctionIr) {
     crate::passes::checked(
         "passes::frame::elide_callee_saves",
@@ -411,10 +404,9 @@ fn elide_callee_saves_unchecked(ir: &mut FunctionIr) {
             }
         }
         if register_used_elsewhere {
-            // A callee-saved register the body uses is still only preserved
-            // for the caller when the entry saves it and each return restores
-            // it: the round trip says nothing about the function itself,
-            // unless the body reads the saved value through the frame pointer.
+            // A callee-saved register the body uses is preserved for the caller only when
+            // the entry saves it and each return restores it, unless the body reads the
+            // saved value through the frame pointer.
             if callee_saved(ir, first.register, sp)
                 && !reads_through_stack_pointer_copy(ir, sp)
                 && saves_entry_value(ir, first)
@@ -576,7 +568,6 @@ fn saves_entry_value(ir: &FunctionIr, save: &Access) -> bool {
     if save.block == 0 {
         return true;
     }
-    // The blocks from which the save's block can be reached.
     let successors: Vec<Vec<usize>> = (0..ir.blocks.len())
         .map(|index| vlk_ir::ir::cfg::block_successors(&ir.blocks, index))
         .collect();
@@ -604,8 +595,6 @@ fn restores_on_return(ir: &FunctionIr, restore: &Access) -> bool {
         })
 }
 
-/// `fp = sp` or `fp = sp + k`: the frame pointer setup in a frame-pointer
-/// prologue.
 fn is_frame_setup(stmt: &Stmt, sp: u16) -> bool {
     let Stmt::Assign { value, .. } = stmt else {
         return false;
@@ -652,8 +641,6 @@ fn elide_frame_pointer_block(block: &mut vlk_ir::ir::Block) {
     block.stmts.drain(prologue.start..prologue.end);
 }
 
-/// The slot of an exact `sp + k` or `sp - k` address, offset by the current
-/// frame displacement.
 fn stack_slot(expr: &Expr, frame: i64, sp: u16) -> Option<i64> {
     let add = |offset: i64| Some(frame.wrapping_add(offset));
     match expr {
@@ -679,7 +666,6 @@ fn stack_slot(expr: &Expr, frame: i64, sp: u16) -> Option<i64> {
     }
 }
 
-/// Reads `sp + k` / `sp - k` as a signed stack delta.
 fn stack_delta(value: &Expr, sp: u16) -> Option<i64> {
     let Expr::Bin { op, lhs, rhs } = value else {
         return None;

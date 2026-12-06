@@ -1,5 +1,3 @@
-//! Rendering one function as pseudo-C with its annotations and comments.
-
 use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::time::Instant;
@@ -160,9 +158,6 @@ impl Binary {
         Ok(())
     }
 
-    /// Puts before the code of a function what precedes it in the output:
-    /// its exception handlers and classes, the library function it was
-    /// identified as, and the project's comments and declarations.
     fn add_heading(
         &self,
         code: &mut String,
@@ -193,8 +188,6 @@ impl Binary {
         Ok(())
     }
 
-    /// The comment that names the library function at `addr` as `name`,
-    /// with the signature sets that agree on it.
     fn identified_comment(&self, addr: u64, name: &str) -> String {
         format!(
             "/* identified: {}{} */\n",

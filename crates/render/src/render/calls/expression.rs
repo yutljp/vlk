@@ -1,5 +1,3 @@
-//! A call printed as an expression: its callee and its arguments.
-
 use super::{Ctx, Expr, FunctionIr, Stmt, identity_output, precision, results, return_type};
 
 /// The expression that names the function a call reaches; `named_syscall`
@@ -436,7 +434,6 @@ pub(in crate::render) fn expression(call: &Stmt, ctx: &Ctx<'_>) -> String {
     {
         args.truncate(set_arguments(values));
     }
-    // The arguments in the order the callee declares its parameters.
     if recovered
         && let Some(order) = target.and_then(|address| ctx.symbols.function_orders.get(&address))
         && order.len() == args.len()

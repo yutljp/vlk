@@ -4,7 +4,6 @@ use super::{
 use vlk_base::target::Isa;
 use vlk_types::types::Precision;
 
-/// The name of a lane operation.
 pub(crate) fn lane_op_name(op: LaneOp) -> &'static str {
     match op {
         LaneOp::Add => "add_lanes",
@@ -45,7 +44,6 @@ fn rounding_name(rounding: Rounding) -> &'static str {
     }
 }
 
-/// The IR's name for an operation, with its precision or width.
 pub fn operation_name(op: Operation) -> String {
     let precision_suffix = |precision: Precision| match precision {
         Precision::Single => "s",

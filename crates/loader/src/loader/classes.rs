@@ -1,5 +1,3 @@
-//! Class names, inheritance and virtual tables described by C++ RTTI.
-
 mod itanium;
 mod msvc;
 mod references;
@@ -12,13 +10,10 @@ use serde::{Deserialize, Serialize};
 use super::Image;
 use vlk_base::target::{Format, Isa};
 
-/// A class identified by runtime type information.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Class {
-    /// Demangled runtime name.
     pub name: String,
-    /// Address of the runtime type descriptor.
     #[serde(
         serialize_with = "vlk_base::addr::serialize",
         deserialize_with = "vlk_base::addr::deserialize"
@@ -34,13 +29,10 @@ pub struct Class {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Base {
-    /// Runtime name of the base class.
     pub name: String,
     /// Byte offset in a complete object, if fixed or resolved from its table.
     pub offset: Option<i64>,
-    /// Whether inheritance is virtual.
     pub is_virtual: bool,
-    /// Whether the base is publicly accessible.
     pub is_public: bool,
     /// Itanium vtable displacement used to look up a virtual base offset.
     pub vtable_offset: Option<i64>,
@@ -52,7 +44,6 @@ pub struct Base {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct VirtualBase {
-    /// Offset of the vbptr in the object.
     pub pointer_offset: i32,
     /// Byte offset of the signed displacement in the vbtable.
     pub entry_offset: i32,
@@ -64,7 +55,6 @@ pub struct VirtualBase {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Vtable {
-    /// Address of the first method pointer.
     #[serde(
         serialize_with = "vlk_base::addr::serialize",
         deserialize_with = "vlk_base::addr::deserialize"
@@ -89,12 +79,10 @@ pub struct Method {
         deserialize_with = "vlk_base::addr::deserialize"
     )]
     pub address: u64,
-    /// Symbol or debug name, when available.
     pub name: Option<String>,
 }
 
 impl Image {
-    /// Returns C++ classes supported by validated runtime descriptors.
     pub fn classes(&self) -> &[Class] {
         self.classes.get_or_init(|| {
             if !matches!(
@@ -247,7 +235,6 @@ pub(super) fn discover(image: &mut Image) {
     }
 }
 
-/// Includes every recovered class that inherits from the named class.
 fn derived_classes<'a>(classes: &'a [Class], name: &'a str) -> std::collections::HashSet<&'a str> {
     let mut names = std::collections::HashSet::from([name]);
     loop {

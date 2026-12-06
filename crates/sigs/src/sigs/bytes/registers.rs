@@ -1,5 +1,3 @@
-//! Equivalent allocation of x86-64 scratch registers in leaf functions.
-
 use iced_x86::{
     Decoder, DecoderOptions, Encoder, FlowControl, InstructionInfoFactory, OpAccess, OpKind,
     Register,

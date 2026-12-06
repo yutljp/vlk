@@ -1,4 +1,3 @@
-//! Typed values decoded without reading across section boundaries.
 use std::time::Instant;
 
 use serde_json::{Map, Value, json};

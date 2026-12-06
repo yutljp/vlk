@@ -1,5 +1,3 @@
-//! Shared support definitions for one or more printed functions.
-
 use std::collections::{BTreeSet, HashMap};
 
 mod calls;
@@ -73,7 +71,6 @@ impl Prelude {
     }
 
     fn bind_definitions(&mut self, body: &str) {
-        /// The function a prototype among the definitions declares.
         fn declared(definition: &str) -> Option<&str> {
             if !definition.ends_with(';') || definition.starts_with('#') || definition.contains('{')
             {

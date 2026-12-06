@@ -1,5 +1,3 @@
-//! Generated inventory metadata and explicit source review checks.
-
 use std::collections::BTreeMap;
 use std::collections::BTreeSet;
 use std::fmt::Write as _;

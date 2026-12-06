@@ -1,12 +1,8 @@
-//! The extents of stack buffers that the body indexes.
-
 use super::{Expr, FrameAccess, FunctionIr, HashMap, Stmt, frame_after};
 
-/// Where the reach of an index below the buffer at `slot` starts, when it
-/// starts lower: slots below are its own elements as `indexed_end` takes
-/// those above, down to the end of a saved register, of a slot that is no
-/// element, or the bottom of the frame. Another buffer below reaches up to
-/// this one already, unless it is in `crossed`.
+/// Slots below are its own elements as `indexed_end` takes those above, down to a saved
+/// register, a non-element slot or the frame bottom. A buffer below already reaches up
+/// here unless it is in `crossed`.
 pub(super) fn indexed_start(
     slot: i64,
     element: Option<u8>,
@@ -78,14 +74,9 @@ pub(super) fn lowest_frame(ir: &FunctionIr, frames: &[Option<i64>], sp: u16) -> 
     bottom
 }
 
-/// Where the reach of an index into the buffer at `slot` ends. Slots read
-/// at fixed offsets above it may be its own elements: one a whole number
-/// of elements away and accessed only at the element width, or four, eight
-/// or sixteen bytes at a time as an initializer is copied, is taken as one.
-/// The first other slot, another buffer or the top of the frame ends it;
-/// with no known element width, only another buffer or the top of the frame.
-/// A buffer in `crossed` does not end it: the index may reach into it.
-/// A slot in `saved` holds a register the function saves, which ends it.
+/// A slot above a whole number of elements away, accessed only at the element width or
+/// 4, 8 or 16 bytes at a time as an initializer is copied, is an element. Another slot,
+/// buffer, a `saved` slot or the frame top ends it; one in `crossed` does not.
 pub(super) fn indexed_end(
     slot: i64,
     element: Option<u8>,

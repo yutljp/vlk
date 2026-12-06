@@ -1,6 +1,3 @@
-//! Assembly text of a decoded instruction, with the standard register
-//! names and the usual shorter spellings (`li`, `mv`, `ret`, `beqz`, ...).
-
 use super::decode::{
     Alu, Atomic, Branch, Csr, FloatBinary, FloatCompare, Fused, Instruction, Op, Precision, Width,
 };
@@ -66,7 +63,6 @@ fn alu_name(op: Alu) -> &'static str {
     }
 }
 
-/// The rounding mode operand, absent for the dynamic mode.
 fn rounding(mode: u8) -> &'static str {
     match mode {
         0 => ", rne",

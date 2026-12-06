@@ -9,7 +9,6 @@ use super::Reply;
 
 const END: &str = "vlk-end";
 
-/// A Bitwuzla process answering one query at a time.
 pub(super) struct Bitwuzla {
     child: Child,
     stdin: ChildStdin,
@@ -95,10 +94,8 @@ impl Bitwuzla {
     }
 }
 
-/// `query` in the SMT-LIB that Bitwuzla reads, and whether it was
-/// widened: each IEEE bit pattern taken of a float becomes any value of an
-/// unspecified function of the float, so that only a proof carries over to
-/// the query itself. None for a query with no such form.
+/// Each IEEE bit pattern taken of a float becomes any value of an unspecified function
+/// of the float, so that only a proof carries over to the query itself.
 pub(super) fn translate(query: &str) -> Option<(String, bool)> {
     if ["bv2nat", "forall", "exists", "lambda", " Int", "(Int"]
         .iter()
@@ -146,7 +143,6 @@ pub(super) fn translate(query: &str) -> Option<(String, bool)> {
     Some((declared, widened))
 }
 
-/// The length of the term `text` starts with.
 fn balanced(text: &str) -> Option<usize> {
     let mut depth = 0usize;
     for (at, c) in text.char_indices() {

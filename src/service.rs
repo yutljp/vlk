@@ -61,11 +61,9 @@ pub(crate) fn function_signature(ir: &crate::ir::FunctionIr) -> serde_json::Valu
 
 const SHOWN_CANDIDATES: usize = 10;
 
-/// Signature databases to apply when a binary is opened.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct SignatureOptions {
-    /// Apply the embedded library sets.
     pub defaults: bool,
     /// Additional JSON databases, matched together with the enabled sets.
     pub files: Vec<PathBuf>,
@@ -86,13 +84,10 @@ pub struct Session {
     binaries: HashMap<(PathBuf, OpenOptions, SignatureOptions), Binary>,
 }
 
-/// Selection options for a normal file or a headerless image.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct OpenOptions {
-    /// Architecture selection for a normal file.
     pub arch: Option<loader::Architecture>,
-    /// Explicit description of headerless bytes.
     pub raw: Option<loader::RawOptions>,
     /// Emulation bounds and stop address for ELF unpacking.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -118,7 +113,6 @@ pub struct Binary {
     project_path: PathBuf,
     pub(crate) project_digest: Option<String>,
     program: Program,
-    /// What unpacking by emulation reported, when it was asked for.
     unpacking: Option<crate::unpack::Report>,
     options: OpenOptions,
     signature_options: SignatureOptions,
@@ -193,12 +187,10 @@ impl Binary {
         self.unpacking.as_ref()
     }
 
-    /// Enables or disables automatic string comments during decompilation.
     pub fn set_string_decoding(&mut self, enabled: bool) {
         self.string_decoding = enabled;
     }
 
-    /// Includes known instruction origins in subsequent pseudo-C output.
     pub fn set_instruction_addresses(&mut self, enabled: bool) {
         self.instruction_addresses = enabled;
     }
@@ -224,7 +216,6 @@ impl Binary {
         }
     }
 
-    /// Lists recovered strings from every function.
     pub fn decoded_strings(
         &mut self,
         deadline: Option<Instant>,
@@ -305,7 +296,6 @@ impl Binary {
         Ok(self.navigation.as_ref().expect("index was inserted"))
     }
 
-    /// Resolves a function, import slot, data symbol, or arbitrary address.
     pub fn find_address(&self, target: &str) -> Result<u64> {
         if let Some(addr) = crate::addr::parse(target) {
             return Ok(addr);
@@ -338,7 +328,6 @@ impl Binary {
         self.find(target).map(|function| function.addr)
     }
 
-    /// Returns recovered parameter types, count, calling convention and variadic status.
     pub fn signature(&mut self, addr: u64, deadline: Option<Instant>) -> Result<serde_json::Value> {
         let ir = match self.annotated_ir(addr, deadline) {
             Ok(ir) => ir,
@@ -698,8 +687,6 @@ impl Binary {
     }
 }
 
-/// Describes each call of a function for its summary, in statement order,
-/// with the position and address of those that have a direct target.
 fn call_records(ir: &crate::ir::FunctionIr) -> (Vec<serde_json::Value>, Vec<(usize, u64)>) {
     let mut calls = Vec::new();
     let mut targets = Vec::new();

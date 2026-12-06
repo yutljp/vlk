@@ -1,5 +1,3 @@
-//! Opening a binary: loading it with its annotations, signatures and cache.
-
 use std::borrow::Cow;
 use std::collections::HashMap;
 use std::collections::hash_map::Entry;
@@ -212,9 +210,6 @@ impl Binary {
         Self::load_project(path, modified, project, None, options, signatures)
     }
 
-    /// Loads the input with its annotations: reads the project file, loads
-    /// or restores the image, unpacks it when asked, applies the signature
-    /// databases and writes the cache.
     fn load_project(
         path: &Path,
         modified: SystemTime,
@@ -416,15 +411,12 @@ fn options_with_project(
     Ok(options)
 }
 
-/// The input file and the annotations that go with it.
 struct InputFiles<'a> {
     path: &'a Path,
     project_path: &'a Path,
     project: Option<&'a crate::project::Project>,
 }
 
-/// What `load_program` returns: the program, the digest of what it was made
-/// from, the cache that holds it, and whether it was restored from that cache.
 struct Loaded {
     program: Program,
     source_digest: Option<String>,
@@ -487,8 +479,6 @@ fn load_program(
     })
 }
 
-/// Unpacks `program` by emulation when the options ask for it, and returns
-/// the report. A recovered image replaces `program`.
 fn unpack(program: &mut Program, options: &OpenOptions) -> Result<Option<crate::unpack::Report>> {
     let Some(unpack) = &options.unpack else {
         return Ok(None);

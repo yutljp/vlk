@@ -1,5 +1,3 @@
-//! What a lifter implements and the block it writes into.
-
 use std::collections::HashSet;
 
 use vlk_base::target::Isa;
@@ -20,14 +18,10 @@ pub(super) trait Machine {
     fn branch_target(&self, instruction: &Self::Instruction, pc: u64) -> Option<u64>;
     /// Appends the instruction's statements and reports whether it ends the block.
     fn step(&mut self, instruction: &Self::Instruction, pc: u64) -> bool;
-    /// The block the lifter writes into.
     fn out(&mut self) -> &mut Emitter;
-    /// The address of the instruction a step's statements come from.
     fn origin(&self, _: &Self::Instruction, pc: u64) -> u64 {
         pc
     }
-    /// The instruction's name, for the note on one whose operands the
-    /// lifter cannot express.
     fn name(&self, _: &Self::Instruction) -> String {
         String::new()
     }
@@ -36,7 +30,6 @@ pub(super) trait Machine {
     fn written(&mut self, _: &Self::Instruction) -> Option<Vec<u16>> {
         None
     }
-    /// Whether the instruction may change the flags.
     fn sets_flags(&self, _: &Self::Instruction) -> bool {
         false
     }
@@ -48,7 +41,6 @@ pub(super) trait Machine {
     /// A block begins: what the lifter remembers of the instructions before
     /// it no longer holds.
     fn enter_block(&mut self) {}
-    /// How the driver follows constants while it completes the calls.
     fn rules(&self) -> constants::Rules {
         constants::Rules::default()
     }
@@ -59,15 +51,12 @@ pub(super) trait Machine {
     }
 }
 
-/// What an instruction is about to overwrite.
 pub(super) enum Write<'a> {
     /// A register and, when the register then holds exactly it, the value it receives.
     Register(u16, Option<&'a Expr>),
     Memory,
 }
 
-/// The block a lifter writes an instruction's statements into, with the
-/// flags its code leaves pending.
 #[derive(Default)]
 pub(super) struct Emitter {
     pub(super) stmts: Vec<Stmt>,
@@ -78,7 +67,6 @@ pub(super) struct Emitter {
 }
 
 impl Emitter {
-    /// A block whose flags are pending as given.
     #[cfg(test)]
     pub(super) fn pending(flags: Option<flags::Flags>) -> Self {
         Self {
@@ -92,8 +80,6 @@ impl Emitter {
         }
     }
 
-    /// The instruction being lifted leaves the flags as `flags` says, or
-    /// in a way not known.
     pub(super) fn set_flags(&mut self, flags: Option<flags::Flags>) {
         self.flags.pending = flags;
         self.flags.written = true;
@@ -108,7 +94,6 @@ impl Emitter {
             .map_or(flags::Test::Unknown, |flags| flags.test(cond, isa))
     }
 
-    /// Copies `value` into a register of its own and reads it from there.
     pub(super) fn hold(&mut self, value: Expr) -> Expr {
         self.preserve(Write::Register(vlk_ir::ir::EXCHANGE, None));
         self.stmts.push(Stmt::Assign {
@@ -122,11 +107,8 @@ impl Emitter {
         Expr::reg(vlk_ir::ir::EXCHANGE, 64)
     }
 
-    /// Before a write, keeps the pending compare testing the values its flags
-    /// were set from: an operand equal to the value written reads the register
-    /// afterwards, the operand of a written sum or difference is recovered from
-    /// the register, and any other operand reading what is overwritten moves into
-    /// a register of its own.
+    /// Before a write, keeps the pending compare testing the values its flags were set from:
+    /// an operand overwritten is recovered from the result or moved into a register of its own.
     pub(super) fn preserve(&mut self, write: Write<'_>) {
         let Some(flags) = &mut self.flags.pending else {
             return;
@@ -176,7 +158,6 @@ pub(super) fn recover_operand(operand: &Expr, value: &Expr, index: u16, width: u
     let Expr::Bin { op, lhs, rhs } = value else {
         return None;
     };
-    // A negation is undone by negating the register.
     if *op == vlk_ir::ir::BinOp::Sub && matches!(lhs.as_ref(), Expr::Const(0)) && **rhs == *operand
     {
         return Some(Expr::bin(

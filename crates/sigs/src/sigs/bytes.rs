@@ -1,5 +1,3 @@
-//! Conservative instruction signatures for objects, archives, and loaded binaries.
-
 use std::collections::HashSet;
 use std::path::Path;
 use std::time::Instant;
@@ -350,11 +348,9 @@ fn object_entries(
     Ok(())
 }
 
-/// The code a function symbol of an object file names.
 struct SymbolCode<'a, 'data, 'file> {
     symbol: &'a object::Symbol<'data, 'file>,
     bytes: &'a [u8],
-    /// Where `bytes` starts in the symbol's section.
     offset: usize,
 }
 
@@ -389,10 +385,8 @@ fn symbol_range(
         .map(|end| offset..end)
 }
 
-/// The signature of one function of an object file. `None` when the symbol
-/// has no name, its code cannot be normalized, one of its relocations is
-/// neither a constant load nor a direct branch to a symbol, or one of its
-/// callees has no name.
+/// `None` when the symbol has no name, its code cannot be normalized, a relocation is
+/// neither a constant load nor a direct branch to a symbol, or a callee has no name.
 fn symbol_entry(
     file: &object::File<'_>,
     isa: Isa,

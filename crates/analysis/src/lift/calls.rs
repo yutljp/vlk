@@ -1,6 +1,5 @@
-//! Completes the calls a lifter leaves bare, as the blocks are built: the
-//! convention, arguments and results of each come from its target, and a
-//! call through a register that holds a known address is a call to it.
+//! Completes bare calls as blocks are built: convention, arguments and results come
+//! from the target, and a call through a register holding a known address goes to it.
 
 use std::collections::HashMap;
 
@@ -12,8 +11,6 @@ use vlk_types::types::{CallKind, Convention};
 use super::Summaries;
 use super::constants::{Facts, Rules, apply, frame_load, value, word};
 
-/// A call to `target`, or to an unresolved function when there is none,
-/// for `Calls::settle` to complete.
 pub(super) fn bare(kind: CallKind, image: &Image, target: Option<u64>) -> Stmt {
     Stmt::Call {
         kind,
@@ -57,17 +54,13 @@ fn cleanup(image: &Image, target: u64) -> Option<Stmt> {
     })
 }
 
-/// What the statements of the block so far leave in the registers.
 pub(super) struct Calls {
     rules: Rules,
-    /// Where the function begins.
     start: u64,
     known: Facts,
-    /// The import slot whose word each register was loaded with.
     loaded: HashMap<u16, u64>,
 }
 
-/// The word at an import's slot, as a call through it reads it.
 fn slot_word(slot: u64) -> Expr {
     Expr::Load {
         addr: Box::new(Expr::Const(slot)),
@@ -86,8 +79,6 @@ impl Calls {
         }
     }
 
-    /// The block at `address` begins, with `known` in the registers where
-    /// an earlier lift found what the blocks before it leave there.
     pub(super) fn enter(&mut self, address: u64, known: Option<&Facts>) {
         self.known = match known {
             Some(known) => known.clone(),
@@ -160,7 +151,6 @@ impl Calls {
         false
     }
 
-    /// Follows what `stmt` loads from import slots.
     fn load(&mut self, image: &Image, stmt: &Stmt) {
         match stmt {
             Stmt::Assign { dest, value, .. } => {
@@ -212,7 +202,6 @@ impl Calls {
                 .and_then(|expr| value(&self.known, expr, image, &self.rules))
         });
         if let (None, Some(through)) = (target, through) {
-            // The address may now name an import's slot.
             if self.rules.folds {
                 let mut made = super::call_through_as(
                     *kind,
@@ -229,7 +218,6 @@ impl Calls {
         }
         let kind = *kind;
         let mut call = super::call(kind, image, summaries, target);
-        // The call the machine code makes is through a register.
         if let (true, Some(_), false, Stmt::Call { via, .. }) = (
             through_known,
             target,
@@ -266,7 +254,6 @@ impl Calls {
         let count = made.len();
         stmts.splice(index..=index, made);
         if ends {
-            // Nothing of the instruction runs after the call.
             stmts.truncate(index + count);
             return None;
         }
@@ -279,7 +266,6 @@ impl Calls {
                 // ends in it, not in a return to the caller.
                 *after = Stmt::Trap { at };
             } else if through_known {
-                // As a jump to the function returns.
                 *after = Stmt::Ret {
                     value: Expr::reg(vlk_arch::arch::RETURN, 64),
                     at,
@@ -367,8 +353,6 @@ pub(super) fn count_tail_formats(
     }
 }
 
-/// The arguments of a call reading `count` registers and `stack` slots
-/// past them, as they stand at the call.
 pub(crate) fn arguments(
     kind: CallKind,
     convention: Convention,
@@ -395,8 +379,6 @@ pub(crate) fn arguments(
     if let Some(start) = convention.stack_arguments() {
         let sp = vlk_arch::arch::stack_pointer(isa);
         for slot in 0..stack {
-            // The slot the callee reads, as it lies from the stack pointer
-            // at the call or jump.
             let Some(offset) = i64::try_from(slot)
                 .ok()
                 .and_then(|slot| slot.checked_mul(word))
@@ -580,8 +562,6 @@ pub(crate) fn pointer_target(image: &Image, through: &Expr) -> Option<u64> {
     image.functions.contains_key(&target).then_some(target)
 }
 
-/// The import a call through `through` reaches, when it loads a slot the
-/// dynamic linker fills, and what its name says of it.
 pub(crate) fn import_called(image: &Image, through: &Expr) -> Option<vlk_loader::loader::Summary> {
     vlk_prototypes::prototypes::import_name(image, through)
         .map(|name| crate::analysis::summary::import(image, name))
@@ -615,8 +595,6 @@ pub(crate) fn call_through(kind: CallKind, image: &Image, through: Expr) -> Stmt
     )
 }
 
-/// The same for a call that follows `default` unless an import says
-/// otherwise.
 pub(crate) fn call_through_as(
     kind: CallKind,
     image: &Image,

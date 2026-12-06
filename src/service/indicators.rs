@@ -1,5 +1,3 @@
-//! Indicators of compromise gathered from one binary.
-
 use std::collections::BTreeMap;
 use std::time::Instant;
 
@@ -7,10 +5,8 @@ use super::Binary;
 use crate::error::Result;
 use crate::iocs::{Indicator, Reference};
 
-/// Indicators by kind and value.
 type Indicators = BTreeMap<(String, String), Indicator>;
 
-/// The kind of indicator the string argument of a call to the import `name` is.
 pub(super) fn ioc_api_kind(name: &str) -> Option<&'static str> {
     match name {
         "CreateMutexA" | "CreateMutexW" | "OpenMutexA" | "OpenMutexW" | "CreateEventA"
@@ -20,8 +16,6 @@ pub(super) fn ioc_api_kind(name: &str) -> Option<&'static str> {
     }
 }
 
-/// The indicator of that kind and value, made when new, with `source` added
-/// to where it was found.
 fn found<'a>(
     indicators: &'a mut Indicators,
     kind: String,
@@ -62,8 +56,6 @@ impl Binary {
         Ok(result)
     }
 
-    /// Adds the indicators in the string literals of the image, each with
-    /// the places that refer to its string.
     fn static_string_indicators(
         &mut self,
         indicators: &mut Indicators,
@@ -87,8 +79,7 @@ impl Binary {
         Ok(())
     }
 
-    /// Adds the indicators in the strings emulation recovered. A string
-    /// passed to a call that names a mutex, an event or a user agent is an
+    /// A string passed to a call that names a mutex, an event or a user agent is an
     /// indicator of that kind whatever its text.
     fn decoded_string_indicators(
         &mut self,
@@ -115,8 +106,6 @@ impl Binary {
         }
     }
 
-    /// Adds an indicator for each table of constants of a cipher or digest
-    /// found in the image, with the functions that use it.
     fn crypto_constant_indicators(
         &mut self,
         indicators: &mut Indicators,

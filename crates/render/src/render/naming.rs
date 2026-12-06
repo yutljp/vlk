@@ -233,7 +233,6 @@ fn member_address(addr: &Expr) -> Option<(u16, i64)> {
     }
 }
 
-/// A recovered structure that arrays are made of, with its element size.
 pub struct Layout {
     pub(crate) size: u64,
 }
@@ -359,7 +358,6 @@ fn member_access_anew(addr: &Expr, width: u8, ctx: &Ctx<'_>) -> Option<Place> {
             ty: CType::int(1, false),
         });
     }
-    // A pointer to scalars reads as one, or as an array of them.
     if let Some((name, element, index)) = element_index(addr, ctx)
         && element == u64::from(width)
     {
@@ -384,7 +382,6 @@ fn member_access_anew(addr: &Expr, width: u8, ctx: &Ctx<'_>) -> Option<Place> {
         };
         return Place { text, ty }.scalar(u64::from(width));
     }
-    // An array of structures reads as an element's field.
     if let Some((place, field)) = array_field(addr, ctx)
         && field == u64::from(width)
     {
@@ -616,8 +613,6 @@ fn size_of(ty: &CType, ctx: &Ctx<'_>) -> Option<u64> {
     }
 }
 
-/// The name of a pointer to elements and the size of each: a register, or
-/// a local the frame holds it in.
 pub(crate) fn element_pointer(expr: &Expr, ctx: &Ctx<'_>) -> Option<(String, u64)> {
     match expr {
         Expr::Const(address) => {
@@ -683,7 +678,6 @@ pub(crate) fn element_index(addr: &Expr, ctx: &Ctx<'_>) -> Option<(String, u64, 
     }
 }
 
-/// Whether `addr` is an element of a pointer to `char`.
 pub(crate) fn plain_char_access(addr: &Expr, ctx: &Ctx<'_>) -> bool {
     element_terms(addr, ctx).is_some_and(|(name, size, _, offset, _)| {
         size == 1 && offset == 0 && ctx.plain_chars.contains(&name)

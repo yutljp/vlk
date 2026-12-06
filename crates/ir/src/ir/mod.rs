@@ -19,7 +19,6 @@ use vlk_types::types::{
     EntryAlignment, Member, Param, Precision, Registers, StackParam, Structure,
 };
 
-/// An operation on two integer values.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum BinOp {
     Add,
@@ -39,7 +38,6 @@ pub enum BinOp {
     ModS,
     /// Truncating unsigned division.
     DivU,
-    /// Remainder after unsigned division.
     ModU,
 }
 
@@ -128,7 +126,6 @@ impl Cond {
     }
 }
 
-/// How a float rounds to an integral value.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Rounding {
     TowardZero,
@@ -194,7 +191,6 @@ pub enum LaneOp {
     CountLeadingZeros,
 }
 
-/// An operation `Expr::Apply` applies to its arguments, in order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Operation {
     /// IEEE arithmetic, rounding to nearest.
@@ -333,7 +329,6 @@ pub enum Operation {
 }
 
 impl Operation {
-    /// The precision of the float the operation computes, if it computes one.
     #[must_use]
     pub fn result_precision(self) -> Option<Precision> {
         match self {
@@ -352,7 +347,6 @@ impl Operation {
         }
     }
 
-    /// The precision of the floats the operation reads, if it reads any.
     #[must_use]
     pub fn argument_precision(self) -> Option<Precision> {
         match self {
@@ -403,7 +397,6 @@ impl Operation {
     }
 }
 
-/// A value computed from registers, constants and memory.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Expr {
     Reg {
@@ -459,7 +452,6 @@ impl Expr {
         Expr::Reg { index, width }
     }
 
-    /// One where `lhs` compares to `rhs` as `cond` says, else zero.
     #[must_use]
     pub fn truth(cond: Cond, lhs: Expr, rhs: Expr) -> Self {
         Expr::Select {
@@ -532,7 +524,6 @@ impl Expr {
 
 use vlk_base::target::Isa;
 
-/// Where an indirect call takes its callee's address from.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Via {
     pub table: Table,
@@ -544,7 +535,6 @@ pub struct Via {
     pub candidates: Vec<u64>,
 }
 
-/// How an indirect call finds the function it calls.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Table {
     /// A C++ virtual table, read through the object.
@@ -562,7 +552,6 @@ pub enum Table {
 }
 
 impl Via {
-    /// What a comment after the call says of it.
     pub fn describe(&self, name: &dyn Fn(u64) -> String) -> String {
         let place = match self.table {
             Table::Vtable => format!("vtable slot {}", self.slot),
@@ -678,7 +667,6 @@ pub enum MachineInstruction {
     WriteFlags,
 }
 
-/// What an atomic instruction does to the value in memory.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum AtomicOp {
     Add,
@@ -743,7 +731,6 @@ impl AtomicOp {
     }
 }
 
-/// The memory ordering an atomic operation asks for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Ordering {
     Relaxed,
@@ -765,12 +752,11 @@ impl Ordering {
     }
 }
 
-/// One effect of the code: an assignment, a store, a call or a transfer
-/// of control.
 #[derive(Debug, Clone, PartialEq, Hash)]
 pub enum Stmt {
     /// An indivisible machine operation. Outputs are simultaneous writes.
     Machine {
+        /// The instruction that performs this effect, when known.
         at: Option<u64>,
         instruction: MachineInstruction,
         inputs: Vec<Expr>,
@@ -855,6 +841,7 @@ pub enum Stmt {
     /// An instruction the lifter does not model, and the registers it may
     /// write, when known; otherwise it may write any machine register.
     Unsupported {
+        /// The instruction that performs this effect, when known.
         at: Option<u64>,
         text: String,
         writes: Option<Vec<u16>>,
@@ -869,7 +856,6 @@ impl Stmt {
         self
     }
 
-    /// The instruction that performs this effect, or no known origin.
     #[must_use]
     #[inline]
     pub fn origin(&self) -> Option<u64> {
@@ -969,7 +955,6 @@ impl Stmt {
             .collect()
     }
 
-    /// The registers a call may leave changed; none for another statement.
     #[must_use]
     pub fn call_clobbers(&self) -> Vec<u16> {
         match self {
@@ -982,7 +967,6 @@ impl Stmt {
         }
     }
 
-    /// The registers a call reads besides those its expressions name.
     #[must_use]
     pub fn unnamed_call_reads(&self) -> Vec<u16> {
         match self {
@@ -1032,7 +1016,6 @@ impl Stmt {
         }
     }
 
-    /// Every expression the statement reads, in order.
     #[must_use]
     pub fn operands(&self) -> Vec<&Expr> {
         match self {
@@ -1052,7 +1035,6 @@ impl Stmt {
         }
     }
 
-    /// The same, to change.
     pub fn operands_mut(&mut self) -> Vec<&mut Expr> {
         match self {
             Stmt::Machine { inputs, .. } => inputs.iter_mut().collect(),
@@ -1081,12 +1063,9 @@ pub struct Block {
     pub stmts: Vec<Stmt>,
 }
 
-/// A function's blocks with what the analysis has found of it, such as
-/// its convention, parameters and types.
 #[derive(Debug, Clone)]
 pub struct FunctionIr {
     pub isa: Isa,
-    /// The calling convention the function itself follows.
     pub convention: Convention,
     pub params: Vec<Param>,
     /// The source declaration and its ABI mapping, separate from physical inputs.
@@ -1103,13 +1082,10 @@ pub struct FunctionIr {
     pub variadic: bool,
     pub ret_type: CType,
     pub accesses: Vec<Access>,
-    /// Structure fields the debug info names.
     pub members: Vec<Member>,
-    /// The structures and unions the debug info defines.
     pub definitions: Vec<Definition>,
     /// Structures recovered from the accesses through pointer parameters.
     pub structures: Vec<Structure>,
-    /// Argument registers a signed comparison reads.
     pub signed_params: std::collections::HashSet<u16>,
     /// The blocks exceptions unwind into, each with the code ranges whose
     /// calls throw them there.
@@ -1123,13 +1099,11 @@ pub struct FunctionIr {
     /// The lowest offset from the stack pointer on entry that the stack
     /// pointer reaches once its adjustments are gone; 0 while they remain.
     pub frame_bottom: i64,
-    /// What the stack pointer is known to be on entry, when anything is.
     pub entry_alignment: Option<EntryAlignment>,
     /// The declarations of functions called directly or addressed, from
     /// their debug information, where every parameter and the result is an
     /// integer or a pointer passed whole as the convention orders.
     pub callee_signatures: std::collections::BTreeMap<u64, DeclaredSignature>,
-    /// Whether memory holds the most significant byte of a value first.
     pub big_endian: bool,
     /// How many values each Go function called directly returns in the
     /// integer result registers, where its callers read more than one.
@@ -1149,7 +1123,6 @@ pub struct FunctionIr {
     /// The types the prototypes of the library functions the body calls
     /// give the variables it passes them and those holding their results.
     pub value_types: std::collections::BTreeMap<u16, CType>,
-    /// The machine register each variable was split from.
     pub variable_registers: std::collections::BTreeMap<u16, u16>,
     pub addr: u64,
     pub name: Option<String>,
@@ -1158,7 +1131,6 @@ pub struct FunctionIr {
 }
 
 impl FunctionIr {
-    /// Creates a function with one block and no recovered types.
     pub fn single_block(isa: Isa, stmts: Vec<Stmt>) -> Self {
         Self {
             isa,

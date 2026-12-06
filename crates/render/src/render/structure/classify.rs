@@ -1,15 +1,5 @@
-//! Sorts the gotos structuring leaves by what in the control flow causes
-//! them, following the kinds of unstructured flow optimizing compilers are
-//! known to make: threaded jumps, merged common tails, lowered switches,
-//! rotated loops, merged returns, short-circuit conditions and irreducible
-//! loops, besides the exits a structurer cannot write without a goto, as
-//! leaving more than one loop at once. Inlined code leaves no trace of its
-//! own in a binary without debug information, so it counts under whichever
-//! of the others its shape matches.
-//!
-//! The ignored `goto_causes` test checks every fixture with recorded gotos.
-//! `VLK_FIXTURES` can select a comma-separated subset instead. Counts use the
-//! chosen printed C and its structure before variable lowering changes addresses.
+//! Sorts the gotos structuring leaves by cause. The ignored `goto_causes` test checks
+//! every fixture with recorded gotos; `VLK_FIXTURES` selects a comma-separated subset.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 
@@ -72,7 +62,6 @@ impl Cause {
     }
 }
 
-/// One goto of the structured code, and what surrounds it.
 struct Site {
     stmt: Stmt,
     /// The loops and switches around it, innermost last.
@@ -153,7 +142,6 @@ fn collect_branch_sites(
     }
 }
 
-/// What the classifier needs of the function's control flow.
 struct Flow<'a> {
     ir: &'a FunctionIr,
     index: HashMap<u64, usize>,
@@ -166,7 +154,6 @@ struct Flow<'a> {
     irreducible: HashSet<usize>,
     /// Blocks a back edge leaves from, with the header it goes to.
     latches: HashMap<usize, usize>,
-    /// Blocks a path from the entry reaches.
     reached: Vec<bool>,
 }
 
@@ -289,8 +276,6 @@ impl<'a> Flow<'a> {
         false
     }
 
-    /// Whether `target_block` is where a loop with exits to more than one place
-    /// leaves to.
     fn is_multiple_loop_exit(&self, target_block: usize) -> bool {
         let headers: HashSet<usize> = self.latches.values().copied().collect();
         headers.into_iter().any(|header| {
@@ -442,7 +427,6 @@ impl<'a> Flow<'a> {
     }
 }
 
-/// The strongly connected components of the graph that hold a cycle.
 fn components(successors: &[Vec<usize>]) -> Vec<Option<usize>> {
     let count = successors.len();
     // Kosaraju: finishing order on the graph, then the reversed graph.
@@ -503,7 +487,6 @@ fn components(successors: &[Vec<usize>]) -> Vec<Option<usize>> {
     component
 }
 
-/// The cause of each goto the structured code `nodes` of `ir` holds.
 pub(crate) fn causes(ir: &FunctionIr, nodes: &[Node]) -> Vec<(Cause, u64)> {
     let mut found = Vec::new();
     collect_branch_sites(nodes, None, &mut Vec::new(), &mut found);

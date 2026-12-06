@@ -108,7 +108,6 @@ fn rename(code: &str, replacements: &BTreeMap<String, String>) -> String {
     output
 }
 
-/// Appends `code` to `output` with the structure tags replaced.
 fn rename_into(output: &mut String, code: &str, replacements: &BTreeMap<String, String>) {
     if replacements.is_empty() {
         output.push_str(code);

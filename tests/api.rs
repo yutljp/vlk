@@ -246,7 +246,6 @@ fn declarations() -> BTreeMap<String, (BTreeSet<String>, BTreeSet<String>)> {
     interfaces
 }
 
-/// Runs every declared method on one fixture and returns the results as JSON.
 fn exercise(fixture: &str, function: &str) -> Value {
     let path = common::fixtures_dir().join(fixture);
     let script = format!(
@@ -520,7 +519,6 @@ fn script_results_match_the_declarations() {
             ));
         }
 
-        // The data fields of Binary and Func, without their methods.
         let (binary_fields, _) = &interfaces["Binary"];
         for field in binary_fields {
             if result["binary"].get(field).is_none() {
@@ -647,8 +645,6 @@ fn a_global_pattern_finds_every_matching_function() {
     assert_eq!(counts[0], counts[1], "{}", outcome.output);
 }
 
-/// A result the output cannot show is an error, and what was logged before
-/// it stays.
 #[test]
 fn a_result_that_cannot_be_shown_is_an_error() {
     let engine = Engine::new().expect("an engine");

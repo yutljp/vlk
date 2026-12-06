@@ -4,10 +4,9 @@ use std::process::Command;
 
 use vlk::service::Binary;
 
-/// A direct call in an object file to a function another module defines
-/// is named by the symbol its relocation gives, on each architecture whose
-/// calls carry such a relocation. An architecture the compiler on PATH has
-/// no target for is skipped.
+/// A direct call in an object file to a function another module defines is named by
+/// its relocation's symbol, on each architecture whose calls carry one. An architecture
+/// the compiler on PATH has no target for is skipped.
 #[test]
 fn object_calls_to_outside_functions_are_named() {
     let scratch = common::root().join("target/outside-calls");

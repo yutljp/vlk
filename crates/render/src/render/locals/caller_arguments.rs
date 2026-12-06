@@ -1,5 +1,3 @@
-//! Named addresses for stores into incoming stack storage.
-
 use super::{Ctx, FunctionIr, Locals, Stmt, render_expr};
 use vlk_ir::ir::Expr;
 

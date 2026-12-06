@@ -1,5 +1,3 @@
-//! Standard input/output and memory reads across the execution interfaces.
-
 use std::process::Command;
 
 use serde_json::{Value, json};

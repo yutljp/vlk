@@ -1,5 +1,3 @@
-//! Adjacent integer expressions after structured variables have been split.
-
 use std::collections::HashSet;
 
 use crate::render::expr::Ctx;

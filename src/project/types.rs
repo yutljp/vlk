@@ -1,4 +1,3 @@
-//! Validation of supported C declarations and types.
 use std::collections::{BTreeMap, HashSet};
 
 use crate::error::Result;

@@ -1,9 +1,5 @@
-//! The printed signature of a function and the declarations made from types.
-
 use super::{CType, FunctionIr, FunctionSymbols, abi, sanitize, type_of, vacant_name};
 
-/// The first line of the definition: return type, name, parameters and
-/// the opening brace.
 pub(super) fn definition_heading(
     ir: &FunctionIr,
     symbols: &FunctionSymbols<'_>,
@@ -30,10 +26,8 @@ pub(super) fn definition_heading(
     )
 }
 
-/// The union a field of a local declares for the accesses that share it,
-/// one member per width from the widest, `union { int64_t as_i64; uint32_t
-/// as_u32[2]; } f_8`, and one packed structure per layer of accesses that
-/// do not overlap one another.
+/// One member per width from the widest, `union { int64_t as_i64; uint32_t as_u32[2]; }
+/// f_8`, and one packed structure per layer of accesses that do not overlap.
 pub(super) fn union_declaration(field: &super::super::locals::Local, name: &str) -> String {
     let mut views: Vec<(i64, u8, bool)> = Vec::new();
     let mut layers: std::collections::BTreeMap<&str, Vec<&super::super::locals::Local>> =

@@ -1,4 +1,3 @@
-//! Exact signatures for standard constant tables and decoded immediate groups.
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
 use std::time::Instant;

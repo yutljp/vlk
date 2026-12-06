@@ -1,9 +1,6 @@
 use vlk_ir::ir::FunctionIr;
 use vlk_types::types::{CType, Definition};
 
-/// Whether a structure the debug information defines describes the
-/// members the function uses of it: every member at its offset, gaps
-/// between them, and nothing else.
 pub fn usable(ir: &FunctionIr, definition: &Definition, name: &str) -> bool {
     let Some(alignment) = definition.alignment else {
         return false;

@@ -1,5 +1,3 @@
-//! PDB sidecar and embedded COFF debug-information readers.
-
 use super::records::{Reader, u32_at};
 use super::{CodeViewData, msf, symbols, types};
 use object::{Object, ObjectSection, ObjectSymbol};

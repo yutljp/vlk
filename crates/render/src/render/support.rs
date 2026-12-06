@@ -1,5 +1,3 @@
-//! Headers and type declarations required by standalone output.
-
 use super::function::code_names;
 
 pub(super) fn definitions(code: &str) -> String {

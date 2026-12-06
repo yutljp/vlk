@@ -702,8 +702,6 @@ fn initial_state(
     Some(initial)
 }
 
-/// Names nothing else in the function uses, for the argument list and
-/// for the result variable.
 fn list_names(ir: &FunctionIr, symbols: &Symbols, used: &HashSet<u16>) -> (String, String) {
     let mut reserved = super::names::Names::over(
         [
@@ -967,8 +965,6 @@ fn add_empty_paths(
     stop: (usize, usize),
     positions: &mut HashSet<(usize, usize)>,
 ) {
-    // A branch block that no valid offset takes can still enter the expansion.
-    // Include these empty paths in the checks for external predecessors.
     let mut targets: HashSet<u64> = positions
         .iter()
         .filter(|(block, _)| *block != start)

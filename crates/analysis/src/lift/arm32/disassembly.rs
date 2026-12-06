@@ -1,5 +1,3 @@
-//! ARM and Thumb instructions as text, with the addresses they name.
-
 use yaxpeax_arm::armv7::{Instruction, Opcode, Operand, RegShiftStyle, ShiftStyle};
 
 use super::decode::{Step, decode};

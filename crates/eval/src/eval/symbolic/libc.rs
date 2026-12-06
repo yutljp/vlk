@@ -1,5 +1,3 @@
-//! Bounded C library effects on symbolic byte and integer terms.
-
 mod stdio;
 
 use super::{Evaluation, Failure, State, Term};
@@ -574,7 +572,6 @@ impl State {
         Err(invalid(format!("unsupported Linux syscall {number}")).into())
     }
 
-    /// Models `strcspn` on the string at `first`.
     fn complement_span_hook(
         &mut self,
         binary: &dyn crate::emulation::Executable,
@@ -625,7 +622,6 @@ impl State {
         Err(invalid("string exceeds symbolic model bound").into())
     }
 
-    /// Models the string length and string copy functions.
     fn length_hook(
         &mut self,
         binary: &dyn crate::emulation::Executable,
@@ -695,7 +691,6 @@ impl State {
         Ok(Term::constant(if copying { first } else { maximum }))
     }
 
-    /// Models the string and memory comparison functions.
     fn compare_hook(
         &mut self,
         binary: &dyn crate::emulation::Executable,
@@ -766,7 +761,6 @@ impl State {
         Ok(Term::constant(0))
     }
 
-    /// Models `memcpy`, `memmove` and `memset`.
     fn copy_hook(
         &mut self,
         binary: &dyn crate::emulation::Executable,
@@ -823,7 +817,6 @@ impl State {
         Ok(Term::constant(first))
     }
 
-    /// Models `strdup` and `strndup`.
     fn duplicate_hook(
         &mut self,
         binary: &dyn crate::emulation::Executable,
@@ -874,7 +867,6 @@ impl State {
         }
     }
 
-    /// Models `realloc` of the block at `first`.
     fn reallocate_hook(
         &mut self,
         binary: &dyn crate::emulation::Executable,
@@ -927,7 +919,6 @@ impl State {
         Ok(Term::constant(address))
     }
 
-    /// Models the functions that convert a decimal or prefixed string to an integer.
     fn integer_hook(
         &mut self,
         binary: &dyn crate::emulation::Executable,
@@ -1657,7 +1648,6 @@ impl State {
         Ok(None)
     }
 
-    /// Returns the bytes from `start` on that are digits in `base`.
     fn leading_digits(&mut self, input: &[Term], start: usize, base: u64) -> Evaluation<Vec<Term>> {
         let mut position = start;
         let mut digit_bytes = Vec::new();

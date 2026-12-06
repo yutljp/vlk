@@ -73,7 +73,6 @@ fn an_expression_of_known_registers_is_its_value() {
     let eval = |expr: &Expr| value(&known, expr, &image, &rules);
     assert_eq!(eval(&Expr::Const(7)), Some(7));
     assert_eq!(eval(&Expr::reg(1, 64)), Some(0x1_0000_0010));
-    // A read of 32 bits gives the low word.
     assert_eq!(eval(&Expr::reg(1, 32)), Some(0x10));
     assert_eq!(
         eval(&Expr::bin(BinOp::Add, Expr::reg(1, 32), Expr::reg(2, 64))),
@@ -95,7 +94,6 @@ fn an_assignment_makes_its_register_known_or_unknown() {
     ]);
     assert_eq!(known.registers.get(&2), Some(&0x48));
     assert_eq!(known.registers.get(&1), None);
-    // The function's own address is in t9 where it begins.
     assert_eq!(known.registers.get(&T9), Some(&START));
 }
 
@@ -105,12 +103,10 @@ fn a_word_stored_in_the_frame_is_read_back() {
         assign(1, Expr::Const(0x5a_4c90)),
         store(slot(16), Expr::reg(1, 64)),
         assign(2, load(slot(16))),
-        // Another slot holds nothing known.
         assign(3, load(slot(20))),
     ]);
     assert_eq!(known.registers.get(&2), Some(&0x5a_4c90));
     assert_eq!(known.registers.get(&3), None);
-    // A store of something unknown forgets the slot.
     let known = follow(&[
         store(slot(16), Expr::Const(1)),
         store(slot(16), Expr::reg(9, 64)),
@@ -173,7 +169,6 @@ fn a_saved_register_read_back_from_the_frame_keeps_its_value() {
     let known = follow(&[
         assign(S0, Expr::Const(0x40)),
         assign(1, Expr::Const(0x41)),
-        // Neither slot was stored with a known value.
         assign(S0, load(slot(20))),
         assign(1, load(slot(24))),
     ]);
@@ -248,10 +243,8 @@ fn a_fixed_register_is_known_in_every_block() {
             Some(&0x5a_4c90),
             "{start:x}"
         );
-        // Nothing else reaches a block the branches do not show the way to.
         assert_eq!(begins[&start].registers.get(&1), None, "{start:x}");
     }
-    // Two blocks that set it differently leave it unknown elsewhere.
     let mut differing = blocks;
     differing[2]
         .stmts
@@ -281,7 +274,6 @@ fn a_word_the_first_block_stores_stays_where_nothing_can_change_it() {
             known.registers.get(&2).copied(),
         )
     };
-    // A jump table's case reads both words.
     let blocks = vec![
         block(0x1000, first),
         block(0x1010, vec![jump(0x1030)]),
@@ -289,11 +281,9 @@ fn a_word_the_first_block_stores_stays_where_nothing_can_change_it() {
         block(0x1030, Vec::new()),
     ];
     assert_eq!(read(&blocks), (Some(7), Some(8)));
-    // A later store to one slot leaves only the other.
     let mut stored = blocks.clone();
     stored[1].stmts.insert(0, store(slot(20), Expr::reg(9, 64)));
     assert_eq!(read(&stored), (Some(7), None));
-    // So does a call after the code took an address between the two.
     let mut taken = blocks.clone();
     taken[1].stmts.splice(
         0..0,
@@ -303,7 +293,6 @@ fn a_word_the_first_block_stores_stays_where_nothing_can_change_it() {
         ],
     );
     assert_eq!(read(&taken), (Some(7), None));
-    // Moving the stack pointer in a later block leaves neither.
     let mut moved = blocks;
     moved[3].stmts.push(assign(
         SP,

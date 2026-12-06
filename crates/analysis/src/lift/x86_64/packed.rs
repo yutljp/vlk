@@ -13,7 +13,6 @@ fn window(parts: &[Expr], start: u64) -> Expr {
     super::super::windows::window(first, parts.get(index + 1), offset)
 }
 
-/// Lane `index` of `bits` from a vector's halves, at the bottom.
 fn lane_of((low, high): &(Expr, Expr), index: u64, bits: u64) -> Expr {
     let per_half = 64 / bits;
     let half = if index < per_half { low } else { high };
@@ -25,7 +24,6 @@ fn lane_of((low, high): &(Expr, Expr), index: u64, bits: u64) -> Expr {
     Expr::bin(BinOp::And, shifted, Expr::constant((1 << bits) - 1))
 }
 
-/// Lanes placed from the bottom of a half.
 fn pack(lanes: Vec<Expr>, bits: u64) -> Expr {
     lanes
         .into_iter()
@@ -175,12 +173,9 @@ fn interleave_properties(mnemonic: Mnemonic) -> Option<(u8, bool)> {
     }
 }
 
-/// The packed SSE instructions, on each 64-bit half: integer lanes, packed
-/// doubles and singles, shuffles, and sign masks.
 pub(super) fn lift_packed(lifter: &mut Lifter, ins: &Instruction) -> Option<()> {
     use Mnemonic::*;
     let destination = xmm(ins.op0_register());
-    // The halves of an xmm operand or of the 16 bytes at a memory one.
     let halves = |index: u32| -> Option<(Expr, Expr)> {
         match ins.op_kind(index) {
             OpKind::Register => {
@@ -433,7 +428,6 @@ pub(super) fn lift_packed(lifter: &mut Lifter, ins: &Instruction) -> Option<()> 
                 return None;
             }
         }
-        // Whole-register byte shifts.
         Pslldq | Psrldq => {
             let Some((low, high)) = halves(0) else {
                 return None;
@@ -646,7 +640,6 @@ pub(super) fn lift_packed(lifter: &mut Lifter, ins: &Instruction) -> Option<()> 
                 return None;
             }
         }
-        // Each source's two doubles summed (or subtracted) into one.
         Haddpd | Hsubpd => {
             let op = if ins.mnemonic() == Haddpd {
                 Operation::FloatAdd(Precision::Double)
@@ -690,8 +683,6 @@ pub(super) fn lift_packed(lifter: &mut Lifter, ins: &Instruction) -> Option<()> 
                 return None;
             }
         }
-        // Conversions lane by lane, widening from the low half or narrowing
-        // into it.
         Cvtdq2pd | Cvtps2pd => {
             let Some(source) = halves(1) else {
                 return None;

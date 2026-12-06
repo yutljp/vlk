@@ -62,10 +62,8 @@ fn cse_unchecked(ir: &mut FunctionIr) {
     }
 }
 
-/// Works bottom-up; only subtrees that contain an operator are bound.
-/// `conditional` holds inside an arm of a select, which runs only when
-/// chosen; `outer` is how often the subtree being bound around `expr`
-/// occurs.
+/// `conditional` holds inside an arm of a select, which runs only when chosen; `outer`
+/// is how often the subtree being bound around `expr` occurs.
 fn bind(
     expr: Expr,
     counts: &HashMap<Expr, usize>,

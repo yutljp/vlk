@@ -1,5 +1,3 @@
-//! Bounded checks of the object readers used by the loader.
-
 use object::{Object, ObjectSection};
 
 fn pe_tables<Pe: object::read::pe::ImageNtHeaders>(bytes: &[u8]) {

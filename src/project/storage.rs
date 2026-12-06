@@ -1,4 +1,3 @@
-//! Atomic annotation persistence.
 use std::fs;
 use std::fs::{File, OpenOptions};
 use std::path::{Path, PathBuf};
@@ -11,7 +10,6 @@ use crate::error::Result;
 
 static NEXT_TEMPORARY_FILE_ID: AtomicU64 = AtomicU64::new(0);
 
-/// Returns the default sidecar path for the supplied binary path.
 #[must_use]
 pub fn path(binary: &Path) -> PathBuf {
     let mut name = binary.as_os_str().to_owned();

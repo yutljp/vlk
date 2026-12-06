@@ -1,13 +1,9 @@
-//! Decoding code into the steps the lifter takes: an instruction with its
-//! delay slot, and the pairs of instructions that make one unaligned access.
-
 use std::collections::HashSet;
 
 use super::decode::{self, Alu, Branch, FloatFormat, Instruction, Op};
 use super::{Step, text};
 use crate::lift::Decoded;
 
-/// The general register an instruction writes, if it writes one.
 pub(super) fn written_register(instruction: &Instruction) -> Option<u8> {
     let Instruction { op, rt, rd, .. } = *instruction;
     Some(match op {
@@ -37,11 +33,8 @@ pub(super) fn written_register(instruction: &Instruction) -> Option<u8> {
     })
 }
 
-/// Whether two instructions are the halves of one unaligned word access:
-/// the left half, which holds the word's most significant bytes, three
-/// bytes past the right on a little-endian processor and three before it
-/// on a big-endian one. The access as a whole, at the word's address, in
-/// the form of a right half.
+/// The left half holds the word's most significant bytes, three bytes past the right on
+/// a little-endian processor and three before it on a big-endian one.
 pub(super) fn unaligned_pair(
     first: &Instruction,
     second: &Instruction,
@@ -106,10 +99,8 @@ pub(super) const NOP: Instruction = Instruction {
     word: 0,
 };
 
-/// The bytes a load or store reaches, as offsets from its base register.
 pub(super) fn bytes_reached(instruction: &Instruction, big: bool) -> Option<std::ops::Range<i64>> {
     let imm = instruction.imm;
-    // The half at the word's lowest address.
     let first = match instruction.op {
         Op::LoadLeft | Op::StoreLeft => big,
         _ => !big,
@@ -124,14 +115,10 @@ pub(super) fn bytes_reached(instruction: &Instruction, big: bool) -> Option<std:
     }
 }
 
-/// How far past one half of an unaligned access its other half is looked
-/// for.
 pub(super) const PAIR_REACH: usize = 8;
 
-/// The other half of the unaligned access `first`, at `index`, begins,
-/// when a few instructions that do not disturb the access lie between the
-/// two: its index and the access as a whole. Compilers put the loads of
-/// what a call takes between the halves.
+/// Compilers put the loads of what a call takes between the halves of an unaligned
+/// access, so a few undisturbing instructions may lie between them.
 pub(super) fn separated_pair(
     at: &impl Fn(usize) -> Option<Instruction>,
     index: usize,
@@ -180,7 +167,6 @@ pub(in crate::lift) fn decode(bytes: &[u8], addr: u64) -> (Vec<Decoded<Step>>, O
     decode_ordered(bytes, addr, false)
 }
 
-/// `decode` for code stored most significant byte first.
 pub(in crate::lift) fn decode_big(bytes: &[u8], addr: u64) -> (Vec<Decoded<Step>>, Option<String>) {
     decode_ordered(bytes, addr, true)
 }
@@ -193,7 +179,6 @@ pub(super) fn decode_ordered(
     let mut decoded = Vec::new();
     let words = bytes.as_chunks::<4>().0;
     let at = |index: usize| words.get(index).and_then(|word| decode::decode(word, big));
-    // The instructions, by index, that a branch in the code goes to.
     let targets: HashSet<usize> = (0..words.len())
         .filter_map(|index| {
             let pc = addr.wrapping_add(index as u64 * 4);
@@ -217,7 +202,6 @@ pub(super) fn decode_ordered(
             );
         };
         let after = then.take();
-        // The second half of a pair joined at its first half.
         let instruction = if joined.contains(&index) {
             NOP
         } else {

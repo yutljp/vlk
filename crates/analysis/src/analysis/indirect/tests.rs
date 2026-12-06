@@ -160,7 +160,6 @@ fn pointer_factory(
     pointer_factory_to(isa, table, factory, None)
 }
 
-/// As `pointer_factory`, with the code of the function called when given.
 fn pointer_factory_to(
     isa: Isa,
     table: bool,
@@ -1131,7 +1130,6 @@ fn indirect_tracking_uses_output_provenance_and_preserved_snapshots() {
 }
 #[test]
 fn code_after_a_resolved_call_that_does_not_return_is_dropped() {
-    // The function called is `jmp .`, which never returns.
     let (program, mut blocks) = pointer_factory_to(
         Isa::X86_64,
         false,
@@ -1164,7 +1162,6 @@ fn code_after_a_resolved_call_that_does_not_return_is_dropped() {
             ..
         }
     ));
-    // One that returns leaves the code after it.
     let (program, mut blocks) =
         pointer_factory(Isa::X86_64, false, constant_factory(Isa::X86_64, 0x80));
     resolve(&mut blocks, &[], &program);

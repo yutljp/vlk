@@ -1,5 +1,3 @@
-//! Runs A32 and T32 integer code through ARM Linux and the IR interpreter.
-
 use std::collections::HashSet;
 use std::fs;
 use std::path::Path;

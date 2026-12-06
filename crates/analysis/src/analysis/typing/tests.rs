@@ -1082,7 +1082,6 @@ fn inferred_pointer_returns_keep_local_pointer_types_in_generated_c() {
     assert!(ir.value_types.is_empty());
 }
 
-/// The type of a 32-bit parameter in rdi whose value is returned through `op`.
 fn parameter_through(op: BinOp) -> CType {
     let mut ir = FunctionIr::single_block(
         Isa::X86_64,
@@ -1149,8 +1148,6 @@ fn a_return_of_only_the_low_byte_is_a_byte() {
     ));
 }
 
-/// `mov r15b, 1` then `mov eax, r15d; ret`, or with `whole` a write of
-/// all of r15 instead.
 fn returns_r15(whole: bool) -> FunctionIr {
     const R15: u16 = 15;
     let one = if whole {

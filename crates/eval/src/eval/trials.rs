@@ -57,7 +57,6 @@ pub fn initial_memory(image: &Image) -> Vec<(u64, u64)> {
     Vec::new()
 }
 
-/// The calling convention of the image's code.
 pub fn convention(image: &Image) -> Convention<'static> {
     match image.isa {
         Isa::Arm32 => Convention {

@@ -1,5 +1,3 @@
-//! Byte-slice inputs for the scalar exception-table decoder.
-
 pub struct Bytes<'a> {
     bytes: &'a [u8],
     at: usize,

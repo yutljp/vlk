@@ -1,5 +1,3 @@
-//! What loading a file needs of each instruction set.
-
 use vlk_base::target::Isa;
 use vlk_loader::loader::Image;
 use vlk_loader::loader::discover::{Decode, Scan, Step, read_word};

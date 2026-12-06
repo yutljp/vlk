@@ -114,7 +114,6 @@ fn inline_local_copies_unchecked(ir: &mut FunctionIr) {
                 index += 1;
                 continue;
             }
-            // Skip a reader that overwrites a register the value reads.
             if let Stmt::Assign { dest: reader, .. } = &block.stmts[use_at]
                 && sources.contains(&reader.index)
             {
@@ -304,7 +303,6 @@ pub fn integer_expression_candidate(ir: &FunctionIr) -> Option<FunctionIr> {
     (remaining < statements).then_some(folded)
 }
 
-/// The registers each block reads.
 fn block_reads(ir: &FunctionIr) -> Vec<std::collections::HashSet<u16>> {
     ir.blocks
         .iter()
@@ -318,7 +316,6 @@ fn block_reads(ir: &FunctionIr) -> Vec<std::collections::HashSet<u16>> {
         .collect()
 }
 
-/// The registers some block other than `index` reads.
 fn reads_elsewhere(
     reads: &[std::collections::HashSet<u16>],
     index: usize,
@@ -363,7 +360,6 @@ fn copy_propagate_with(
     }
 }
 
-/// Whether the last of `stmts` to write `register` is a call.
 pub fn left_by_call(stmts: &[Stmt], register: u16) -> bool {
     stmts
         .iter()
@@ -372,10 +368,8 @@ pub fn left_by_call(stmts: &[Stmt], register: u16) -> bool {
         .is_some_and(|stmt| matches!(stmt, Stmt::Call { .. }))
 }
 
-/// Whether the copy at `index` may fold into `consumer`. One into a variable
-/// of what a call before it left in a parameter's register, such as a
-/// further result, only moves on into another variable: elsewhere the
-/// register would read as the parameter it is named for.
+/// A copy of what a call left in a parameter's register, such as a further result,
+/// only moves into another variable: elsewhere it would read as the parameter.
 fn further_result_moves(
     stmts: &[Stmt],
     index: usize,
@@ -463,7 +457,6 @@ fn copy_propagate_block(
             index += 1;
             continue;
         }
-        // Exactly one consumer, and no redefinition of the sources before it.
         let mut consumer = None;
         let mut foldable = true;
         let loads = reads_memory(&template);
@@ -567,7 +560,6 @@ fn contains_select(expr: &Expr) -> bool {
             .any(contains_select)
 }
 
-/// How many times a statement reads one register.
 fn count_register_reads(stmt: &Stmt, reg: u16) -> usize {
     let mut total = stmt
         .preserved_output_sources()

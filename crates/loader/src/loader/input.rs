@@ -56,7 +56,6 @@ pub enum ByteOrder {
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct RawOptions {
-    /// Instruction set and default ARM mode.
     pub arch: RawArchitecture,
     /// Address of the first input byte. Use a string for full 64-bit precision.
     #[serde(
@@ -98,7 +97,6 @@ fn deserialize_address<'de, D: serde::Deserializer<'de>>(
 }
 
 impl RawArchitecture {
-    /// The instruction set that decodes the code.
     fn isa(self) -> Isa {
         match self {
             RawArchitecture::X86_64 => Isa::X86_64,

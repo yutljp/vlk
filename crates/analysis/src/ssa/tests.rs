@@ -1182,7 +1182,6 @@ fn a_loop_counter_joins_at_the_loop_header() {
         other => panic!("{other:?}"),
     };
     assert_eq!(phi.args, vec![defined(0), defined(1)]);
-    // The parameter n is read at its entry value.
     assert!(ssa.entry.contains_key(&7));
     verify(&ssa).expect("well formed");
 }

@@ -1,5 +1,3 @@
-//! Named storage for words whose Go runtime use proves their value shape.
-
 use std::collections::{BTreeMap, HashSet};
 
 use super::Symbols;
@@ -15,12 +13,9 @@ pub(super) struct Group {
     pub(super) stack_fields: Vec<(String, String, CType)>,
 }
 
-/// A name for each type descriptor of a Go image, from the name Go gives
-/// the type: `type_main_Rect` for `main.Rect`, `type_ptr_main_Rect` for a
-/// pointer to it, `type_slice_string` for `[]string`. A name another
-/// descriptor has, or a long one, ends with the descriptor's address.
-/// An interface table is named after its type and its interface:
-/// `itab_ptr_os_File_io_Writer`.
+/// `type_main_Rect` for `main.Rect`, `type_ptr_main_Rect`, `type_slice_string`; a name
+/// another descriptor has, or a long one, ends with the address. Interface tables read
+/// as `itab_ptr_os_File_io_Writer`.
 pub(super) fn type_names(image: &vlk_loader::loader::Image) -> Vec<(u64, String)> {
     if !image.go {
         return Vec::new();
@@ -59,7 +54,6 @@ pub(super) fn type_names(image: &vlk_loader::loader::Image) -> Vec<(u64, String)
         .collect()
 }
 
-/// `name`, a type as Go writes it, as a C identifier.
 fn type_identifier(name: &str) -> String {
     let mut identifier = String::from("type");
     let word = |identifier: &mut String, text: &str| {

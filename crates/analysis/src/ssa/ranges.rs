@@ -1,13 +1,5 @@
-//! Known bits and value ranges. Each value keeps the bits known to be clear
-//! and set, and the unsigned bounds it lies within. They flow through the
-//! operations that build it, join at φs, and are narrowed on the edge a
-//! branch takes: in the blocks only the true side of `x < 8` reaches, `x`
-//! lies in [0, 7]. As with constant propagation, only the edges that can
-//! run carry values, so a branch the facts decide keeps its other side out
-//! of the joins.
-//!
-//! The same transfer functions answer, for any expression, what it may hold
-//! when nothing is known of the registers it reads.
+//! Known bits and unsigned ranges, joined at φs and narrowed on the edge a branch takes.
+//! As with constant propagation, only edges that can run carry values.
 
 use std::collections::{HashMap, HashSet};
 
@@ -89,7 +81,6 @@ impl Fact {
         Fact::new(zeros, ones, 0, u64::MAX)
     }
 
-    /// Any value below `2^bits`.
     #[must_use]
     pub fn width(bits: u32) -> Fact {
         Fact::TOP.truncate(bits)
@@ -108,13 +99,11 @@ impl Fact {
             && value & self.ones == self.ones
     }
 
-    /// The bits the value may have set.
     #[must_use]
     pub fn possible(self) -> u64 {
         !self.zeros
     }
 
-    /// Every value either fact allows.
     #[must_use]
     pub fn join(self, other: Fact) -> Fact {
         Fact::new(
@@ -126,7 +115,6 @@ impl Fact {
         .unwrap_or(Fact::TOP)
     }
 
-    /// The values both facts allow.
     #[must_use]
     pub fn meet(self, other: Fact) -> Option<Fact> {
         Fact::new(
@@ -137,7 +125,6 @@ impl Fact {
         )
     }
 
-    /// The low `bits` of the value.
     #[must_use]
     pub fn truncate(self, bits: u32) -> Fact {
         if bits >= 64 {
@@ -159,7 +146,6 @@ impl Fact {
         })
     }
 
-    /// The low `bits` of the value, their top bit copied into the bits above.
     #[must_use]
     pub fn sign_extend(self, bits: u32) -> Fact {
         let low = self.truncate(bits);
@@ -183,8 +169,6 @@ impl Fact {
         Fact::bits(low.zeros & (kept >> 1), low.ones & (kept >> 1)).unwrap_or(Fact::TOP)
     }
 
-    /// The bounds as signed numbers of `bits`, of a fact already truncated
-    /// to them.
     fn signed_bounds(self, bits: u32) -> (i64, i64) {
         let sign = 1u64 << (bits - 1);
         if self.hi < sign {
@@ -196,7 +180,6 @@ impl Fact {
         }
     }
 
-    /// How many of the low bits are known.
     fn known_low_bit_count(self) -> u32 {
         (self.zeros | self.ones).trailing_ones()
     }
@@ -458,7 +441,6 @@ pub fn expression(expr: &Expr, read: &dyn Fn(u16, u32) -> Option<Fact>) -> Optio
     })
 }
 
-/// What an operation's result may hold, whatever its arguments.
 fn applied(op: Operation) -> Fact {
     let bits = match op {
         Operation::CountLeadingZeros(bits)
@@ -479,7 +461,6 @@ fn applied(op: Operation) -> Fact {
     Fact::width(bits)
 }
 
-/// What `expr` may hold whatever the registers it reads hold.
 #[must_use]
 pub fn of(expr: &Expr) -> Fact {
     expression(expr, &|_, bits| Some(Fact::width(bits))).unwrap_or(Fact::TOP)
@@ -606,7 +587,6 @@ pub fn refine(cond: Cond, lhs: Fact, rhs: Fact, bits: u32) -> Option<Fact> {
     }
 }
 
-/// The same comparison with its operands exchanged.
 fn swapped(cond: Cond) -> Option<Cond> {
     Some(match cond {
         Cond::Eq | Cond::Ne => cond,
@@ -643,13 +623,11 @@ fn constrained(fact: Fact, bits: u32, low: u32, constraint: Fact) -> Option<Fact
 const MAX_DEFINITION_DEPTH: usize = 4;
 /// How many branches a read's narrowing looks back through.
 const MAX_GUARD_DEPTH: usize = 2;
-/// Sweeps after which the solver gives up rather than settle.
 const MAX_SWEEPS: usize = 64;
 /// Changes to a φ before its moving bounds jump to their ends; twice as
 /// many, and it may hold anything.
 const WIDEN_AFTER_CHANGES: u8 = 3;
 
-/// The facts of a function in SSA form, and how branches narrow them.
 pub struct Ranges<'a> {
     ssa: &'a Ssa,
     facts: Vec<Option<Fact>>,
@@ -657,23 +635,19 @@ pub struct Ranges<'a> {
     edges: HashSet<(usize, usize)>,
     starts: HashMap<u64, usize>,
     pads: HashSet<usize>,
-    /// Where each value is assigned, and at what width.
     definitions: HashMap<u16, (&'a Expr, u32)>,
     /// The blocks entered by one edge only whose branch narrows each value.
     guards: HashMap<u16, Vec<usize>>,
     /// Entry and exit times of each block in a walk of the dominator tree.
     order: Vec<Option<(usize, usize)>>,
     changes: HashMap<u16, u8>,
-    /// What each edge tells of each value, from the facts as they stood
-    /// when first asked in this sweep. The last sweep changes nothing, so
-    /// what it was told agrees with the settled facts; a narrowing sweep
-    /// only lowers facts, so what it was told earlier is looser, not wrong.
+    /// What each edge tells of each value, from the facts when first asked in this sweep.
+    /// The last sweep changes nothing and a narrowing sweep only lowers facts, so a stale
+    /// answer is looser, never wrong.
     told: std::cell::RefCell<HashMap<EdgeConstraintKey, Option<Constraints>>>,
 }
 
-/// An edge between two blocks, a value and how far back reads look.
 type EdgeConstraintKey = (usize, usize, u16, usize);
-/// Constraints on the low bits of a value.
 type Constraints = Vec<(u32, Fact)>;
 
 impl<'a> Ranges<'a> {
@@ -725,7 +699,6 @@ impl<'a> Ranges<'a> {
         Some(fact)
     }
 
-    /// What `expr` may hold in `block`.
     pub fn eval(&self, expr: &Expr, block: usize, depth: usize) -> Option<Fact> {
         expression(expr, &|value, bits| self.read(value, bits, block, depth))
     }
@@ -903,8 +876,6 @@ impl<'a> Ranges<'a> {
         Some(())
     }
 
-    /// The values a branch's operands are built from, as `constrain`
-    /// follows them.
     fn collect_constraint_values(&self, expr: &Expr, definitions: usize, out: &mut Vec<u16>) {
         match expr {
             Expr::Reg { index, .. } => {
@@ -976,7 +947,6 @@ impl<'a> Ranges<'a> {
         changed
     }
 
-    /// The successors a block's last statement can lead to, given the facts.
     fn live_successors(&self, block: usize) -> Vec<usize> {
         let successors = &self.ssa.successors[block];
         match self.ssa.ir.blocks[block].stmts.last() {
@@ -1072,7 +1042,6 @@ impl<'a> Ranges<'a> {
         changed
     }
 
-    /// What `arg` holds as it reaches a φ along the edge from `from` to `to`.
     fn incoming(&self, from: usize, to: usize, arg: u16) -> Option<Fact> {
         let Some(mut fact) = self.read(arg, 64, from, MAX_GUARD_DEPTH) else {
             return None;
@@ -1214,7 +1183,6 @@ impl<'a> Ranges<'a> {
     }
 }
 
-/// Whether every value the fact allows has a case.
 fn covered(fact: Fact, cases: &[(i64, u64)]) -> bool {
     if fact.hi - fact.lo >= 4096 {
         return false;
@@ -1223,7 +1191,6 @@ fn covered(fact: Fact, cases: &[(i64, u64)]) -> bool {
     (fact.lo..=fact.hi).all(|value| !fact.contains(value) || values.contains(&value))
 }
 
-/// What the rewrite changed, by kind.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub struct Changes {
     pub masks: usize,
@@ -1241,13 +1208,8 @@ impl Changes {
     }
 }
 
-/// Rewrites what the facts make redundant: a mask over a value that already
-/// fits it, a sign extension of a value that is never negative, a read of a
-/// value the branches leave one choice for, a branch they decide, a signed
-/// test against zero of a value that is one or zero, and the cases of a
-/// switch its index never takes. A mask or an extension goes
-/// only where the expression keeps its width, which types are read from,
-/// and reads under a comparison or a signed operation keep the width it
+/// A mask or an extension goes only where the expression keeps its width, which types
+/// are read from; reads under a comparison or a signed operation keep the width it
 /// acts at, as constant propagation's do.
 pub fn simplify(ir: &mut FunctionIr) -> Changes {
     crate::passes::checked("ssa::ranges::simplify", ir, simplify_unchecked)

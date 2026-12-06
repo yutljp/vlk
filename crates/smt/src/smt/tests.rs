@@ -756,7 +756,6 @@ fn an_operation_names_a_long_argument_and_means_what_it_does_inline() {
         );
         proofs.predicate(format!("{op:?} of itself"), &outer, &outer_inline);
     }
-    // A short argument stays in place.
     let short = Value {
         term: "r0".to_owned(),
         defined: "true".to_owned(),

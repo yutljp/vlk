@@ -1,5 +1,3 @@
-//! Executes parsed binary, script and transport operations.
-
 use std::path::Path;
 use std::process::ExitCode;
 
@@ -427,8 +425,6 @@ pub(crate) fn run(
     Ok(ExitCode::SUCCESS)
 }
 
-/// Prints the candidates of a similarity search with the evidence for each, and
-/// then the functions that could not be compared.
 fn print_similar(report: &vlk::similar::Report) {
     for candidate in &report.matches {
         println!(
@@ -478,8 +474,6 @@ fn overlay_options(text: &str, options: vlk::symbolic::Options) -> Result<vlk::s
     Ok(parsed)
 }
 
-/// Prints a symbolic exploration as text: the reason it stopped, the inputs it
-/// found, and the path it took. Fails when an input memory address is not valid.
 fn print_exploration(report: &vlk::symbolic::Report) -> Result<()> {
     println!("{} ({} states)", report.reason, report.paths);
     if let Some(inputs) = &report.inputs {
@@ -533,8 +527,6 @@ fn print_exploration(report: &vlk::symbolic::Report) -> Result<()> {
     Ok(())
 }
 
-/// Prints the result of an emulation as text: why it stopped, its output, the
-/// files it wrote and the memory it was asked to read.
 fn print_emulation(report: &vlk::emulation::Report) {
     println!(
         "Stop: {} at {}\nReturn: {}",
@@ -552,8 +544,6 @@ fn print_emulation(report: &vlk::emulation::Report) {
     }
 }
 
-/// Prints indicators grouped by kind, each with its sources and the places
-/// that refer to it.
 fn print_indicators(indicators: Vec<vlk::iocs::Indicator>) {
     let mut current = String::new();
     for indicator in indicators {

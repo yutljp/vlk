@@ -88,7 +88,6 @@ pub(crate) fn remainder_scan(
         let width = dest_ref.width;
         let value = strip_and_mask(value);
         match value {
-            // A zero-extension mask acts as a copy.
             Expr::Bin {
                 op: vlk_ir::ir::BinOp::And,
                 lhs,
@@ -268,7 +267,6 @@ fn is_shift_of(index: &u16, aliases: &[u16], statements: &[Stmt]) -> bool {
         })
 }
 
-/// The register of `reg * const`.
 fn multiply_constant_register(expr: &Expr) -> Option<u16> {
     let Expr::Bin {
         op: vlk_ir::ir::BinOp::Mul,
@@ -456,7 +454,6 @@ fn origin(statements: &[Stmt], position: usize, expr: &Expr) -> Option<(u16, Opt
     }
 }
 
-/// Whether `a` read at `at_a` and `b` read at `at_b` hold the same value.
 pub(crate) fn same_value(
     statements: &[Stmt],
     at_a: usize,

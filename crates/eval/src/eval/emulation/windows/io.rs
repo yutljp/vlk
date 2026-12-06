@@ -1,5 +1,3 @@
-//! Synchronous Windows handles backed by the shared in-memory files.
-
 use super::{Runner, Stop};
 
 pub(super) const STANDARD: [u64; 3] = [0x10, 0x14, 0x18];

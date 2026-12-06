@@ -153,13 +153,11 @@ pub(super) fn memory_address(instruction: &Instruction) -> Option<Expr> {
             Some(Expr::bin(BinOp::Add, Expr::reg(segment, 64), address))
         }
         (Some(segment), None) => Some(Expr::reg(segment, 64)),
-        // No base, index or displacement addresses zero.
         (None, None) => Some(Expr::constant(0)),
         (None, address) => address,
     }
 }
 
-/// The slot holding the low half of an xmm register.
 pub(super) fn xmm(reg: Register) -> Option<u16> {
     (reg.is_xmm() && reg.number() < 16).then(|| vlk_arch::arch::x86::XMM0 + 2 * reg.number() as u16)
 }
@@ -297,7 +295,6 @@ pub(super) fn write_operand(
     }
 }
 
-/// The width in bits of a general register or memory operand.
 pub(super) fn operand_width(instruction: &Instruction, index: u32) -> Option<u8> {
     match instruction.op_kind(index) {
         OpKind::Register if high_byte(instruction.op_register(index)).is_some() => Some(8),

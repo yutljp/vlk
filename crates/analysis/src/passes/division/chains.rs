@@ -7,16 +7,10 @@ use crate::passes::division::unwrap_leaf;
 use vlk_ir::ir::visit::assignment;
 use vlk_ir::ir::{Expr, Stmt};
 
-/// Recognizes the signed 64-bit high-part constant-reciprocal chain:
-///
-/// ARM64:   `p = hi128S(a, M)`, then either `r = p + p lsr 63` (k = 0) or
-///          `m = asr(p, k); r = m + p lsr 63`.
-/// x86-64:  `p = hi128S(a, M); low = a * M; q = p;` … then
-///          `s = shr(p, 63)`, an optional `sar(p, k)`, and
-///          `r = sign-part + main-part` in either operand order.
-///
-/// Between the multiply and the sum only register copies, zero-extension masks
-/// of the product and one low-half multiply may appear; anything else aborts.
+/// The signed 64-bit reciprocal chain. ARM64: `p = hi128S(a, M)`, then `r = p + p lsr 63`
+/// or `m = asr(p, k); r = m + p lsr 63`. x86-64: `s = shr(p, 63)`, an optional `sar(p, k)`,
+/// and their sum in either order. Between them only copies, zero-extension masks of the
+/// product and one low-half multiply may appear.
 pub(crate) fn signed64_chain(
     statements: &[Stmt],
     start: usize,

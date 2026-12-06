@@ -1,5 +1,3 @@
-//! A32 direct-call targets whose complete bodies occur in a signature set.
-
 use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 
 use std::time::Instant;

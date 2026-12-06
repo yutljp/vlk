@@ -1,5 +1,3 @@
-//! Exercises bounded ELF and PE unpacking through the CLI, script API, MCP, and serve API.
-
 mod common;
 
 use std::fs;
@@ -355,7 +353,6 @@ fn windows_programs_are_recovered_with_the_imports_they_resolve() {
             .find(|section| section.name == ".payload")
             .expect("the packed section")
             .vaddr;
-        // Packed, the section does not read as the function it holds.
         assert_ne!(
             packed.image().read_vaddr(payload, 1),
             Some(&[if architecture == "x86_64" { 0x48 } else { 0xff }][..]),
@@ -380,7 +377,6 @@ fn windows_programs_are_recovered_with_the_imports_they_resolve() {
                 .any(|region| region.address == vlk::addr::format(payload)),
             "{architecture}: {report:?}"
         );
-        // The function the program resolved by name is called by name.
         let printed = binary
             .decompile(payload, None, None)
             .expect("decompiling the recovered function");
@@ -414,8 +410,6 @@ fn windows_programs_are_recovered_with_the_imports_they_resolve() {
                 (String::from_utf8_lossy(import.library()).into_owned(), name)
             })
             .collect();
-        // The imports of the start, then those it resolved, in the order
-        // of their slots.
         let expected = [
             ("kernel32.dll", "LoadLibraryA"),
             ("kernel32.dll", "GetProcAddress"),
@@ -660,8 +654,6 @@ fn a_program_mapped_into_allocated_memory_is_recovered() {
                 "{architecture}: {name}"
             );
         }
-        // The import the carrying program resolved is the one the file
-        // lists, once.
         let imports: Vec<(String, String)> = file
             .imports()
             .expect("reading the saved imports")

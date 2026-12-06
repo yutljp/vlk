@@ -56,8 +56,6 @@ fn run(ir: &FunctionIr, registers: &[(u16, u64)]) -> Outcome {
     )
 }
 
-/// Runs `original` and its eliminated form, once and twice over, and
-/// checks both return `expected`.
 fn compare(original: &FunctionIr, registers: &[(u16, u64)], expected: u64) -> FunctionIr {
     let before = run(original, registers);
     assert_eq!(
@@ -153,7 +151,6 @@ fn cse_processes_each_original_statement_once() {
         assert!(matches!(&before, Outcome::Return { value, .. } if *value == expected));
         assert_eq!(run(&changed, &[(7, input)]), before);
     }
-    // The sum, then the product of it, each bound once.
     let shared = Expr::reg(TEMP_BASE, 64);
     assert_eq!(
         definitions(&changed)[..2],

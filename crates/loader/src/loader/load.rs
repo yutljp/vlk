@@ -1,5 +1,3 @@
-//! Loading a file into an image, stage by stage.
-
 use std::collections::{BTreeMap, HashMap};
 use std::ops::Bound;
 use std::path::Path;
@@ -25,10 +23,8 @@ pub(crate) const MAX_EXPORTS: usize = 1 << 20;
 
 static NEXT_UNPACKED_IMAGE: AtomicU64 = AtomicU64::new(0);
 
-/// Loads a normal or explicitly described raw image. `scan` gives what
-/// finds functions in the code of an instruction set, when nothing in the
-/// file names them. `restore` may put back what an earlier load found
-/// and return true, and the rest of loading is then left out.
+/// Loads a normal or explicitly described raw image. `restore` may put back what an
+/// earlier load found and return true, and the rest of loading is then left out.
 pub fn load(
     path: &Path,
     arch: Option<Architecture>,
@@ -211,8 +207,6 @@ pub fn load(
     Ok(image)
 }
 
-/// What `read_input` returns: the bytes to parse, with the digest of the
-/// file as it was read and the report and recovered bytes of a packed file.
 struct InputFile {
     input: bytes::Bytes,
     digest: [u8; 32],
@@ -342,18 +336,14 @@ fn file_sections(
     sections
 }
 
-/// What `branch_relocations` finds: the target of each branch by address, the
-/// symbol names of relocations by address, and the places given to outside symbols.
 struct BranchRelocations {
     relocations: BTreeMap<u64, u64>,
     relocation_symbols: BTreeMap<u64, String>,
     outside: Vec<(String, u64)>,
 }
 
-/// Finds the branches that a relocatable object leaves to its relocations,
-/// as the address of each and its target, and the addresses of relocations
-/// that name a symbol. Also returns the places given to the symbols the object
-/// does not define, by name, and adds a `.plt` section to `sections` to hold them.
+/// The branches a relocatable object leaves to its relocations, and the places given
+/// to symbols it does not define, held in a `.plt` section added to `sections`.
 fn branch_relocations(
     file: &ObjFile,
     bases: &HashMap<object::SectionIndex, u64>,
@@ -483,10 +473,8 @@ fn has_branch_type(isa: Isa, file: &ObjFile, relocation: &object::Relocation) ->
         ),
         Isa::RiscV64 => match r_type {
             object::elf::R_RISCV_JAL | object::elf::R_RISCV_RVC_JUMP => true,
-            // A RISC-V call is two instructions with one relocation at
-            // the first. For a symbol the object defines the relocation
-            // is applied to them; for another, the first is given the
-            // place that stands for the symbol.
+            // A RISC-V call is two instructions with one relocation at the first: applied for a
+            // symbol the object defines; otherwise the first gets the symbol's place.
             object::elf::R_RISCV_CALL | object::elf::R_RISCV_CALL_PLT => {
                 matches!(relocation.target(), object::RelocationTarget::Symbol(index)
                     if file.symbol_by_index(index).is_ok_and(|symbol| symbol.is_undefined()))
@@ -525,7 +513,6 @@ fn x86_branch_address(
     Some(base.wrapping_add(offset.saturating_sub(1)))
 }
 
-/// Names the addresses of the data symbols of the file.
 fn data_symbols(
     file: &ObjFile,
     bases: &HashMap<object::SectionIndex, u64>,
@@ -582,8 +569,6 @@ fn physical(address: u64, arm: bool) -> u64 {
     if arm { address & !1 } else { address }
 }
 
-/// Makes the functions that the symbol tables, the linkage stubs, the places
-/// given to outside symbols and the exports of the file name.
 fn symbol_functions(
     file: &ObjFile,
     bases: &HashMap<object::SectionIndex, u64>,
@@ -1105,7 +1090,6 @@ pub fn debug_path(binary: &Path, bytes: &[u8]) -> Option<std::path::PathBuf> {
     Some(binary.with_file_name(filename))
 }
 
-/// The image that unpacking `packed` recovered, loaded from its bytes.
 pub fn load_unpacked(
     packed: &Image,
     recovered: Vec<u8>,
@@ -1162,7 +1146,6 @@ fn load_dumped(bytes: &[u8], scan: &dyn Fn(Isa) -> Option<&'static dyn Scan>) ->
     ))
 }
 
-/// The function of that name.
 #[cfg(test)]
 pub(crate) fn named<'a>(image: &'a Image, name: &str) -> &'a Function {
     image

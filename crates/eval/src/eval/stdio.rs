@@ -1,5 +1,3 @@
-//! In-memory files and opaque C stream handles shared by execution engines.
-
 use std::collections::BTreeMap;
 
 use super::emulation::io::Operation;

@@ -5,10 +5,8 @@
 pub struct Registers([u128; 3]);
 
 impl Registers {
-    /// One more than the highest index a set holds.
     pub const LIMIT: u16 = 384;
 
-    /// The set of the indices below 128 whose bits `bits` has set.
     #[must_use]
     pub const fn from_low(bits: u128) -> Self {
         Self([bits, 0, 0])
@@ -59,7 +57,6 @@ impl Registers {
     }
 }
 
-/// The registers of a set, lowest first.
 pub struct Iter {
     words: [u128; 3],
     word: usize,

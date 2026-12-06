@@ -1,5 +1,3 @@
-//! C file stream operations over explicitly supplied in-memory files.
-
 use super::{Arguments, Operation, error};
 use crate::eval::emulation::{HEAP_SIZE, Runner, Stop};
 use vlk_types::types::{CallKind, Convention};
@@ -89,7 +87,6 @@ impl Runner<'_> {
         Some(self.store_bytes(base, &bytes).map(|()| count))
     }
 
-    // Argument and memory failures abort the entire libc call.
     pub(super) fn file_hook(
         &mut self,
         operation: Operation,

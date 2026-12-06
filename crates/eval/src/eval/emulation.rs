@@ -1,5 +1,3 @@
-//! Strict execution using the interpreter's expression and register semantics.
-
 mod cxx;
 pub(crate) mod hooks;
 mod imports;
@@ -62,7 +60,6 @@ struct Runner<'a> {
     socket_position: usize,
     sockets: HashMap<u64, SocketState>,
     code: HashMap<u64, Vec<Block>>,
-    /// Code lifted from memory the program wrote, with the bytes it had.
     written_code: HashMap<u64, (Vec<u8>, Vec<Block>)>,
     recovery: Option<strings::Recovery>,
     windows: Option<windows::Process>,
@@ -327,8 +324,6 @@ fn run_with_recovery(
     Ok(runner.report(stopped, &before, stack, &physical))
 }
 
-/// Returns the first heap address past the bytes that the options placed
-/// on the heap, so that allocation starts after them.
 fn reserved_heap_end(machine: &Machine<'_>, options: &Options, heap_base: u64) -> Result<u64> {
     let mut heap_next = heap_base;
     for &address in machine.memory.keys() {
@@ -572,7 +567,6 @@ impl Runner<'_> {
             && self.windows_mapped_program(address).is_none()
     }
 
-    /// The bytes the program wrote from `address` on, at most `limit`.
     fn written_bytes(&self, address: u64, limit: u64) -> Vec<u8> {
         let mut bytes = Vec::new();
         let mut at = address;
@@ -1064,7 +1058,6 @@ impl Runner<'_> {
         statement: &Stmt,
         depth: usize,
     ) -> std::result::Result<Option<u64>, Stop> {
-        // Every error here stops this instruction and the entire run.
         match statement {
             Stmt::Assign { dest, value, .. } => {
                 let origin = self.origin(value);
@@ -1352,8 +1345,6 @@ impl Runner<'_> {
         Ok(None)
     }
 
-    /// Runs an atomic memory instruction: a load, store, exchange,
-    /// compare-and-exchange or read-modify-write.
     fn atomic(
         &mut self,
         op: vlk_ir::ir::AtomicOp,

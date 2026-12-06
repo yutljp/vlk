@@ -53,7 +53,6 @@ use vlk_program::program::Program;
 pub use convention::callee_cleanup;
 pub use convention::convention_of;
 
-/// What an instruction does with the address it names.
 #[derive(Clone, Copy, Debug)]
 pub enum ReferenceKind {
     Branch,
@@ -63,14 +62,12 @@ pub enum ReferenceKind {
     Address,
 }
 
-/// An address an instruction names.
 #[derive(Clone, Copy, Debug)]
 pub struct Reference {
     pub address: u64,
     pub kind: ReferenceKind,
 }
 
-/// One instruction as text, with where it ends and the address it names.
 #[derive(Debug)]
 pub struct RawInstruction {
     pub addr: u64,
@@ -79,12 +76,10 @@ pub struct RawInstruction {
     pub reference: Option<Reference>,
 }
 
-/// Loads a binary and finds its functions.
 pub fn load(path: &std::path::Path) -> vlk_base::error::Result<Image> {
     load_with_arch(path, None)
 }
 
-/// `load`, selecting a universal Mach-O slice when requested.
 pub fn load_with_arch(
     path: &std::path::Path,
     arch: Option<vlk_loader::loader::Architecture>,
@@ -92,12 +87,10 @@ pub fn load_with_arch(
     vlk_loader::loader::load(path, arch, None, &scan, |_| false)
 }
 
-/// What lifting needs to know of the functions a body calls.
 pub type Summaries<'a> = &'a dyn Fn(u64) -> Summary;
 
-/// Splits the function at `addr` into basic blocks; `extra_targets` adds
-/// block starts the branches alone do not show, such as jump-table cases.
-/// What each callee takes and whether it returns comes from its summary.
+/// `extra_targets` adds block starts the branches alone do not show, such as jump-table
+/// cases.
 pub fn lift(
     program: &Program,
     addr: u64,
@@ -182,7 +175,6 @@ pub(crate) fn call_summary(summary: Summary) -> Summary {
     }
 }
 
-/// `lift`, knowing of callees only what `summaries` says.
 pub fn lift_with(
     program: &Program,
     addr: u64,
@@ -237,13 +229,9 @@ pub fn lift_with(
     })
 }
 
-/// Every convention lets a call change the zmm bits above the ymm ones,
-/// zmm16 to zmm31 and the mask registers. Calls leave them out of what they
-/// change, so the functions that never name them pay nothing for them; in a
-/// function that does, each call gets the change made explicit for the
-/// ones it names. A function that only clears them, as each VEX write
-/// does, has the clearing dropped: no caller relies on what a call leaves
-/// there.
+/// Every convention lets a call change the zmm bits above ymm, zmm16 to zmm31 and the
+/// mask registers; only functions that name them get the change made explicit. A
+/// clearing alone, as each VEX write does, is dropped: no caller relies on it.
 fn clobber_wide_registers(blocks: &mut [Block]) {
     let wide = vlk_arch::arch::x86::ZMM_UPPER..vlk_arch::arch::x86::SLOTS;
     let clears = |stmt: &Stmt| matches!(stmt, Stmt::Assign { dest, value: Expr::Const(0), .. } if wide.contains(&dest.index));
@@ -465,10 +453,8 @@ fn lift_bytes(
     }
 }
 
-/// Drops the calls to the stack probe compilers place before they grow a
-/// frame by a page or more. The probe touches each page the frame will
-/// cover and keeps the registers the code around it uses, the arguments
-/// included, which a call would leave unknown.
+/// The stack probe touches each page the frame will cover and keeps the registers around
+/// it, the arguments included, which a call would leave unknown.
 fn drop_stack_probes(blocks: &mut [Block], image: &Image) {
     if !matches!(
         image.format,
@@ -478,8 +464,6 @@ fn drop_stack_probes(blocks: &mut [Block], image: &Image) {
     }
     let sp = vlk_arch::arch::stack_pointer(image.isa);
     for block in blocks {
-        // The import slot each register was loaded from in this block, and
-        // the constant addresses the code computes on the way there.
         let mut slots: HashMap<u16, u64> = HashMap::new();
         let mut addresses: HashMap<u16, u64> = HashMap::new();
         let mut probes = Vec::new();
@@ -593,8 +577,6 @@ fn drop_stack_probes(blocks: &mut [Block], image: &Image) {
 
 const LINK_REGISTER: u16 = 30;
 
-/// The statement right after the call at `call` that loads the link
-/// register back from the top of the stack.
 fn link_restore(stmts: &[Stmt], call: usize, sp: u16) -> Option<usize> {
     let position = call.checked_add(1)?;
     match stmts.get(position)? {
@@ -611,8 +593,6 @@ fn link_restore(stmts: &[Stmt], call: usize, sp: u16) -> Option<usize> {
     }
 }
 
-/// The last store of the link register before the call at `call`, when it
-/// stores to the stack.
 fn link_save(stmts: &[Stmt], call: usize, sp: u16) -> Option<usize> {
     let position = stmts[..call].iter().rposition(|stmt| {
         matches!(stmt, Stmt::Store { value: Expr::Reg { index, width: 64 }, width: 8, .. }
@@ -632,8 +612,6 @@ fn link_save(stmts: &[Stmt], call: usize, sp: u16) -> Option<usize> {
     from_sp.then_some(position)
 }
 
-/// The constant an address expression of constants, additions and
-/// registers holding known constants computes.
 fn known_address(expr: &Expr, addresses: &HashMap<u16, u64>) -> Option<u64> {
     match expr {
         Expr::Const(value) => Some(*value),
@@ -687,8 +665,6 @@ fn rotate(value: Expr, amount: Expr, width: u8, right: bool) -> Expr {
     )
 }
 
-/// `value`, `width` bits wide, with the order of the bytes reversed within
-/// each `chunk` bytes.
 fn reverse_bytes(value: Expr, width: u8, chunk: u8) -> Expr {
     use vlk_ir::ir::BinOp;
     let bytes = width / 8;

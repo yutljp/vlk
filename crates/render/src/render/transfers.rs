@@ -590,10 +590,8 @@ fn ordered_copy(nodes: &[Node], ctx: &Ctx<'_>) -> Option<Transfer> {
     )
 }
 
-/// Prints the copy of `bytes` bytes from `source` to `destination` that
-/// replaces `words` loads, their stores and the statements between them:
-/// as a structure assignment where both are one record, else as a call,
-/// through a temporary when statements run between the reads and writes.
+/// A structure assignment where both are one record, else a call, through a temporary
+/// when statements run between the reads and writes.
 fn print_copy(
     source: &Expr,
     destination: &Expr,

@@ -1,5 +1,3 @@
-//! Results returned through a pointer the caller passes.
-
 use std::collections::HashSet;
 
 use vlk_ir::ir::{FunctionIr, Stmt};
@@ -46,11 +44,8 @@ pub(super) fn name_indirect_result(ir: &mut FunctionIr) {
     }
 }
 
-/// Drops each value `AArch64` code leaves in x8, its indirect result
-/// register, that no path reads before the register changes: a call reads
-/// it unnamed only when its callee may return through memory, so a
-/// compiler's scratch there, as a jump table's computed target, is dead
-/// before calls of callees known to take no result address.
+/// Drops values `AArch64` code leaves in x8 that no path reads: a call reads x8 only
+/// when its callee may return through memory.
 pub(super) fn drop_unread_indirect_result(ir: &mut FunctionIr, program: &Program) {
     const INDIRECT: u16 = 8;
     if ir.isa != vlk_base::target::Isa::AArch64 {
@@ -61,9 +56,6 @@ pub(super) fn drop_unread_indirect_result(ir: &mut FunctionIr, program: &Program
         vlk_ir::ir::visit::collect_reads(expr, &mut read);
         read.contains(&INDIRECT)
     };
-    // Whether x8's value is needed before the statement, given whether it
-    // is after it. A call whose callee's summary takes no result address
-    // reads it only where its expressions name it.
     let before = |stmt: &Stmt, after: bool| match stmt {
         _ if stmt.operands().into_iter().any(reads) => true,
         // A declared call reads x8 only for the result its declaration

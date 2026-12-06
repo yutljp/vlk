@@ -1,5 +1,3 @@
-//! Checks indicator extraction from source-built executable fixtures.
-
 mod common;
 
 use std::io::Write;

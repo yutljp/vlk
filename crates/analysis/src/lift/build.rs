@@ -1,5 +1,3 @@
-//! Building the blocks of a function from its decoded instructions.
-
 use std::collections::{HashMap, HashSet};
 
 use vlk_base::error::LiftError;
@@ -12,10 +10,9 @@ use super::carry::{self, Carried, Exit, drop_unread_compare_operands, finish_blo
 use super::machine::{Decoded, Machine};
 use super::{Summaries, arm32, calls, constants, execution, exits};
 
-/// Completes what an instruction's statements leave open: a note where
-/// the lifter could not express an operand, the registers an unsupported
-/// instruction may write, and what the instruction does to the flags where
-/// the lifter did not say.
+/// Fills in what an instruction's statements leave open: a note where an operand
+/// could not be expressed, the registers an unsupported instruction may write, and
+/// unknown flags where the lifter did not say.
 fn finish_instruction<M: Machine>(
     machine: &mut M,
     instruction: &M::Instruction,
@@ -52,8 +49,6 @@ fn finish_instruction<M: Machine>(
     state.touched |= sets || state.written || (unsupported && !reads);
 }
 
-/// The block at `address` begins: with the flags and the constants an
-/// earlier lift found the blocks before it to leave.
 fn begin<M: Machine>(machine: &mut M, calls: &mut calls::Calls, carried: &Carried, address: u64) {
     calls.enter(address, carried.constants.get(&address));
     let state = &mut machine.out().flags;
@@ -62,8 +57,6 @@ fn begin<M: Machine>(machine: &mut M, calls: &mut calls::Calls, carried: &Carrie
     machine.enter_block();
 }
 
-/// The block that began at `start` and holds `stmts`, with the flags the
-/// machine's code leaves.
 fn end<M: Machine>(
     machine: &mut M,
     isa: Isa,
@@ -154,10 +147,8 @@ fn decode_with_fragments<M: Machine>(
     (decoded, stop)
 }
 
-/// The blocks, lifted once to find the blocks that read flags they do not
-/// know and the flags each block ends with, and again where every block
+/// Lifts once to find blocks that read unknown flags, and again where every block
 /// before such a block ends with flags of one shape, which then carry over.
-/// Also returns the code the branches out of it continue in.
 fn build_carrying<M: Machine>(
     program: &Program,
     summaries: Summaries<'_>,
@@ -218,8 +209,6 @@ fn build_carrying<M: Machine>(
     Ok((blocks, pulled))
 }
 
-/// The blocks, the flags each leaves, and the code its branches out continue
-/// in.
 type BuiltBlocks = (Vec<Block>, HashMap<u64, Exit>, exits::ContinuedCode);
 
 #[expect(
@@ -238,9 +227,7 @@ fn build<M: Machine>(
 ) -> Result<BuiltBlocks, LiftError> {
     let image = &program.image;
     let mut exits = HashMap::new();
-    // The address of the instruction ending each block that a branch ends.
     let mut ends = HashMap::new();
-    // Where the code goes on past each start that left no block.
     let mut passed: HashMap<u64, u64> = HashMap::new();
     if decoded.is_empty() {
         return Err(LiftError::NoInstructions);
@@ -284,10 +271,8 @@ fn build<M: Machine>(
         expected = d.next;
         if d.pc != block_start && targets.contains(&d.pc) {
             pending.extend(std::mem::take(&mut machine.out().stmts));
-            // Instructions without statements, such as padding, leave no
-            // block, unless they set flags a later block may read or a
-            // jump table lands on them. The branches to them go on to the
-            // next block instead.
+            // Instructions without statements, such as padding, leave no block unless they
+            // set flags a later block may read or a jump table lands on them.
             if pending.is_empty()
                 && !machine.out().flags.touched
                 && !extra_targets.contains(&block_start)

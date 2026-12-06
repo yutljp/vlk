@@ -1,5 +1,3 @@
-//! LSDA references indexed by Mach-O compact unwind tables.
-
 use object::{Object, ObjectSegment};
 
 use super::{Region, lsda};

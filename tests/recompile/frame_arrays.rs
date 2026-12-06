@@ -1,10 +1,8 @@
 use super::*;
 
-/// Compiles `source` without optimization, prints each of `functions`, and
-/// runs the printed C next to the original on every input: both, and the
-/// interpreter on the IR where it makes no call, must return the same
-/// 32-bit value. Each function takes successive wrapping 32-bit arguments
-/// starting at the input; calls in the printed C reach the originals.
+/// Runs the unoptimized `source`'s printed `functions` next to the originals, and the
+/// interpreter where the IR makes no call, on successive wrapping 32-bit arguments from
+/// each input: all must return the same 32-bit value.
 pub(crate) fn check_against_original(
     pass: &str,
     source: &str,

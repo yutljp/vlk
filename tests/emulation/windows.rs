@@ -1,5 +1,3 @@
-//! Windows process setup, export resolution and API boundary checks.
-
 use std::io::{BufRead as _, BufReader, Write as _};
 use std::path::Path;
 use std::process::{Output, Stdio};
@@ -1351,7 +1349,6 @@ fn windows_rejects_invalid_process_options_and_pe_tables() {
 fn wine_output(command: &mut Command, phase: &str, timeout: Duration) -> std::io::Result<Output> {
     let stdout = fixtures().join(format!("wine-{phase}.stdout"));
     let stderr = fixtures().join(format!("wine-{phase}.stderr"));
-    // Each I/O failure prevents this command's output from being compared.
     let mut child = command
         .env("WINEDLLOVERRIDES", "winedbg.exe=d")
         .stdout(fs::File::create(&stdout)?)

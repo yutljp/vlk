@@ -57,8 +57,6 @@ pub(crate) fn declaration(types: &FunctionTypes) -> Option<DeclaredSignature> {
     Some(callee_declaration(types))
 }
 
-/// The declaration `types` give a function, whether or not it passes an
-/// aggregate.
 pub(crate) fn callee_declaration(types: &FunctionTypes) -> DeclaredSignature {
     let abi = (|| {
         let profile = match types.abi_profile {

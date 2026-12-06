@@ -1,5 +1,3 @@
-//! Symbolic templates for branch, memory, demand and expression rewrites.
-
 use super::*;
 use vlk_base::target::Isa;
 use vlk_ir::ir::{Block, FunctionIr, RegRef};

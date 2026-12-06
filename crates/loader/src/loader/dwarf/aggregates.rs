@@ -1,5 +1,3 @@
-//! Aggregate declarations and flattened member paths from DWARF.
-
 use super::{
     attribute, attribute_offset, attribute_string, byte_count, layout, plausible_type, source_id,
     type_name, type_size,
@@ -249,7 +247,6 @@ fn aggregate_members(
     })
 }
 
-/// Each structure's name and direct fields: offset, name and type.
 type StructureFields = std::collections::HashMap<
     gimli::UnitOffset,
     (Option<String>, Vec<(u64, String, gimli::UnitOffset)>),

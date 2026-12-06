@@ -46,8 +46,6 @@ pub(super) const DIRECTION: u16 = vlk_ir::ir::TEMP_BASE + 0x4d;
 
 pub(super) struct Lifter<'a> {
     out: super::Emitter,
-    /// What each instruction reads and writes, for the registers an
-    /// unsupported one may change.
     info: iced_x86::InstructionInfoFactory,
     /// The body of a `rep` string instruction's loop, after its test.
     extra: Vec<(Block, Option<Flags>)>,
@@ -82,12 +80,10 @@ impl<'a> Lifter<'a> {
         self.out.set_flags(Some(flags));
     }
 
-    /// `cond` under the flags; flags set in another block are unknown.
     fn test(&self, cond: Cond) -> Test {
         self.out.test(cond, vlk_base::target::Isa::X86_64)
     }
 
-    /// The condition code `code` under the flags.
     fn condition_test(&self, code: ConditionCode) -> Test {
         let parity = |even| {
             self.out
@@ -103,7 +99,6 @@ impl<'a> Lifter<'a> {
         }
     }
 
-    /// The carry flag as one or zero, when the flags here decide it.
     fn carry(&self) -> Option<Expr> {
         self.test(Cond::Cc)
             .select(Expr::constant(1), Expr::constant(0))
@@ -143,7 +138,6 @@ impl<'a> Lifter<'a> {
     }
 }
 
-/// The registers, as the IR numbers them, an instruction may write.
 fn written_registers(
     instruction_info_factory: &mut iced_x86::InstructionInfoFactory,
     instruction: &Instruction,
@@ -396,7 +390,6 @@ fn lift_instruction(
             _ => 1,
         };
         let bits = width * 8;
-        // Flags from another block are unknown here.
         let Some(value) = lifter
             .condition_test(ins.condition_code())
             .select(Expr::constant(1), Expr::constant(0))
@@ -817,7 +810,6 @@ fn lift_instruction(
                 lifter.set_flags(Flags::carry(flipped));
             }
         }
-        // The kernel's call: its number and arguments in registers.
         Mnemonic::Syscall | Mnemonic::Int
             if ins.mnemonic() == Mnemonic::Syscall
                 || (ins.immediate8() == 0x80

@@ -77,11 +77,8 @@ pub fn members(size: u8, views: &[(i64, u8, bool)]) -> Vec<String> {
     members.into_iter().map(|(_, member)| member).collect()
 }
 
-/// A structure's fields, each an offset and a type.
 type Fields = Vec<(u64, super::CType)>;
 
-/// The fields of a structure grouped into the cells they share: each a
-/// start, a size, and the fields in it.
 pub fn cells(fields: &[(u64, super::CType)]) -> Vec<(u64, u64, Fields)> {
     let width = |ty: &super::CType| match ty {
         super::CType::Pointer(_) => 8,

@@ -1,7 +1,6 @@
-//! The optimization passes must not change what a function does: every fixture
-//! function runs through the interpreter before and after them, on the same inputs.
-//! Current mismatches are listed in tests/golden/semantics.txt; a new one fails,
-//! and a fixed one must be removed with `VLK_BLESS=1 cargo test -p vlk-analysis semantics`.
+//! Each fixture function runs in the interpreter before and after the passes.
+//! Known mismatches are in tests/golden/semantics.txt; bless a fix with
+//! `VLK_BLESS=1 cargo test -p vlk-analysis semantics`.
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -100,7 +99,6 @@ fn passes_preserve_behavior() {
     }
 }
 
-/// The functions that newly differ and the ones no longer listed.
 fn changes(expected: &str, actual: &str) -> String {
     let functions = |text: &str| -> BTreeMap<String, String> {
         text.lines()
@@ -153,9 +151,6 @@ struct Check {
     mismatch: Option<String>,
 }
 
-/// The lifted function with each switch a jump table became turned back
-/// into the indirect jump it was, as a switch on the address itself over
-/// every block, or `None` without tables.
 fn indirect_jumps(
     program: &vlk_program::program::Program,
     function: &Function,
@@ -219,7 +214,6 @@ fn check(fixture: &Path, program: &vlk_program::program::Program, function: &Fun
     result.lifted = true;
     let before = lifted.ir.clone();
     let after = optimize(program, lifted, None).unwrap().ir;
-    // Both versions go into SSA form and back unchanged.
     for ir in [&before, &after] {
         let Some(ssa) = crate::ssa::build(ir) else {
             continue;
@@ -266,7 +260,6 @@ fn check(fixture: &Path, program: &vlk_program::program::Program, function: &Fun
             }
         }
     }
-    // The structured code, as blocks again, behaves as the optimized IR does.
     let structured = vlk_render::render::structure::lower::lower(
         &after,
         &vlk_render::render::structure::structure_best(&after),
@@ -395,7 +388,6 @@ fn collect(dir: &Path, relative: &Path, found: &mut Vec<PathBuf>) {
     }
 }
 
-/// An image as the service opens it, with jump table cases folded back.
 fn open(path: &std::path::Path) -> vlk_program::program::Program {
     let mut program = vlk_program::program::Program::new(
         crate::lift::load(path).unwrap_or_else(|error| panic!("{error}")),

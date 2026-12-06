@@ -1,6 +1,3 @@
-//! Laying out and relocating the sections of a relocatable object as a linker
-//! would, so that calls and data references reach real addresses.
-
 use std::borrow::Cow;
 use std::collections::HashMap;
 
@@ -65,7 +62,6 @@ pub(super) fn allocated<'data>(section: &impl ObjectSection<'data>) -> bool {
     )
 }
 
-/// The address of a symbol once its section is laid out at `bases`.
 pub(super) fn symbol_address<'data>(
     symbol: &impl ObjectSymbol<'data>,
     bases: &HashMap<SectionIndex, u64>,
@@ -112,10 +108,8 @@ fn riscv_high_parts(file: &ObjFile, bases: &HashMap<SectionIndex, u64>) -> HashM
     high_parts
 }
 
-/// Applies the relocations of every laid-out section, and of the debug
-/// information that names places in them, to `bytes`, the file's contents.
-/// A relocation against an undefined symbol, or of a kind this does not
-/// model, leaves its place as the object has it.
+/// A relocation against an undefined symbol, or of a kind this does not model, leaves
+/// its place as the object has it.
 pub(super) fn apply(file: &ObjFile, bases: &HashMap<SectionIndex, u64>, bytes: &mut Cow<'_, [u8]>) {
     // Debug information is not loaded: it and the offsets into it start at
     // zero.
@@ -184,8 +178,6 @@ pub(super) fn apply(file: &ObjFile, bases: &HashMap<SectionIndex, u64>, bytes: &
     }
 }
 
-/// The first multiple of `alignment` at or past the end of the sections
-/// `bases` places.
 pub(super) fn end_of_sections(
     file: &ObjFile,
     bases: &HashMap<SectionIndex, u64>,
@@ -209,17 +201,14 @@ pub(super) struct MipsTable {
     pub bytes: Vec<u8>,
     /// What gp holds: 0x7ff0 past the table's start, as a linker sets it.
     pub global_pointer: u64,
-    /// The entries for symbols the object does not define, with the names.
     pub imports: Vec<(u64, String)>,
     /// The direct calls and jumps to symbols the object does not define:
     /// where each is, and the entry that stands for its symbol.
     pub outside_calls: Vec<(u64, u64)>,
 }
 
-/// Applies the relocations of 32-bit MIPS code to `bytes` and builds the
-/// table its entries refer to, placed after the laid-out sections. The
-/// addends are in the instructions; the high half of an address takes the
-/// low half's addend with it, from the relocation that follows.
+/// The addends are in the instructions; the high half of an address takes the low
+/// half's addend with it, from the relocation that follows.
 pub(super) fn apply_mips(
     file: &ObjFile,
     bases: &HashMap<SectionIndex, u64>,
@@ -243,7 +232,6 @@ pub(super) fn apply_mips(
     let mut symbols: HashMap<object::SymbolIndex, usize> = HashMap::new();
     let mut imports = Vec::new();
     let mut outside_calls = Vec::new();
-    // The displacement from gp of the entry at `index`.
     let displacement = |index: usize| (index as i64 * 4 - 0x7ff0) as u32 & 0xffff;
     let with_low = |word: u32, low: u32| word & 0xffff_0000 | low & 0xffff;
     let big = !file.is_little_endian();
@@ -525,8 +513,6 @@ fn patch(bytes: &mut [u8], place: usize, pc: u64, symbol: u64, relocation: &obje
     }
 }
 
-/// The `AArch64` instruction relocations: page and low-12-bit address parts,
-/// and branch displacements.
 fn patch_aarch64(
     bytes: &mut [u8],
     place: usize,
@@ -570,10 +556,8 @@ fn patch_aarch64(
     Some(())
 }
 
-/// The RISC-V relocations: branch and jump displacements, the two parts
-/// of an address, and the sums and differences debug information is
-/// written with. One of a kind this does not model leaves its place as it
-/// is.
+/// The RISC-V relocations, including the sums and differences debug information is
+/// written with. One of a kind this does not model leaves its place as it is.
 fn patch_riscv(
     bytes: &mut [u8],
     place: usize,
@@ -605,7 +589,6 @@ fn patch_riscv(
             slice.copy_from_slice(&patched(u16::from_le_bytes(pair)).to_le_bytes());
         }
     };
-    // The value the place holds, in `size` bytes, changed by `change`.
     let stored = |bytes: &mut [u8], size: usize, change: &dyn Fn(u64) -> u64| {
         let Some(slice) = bytes.get_mut(place..place.saturating_add(size)) else {
             return;

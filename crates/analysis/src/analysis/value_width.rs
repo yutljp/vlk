@@ -1,11 +1,7 @@
-//! How many bits the values of the IR fit in.
-
 use std::collections::HashMap;
 
 use vlk_ir::ir::{BinOp, Expr, FunctionIr, Operation, Stmt};
 
-/// The bits each variable's values fit in, from what is assigned to it:
-/// the least such widths that hold for every assignment.
 pub fn value_bits(ir: &FunctionIr) -> HashMap<u16, u32> {
     let variable = |index: u16| (vlk_ir::ir::TEMP_BASE..vlk_ir::ir::VALUE_BASE).contains(&index);
     let mut known: HashMap<u16, u32> = HashMap::new();
@@ -57,8 +53,6 @@ pub fn value_bits(ir: &FunctionIr) -> HashMap<u16, u32> {
     known
 }
 
-/// The bits the value of `expr` fits in as the value ranges bound it, each
-/// register within the bits `known` gives it.
 fn range_bits(expr: &Expr, known: &HashMap<u16, u32>) -> u32 {
     let read = |index: u16, width: u32| {
         Some(crate::ssa::ranges::Fact::width(
@@ -123,7 +117,6 @@ pub fn value_width_in(expr: &Expr, known: &HashMap<u16, u32>) -> u32 {
     }
 }
 
-/// The width the IR's value of `expr` is sign-extended from, when it is.
 pub fn sign_bits(expr: &Expr) -> Option<u32> {
     match expr {
         Expr::SignExtend { width, .. }

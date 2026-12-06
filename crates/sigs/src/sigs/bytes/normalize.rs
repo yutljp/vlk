@@ -1,4 +1,3 @@
-//! Instruction normalization for byte signatures.
 use std::collections::HashSet;
 
 use iced_x86::{Decoder, DecoderOptions, FlowControl, InstructionInfoFactory, Mnemonic, OpAccess};
@@ -208,7 +207,6 @@ fn x86(
     Ok(())
 }
 
-/// The same for an `AArch64` function.
 fn aarch64(
     bytes: &[u8],
     addr: u64,

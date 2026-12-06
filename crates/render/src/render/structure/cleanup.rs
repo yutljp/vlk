@@ -217,11 +217,9 @@ fn fold_forward_exits_to(nodes: &mut Vec<Node>, follow: Option<u64>) {
     }
 }
 
-/// Folds a loop header's temporary reads into the exit test, so
-/// `x8 = local_0; if (x8 == 0) break;` reads as `while (local_0 != 0)`.
-/// Only values that merely move a register or read memory fold, only when
-/// the body cannot observe the temporary first, and only when no other block,
-/// such as the code after the loop, in `elsewhere` reads it.
+/// `x8 = local_0; if (x8 == 0) break;` reads as `while (local_0 != 0)`. Only plain moves
+/// and memory reads fold, and only when neither the body first nor any block in
+/// `elsewhere` reads the temporary.
 pub(crate) fn fold_header(
     prefix: Vec<Node>,
     lhs: &Expr,
@@ -270,7 +268,6 @@ pub(crate) fn fold_header(
     (Vec::new(), lhs, rhs)
 }
 
-/// A plain register or memory read, optionally masked with `&`.
 fn moves_value(value: &Expr) -> bool {
     match value {
         Expr::Reg { .. } | Expr::Load { .. } => true,
@@ -465,7 +462,6 @@ pub(crate) fn prune_unreachable(nodes: &mut Vec<Node>) {
     }
 }
 
-/// Whether a `continue` in `nodes` goes to the loop they are the body of.
 fn continues_out(nodes: &[Node]) -> bool {
     nodes.iter().any(|node| match node {
         Node::Continue { .. } => true,
@@ -478,13 +474,9 @@ fn continues_out(nodes: &[Node]) -> bool {
     })
 }
 
-/// Gives `for (;;)` loops the shape their tests have:
-/// `for (;;) { if (c) { s } r }` where `s` never runs into `r` and `r`
-/// leaves the function is `while (c) { s } r`, the `continue`s of `s`
-/// going back to the test either way; and a body that ends in
-/// `if (c) continue; t` with `t` leaving the function is
-/// `do { ... } while (c); t`, when nothing before it continues, which a
-/// `do`/`while` would send to the test instead of the top.
+/// `for (;;) { if (c) { s } r }` with `s` never running into `r` and `r` leaving is
+/// `while (c) { s } r`; a body ending `if (c) continue; t` with `t` leaving is
+/// `do { ... } while (c); t` when nothing before it continues.
 pub(crate) fn shape_forever_loops(nodes: &mut Vec<Node>) {
     for node in nodes.iter_mut() {
         for body in children_mut(node) {
@@ -611,10 +603,8 @@ pub(crate) fn fold_trailing_continues(nodes: &mut [Node]) {
     }
 }
 
-/// Whether control never runs off the end of `nodes`: they end in a return,
-/// a jump or a trap, or in an `if` or a `switch` with a default all of whose
-/// ways end so. A `break` leaves too where `break_leaves` says, as it does
-/// out of a loop, but not out of a `switch`, after which it carries on.
+/// Whether control never runs off the end of `nodes`. A `break` leaves where
+/// `break_leaves` says, as out of a loop, but not out of a `switch`.
 pub(super) fn ends(nodes: &[Node], break_leaves: bool) -> bool {
     if !break_leaves && breaks_out(nodes) {
         return false;
@@ -695,7 +685,6 @@ pub(crate) fn prune_labels(nodes: &mut Vec<Node>, used: &std::collections::HashS
     }
 }
 
-/// The node lists directly inside a node.
 pub(super) fn children(node: &Node) -> Vec<&Vec<Node>> {
     match node {
         Node::If { then, els, .. } => vec![then, els],
@@ -710,7 +699,6 @@ pub(super) fn children(node: &Node) -> Vec<&Vec<Node>> {
     }
 }
 
-/// The same, to change.
 pub(in crate::render) fn children_mut(node: &mut Node) -> Vec<&mut Vec<Node>> {
     match node {
         Node::If { then, els, .. } => vec![then, els],
@@ -725,10 +713,8 @@ pub(in crate::render) fn children_mut(node: &mut Node) -> Vec<&mut Vec<Node>> {
     }
 }
 
-/// Undoes the inversion compilers make of a counting loop: after a test
-/// that leaves unless `n >= 1`, `i = 0; do { ...; i += 1; } while (i != n);`
-/// runs as `while (i < n)`, which reads as the `for` loop it was. The body
-/// may change neither `i` nor `n` but at its last step.
+/// After a test that leaves unless `n >= 1`, `i = 0; do { ...; i += 1; } while (i != n);`
+/// runs as `while (i < n)`. The body may change neither `i` nor `n` but at its last step.
 pub(crate) fn undo_loop_inversion(nodes: &mut Vec<Node>) {
     invert_loops(nodes, &std::collections::HashSet::new());
 }
@@ -796,7 +782,6 @@ fn invert_loops(nodes: &mut Vec<Node>, known: &std::collections::HashSet<u16>) {
             index += 1;
             continue;
         };
-        // The counter steps by one at the end of the body.
         let Some((Node::Stmt(Stmt::Assign { dest, value, .. }), rest)) = body.split_last() else {
             index += 1;
             continue;
@@ -823,8 +808,6 @@ fn invert_loops(nodes: &mut Vec<Node>, known: &std::collections::HashSet<u16>) {
             index += 1;
             continue;
         }
-        // The counter set to zero before the loop, with what comes between
-        // leaving it alone.
         let mut start = None;
         let reversed_nodes = nodes[..index].iter().enumerate().rev();
         for (at, before) in reversed_nodes {
@@ -875,7 +858,6 @@ fn invert_loops(nodes: &mut Vec<Node>, known: &std::collections::HashSet<u16>) {
     }
 }
 
-/// The registers the nodes write, at any depth.
 fn writes_in(nodes: &[Node], out: &mut rustc_hash::FxHashSet<u16>) {
     for node in nodes {
         if let Node::Stmt(stmt) = node {

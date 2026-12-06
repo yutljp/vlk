@@ -1,5 +1,3 @@
-//! The C type of each variable of a function, from how the code uses it.
-
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use crate::analysis::typing::SignEvidence;
@@ -14,7 +12,6 @@ pub enum MixedAccess {
     Bytes,
 }
 
-/// The type of each variable, for storage layout and value analysis.
 pub fn types(ir: &FunctionIr) -> BTreeMap<u16, CType> {
     variable_types(
         ir,
@@ -24,10 +21,8 @@ pub fn types(ir: &FunctionIr) -> BTreeMap<u16, CType> {
     )
 }
 
-/// The C type of each variable, from how the body uses it: a float when
-/// float operations compute or read it, a pointer when it addresses memory
-/// and takes no part in arithmetic beyond adding offsets, and otherwise an
-/// integer as wide as its reads and as signed as the operations on it.
+/// A float when float operations compute or read it, a pointer when it addresses
+/// memory and is only offset, and otherwise an integer as wide as its reads.
 pub fn variable_types(
     ir: &FunctionIr,
     narrow: &HashSet<u16>,
@@ -251,7 +246,6 @@ pub fn variable_types(
                 Some(structure) => {
                     CType::pointer_to(CType::Named(format!("struct {}", structure.name)))
                 }
-                // The structure its accesses at fixed offsets make.
                 None => match ir.value_types.get(&index) {
                     Some(given) if given.pointee_struct().is_some() => given.clone(),
                     _ => CType::Pointer(Box::new(element(ir, &uses, index, widths, mixed))),
@@ -261,7 +255,6 @@ pub fn variable_types(
             && !uses.arithmetic.contains(&index)
             && !narrow.contains(&index)
         {
-            // A callee takes it as a pointer.
             match ir.value_types.get(&index) {
                 Some(given)
                     if given.is_pointer()
@@ -486,10 +479,8 @@ pub fn literal_offsets(ir: &FunctionIr) -> HashSet<u16> {
     }
 }
 
-/// Gives each field of a recovered structure that only ever holds pointers
-/// a pointer type: every eight-byte value stored there and every variable
-/// loaded from there is a pointer under `types`, so neither needs a
-/// conversion. Fields holding pointers of more than one type are `void *`.
+/// A recovered structure's field that only ever holds pointers gets a pointer type;
+/// one holding pointers of several types is `void *`.
 pub fn pointer_fields(ir: &mut FunctionIr, types: &BTreeMap<u16, CType>) {
     let type_of = |index: u16| {
         types.get(&index).cloned().or_else(|| {
@@ -499,7 +490,6 @@ pub fn pointer_fields(ir: &mut FunctionIr, types: &BTreeMap<u16, CType>) {
                 .map(|param| param.ty.clone())
         })
     };
-    // The structure and offset an address names a field at.
     let field = |addr: &Expr| -> Option<(String, u64)> {
         let (index, offset) = match addr {
             Expr::Reg { index, width: 64 } => (*index, 0),
@@ -518,8 +508,6 @@ pub fn pointer_fields(ir: &mut FunctionIr, types: &BTreeMap<u16, CType>) {
         };
         ty.pointee_struct().map(|name| (name.to_owned(), offset))
     };
-    // What each field holds: the pointer types seen, or None once anything
-    // else is.
     let mut held: HashMap<(String, u64), Option<Vec<CType>>> = HashMap::new();
     let mut note = |key: (String, u64), ty: Option<CType>| {
         let entry = held.entry(key).or_insert_with(|| Some(Vec::new()));
@@ -528,7 +516,6 @@ pub fn pointer_fields(ir: &mut FunctionIr, types: &BTreeMap<u16, CType>) {
             _ => *entry = None,
         }
     };
-    // Loads of each field, and those a variable takes whole.
     let mut loads: HashMap<(String, u64), usize> = HashMap::new();
     let mut whole: HashMap<(String, u64), usize> = HashMap::new();
     fn count_loads(
@@ -579,7 +566,6 @@ pub fn pointer_fields(ir: &mut FunctionIr, types: &BTreeMap<u16, CType>) {
             _ => {}
         }
     }
-    // A field read any other way holds a value used otherwise.
     for (key, count) in loads {
         if whole.get(&key).copied().unwrap_or(0) < count {
             note(key, None);
@@ -611,7 +597,6 @@ pub fn pointer_fields(ir: &mut FunctionIr, types: &BTreeMap<u16, CType>) {
     }
 }
 
-/// Reads of a value rather than of the memory it addresses.
 fn integer_reads(expr: &Expr, reads: &mut HashSet<u16>) {
     match expr {
         Expr::Load { .. } => {}
@@ -632,9 +617,6 @@ enum PointerUse {
     Access,
 }
 
-/// The type a prototype gives a variable where it agrees with how the body
-/// uses it: a pointer the body does no arithmetic on, and that the
-/// accesses through it say no more of; an integer as wide as its reads.
 fn compatible_type(used: CType, given: &CType, narrow: bool, arithmetic: PointerUse) -> CType {
     let arithmetic = matches!(arithmetic, PointerUse::Arithmetic);
     if used.is_sse_float() || used.pointee_struct().is_some() {
@@ -657,8 +639,6 @@ fn compatible_type(used: CType, given: &CType, narrow: bool, arithmetic: Pointer
     }
 }
 
-/// What a pointer variable points at: the type of the parameter it moves
-/// along, or else scalars as wide as every access through it.
 fn element(ir: &FunctionIr, uses: &Uses, index: u16, widths: &[u8], mixed: MixedAccess) -> CType {
     let width = widths[0];
     if widths.iter().any(|other| *other != width) {
@@ -700,33 +680,22 @@ fn element(ir: &FunctionIr, uses: &Uses, index: u16, widths: &[u8], mixed: Mixed
 #[derive(Default)]
 struct Uses {
     seen: HashSet<u16>,
-    /// The precision of each float register; `None` once two disagree.
     floats: HashMap<u16, Option<Precision>>,
-    /// The widths of the accesses each register addresses.
     addresses: HashMap<u16, Vec<u8>>,
-    /// Registers some operation other than adding an offset reads.
     arithmetic: HashSet<u16>,
     /// Registers holding lanes or bit counts, which have no sign.
     bits: HashSet<u16>,
-    /// Registers assigned by or read in wrapping integer arithmetic.
     wrapping: HashSet<u16>,
-    /// Registers read while computing addresses.
     address_values: HashSet<u16>,
-    /// The registers read in each assignment.
     dependencies: HashMap<u16, HashSet<u16>>,
     /// Registers whose signed values must reach an output unchanged.
     signed_context: HashSet<u16>,
-    /// Registers whose upper 32 bits are read.
     upper_reads: HashSet<u16>,
-    /// `(destination, source)` of each copy.
     copies: Vec<(u16, u16)>,
-    /// `(destination, pointer)` of each load through a pointer.
     loaded: Vec<(u16, u16)>,
-    /// Pointers floats are loaded through, with their precision.
     float_elements: HashMap<u16, Precision>,
     /// The pointer each assignment offsets, `u16::MAX` for any other value.
     derived: HashMap<u16, Vec<u16>>,
-    /// Whether each load through a pointer extends with the sign.
     extended: HashMap<u16, Vec<bool>>,
 }
 
@@ -764,8 +733,6 @@ impl Uses {
         }
     }
 
-    /// A copy holds the same value as its source, so the float type of
-    /// either is the other's.
     fn spread_floats(&mut self) {
         loop {
             let mut changed = false;
@@ -882,7 +849,6 @@ impl Uses {
     }
 }
 
-/// The register a value is, or the low half of.
 fn copied(expr: &Expr) -> Option<u16> {
     match expr {
         Expr::Reg { index, .. } => Some(*index),
@@ -898,8 +864,6 @@ fn copied(expr: &Expr) -> Option<u16> {
     }
 }
 
-/// The one register an address adds offsets to: constants, and indexes
-/// scaled by a multiply or a shift.
 pub fn base(addr: &Expr) -> Option<u16> {
     fn terms<'e>(expr: &'e Expr, out: &mut Vec<&'e Expr>) {
         match expr {

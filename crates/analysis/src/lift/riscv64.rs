@@ -1,7 +1,5 @@
-//! Lifting of 64-bit RISC-V (RV64GC). The integer registers have no
-//! flags; a 32-bit result is kept sign-extended in its register, and a
-//! single-precision float is kept in the low half of its register with
-//! the high half set.
+//! RV64GC has no flags; a 32-bit result is kept sign-extended in its register, and a
+//! single is kept in the low half of a float register with the high half set.
 
 pub mod decode;
 pub mod text;
@@ -46,7 +44,6 @@ fn low_word(value: Expr) -> Expr {
     Expr::bin(BinOp::And, value, Expr::constant(WORD))
 }
 
-/// `then` where the truth value `test` is one, else `els`.
 fn choose(test: Expr, then: Expr, els: Expr) -> Expr {
     Expr::Select {
         cond: Cond::Ne,
@@ -157,9 +154,6 @@ fn rounding(mode: u8) -> Rounding {
     }
 }
 
-/// Whether arithmetic with this mode field rounds to the nearest, as the
-/// float operations of the IR do: the mode itself, or the dynamic one,
-/// taken to be the default.
 fn rounds_to_nearest(mode: u8) -> bool {
     matches!(mode, 0 | 7)
 }
@@ -226,7 +220,6 @@ impl<'a> Lifter<'a> {
         });
     }
 
-    /// Copies `value` into a register of its own and reads it from there.
     fn hold(&mut self, value: Expr) -> Expr {
         self.out.stmts.push(Stmt::Assign {
             dest: RegRef {
@@ -292,7 +285,6 @@ impl<'a> Lifter<'a> {
         self.write(register, Expr::constant(next));
     }
 
-    /// A call that returns to `next`, to `target` or through `through`.
     fn call(&mut self, target: Option<u64>, through: Option<Expr>) {
         match (target, through) {
             (Some(target), _) => {
@@ -702,8 +694,6 @@ impl<'a> Lifter<'a> {
         }
     }
 
-    /// Appends the instruction's statements and reports whether it ends
-    /// the block.
     fn instruction(&mut self, step: &Step, pc: u64) -> bool {
         let instruction = &step.instruction;
         let Instruction {
@@ -753,12 +743,8 @@ impl<'a> Lifter<'a> {
                 return false;
             }
             Op::Jalr => {
-                // A jump goes to a known place only where the instructions
-                // alone show it, so that the place starts a block. A call
-                // through a register is completed when the block is built,
-                // with what the block computed.
-                // In an object file, the instruction before gives the
-                // place of a symbol another module defines.
+                // A jump goes to a known place only where the instructions alone show it; a
+                // call through a register is completed when the block is built.
                 let outside = self
                     .image
                     .relocations

@@ -57,11 +57,9 @@ pub struct EntryAlignment {
 }
 
 impl Convention {
-    /// The alignment of the stack pointer on entry to a function the
-    /// convention calls: the processor-specific ABIs align it before the
-    /// call, so on x86-64 the return address leaves it 8 past a multiple of
-    /// 16. None for Go's and the system call conventions, which promise
-    /// nothing a function may rely on.
+    /// The processor-specific ABIs align the stack before the call, so on x86-64 the return
+    /// address leaves it 8 past a multiple of 16. None for Go's and the system call
+    /// conventions, which promise nothing.
     #[must_use]
     pub fn entry_alignment(self) -> Option<EntryAlignment> {
         let (residue, modulus) = match self {
@@ -99,7 +97,6 @@ impl Convention {
         }
     }
 
-    /// Integer argument registers, in order.
     #[must_use]
     pub fn arguments(self) -> &'static [u16] {
         match self {
@@ -123,8 +120,6 @@ impl Convention {
         }
     }
 
-    /// Whether the convention is Go's assembly ABI, which passes arguments
-    /// and results on the stack.
     #[must_use]
     pub fn go_assembly(self) -> bool {
         matches!(self, Self::GoAbi0 | Self::GoAbi0Arm64)
@@ -217,8 +212,6 @@ impl Convention {
         }
     }
 
-    /// Registers a call may read: its arguments, the floating-point ones,
-    /// and the ones in `call_extra`.
     pub fn call_reads(self) -> impl Iterator<Item = u16> {
         self.arguments()
             .iter()
@@ -227,11 +220,9 @@ impl Convention {
             .copied()
     }
 
-    /// The registers a call of unknown arguments may read, where the address
-    /// called is computed from the registers in `addressing`. One holding
-    /// that address is no vector count: a variadic call sets al after
-    /// choosing another register for the address.
-    /// With `floats_named`, the floating-point arguments are named apart.
+    /// A register holding the address called (from `addressing`) is no vector count: a
+    /// variadic call sets al after choosing another register for the address. With
+    /// `floats_named`, the floating-point arguments are named apart.
     #[must_use]
     pub fn call_reads_through(
         self,
@@ -256,11 +247,9 @@ impl Convention {
             .collect()
     }
 
-    /// Registers a call whose integer arguments are named still reads: the
-    /// floating-point arguments and `AArch64`'s indirect result register.
-    /// `SysV`'s vector count in al is left out: only a variadic callee reads
-    /// it, and the pseudo-C leaves its setting out. With `floats_named`, the
-    /// floating-point arguments are named too.
+    /// The floating-point arguments, unless `floats_named`, and `AArch64`'s indirect result
+    /// register. `SysV`'s vector count in al is left out: only a variadic callee reads it,
+    /// and the pseudo-C leaves its setting out.
     #[must_use]
     pub fn unnamed_reads(self, floats_named: bool) -> Vec<u16> {
         let extra: &[u16] = match self {
@@ -310,11 +299,9 @@ impl Convention {
         }
     }
 
-    /// Registers a call returns values in, integer and floating-point: the
-    /// first, and those that carry a second half or further results. A
-    /// call into Go's assembly ABI returns on the stack; the lifter moves
-    /// its results there from the registers Go's register ABI returns
-    /// integers in, which the call leaves changed.
+    /// The first, and those that carry a second half or further results. A call into Go's
+    /// assembly ABI returns on the stack; the lifter moves its results there from the
+    /// registers of Go's register ABI, which the call leaves changed.
     #[must_use]
     pub fn results(self) -> &'static [u16] {
         match self {
@@ -373,7 +360,6 @@ impl Convention {
         }
     }
 
-    /// Registers a call may leave changed.
     #[must_use]
     pub fn clobbered(self) -> &'static [u16] {
         match self {

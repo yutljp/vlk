@@ -1,5 +1,3 @@
-//! Parameter evidence for call declarations.
-
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::analysis::Analysis;

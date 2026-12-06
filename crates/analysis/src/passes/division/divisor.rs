@@ -1,7 +1,6 @@
-/// Finds a candidate divisor at any shift. The complete quotient expression
-/// must still pass the exact shift, sign correction, and width checks.
-/// A zero-extended 32-bit value can sit in a 64-bit register, so a wider
-/// dividend also accepts a 32-bit magic.
+/// The complete quotient must still pass the exact shift, sign and width checks. A
+/// zero-extended 32-bit value can sit in a 64-bit register, so a wider dividend also
+/// accepts a 32-bit magic.
 pub(crate) fn magic_matches(magic: u64, divisor: u64, domain_bits: u64, signed: bool) -> bool {
     [domain_bits, domain_bits.min(32)].into_iter().any(|bits| {
         let at_some_shift = (0..=127).any(|shift| {

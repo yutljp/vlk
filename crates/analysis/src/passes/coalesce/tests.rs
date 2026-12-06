@@ -78,7 +78,6 @@ fn a_loop_value_and_its_next_one_become_one_variable() {
         })
         .count();
     assert_eq!(copies, 0, "{text}");
-    // The next value is computed after the last read of the current one.
     let body = &ir.blocks[1].stmts;
     assert!(
         matches!(
@@ -273,7 +272,6 @@ fn values_a_register_held_one_after_another_become_one_variable() {
         })
         .collect();
     assert_eq!(written, [v1, v2, v1], "{}", ir.render());
-    // One that an address reads stays apart.
     addressed.blocks[0].stmts[3] = Stmt::Ret {
         value: Expr::Load {
             addr: Box::new(Expr::reg(v3, 64)),

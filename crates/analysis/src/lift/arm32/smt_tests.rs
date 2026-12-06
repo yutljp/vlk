@@ -511,7 +511,6 @@ fn rotated_extensions_and_shifted_operands_are_equivalent() {
             }
         }
     }
-    // An amount held in a register, and immediates on both sides of 32.
     let amounts = std::iter::once(Expr::reg(1, 8)).chain([0, 1, 31, 32, 33, 255].map(Expr::Const));
     for amount in amounts {
         let count = smt::term(&amount);

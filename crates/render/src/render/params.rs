@@ -1,8 +1,6 @@
-//! Parameters kept across calls elsewhere. A function that needs an
-//! argument after a call copies it to a register the call keeps, or spills
-//! it to the stack, and copies it back where it passes it on. In the
-//! pseudo-C the parameter holds its value all along, so those copies go and
-//! the parameter's name reads in their place.
+//! A function that needs an argument after a call copies it to a callee-saved register
+//! or spills it, and copies it back to pass it on. In the pseudo-C the parameter holds
+//! its value all along, so those copies go.
 
 use std::collections::{HashMap, HashSet};
 
@@ -273,11 +271,9 @@ pub(super) fn mutable_copy_candidate(ir: &FunctionIr) -> Option<FunctionIr> {
     None
 }
 
-/// Where a copy comes from.
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 enum Source {
     Register(u16),
-    /// The stack offset from the stack pointer.
     Slot(u64),
 }
 
@@ -389,7 +385,6 @@ fn fold_parameter_copies(ir: &mut FunctionIr, param: u16, integer_types: Integer
         })
     };
     let mut defined: HashMap<Source, Vec<Option<Source>>> = HashMap::new();
-    // The registers given more than the 32 bits of a narrow parameter.
     let mut given_wide: HashSet<u16> = HashSet::new();
     // The narrowest store to each slot: a wider load reads bytes it left.
     let mut stored: HashMap<u64, u8> = HashMap::new();
@@ -531,7 +526,6 @@ fn fold_parameter_copies(ir: &mut FunctionIr, param: u16, integer_types: Integer
             end <= param.offset || input_end <= start
         })
     };
-    // The variables and slots holding nothing but the parameter's value.
     let origin = Source::Register(param);
     let parameter_integer = ir
         .params
@@ -616,13 +610,11 @@ fn fold_parameter_copies(ir: &mut FunctionIr, param: u16, integer_types: Integer
         });
         for stmt in &mut block.stmts {
             vlk_ir::ir::visit::replace_reads(stmt, &renames);
-            // A load of a slot holding the parameter reads the parameter.
             replace_loads(stmt, &held, param);
         }
     }
 }
 
-/// Rewrites each load `held` accepts as a read of `param`.
 fn replace_loads(stmt: &mut Stmt, held: &impl Fn(&Expr) -> bool, param: u16) {
     fn walk(expr: &mut Expr, held: &impl Fn(&Expr) -> bool, param: u16) {
         if held(expr)

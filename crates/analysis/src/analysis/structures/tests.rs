@@ -30,7 +30,6 @@ fn assign(index: u16, value: Expr) -> Stmt {
     }
 }
 
-/// `base + index * scale + offset`.
 fn element(base: Expr, index: Expr, scale: u64, offset: u64) -> Expr {
     Expr::bin(
         BinOp::Add,
@@ -80,7 +79,6 @@ fn a_pointer_variable_accessed_at_fixed_offsets_points_at_a_structure() {
     ]);
     recover(&mut ir);
     let given = |variable| ir.value_types.get(&variable).map(ToString::to_string);
-    // The two share the one layout they have.
     assert_eq!(given(v1), given(v2));
     assert!(
         given(v1).is_some_and(|ty| ty.starts_with("struct ")),
@@ -311,8 +309,6 @@ fn a_parameter_kept_on_the_stack_is_indexed_through_its_slot() {
     );
 }
 
-/// A loop reading `widths` at successive offsets from a pointer that
-/// steps `step` bytes a turn.
 fn stepping(widths: &[u8], step: u64) -> FunctionIr {
     let pointer = VARIABLE_BASE;
     let mut stmts = vec![assign(pointer, Expr::reg(7, 64))];

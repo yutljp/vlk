@@ -1,5 +1,3 @@
-//! Independent function analysis and rendering in request order.
-
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
@@ -31,8 +29,6 @@ struct Wanted {
 }
 
 impl Wanted {
-    /// What the `requested` functions ask of each other, `callers` giving
-    /// the functions that call one.
     fn new(requested: impl Iterator<Item = u64>, callers: impl Fn(u64) -> Vec<u64>) -> Self {
         let mut asked: HashMap<u64, Vec<u64>> = requested.map(|addr| (addr, Vec::new())).collect();
         let requested: Vec<u64> = asked.keys().copied().collect();
@@ -99,7 +95,6 @@ const KEPT_ANALYSES: usize = 256;
 /// them, which nothing reads again once a function is analysed.
 const LIFTS_DROPPED_EVERY: usize = 512;
 
-/// The most functions around one that share with it.
 const NEIGHBORS: usize = 8;
 
 pub(super) fn neighbors(program: &Program, analysis: &Analysis) -> Vec<u64> {
@@ -248,7 +243,6 @@ pub(super) fn share_parameters(functions: &mut [Analysis], go: bool) {
             .iter()
             .map(|index| declared[*index].1.clone())
             .collect();
-        // The argument of each declared parameter.
         let mut order = vec![0; declared.len()];
         for (argument, index) in passed.iter().enumerate() {
             order[*index] = argument;
@@ -489,7 +483,6 @@ impl Binary {
         Ok(output)
     }
 
-    /// One function of a batch rendered, with its analysis when `kept`.
     fn render_one(
         &self,
         addr: u64,
@@ -601,7 +594,6 @@ mod tests {
         // 4 may still ask for its caller 3.
         held.rendered(2);
         assert_eq!(left(&held), [3, 4]);
-        // One not requested is kept until the request ends.
         assert!(held.keeps(9));
         held.rendered(4);
         assert!(left(&held).is_empty());
@@ -631,7 +623,6 @@ mod tests {
         let mut expected: Vec<u64> = callers[..NEIGHBORS].to_vec();
         expected.push(100);
         assert_eq!(left(&held), expected);
-        // Those callers may ask for it in turn.
         held.rendered(100);
         assert_eq!(left(&held), expected);
         for &caller in &callers[..NEIGHBORS] {

@@ -1,30 +1,12 @@
-//! Every rewrite the passes apply while decompiling the fixtures, checked
-//! with z3 as it is applied: run with
-//! `cargo test --release --features validate --test validate`.
-//! `VLK_VALIDATE_FIXTURES` limits the run to fixtures whose path contains
-//! one of its comma-separated parts. `VLK_VALIDATE_APPLICATIONS`, a
-//! comma-separated list of application numbers, checks those applications
-//! whole and nothing else, for looking into one again.
-//! `VLK_VALIDATE_WORKERS` is how many checks run at once, as many as the
-//! machine has processors unless given.
-//! `VLK_VALIDATE_SECONDS` is the elapsed time one whole check may take,
-//! 60 unless given and unbounded when 0; an application it runs out on is
-//! listed undecided, to be checked again alone without the bound.
+//! Checks with z3 every rewrite the passes apply while decompiling the fixtures:
+//! `cargo test --release --features validate --test validate`. Environment:
+//! - `VLK_VALIDATE_FIXTURES`: comma-separated parts of the fixture paths to run.
+//! - `VLK_VALIDATE_APPLICATIONS`: comma-separated application numbers to check whole, alone.
+//! - `VLK_VALIDATE_WORKERS`: checks run at once; the processor count by default.
+//! - `VLK_VALIDATE_SECONDS`: limit of one whole check, 60 by default, none when 0.
 //!
-//! Answers are kept in `target/validate-kept` by a digest of what was
-//! checked and reused, in any fixture, while the source of the checks, the
-//! solver and the work allowed stay the same; an application undecided is
-//! checked again when a run allows more time, one not proved always, and
-//! `VLK_VALIDATE_APPLICATIONS` reuses none.
-//!
-//! A binary's statements are checked a function at a time and its
-//! applications as each is recorded, so that the queries held at once are
-//! those of one function and the applications about as many as the workers.
-//!
-//! Each rewritten statement is first compared with the original given the
-//! statements before it in its block. A pass application with a rewrite that
-//! comparison does not prove, or cannot take, is decompiled again and
-//! checked as a whole: the function before it against the function after it.
+//! Answers are reused from `target/validate-kept` while the checks, solver and limits
+//! stay the same.
 #![cfg(feature = "validate")]
 
 mod common;
@@ -48,14 +30,11 @@ const SAVED_SECONDS: f64 = 60.0;
 /// Solver work allowed for a query with bounds propagation, and for the
 /// Horn query.
 const BOUNDED_RLIMIT: u64 = 1_000_000_000;
-/// Seconds one whole check may take unless `VLK_VALIDATE_SECONDS` says.
 const SECONDS: u64 = 60;
 
 #[derive(Default)]
 struct Sites {
-    /// Statements proved one at a time.
     statements: usize,
-    /// Statements left to the whole-function check.
     deferred: usize,
     proved: usize,
     not_proved: usize,
@@ -82,7 +61,6 @@ fn decompile(fixture: &std::path::Path, each: &mut dyn FnMut()) {
     }
 }
 
-/// Where an application the check does not prove is saved.
 fn saved(directory: &std::path::Path, application: &Application) -> std::path::PathBuf {
     saved_at(directory, &application.tag, application.index)
 }
@@ -95,15 +73,12 @@ fn saved_at(directory: &std::path::Path, tag: &str, index: usize) -> std::path::
     directory.join(format!("not-proved-{tag}-{index}.txt"))
 }
 
-/// Answers kept from earlier runs, by the digest of what was checked, in a
-/// file named by everything else an answer depends on: the source of the
-/// checks, the solver and the work allowed. A run of anything else starts
-/// empty and removes what other runs kept.
+/// Kept in a file named by everything else an answer depends on: the source of the
+/// checks, the solver and the work allowed. A run of anything else starts empty and
+/// removes what other runs kept.
 struct Kept {
     file: Mutex<std::fs::File>,
-    /// Whether each statement's query was proved.
     statements: Mutex<HashMap<String, bool>>,
-    /// Each application's verdict, as [`Kept::keep_application`] writes it.
     applications: Mutex<HashMap<String, serde_json::Value>>,
     /// Answers reused in this run: statements, then applications.
     reused: [AtomicUsize; 2],
@@ -178,7 +153,6 @@ impl Kept {
             .expect("keep an answer");
     }
 
-    /// Whether a statement's query was proved, when a run answered it.
     fn statement(&self, key: &validate::Digest) -> Option<bool> {
         let proved = *self
             .statements
@@ -250,7 +224,6 @@ fn hex(digest: &validate::Digest) -> String {
     digest.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
-/// What became of one application checked whole.
 struct Checked {
     site: &'static str,
     index: usize,
@@ -376,12 +349,10 @@ fn every_applied_rewrite_keeps_what_the_function_does() {
     );
     let directory = common::root().join("target/validate");
     let _ = std::fs::remove_dir_all(&directory);
-    // Where the solver work went, one line per application checked whole.
     let profile = Mutex::new(
         std::fs::File::create(common::root().join("target/validate-profile.tsv"))
             .expect("create the profile"),
     );
-    // The statement checks that take long, for the same purpose.
     let slow = Mutex::new(
         std::fs::File::create(common::root().join("target/validate-slow.tsv"))
             .expect("create the slow queries"),
@@ -398,7 +369,6 @@ fn every_applied_rewrite_keeps_what_the_function_does() {
         let mut local = std::time::Duration::ZERO;
         let mut wanted = BTreeSet::new();
         let mut fingerprints = BTreeMap::new();
-        // Whether each query answered so far was proved, for its repeats.
         let mut answered: BTreeMap<validate::Digest, bool> = BTreeMap::new();
         let mut statement_checks = |recorded: validate::Recorded| {
             for (key, count) in recorded.skipped {

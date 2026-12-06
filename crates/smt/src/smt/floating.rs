@@ -1,5 +1,3 @@
-//! IEEE operations on the bit patterns held by scalar IR values.
-
 use super::{Value, constant, low};
 use vlk_ir::ir::{Operation, Rounding};
 use vlk_types::types::Precision;

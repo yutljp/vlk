@@ -83,7 +83,6 @@ pub type Result<T, E = Error> = std::result::Result<T, E>;
 
 #[derive(Debug, thiserror::Error, serde::Serialize)]
 #[error("{}", serde_json::json!({"code": code, "message": message}))]
-/// A machine-readable project failure.
 pub struct ProjectError {
     pub code: String,
     pub message: String,

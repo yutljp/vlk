@@ -1,11 +1,6 @@
-//! The AVX-512 instructions: EVEX-encoded operations on xmm, ymm and zmm
-//! registers, with an opmask that merges or zeroes each lane, and the
-//! instructions on the opmask registers themselves.
-//!
-//! Each vector register is up to eight slots of 64 bits; a write of fewer
-//! clears the rest. An EVEX instruction this file does not model is left
-//! unsupported, so that no mask, register past xmm15 or broadcast goes
-//! unnoticed.
+//! AVX-512: EVEX operations with an opmask that merges or zeroes each lane, and the
+//! opmask instructions. A write of fewer than eight 64-bit slots clears the rest; an
+//! unmodeled EVEX instruction is left unsupported.
 
 use super::{
     BinOp, Cond, Expr, Flags, Instruction, LaneOp, Lifter, Mnemonic, OpKind, Operation, Register,
@@ -29,7 +24,6 @@ pub(super) fn lift(lifter: &mut Lifter, ins: &Instruction) -> Option<()> {
     evex.lift(lifter)
 }
 
-/// The register number and the slots of 64 bits of a vector register.
 fn vector(register: Register) -> Option<(u16, usize)> {
     let parts = if register.is_zmm() {
         8
@@ -47,7 +41,6 @@ fn slot(number: u16, part: usize) -> u16 {
     vector_slot(number, part as u16).expect("a vector register below 32")
 }
 
-/// The mask register's slot.
 fn mask_slot(register: Register) -> Option<u16> {
     register.is_k().then(|| K0 + register.number() as u16)
 }
@@ -105,7 +98,6 @@ fn lift_mask(lifter: &mut Lifter, ins: &Instruction) -> Option<Option<()>> {
                 let value = read(lifter, 1)?;
                 match ins.op0_kind() {
                     OpKind::Register if ins.op0_register().is_k() => write_mask(lifter, value),
-                    // A general register takes the mask zero-extended.
                     OpKind::Register => {
                         let (slot, register_bits) = gpr(ins.op0_register())?;
                         lifter.assign(slot, register_bits, value);
@@ -198,16 +190,11 @@ fn lift_mask(lifter: &mut Lifter, ins: &Instruction) -> Option<Option<()>> {
     Some(lifted)
 }
 
-/// An EVEX instruction on vector registers, with its vector length and
-/// opmask.
 struct Evex<'a> {
     ins: &'a Instruction,
-    /// Slots of 64 bits in the vector length: two, four or eight.
     parts: usize,
-    /// The opmask register's slot, when the instruction has one.
     mask: Option<u16>,
     zeroing: bool,
-    /// How many of the held registers the instruction has used.
     held: std::cell::Cell<u16>,
 }
 
@@ -233,8 +220,6 @@ impl<'a> Evex<'a> {
         })
     }
 
-    /// Copies `value` into a held register of its own and reads it from
-    /// there.
     fn hold(&self, lifter: &mut Lifter, value: Expr) -> Expr {
         let next = self.held.get();
         assert!(
@@ -302,8 +287,6 @@ impl<'a> Evex<'a> {
         }
     }
 
-    /// The destination register's number, when operand 0 is a vector
-    /// register.
     fn destination(&self) -> Option<u16> {
         (self.ins.op0_kind() == OpKind::Register)
             .then(|| vector(self.ins.op0_register()).map(|(number, _)| number))
@@ -367,7 +350,6 @@ impl<'a> Evex<'a> {
         Some(())
     }
 
-    /// The opmask's bits, or every bit when there is none.
     fn mask_bits(&self) -> Expr {
         self.mask
             .map_or(Expr::constant(u64::MAX), |mask| Expr::reg(mask, 64))
@@ -387,7 +369,6 @@ impl<'a> Evex<'a> {
         Some(())
     }
 
-    /// The lane width a compare or test reads its sources in.
     fn lane_bits_of_sources(&self) -> u32 {
         use Mnemonic::*;
         match self.ins.mnemonic() {
@@ -558,12 +539,9 @@ impl<'a> Evex<'a> {
                     .collect();
                 self.write(lifter, values, 8)
             }
-            // A lane chosen from the table for each index: `vpermb` takes
-            // the indices from the first source and the table from the
-            // second; `vpermi2b` takes the indices from the destination and
-            // the table from both sources; `vpermt2b` takes the indices from
-            // the first source and the table from the destination and the
-            // second source.
+            // `vpermb` takes the indices from the first source and the table from the
+            // second; `vpermi2b` the indices from the destination and the table from both
+            // sources; `vpermt2b` the indices from the first source, the table from the others.
             Vpermb | Vpermw | Vpermd | Vpermq | Vpermps | Vpermpd | Vpermi2b | Vpermi2w
             | Vpermi2d | Vpermi2q | Vpermi2ps | Vpermi2pd | Vpermt2b | Vpermt2w | Vpermt2d
             | Vpermt2q | Vpermt2ps | Vpermt2pd => {
@@ -682,7 +660,6 @@ impl<'a> Evex<'a> {
                 } else {
                     (LaneOp::GreaterSigned, LaneOp::GreaterEqualSigned)
                 };
-                // The lane test and whether its result is inverted.
                 let predicate = match ins.mnemonic() {
                     Vpcmpeqb | Vpcmpeqw | Vpcmpeqd | Vpcmpeqq => 0,
                     Vpcmpgtb | Vpcmpgtw | Vpcmpgtd | Vpcmpgtq => 6,
@@ -737,8 +714,6 @@ impl<'a> Evex<'a> {
                 }
                 self.write_mask(lifter, result)
             }
-            // The low lane of the source, a register or memory, in every
-            // lane.
             Vpbroadcastb | Vpbroadcastw | Vpbroadcastd | Vpbroadcastq => {
                 let bits = match ins.mnemonic() {
                     Vpbroadcastb => 8,

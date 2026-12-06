@@ -1,5 +1,3 @@
-//! RTTI recovery and the C output for linked C++ fixtures.
-
 mod common;
 
 use std::collections::BTreeSet;

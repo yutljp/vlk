@@ -19,7 +19,6 @@ pub struct Stack {
     narrow: bool,
 }
 
-/// What a write of the stack pointer does to the frame displacement.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Step {
     /// It moves the stack pointer to this displacement.
@@ -36,7 +35,6 @@ impl Stack {
         Self::at(ir, stack_pointer(ir.isa))
     }
 
-    /// The same for a function whose stack pointer is followed as `sp`.
     pub fn at(ir: &FunctionIr, sp: u16) -> Self {
         Self {
             sp,
@@ -173,10 +171,8 @@ fn address_escapes(ir: &FunctionIr, frames: &[Option<i64>]) -> bool {
     false
 }
 
-/// Rewrites the reads of a frame pointer that the entry block sets once from
-/// the stack pointer as the stack addresses they are, so the frame settles
-/// like one addressed through the stack pointer. Other writes may only
-/// restore the caller's value on the way out. Returns whether it rewrote.
+/// Rewrites reads of a frame pointer the entry block sets once from the stack pointer
+/// as stack addresses. Other writes may only restore the caller's value on the way out.
 fn substitute_frame_pointer(ir: &mut FunctionIr, frames: &[Option<i64>]) -> bool {
     let stack = Stack::of(ir);
     let sp = stack.sp;
@@ -248,11 +244,9 @@ fn substitute_frame_pointer(ir: &mut FunctionIr, frames: &[Option<i64>]) -> bool
     let Some((setup_block, setup_position, base)) = setup else {
         return false;
     };
-    // The frame pointer means the frame only in the blocks the setup
-    // dominates; elsewhere it still holds the caller's. A landing pad holds
-    // the frame pointer of the calls that unwind into it, which the unwinder
-    // restores as it does every register the callee saves, so each call's
-    // block leads to its landing pad here.
+    // The frame pointer means the frame only in blocks the setup dominates. A
+    // landing pad holds the frame pointer of the calls that unwind into it, so each
+    // call's block leads to its landing pad here.
     let mut successors: Vec<Vec<usize>> = (0..ir.blocks.len())
         .map(|index| vlk_ir::ir::cfg::block_successors(&ir.blocks, index))
         .collect();
@@ -334,7 +328,6 @@ fn substitute_frame_pointer(ir: &mut FunctionIr, frames: &[Option<i64>]) -> bool
     if (0..ir.blocks.len()).any(|index| dominated(index) && frames[index].is_none()) {
         return false;
     }
-    // The rewrite follows the displacement through each block it changes.
     for (index, block) in ir.blocks.iter().enumerate() {
         let Some(mut frame) = frames[index].filter(|_| dominated(index)) else {
             continue;
@@ -471,7 +464,6 @@ pub(crate) fn canonical_frame(ir: &FunctionIr, frames: &[Option<i64>]) -> bool {
     true
 }
 
-/// True when the stack pointer appears only in frame-slot addresses or loads.
 fn uses_stack_pointer_only_in_frame_addresses(expr: &Expr, frame: i64, sp: u16) -> bool {
     // A slot's address, such as a local array's, settles like its loads.
     if frame_slot(expr, frame, sp).is_some() {
@@ -522,7 +514,6 @@ pub(crate) fn rewrite_frame(ir: &mut FunctionIr, frames: &[Option<i64>]) {
         for stmt in &mut block.stmts {
             match stmt {
                 Stmt::Store { addr, value, .. } => {
-                    // Either a slot, or an address whose parts read slots.
                     rewrite_expr_frame(addr, frame, sp);
                     rewrite_expr_frame(value, frame, sp);
                 }
@@ -556,7 +547,6 @@ pub(crate) fn rewrite_frame(ir: &mut FunctionIr, frames: &[Option<i64>]) {
                 _ => {}
             }
         }
-        // Drop the adjustments now that every access names its slot.
         block
             .stmts
             .retain(|stmt| !matches!(stmt, Stmt::Assign { dest, value, .. } if dest.index == sp && stack.step(0, value) != Step::Other));

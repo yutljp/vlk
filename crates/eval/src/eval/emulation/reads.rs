@@ -1,5 +1,3 @@
-//! Bounded memory inspection independent of the execution step budget.
-
 use crate::emulation::{ReadFormat, ReadResult};
 
 use super::{HEAP_SIZE, Runner};

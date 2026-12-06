@@ -1,5 +1,3 @@
-//! Runs RV64GC code through RISC-V Linux and the IR interpreter.
-
 use std::collections::HashSet;
 use std::fmt::Write as _;
 use std::fs;
@@ -12,7 +10,6 @@ use vlk_ir::ir::FunctionIr;
 const PLATFORM: &str = "linux/riscv64";
 const SYSTEM: &str = "alpine:3.20";
 
-/// Whether the C compiler on PATH can build RISC-V code.
 fn compiler_available() -> bool {
     let probe = Command::new("clang")
         .args([
@@ -52,10 +49,8 @@ fn compile(assembly: &Path, executable: &Path) {
     );
 }
 
-/// What the processor's result of a case is compared as.
 #[derive(Clone, Copy, PartialEq)]
 enum Kind {
-    /// Every bit.
     Integer,
     /// A double: any two NaNs are alike.
     Double,

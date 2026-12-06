@@ -12,23 +12,17 @@ use crate::project::{self, Storage, Target};
 use crate::service::Binary;
 use crate::xrefs::Kind;
 
-/// An annotation copied or skipped, with an explicit reason.
 #[derive(Serialize)]
 pub struct Item {
-    /// Target in the original project.
     pub source: Target,
-    /// Corresponding updated target, when established.
     pub destination: Option<Target>,
-    /// Why the entry was copied or skipped.
     pub reason: &'static str,
 }
 
 /// Results of an atomic, non-overwriting project update.
 #[derive(Default, Serialize)]
 pub struct Report {
-    /// New destination entries written in this update.
     pub copied: Vec<Item>,
-    /// Source entries left uncopied.
     pub skipped: Vec<Item>,
 }
 
@@ -120,10 +114,8 @@ fn globals(left: &Snapshot, right: &Snapshot, pairs: &[Pair]) -> BTreeMap<u64, u
     result
 }
 
-/// Where a comment at `address` of the first binary belongs in the second:
-/// at the function paired with the one it starts, or at the same offset in
-/// a paired function of identical bytes. `None` unless exactly one place
-/// is found.
+/// At the function paired with the one it starts, or at the same offset in a paired
+/// function of identical bytes. `None` unless exactly one place is found.
 fn comment_address(address: u64, left: &Snapshot, right: &Snapshot, pairs: &[Pair]) -> Option<u64> {
     let mut destinations = BTreeSet::new();
     for pair in pairs {

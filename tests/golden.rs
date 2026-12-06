@@ -1,7 +1,6 @@
-//! Every fixture's analysis output, compared with the files under tests/golden/fixtures/.
-//! After an intended change, regenerate them with `VLK_BLESS=1 cargo test --test golden`
-//! and review the diff before committing it. Counts of what makes the output
-//! harder to read, over every function, are kept in tests/golden/readability.txt.
+//! Every fixture's analysis output against tests/golden/fixtures/, and readability counts
+//! against tests/golden/readability.txt. After an intended change, regenerate with
+//! `VLK_BLESS=1 cargo test --test golden` and review the diff.
 
 mod common;
 #[path = "../crates/render/src/render/cost.rs"]
@@ -116,7 +115,6 @@ fn analysis_output_matches_golden_files() {
     );
 }
 
-/// Golden files whose fixture no longer exists; blessing removes them.
 fn stale_files(dir: &Path, expected: &[std::path::PathBuf]) -> Vec<String> {
     let mut stale = Vec::new();
     let mut pending = vec![dir.to_path_buf()];
@@ -250,7 +248,6 @@ fn render_fixture(path: &Path, fixture: &Path) -> (String, Readability) {
     (out, readability)
 }
 
-/// What makes pseudo-C harder to read, counted over a fixture's functions.
 #[derive(Default)]
 struct Readability {
     tokens: usize,
@@ -356,7 +353,6 @@ impl std::fmt::Display for Readability {
     }
 }
 
-/// A recovered local or an initialized scalar or pointer.
 fn is_declaration(code: &str) -> bool {
     let Some(body) = code.strip_prefix("    ") else {
         return false;
@@ -592,7 +588,6 @@ fn indirect_calls(code: &str) -> usize {
     code.matches("((uint64_t (*)())").count() + code.matches("((struct vlk_results").count()
 }
 
-/// A machine register name left in the output instead of a variable.
 /// The words of `code` that name machine registers. A member of a
 /// structure, which follows `.` or `->`, is none whatever its name.
 fn register_words(code: &str) -> usize {

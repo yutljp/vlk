@@ -24,7 +24,6 @@ pub fn fixtures_dir() -> PathBuf {
     root().join("tests/fixtures")
 }
 
-/// Every fixture binary, relative to the fixtures directory, in a stable order.
 pub fn fixtures() -> Vec<PathBuf> {
     let mut found = Vec::new();
     collect(&fixtures_dir(), Path::new(""), &mut found);
@@ -63,8 +62,6 @@ pub fn in_parallel<T: Sync, R: Send>(items: &[T], work: impl Fn(&T) -> R + Sync)
     in_parallel_on(3, items, work)
 }
 
-/// `work` applied on up to `workers` threads, with results in the items'
-/// order.
 pub fn in_parallel_on<T: Sync, R: Send>(
     workers: usize,
     items: &[T],
@@ -100,7 +97,6 @@ pub fn in_parallel_on<T: Sync, R: Send>(
     results.into_iter().map(|(_, result)| result).collect()
 }
 
-/// True when expected files should be rewritten from the current output.
 pub fn blessing() -> bool {
     std::env::var_os("VLK_BLESS").is_some_and(|value| value == "1")
 }
@@ -167,7 +163,6 @@ pub fn fixture_group(fixture: &Path, image: &vlk::loader::Image) -> &'static str
     }
 }
 
-/// Writes one JSON-RPC request, closes input, and collects the server output.
 pub fn mcp_request(mut child: Child, request: &Value) -> Output {
     use std::io::Write as _;
 

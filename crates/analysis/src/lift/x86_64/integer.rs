@@ -111,7 +111,6 @@ pub(super) fn lift_exchange(lifter: &mut Lifter, instruction: &Instruction) {
     }
 }
 
-/// `rol`, `ror`, `rcl`, `rcr`, `shld`, `shrd`, `bswap` and `bt`.
 pub(super) fn lift_bits(lifter: &mut Lifter, instruction: &Instruction) {
     let (Some(value), Some(width)) = (
         operand(lifter, instruction, 0),
@@ -531,10 +530,9 @@ pub(super) fn shift(lifter: &mut Lifter, instruction: &Instruction, op: BinOp) {
     write_destination(lifter, instruction, shifted);
 }
 
-/// `tzcnt`, `lzcnt`, `popcnt`, and `bsf` and `bsr`, which leave the
-/// destination as it was for a zero source (as processors do, though Intel
-/// leaves it undefined), all 64 bits of it even for a 32-bit operand, and
-/// set the zero flag for it.
+/// Leaves the destination as it was for a zero source (as processors do, though Intel
+/// leaves it undefined), all 64 bits of it even for a 32-bit operand, and sets the zero
+/// flag for it.
 pub(super) fn lift_count(lifter: &mut Lifter, instruction: &Instruction) {
     let (Some(source), Some(width)) = (
         operand(lifter, instruction, 1),
@@ -544,7 +542,6 @@ pub(super) fn lift_count(lifter: &mut Lifter, instruction: &Instruction) {
     };
     let count = |op| Expr::apply(op, vec![source.clone()]);
     let zero = || Expr::constant(0);
-    // One when the source is zero.
     let empty = Expr::truth(Cond::Eq, source.clone(), zero());
     let (value, flags) = match instruction.mnemonic() {
         Mnemonic::Tzcnt => (

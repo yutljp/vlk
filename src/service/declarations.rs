@@ -1,5 +1,3 @@
-//! Analysis dependencies for call declarations.
-
 use std::collections::BTreeSet;
 
 use crate::analysis::Analysis;
@@ -68,12 +66,8 @@ pub(crate) fn dependencies(program: &Program, root: &Analysis) -> BTreeSet<u64> 
     addresses
 }
 
-/// The callers of `target` when they are few enough to analyse for one
-/// request, and none otherwise.
-///
-/// A declaration is recovered only from all the callers of a function, so
-/// some of them would be no use; and a function that much of a large binary
-/// calls has thousands, each of which would be analysed whole.
+/// None when there are too many callers to analyse for one request: a declaration needs
+/// all of them, and a function much of a large binary calls has thousands.
 fn few_callers(program: &Program, target: u64) -> Vec<u64> {
     const MOST: usize = 16;
     let callers = crate::analysis::results::callers(program, target);

@@ -25,7 +25,6 @@ pub enum HardReason {
 pub struct StructureField {
     /// Byte offset from the structure pointer, written in hexadecimal.
     pub offset: String,
-    /// The C type used for this access.
     pub r#type: String,
     /// Width of the access in bytes.
     pub size: u64,
@@ -35,7 +34,6 @@ pub struct StructureField {
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct StructureLayout {
-    /// The generated C structure tag.
     pub name: String,
     /// Known array stride in bytes, or null when no stride was established.
     pub element_size: Option<u64>,
@@ -104,12 +102,10 @@ pub struct Card {
     pub accesses: Vec<String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub structures: Vec<String>,
-    /// Recovered field offsets, access types and known array strides.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub structure_layouts: Vec<StructureLayout>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub identified: Option<String>,
-    /// Predicate and dispatcher removals proved during analysis.
     pub simplification: crate::passes::deobfuscation::Simplification,
     pub disasm_preview: Vec<String>,
     pub approx_tokens: usize,

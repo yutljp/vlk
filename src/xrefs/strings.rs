@@ -1,4 +1,3 @@
-//! String extraction from loaded data sections.
 use super::StringLiteral;
 use crate::loader::Image;
 

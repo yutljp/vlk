@@ -1,11 +1,8 @@
-//! The calling convention each function of an image follows.
-
 mod i386;
 
 use vlk_base::target::Isa;
 use vlk_loader::loader::Image;
 
-/// The calling convention the function at `addr` follows.
 pub fn convention_of(image: &Image, addr: u64) -> vlk_types::types::Convention {
     if image.isa == Isa::I386 {
         return i386::properties(image, addr).0;
@@ -99,11 +96,9 @@ fn assembly_callees(image: &Image) -> std::collections::HashSet<u64> {
     callees
 }
 
-/// The functions the pclntab flags as written in assembly whose code
-/// loads or stores past the stack pointer it found on entry: arguments
-/// and results, which Go's assembly ABI passes on the stack. The others,
-/// such as `memmove`, take Go's register ABI, which leaves the caller's
-/// frame to the caller, or take nothing.
+/// Go assembly functions, per the pclntab, that access past the entry stack pointer:
+/// they take arguments and results on the stack. Others, such as `memmove`, take Go's
+/// register ABI or nothing.
 fn arm64_assembly_callees(image: &Image) -> std::collections::HashSet<u64> {
     use yaxpeax_arch::Decoder;
     use yaxpeax_arm::armv8::a64::{InstDecoder, Opcode, Operand};

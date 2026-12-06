@@ -1,11 +1,7 @@
-//! What matching a function against library signatures found.
-
 use serde::{Deserialize, Serialize};
 
-/// One name and the set supplying its full-body signature.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct Candidate {
-    /// Name recorded in the library's symbol table.
     pub name: String,
     /// Built-in set identifier, or the user database's source files.
     pub set: String,

@@ -1,6 +1,3 @@
-//! Scanning x86 code: where functions start, how control leaves an
-//! instruction, and what the startup code passes to the C runtime.
-
 use iced_x86::{
     Decoder, DecoderOptions, FlowControl, InstructionInfoFactory, Mnemonic, OpAccess, OpKind,
     Register,
@@ -8,7 +5,6 @@ use iced_x86::{
 use vlk_loader::loader::Image;
 use vlk_loader::loader::discover::{Step, Transfer};
 
-/// The instruction at the start of `bytes`.
 pub(super) fn step(bytes: &[u8], address: u64, bitness: u32) -> Option<Step> {
     let instruction = Decoder::with_ip(bitness, bytes, address, DecoderOptions::NONE).decode();
     if instruction.is_invalid() {

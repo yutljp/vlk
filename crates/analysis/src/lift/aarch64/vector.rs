@@ -6,7 +6,6 @@ use super::{
     widened, window, write_narrow,
 };
 
-/// What a widening instruction does with the lanes it extends.
 #[derive(Clone, Copy)]
 enum Widening {
     Add,
@@ -22,8 +21,6 @@ enum Widening {
     AbsoluteDifferenceAdd,
 }
 
-/// A widening instruction's operation, whether it extends with the sign,
-/// and whether it takes the sources' high halves.
 fn widening(opcode: a64::Opcode) -> Option<(Widening, bool, bool)> {
     use Widening as W;
     use a64::Opcode as O;
@@ -68,7 +65,6 @@ fn widening(opcode: a64::Opcode) -> Option<(Widening, bool, bool)> {
     })
 }
 
-/// How a narrowing instruction cuts its lanes.
 #[derive(Clone, Copy)]
 enum Narrowing {
     /// As they are.
@@ -83,8 +79,6 @@ enum Narrowing {
     High { op: LaneOp, rounded: bool },
 }
 
-/// A narrowing instruction's form, and whether it writes the destination's
-/// high half.
 fn narrowing(opcode: a64::Opcode) -> Option<(Narrowing, bool)> {
     use Narrowing as N;
     use a64::Opcode as O;
@@ -114,7 +108,6 @@ fn narrowing(opcode: a64::Opcode) -> Option<(Narrowing, bool)> {
     })
 }
 
-/// The integer vector instructions, lane by lane on each half.
 pub(super) fn lift_vector(lifter: &mut Lifter, instruction: &Instruction) -> Option<()> {
     use a64::Opcode as O;
     let operands = instruction.operands;
@@ -219,7 +212,6 @@ pub(super) fn lift_vector(lifter: &mut Lifter, instruction: &Instruction) -> Opt
             };
             lifter.write_vector(dest, combine(low), combine(high));
         }
-        // The set bits of each byte.
         O::CNT => {
             let Some(dest) = vector(operands[0]) else {
                 return None;
@@ -281,7 +273,6 @@ pub(super) fn lift_vector(lifter: &mut Lifter, instruction: &Instruction) -> Opt
             let (low, high) = (combine(a.0, b.0), combine(a.1, b.1));
             lifter.write_vector(dest, low, high);
         }
-        // The sum of every lane, into a scalar.
         O::ADDV => {
             let Some((slot, bits)) = simd(operands[0]) else {
                 return None;
@@ -329,7 +320,6 @@ pub(super) fn lift_vector(lifter: &mut Lifter, instruction: &Instruction) -> Opt
                 (Expr::bin(BinOp::Add, low, high), Expr::constant(0)),
             );
         }
-        // A general register or one lane, in every lane.
         O::DUP if vector(operands[0]).is_some() => {
             let Some(dest) = vector(operands[0]) else {
                 return None;
@@ -400,7 +390,6 @@ pub(super) fn lift_vector(lifter: &mut Lifter, instruction: &Instruction) -> Opt
             };
             lifter.write_vector(dest, low, high);
         }
-        // Below zero, or at most zero.
         O::CMLT | O::CMLE if vector(operands[0]).is_some() => {
             let Some(dest) = vector(operands[0]) else {
                 return None;
@@ -487,10 +476,9 @@ pub(super) fn lift_vector(lifter: &mut Lifter, instruction: &Instruction) -> Opt
             };
             lifter.write_vector(dest, low, high);
         }
-        // Halving sums and differences, which never overflow the lane: a
-        // sum is the common bits plus half the differing ones, a rounded
-        // one either's bits less half the differing ones, and a difference
-        // the halves' difference less a borrow from the low bits.
+        // Halving forms never overflow the lane: a sum is the common bits plus half the
+        // differing ones, a rounded one either's bits less half the differing ones, and a
+        // difference the halves' difference less a borrow from the low bits.
         O::SHADD | O::UHADD | O::SRHADD | O::SHSUB | O::UHSUB => {
             let Some(dest) = vector(operands[0]) else {
                 return None;
@@ -542,7 +530,6 @@ pub(super) fn lift_vector(lifter: &mut Lifter, instruction: &Instruction) -> Opt
                 );
             lifter.write_vector(dest, low, high);
         }
-        // Pairs of neighbouring lanes of the two sources taken as one.
         O::ADDP | O::SMAXP | O::UMAXP | O::SMINP | O::UMINP if vector(operands[0]).is_some() => {
             let Some(dest) = vector(operands[0]) else {
                 return None;
@@ -827,7 +814,6 @@ pub(super) fn lift_vector(lifter: &mut Lifter, instruction: &Instruction) -> Opt
             };
             lifter.write_vector(dest, low, high);
         }
-        // Each lane extended to twice its width and shifted left.
         O::SSHLL | O::SSHLL2 | O::USHLL | O::USHLL2 | O::SHLL | O::SHLL2 => {
             let Some(dest) = vector(operands[0]) else {
                 return None;
@@ -915,8 +901,6 @@ pub(super) fn lift_vector(lifter: &mut Lifter, instruction: &Instruction) -> Opt
             };
             lifter.write_vector(dest, low, high);
         }
-        // Lanes cut to half their width, into the low half or, for the
-        // second-half forms, the high one.
         _ if let Some((form, upper)) = narrowing(instruction.opcode)
             && vector(operands[0]).is_some() =>
         {
@@ -1030,8 +1014,6 @@ pub(super) fn lift_vector(lifter: &mut Lifter, instruction: &Instruction) -> Opt
             };
             lifter.write_vector(dest, low, high);
         }
-        // The lanes in reverse order within each 16-, 32- or 64-bit part,
-        // or the bits of each byte.
         O::REV16 | O::REV32 | O::REV64 | O::RBIT if vector(operands[0]).is_some() => {
             let Some(dest) = vector(operands[0]) else {
                 return None;

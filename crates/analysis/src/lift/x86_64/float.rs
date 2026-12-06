@@ -15,7 +15,6 @@ pub(super) fn lift_float(lifter: &mut Lifter, instruction: &Instruction) -> Opti
         | Cvttss2si | Cvtss2si | Cvtss2sd | Roundss => Precision::Single,
         _ => return None,
     };
-    // An xmm operand's low bits, or a value loaded from memory.
     let float_operand = |index: u32, precision: Precision| -> Option<Expr> {
         match instruction.op_kind(index) {
             OpKind::Register => {
@@ -33,7 +32,6 @@ pub(super) fn lift_float(lifter: &mut Lifter, instruction: &Instruction) -> Opti
             _ => None,
         }
     };
-    // The low bits of the destination receive `value`; the rest stay.
     let write_low = |lifter: &mut Lifter, value: Expr, precision: Precision| -> Option<()> {
         let Some(slot) = xmm(instruction.op0_register()) else {
             return None;

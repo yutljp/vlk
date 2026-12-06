@@ -1,14 +1,6 @@
-//! Which bits of the original side's registers come from undefined values.
-//!
-//! An undefined value is one no code may rely on, and so is a value computed
-//! from one: every bit of an operation's result is undefined when an operand
-//! has an undefined bit, except where a constant mask or shift fixes the bit.
-//! Each register the original may give such bits carries a mask of them, a
-//! register of its own that both sides read as one symbol, as it describes
-//! the original only. Where the function hands a value on, to its caller or a
-//! callee, the rewritten value may differ in the bits the original's mask
-//! has; a branch, an address and a stored value are still compared whole,
-//! and a value loaded from memory is taken as defined.
+//! Every bit of an operation's result is undefined when an operand has an undefined
+//! bit, except where a constant mask or shift fixes it. Values handed on may differ in
+//! masked bits; branches, addresses and stores are compared whole.
 
 use std::collections::BTreeSet;
 
@@ -29,7 +21,6 @@ pub(super) fn is(register: u16) -> bool {
     register >= BASE
 }
 
-/// The registers whose masks are among `registers`.
 pub(super) fn masked(registers: &[u16]) -> BTreeSet<u16> {
     registers
         .iter()
@@ -174,7 +165,6 @@ fn spread(
     ))
 }
 
-/// Gives register `register` the mask `term` on both sides.
 pub(super) fn set(before: &mut Side, after: &mut Side, register: u16, term: &str) {
     for side in [before, after] {
         side.registers.insert(of(register), term.to_owned());

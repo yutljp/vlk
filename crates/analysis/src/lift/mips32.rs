@@ -1,7 +1,6 @@
-//! Lifting of 32-bit MIPS (MIPS32 release 2, little-endian). A transfer
-//! runs the instruction after it, its delay slot, before control leaves;
-//! the two are lifted together, the slot first. Floating-point
-//! instructions are not modelled.
+//! Lifting of 32-bit MIPS (MIPS32 release 2). A transfer runs the
+//! instruction after it, its delay slot, before control leaves; the two are
+//! lifted together, the slot first.
 
 pub mod decode;
 mod formats;
@@ -31,11 +30,8 @@ const WORD: u64 = 0xffff_ffff;
 /// The registers that hold a branch's operands while its delay slot,
 /// which may write the registers they were read from, runs.
 const HELD: [u16; 2] = [vlk_ir::ir::TEMP_BASE + 0x62, vlk_ir::ir::TEMP_BASE + 0x63];
-/// The register that holds the address of one half of an unaligned access.
 const HALF_ADDRESS: u16 = vlk_ir::ir::TEMP_BASE + 0x64;
 
-/// One step of the code: an instruction, and with it what the encoding
-/// ties to it.
 pub(super) struct Step {
     instruction: Instruction,
     /// The delay slot of a transfer, lifted before the transfer leaves.
@@ -43,7 +39,6 @@ pub(super) struct Step {
     /// For the delay slot of a branch that skips it when not taken: where
     /// the branch goes once the slot has run.
     then: Option<u64>,
-    /// The other half of an unaligned word access, already matched.
     unaligned: bool,
     /// The pairs of float registers, a bit each, that the code uses for
     /// more than a single in the even register.
@@ -56,9 +51,7 @@ pub(super) struct Lifter<'a> {
     /// The function's start, which t9 holds on entry to position-
     /// independent code.
     start: u64,
-    /// Whether the image stores the most significant byte of a word first.
     big: bool,
-    /// The step's `shared_pairs`.
     shared_pairs: u16,
     /// What the block has left in the low two bits of the float control
     /// register, which say how a conversion rounds.
@@ -84,7 +77,6 @@ fn precision(double: bool) -> Precision {
     }
 }
 
-/// The slot of the pair a float register is half of.
 fn pair(register: i64) -> u16 {
     F0 + (register & 31) as u16 / 2
 }
@@ -100,8 +92,6 @@ fn read_float(register: i64, p: Precision) -> Expr {
     }
 }
 
-/// What a block has done to the rounding bits of the float control
-/// register.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Control {
     Unwritten,
@@ -172,7 +162,6 @@ impl<'a> Lifter<'a> {
         let Some(index) = slot(register) else {
             return;
         };
-        // An address in the frame keeps its full width.
         let frame = matches!(index, SP | FP)
             && match &value {
                 Expr::Reg {
@@ -192,8 +181,6 @@ impl<'a> Lifter<'a> {
         self.assign_slot(index, value);
     }
 
-    /// `base + offset`: at full width from the stack or frame pointer,
-    /// else wrapped to 32 bits.
     fn address(&self, base: u8, offset: i64) -> Expr {
         match slot(base) {
             Some(SP | FP) => Expr::bin(BinOp::Add, self.read(base), Expr::constant(offset as u64)),
@@ -218,7 +205,6 @@ impl<'a> Lifter<'a> {
         });
     }
 
-    /// The low two bits `register` is known to hold.
     fn ends(&self, register: u8) -> Option<u8> {
         if register == 0 {
             return Some(0);
@@ -253,7 +239,6 @@ impl<'a> Lifter<'a> {
         }
     }
 
-    /// The 64-bit product of two registers.
     fn product(&self, rs: u8, rt: u8, signed: bool) -> Expr {
         let operand = |register: u8| {
             let value = self.read(register);
@@ -299,10 +284,8 @@ impl<'a> Lifter<'a> {
         }
     }
 
-    /// One half of an unaligned word access alone: the bytes of the aligned
-    /// word from its start to the address, or from the address to its end,
-    /// go to or come from the high or the low end of register `rt`. The
-    /// address is held: the destination may be its base.
+    /// One half of an unaligned word access alone. The address is held: the destination
+    /// may be its base.
     fn half_word(&mut self, op: Op, rs: u8, rt: u8, imm: i64) {
         self.assign_slot(HALF_ADDRESS, self.address(rs, imm));
         let address = Expr::reg(HALF_ADDRESS, 32);
@@ -312,10 +295,8 @@ impl<'a> Lifter<'a> {
             width: 4,
             signed: false,
         };
-        // Eight times the address's place in its word, and what
-        // is left of 24.
-        // On a big-endian processor the word's first byte is its
-        // most significant, so the places count from the other end.
+        // Eight times the address's place in its word; on a big-endian processor
+        // the places count from the other end.
         let within = Expr::bin(BinOp::And, address, Expr::constant(3));
         let within = if self.big {
             Expr::bin(BinOp::Xor, within, Expr::constant(3))
@@ -375,7 +356,6 @@ impl<'a> Lifter<'a> {
         }
     }
 
-    /// An instruction that is no transfer.
     fn plain(&mut self, instruction: &Instruction, pc: u64, unaligned: bool) {
         let Instruction {
             op,
@@ -678,7 +658,6 @@ impl<'a> Lifter<'a> {
         Expr::reg(FLAG0 + u16::from(flag & 7), 64)
     }
 
-    /// An instruction of the float coprocessor that is no branch.
     fn float(&mut self, instruction: &Instruction, pc: u64) {
         let Instruction {
             op,
@@ -970,15 +949,12 @@ impl<'a> Lifter<'a> {
         })
     }
 
-    /// The delay slot of the transfer at `pc`, where the step has one.
     fn delay_slot(&mut self, step: &Step, pc: u64) {
         if let Some(slot_instruction) = &step.slot {
             self.plain(slot_instruction, pc.wrapping_add(4), false);
         }
     }
 
-    /// A jump to a function through `through`: a call that does not return
-    /// here.
     fn tail_call(&mut self, through: Expr) {
         self.out.stmts.push(super::call_through_as(
             CallKind::Tail,
@@ -1056,7 +1032,6 @@ impl<'a> Lifter<'a> {
         true
     }
 
-    /// A branch on a float condition flag being `set`.
     fn float_branch(&mut self, step: &Step, pc: u64) {
         let Op::FloatBranch { set, likely, flag } = step.instruction.op else {
             unreachable!("a float branch")

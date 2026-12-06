@@ -1,9 +1,6 @@
-//! Bounded scanf integer, character and string conversions.
-
 use super::{Arguments, Runner, Stop, error};
 
 impl Runner<'_> {
-    // A bad format, argument or destination invalidates the entire hook.
     pub(super) fn scan_input(
         &mut self,
         format: &[u8],

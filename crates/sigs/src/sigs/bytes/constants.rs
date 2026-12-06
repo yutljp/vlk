@@ -1,5 +1,3 @@
-//! Exact values for fixed-width, read-only PC-relative loads.
-
 use object::{Object, ObjectSection, ObjectSymbol};
 
 use super::Body;

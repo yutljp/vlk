@@ -3,8 +3,6 @@ use crate::lift::flags::Flags;
 use crate::lift::machine::{Emitter, Machine};
 use vlk_ir::ir::{Expr, Stmt};
 
-/// A lifter whose every instruction is the same: what it answers of it is
-/// set by the test.
 struct Fixed {
     out: Emitter,
     sets_flags: bool,
@@ -65,9 +63,7 @@ fn an_operand_the_lifter_could_not_express_leaves_a_note() {
         panic!("{:?}", machine.out.stmts);
     };
     assert_eq!(text, "Frob operands at 0x1234");
-    // The note names the registers the instruction may write.
     assert_eq!(writes.as_deref(), Some([3, 4].as_slice()));
-    // An instruction left unsupported may have changed the flags.
     assert!(machine.out.flags.touched);
 }
 
@@ -87,7 +83,6 @@ fn an_unsupported_statement_keeps_the_registers_it_names() {
         "{:?}",
         machine.out.stmts
     );
-    // A lifter that names no registers leaves the statement open.
     let mut machine = Fixed::pending();
     machine.out.stmts.push(Stmt::unsupported("frob"));
     finish_instruction(&mut machine, &(), 0, 0);
@@ -99,7 +94,6 @@ fn an_unsupported_statement_keeps_the_registers_it_names() {
 
 #[test]
 fn flags_set_in_a_way_not_modelled_are_unknown() {
-    // The lifter said how the instruction leaves the flags.
     let mut machine = Fixed::pending();
     machine.sets_flags = true;
     machine
@@ -108,13 +102,11 @@ fn flags_set_in_a_way_not_modelled_are_unknown() {
     finish_instruction(&mut machine, &(), 0, 0);
     assert!(machine.out.flags.pending.is_some());
     assert!(machine.out.flags.touched);
-    // It did not: the flags the block had are gone.
     let mut machine = Fixed::pending();
     machine.sets_flags = true;
     finish_instruction(&mut machine, &(), 0, 0);
     assert!(machine.out.flags.pending.is_none());
     assert!(machine.out.flags.touched);
-    // An instruction that leaves the flags alone leaves them pending.
     let mut machine = Fixed::pending();
     finish_instruction(&mut machine, &(), 0, 0);
     assert!(machine.out.flags.pending.is_some());

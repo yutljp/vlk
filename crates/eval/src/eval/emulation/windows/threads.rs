@@ -1,5 +1,3 @@
-//! Deterministic execution of a Windows thread when its handle is waited on.
-
 use vlk_analysis::ssa::ranges::Fact;
 use vlk_ir::ir::RegRef;
 use vlk_types::types::Convention;

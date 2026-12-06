@@ -1,5 +1,3 @@
-//! Word pairs established by carry arithmetic and compiler-runtime arguments.
-
 use std::collections::{HashMap, HashSet};
 
 use vlk_base::target::Isa;
@@ -175,7 +173,6 @@ struct CallEffects {
 
 struct Evidence {
     isa: Isa,
-    /// Whether the first of a pair's two words is the high one.
     high_first: bool,
     used: u64,
     reads: u64,
@@ -186,7 +183,6 @@ struct Evidence {
 impl Evidence {
     fn pair(&mut self, low: Value, high: Value) -> u64 {
         if low.known && high.known && (high.high || low.inputs & high.inputs == 0) {
-            // A pair is numbered by its first word.
             let (first, second) = if self.high_first {
                 (high, low)
             } else {
@@ -398,7 +394,6 @@ impl Evidence {
             };
             inputs |= low.inputs;
             if pair {
-                // The two are the first and the second word of the place.
                 let proven = if self.high_first {
                     self.pair(high, low)
                 } else {
@@ -410,7 +405,6 @@ impl Evidence {
         }
         self.used |= inputs;
         state.invalidate_call_registers(*convention);
-        // The registers of the low and the high word of a result.
         let (low_result, high_result) = super::result_registers(image);
         let wide_result = ret.as_ref().is_some_and(super::wide);
         state.registers.insert(
@@ -558,7 +552,6 @@ impl Evidence {
                             continue;
                         }
                         for (low, other) in [(a, b), (b, a)] {
-                            // The words are told apart by their order.
                             if low < 7
                                 && !self.high_first
                                 && products

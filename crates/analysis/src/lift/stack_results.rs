@@ -1,5 +1,3 @@
-//! Stack result storage and use under the Go assembly ABI.
-
 use std::collections::HashSet;
 
 use super::Summaries;
@@ -40,8 +38,6 @@ pub(crate) fn stack_results(image: &Image, summaries: Summaries<'_>, target: u64
         .collect()
 }
 
-/// The offset from the stack pointer an address is, in the forms the lifter
-/// writes: `sp` and `sp + k`.
 fn stack_offset(addr: &Expr, sp: u16) -> Option<u64> {
     match addr {
         Expr::Reg { index, width: 64 } if *index == sp => Some(0),
@@ -57,10 +53,8 @@ fn stack_offset(addr: &Expr, sp: u16) -> Option<u64> {
     }
 }
 
-/// A caller of Go's assembly ABI reads the results right after the call.
-/// Each such read of a whole result in the call's block takes the register
-/// `stack_results` stored it from, while that still holds it. The store
-/// goes when no later read may see it, on any path from the call.
+/// A caller of Go's assembly ABI reads results right after the call; each such read
+/// takes the register `stack_results` stored it from, while that still holds it.
 pub(super) fn take_stack_results(blocks: &mut [Block], image: &Image, summaries: Summaries<'_>) {
     let sp = vlk_arch::arch::stack_pointer(image.isa);
     for index in 0..blocks.len() {
@@ -81,7 +75,6 @@ pub(super) fn take_stack_results(blocks: &mut [Block], image: &Image, summaries:
                 continue;
             }
             let stored = stack_results(image, summaries, target).len();
-            // Offset, width and register of each result.
             let fields: Vec<(u64, u8, u16)> = stmts
                 .get(at + 1..at + 1 + stored)
                 .unwrap_or_default()
@@ -110,7 +103,6 @@ pub(super) fn take_stack_results(blocks: &mut [Block], image: &Image, summaries:
             let mut held = vec![true; stored];
             let mut open = vec![true; stored];
             let mut needed = vec![false; stored];
-            // How far the stack pointer has moved since the call.
             let mut moved = Some(0u64);
             for stmt in &mut stmts[at + 1 + stored..] {
                 let Some(delta) = moved else {
@@ -164,8 +156,6 @@ pub(super) fn take_stack_results(blocks: &mut [Block], image: &Image, summaries:
     }
 }
 
-/// Replaces the loads of a whole result whose register still holds it with
-/// that register, and notes the results other loads may read.
 fn take_result_reads(
     expr: &mut Expr,
     sp: u16,
@@ -211,8 +201,6 @@ fn overlaps((offset, width): (u64, u8), field: (u64, u8, u16)) -> bool {
     offset < field.0 + u64::from(field.1) && field.0 < offset + u64::from(width)
 }
 
-/// Whether the statement stores over the field, and then whether it covers
-/// all of it.
 fn stored_over(stmt: &Stmt, sp: u16, delta: u64, field: (u64, u8, u16)) -> Option<bool> {
     let Stmt::Store { addr, width, .. } = stmt else {
         return None;
@@ -225,8 +213,6 @@ fn stored_over(stmt: &Stmt, sp: u16, delta: u64, field: (u64, u8, u16)) -> Optio
         .then(|| offset <= field.0 && field.0 + u64::from(field.1) <= offset + u64::from(*width))
 }
 
-/// How far the stack pointer has moved after the statement, from `delta`
-/// before it; `None` once that is unknown.
 fn stack_moved(stmt: &Stmt, sp: u16, delta: u64) -> Option<u64> {
     if let Stmt::Assign { dest, value, .. } = stmt
         && dest.index == sp
@@ -245,7 +231,6 @@ fn stack_moved(stmt: &Stmt, sp: u16, delta: u64) -> Option<u64> {
     (!vlk_ir::ir::visit::statement_registers(stmt).0.contains(&sp)).then_some(delta)
 }
 
-/// Whether the block may go on to code not lifted with it.
 fn ends_unknown(blocks: &[Block], index: usize) -> bool {
     let known = |target: &u64| blocks.iter().any(|block| block.start == *target);
     match blocks[index].stmts.last() {

@@ -1,5 +1,3 @@
-//! Bounded unpacking through emulation.
-
 use std::collections::BTreeSet;
 
 use serde::{Deserialize, Serialize};
@@ -16,17 +14,13 @@ const PAGE_SIZE: u64 = 4096;
 
 mod pe;
 
-/// Bounds and optional stop address for emulation based unpacking.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
 pub struct Options {
-    /// Stop before executing this virtual address.
     pub stop_address: Option<String>,
-    /// Maximum number of executed IR statements.
     pub step_limit: usize,
     /// Limit for distinct bytes written and mapped bytes saved.
     pub memory_limit: usize,
-    /// Maximum elapsed milliseconds.
     pub time_limit_ms: u64,
 }
 
@@ -41,37 +35,27 @@ impl Default for Options {
     }
 }
 
-/// A contiguous virtual address range involved in unpacking.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Region {
-    /// First address in hexadecimal.
     pub address: String,
-    /// Number of bytes in the region.
     pub size: u64,
 }
 
-/// Outcome of an emulation based unpacking run.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Report {
-    /// Entry address used for emulation.
     pub entry: String,
     /// Entry address of the recovered image, when unpacking was observed.
     pub new_entry: Option<String>,
-    /// Number of executed IR statements.
     pub steps: usize,
-    /// Why emulation stopped.
     pub stop_reason: String,
-    /// Explanation when emulation stopped with an error.
     pub error: Option<String>,
     /// Whether unpacked code was reached.
     pub status: String,
     /// Mapped load regions in the input image.
     pub mapped_regions: Vec<Region>,
-    /// Mapped regions that received writes.
     pub written_regions: Vec<Region>,
-    /// Mapped regions reached during execution.
     pub executed_regions: Vec<Region>,
     /// Whether a written address was reached.
     pub unpacked: bool,
@@ -384,7 +368,6 @@ fn rebuild_elf(
     extra_segments: &[Section],
     limit: usize,
 ) -> Result<Vec<u8>> {
-    // Any failed field write or conversion makes the rebuilt ELF invalid, so stop the rebuild.
     let (is_64, machine) = match image.isa {
         Isa::X86_64 => (true, 62u16),
         Isa::I386 => (false, 3u16),
@@ -613,20 +596,14 @@ fn rebuild_elf(
     Ok(output)
 }
 
-/// The mapped segments of the rebuilt file and where their bytes are in it.
 #[derive(Clone, Copy)]
 struct SegmentLayout<'a> {
     is_64: bool,
     segments: &'a [Section],
-    /// File offset of what each program header maps.
     offsets: &'a [u64],
-    /// Whether the first program header maps a page that holds the file
-    /// headers.
     use_header_segment: bool,
 }
 
-/// Writes a program header for the header page, when there is one, and one
-/// for each segment.
 fn write_program_headers(output: &mut [u8], layout: SegmentLayout<'_>) -> Result<()> {
     let SegmentLayout {
         is_64,
@@ -836,8 +813,6 @@ fn place_segments(
     Ok(offsets)
 }
 
-/// Writes the bytes the emulated program changed into the regions of
-/// `output` that hold their addresses.
 fn apply_changes(
     changes: &[crate::emulation::MemoryChange],
     segments: &[Section],
@@ -878,8 +853,6 @@ fn apply_changes(
     Ok(())
 }
 
-/// Adds a section name for each program header's region to
-/// `section_names` and returns where each name starts.
 fn mapped_section_names(
     segments: &[Section],
     use_header_segment: bool,
@@ -1077,7 +1050,6 @@ impl<'a> Fields<'a> {
         self.bytes(offset, &value.to_le_bytes());
     }
 
-    /// Writes `value` in 16 bits, or fails with `message` when it needs more.
     fn narrow16(&mut self, offset: usize, value: usize, message: &str) {
         match u16::try_from(value) {
             Ok(value) => self.u16(offset, value),
@@ -1085,7 +1057,6 @@ impl<'a> Fields<'a> {
         }
     }
 
-    /// Writes `value` in 32 bits, or fails with `message` when it needs more.
     fn narrow32(&mut self, offset: usize, value: u64, message: &str) {
         match u32::try_from(value) {
             Ok(value) => self.u32(offset, value),
@@ -1123,7 +1094,6 @@ fn write_elf_header(output: &mut [u8], header: ElfHeader) -> Result<()> {
     fields.u16(16, 2);
     fields.u16(18, machine);
     fields.u32(20, 1);
-    // The offset of the sizes and counts that end the header.
     let tail = if is_64 {
         fields.u64(24, entry);
         fields.u64(32, 64);

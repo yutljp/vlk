@@ -1,5 +1,3 @@
-//! Run fixture-based CLI examples from the documentation.
-
 use std::fs;
 use std::io::Write;
 use std::process::Command;

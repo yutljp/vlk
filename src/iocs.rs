@@ -1,5 +1,3 @@
-//! Indicators extracted from strings found in a binary.
-
 use std::collections::BTreeMap;
 
 use serde::Serialize;

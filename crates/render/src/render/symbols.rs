@@ -127,7 +127,6 @@ pub struct Symbols {
     pub shared: SharedNames,
 }
 
-/// The sets [`Symbols::shared`] and [`Symbols::written`] build once.
 #[derive(Clone, Default)]
 pub struct SharedNames {
     sanitized: std::sync::OnceLock<Shared>,
@@ -135,7 +134,6 @@ pub struct SharedNames {
     globals: std::sync::OnceLock<std::sync::Arc<super::globals::Base>>,
 }
 
-/// The names of the functions, the import slots and the data as sets.
 #[derive(Clone, Default)]
 pub(crate) struct Shared {
     pub(crate) functions: HashSet<String>,
@@ -144,8 +142,6 @@ pub(crate) struct Shared {
 }
 
 impl Symbols {
-    /// The names of the tables as C identifiers, for every function to
-    /// share.
     pub(crate) fn shared(&self) -> &Shared {
         self.shared.sanitized.get_or_init(|| {
             let names = |table: &HashMap<u64, String>| {
@@ -162,7 +158,6 @@ impl Symbols {
         })
     }
 
-    /// The names of the tables as they are written there.
     pub(crate) fn written(&self) -> &Shared {
         self.shared.written.get_or_init(|| {
             let names = |table: &HashMap<u64, String>| table.values().cloned().collect();
@@ -174,7 +169,6 @@ impl Symbols {
         })
     }
 
-    /// What the tables say about the data of the binary.
     pub(crate) fn globals(&self) -> std::sync::Arc<super::globals::Base> {
         self.shared
             .globals

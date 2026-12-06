@@ -6,7 +6,6 @@ use vlk_eval::eval;
 use vlk_ir::ir::{Block, FunctionIr, Stmt};
 use vlk_loader::loader::{Function, Image};
 
-/// The code, holding the functions at the given starts and sizes.
 fn image(isa: Isa, code: Vec<u8>, functions: &[(u64, u64)]) -> Image {
     let mut image = Image::from_code(isa, 0, code);
     for (addr, size) in functions {
@@ -42,7 +41,6 @@ fn calls(blocks: &[Block]) -> Vec<Option<u64>> {
         .collect()
 }
 
-/// What the lifted code returns with the given registers.
 fn returns(isa: Isa, blocks: Vec<Block>, registers: &[(u16, u64)]) -> u64 {
     let mut ir = FunctionIr::single_block(isa, Vec::new());
     ir.blocks = blocks;

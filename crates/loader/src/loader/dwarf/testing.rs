@@ -1,5 +1,3 @@
-//! Debug information written by hand, for tests that read it.
-
 use crate::loader::Image;
 
 /// A version 4 compilation unit with 8-byte addresses holding `dies`.
@@ -14,7 +12,6 @@ pub fn information(dies: &[u8]) -> Vec<u8> {
     bytes
 }
 
-/// An image whose only sections are the given debug information.
 pub fn image(information: &[u8], abbreviations: &[u8]) -> Image {
     let mut bytes = Vec::new();
     let mut sections = Vec::new();

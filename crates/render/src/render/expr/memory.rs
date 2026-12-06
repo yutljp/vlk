@@ -128,7 +128,6 @@ pub(super) fn copied_load(addr: &Expr, width: u8, ctx: &Ctx<'_>) -> Option<Strin
     ))
 }
 
-/// Memory read `width` bytes wide, by name where it has one.
 pub(super) fn load(addr: &Expr, width: u8, signed: bool, ctx: &Ctx<'_>) -> Printed {
     if let Some(plan) = ctx.variadic
         && matches!(addr, Expr::Reg { index, .. } if *index == plan.register)

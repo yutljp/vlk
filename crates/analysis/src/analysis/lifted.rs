@@ -1,5 +1,3 @@
-//! Lifting of one function and recovery of its signature, before optimization.
-
 use std::collections::HashSet;
 
 use vlk_base::error::LiftError;
@@ -20,17 +18,14 @@ use super::mips_calls::keep_registers_read_after_calls;
 use super::{UNKNOWN_SIZE, abi, go_types, indirect, jump_table, results, signature, summary};
 use crate::lift;
 
-/// The function's IR before any optimization pass, with its recovered signature.
 pub(super) struct Lifted {
     pub(super) ir: FunctionIr,
     pub(super) has_jump_tables: bool,
     pub(super) types: Option<vlk_loader::loader::dwarf::FunctionTypes>,
 }
 
-/// Folds the cases of jump tables back into their functions where the
-/// prologue scan took a case, which follows a return like a new function
-/// would, for a function start. Each pass widens the functions it merges,
-/// which may expose further tables.
+/// The prologue scan takes a jump table case, which follows a return, for a function
+/// start; this folds such cases back into their functions.
 pub fn absorb_jump_table_cases(program: &mut Program) {
     for _ in 0..4 {
         let functions: Vec<_> = program
@@ -78,8 +73,6 @@ pub fn absorb_jump_table_cases(program: &mut Program) {
     }
 }
 
-/// The results the function at `addr` returns past its stack arguments,
-/// under Go's assembly ABI, as it finds them when it returns.
 pub(super) fn stack_results(program: &Program, addr: u64) -> Vec<vlk_ir::ir::Expr> {
     let image = &program.image;
     let convention = crate::lift::convention_of(image, addr);
@@ -103,11 +96,8 @@ pub(super) fn stack_results(program: &Program, addr: u64) -> Vec<vlk_ir::ir::Exp
         .collect()
 }
 
-/// Takes a jump through a pointer read from memory, or through a register
-/// the block never sets, as a call that ends the function: a tail call, as
-/// through a table of functions. A jump to an address the block computes
-/// otherwise, as an unrecovered jump table's, stays a jump, as does one
-/// made with the stack away from its height on entry.
+/// A jump through a pointer read from memory, or a register the block never sets, is
+/// a tail call; one to a computed address or with the stack off its entry height stays.
 pub(super) fn tail_calls_through_pointers(
     blocks: &mut [vlk_ir::ir::Block],
     switched: &HashSet<u64>,
@@ -180,10 +170,8 @@ pub(super) fn tail_calls_through_pointers(
     }
 }
 
-/// The jump tables of `blocks`. On MIPS a table's address may be kept in a
-/// frame slot, which is read as the address once the tables found so far
-/// say where the other jumps through a register go: then the tables are
-/// looked for again.
+/// On MIPS a table's address may be kept in a frame slot, read once the tables found
+/// so far say where the other jumps go; then tables are looked for again.
 pub(super) fn recover_tables(
     program: &Program,
     blocks: &mut [vlk_ir::ir::Block],
@@ -206,9 +194,6 @@ pub(super) fn recover_tables(
     tables
 }
 
-/// Lifts the function and recovers its jump tables. Cases start blocks of
-/// their own, which may hold further tables: the function is lifted again
-/// while new cases turn up. `starts` are the block starts known beforehand.
 fn lift_with_tables(
     program: &Program,
     function: &Function,
@@ -240,7 +225,6 @@ fn lift_with_tables(
     Ok((blocks, tables))
 }
 
-/// Makes every return of `blocks` return `returned`.
 pub(super) fn set_returns(blocks: &mut [Block], returned: &Expr) {
     for stmt in blocks.iter_mut().flat_map(|block| &mut block.stmts) {
         if let Stmt::Ret { value, .. } = stmt {
@@ -249,17 +233,11 @@ pub(super) fn set_returns(blocks: &mut [Block], returned: &Expr) {
     }
 }
 
-/// What a function returns in registers.
 struct RegisterReturn {
     float: Option<Precision>,
-    /// Whether the function returns nothing its callers use.
     ignored: bool,
 }
 
-/// Decides what the function returns in registers and makes its returns
-/// say so. `declared` is the return type the debug information, a
-/// definition or the Go runtime gives; `stack_results` says whether the
-/// function returns through the stack instead.
 fn settle_register_return(
     program: &Program,
     function: &Function,
@@ -283,11 +261,9 @@ fn settle_register_return(
             summary::summary(program, target).float_return
         }),
     };
-    // Without debug info, a function whose callers all ignore what is left
-    // in the return register returns nothing either. A linkage stub returns
-    // what the library function does, whatever these callers make of it.
-    // So does one that returns on some path with the register unset.
-    // A Go function returns as many values as its callers read.
+    // Without debug info, a function whose callers all ignore the return register returns
+    // nothing; a linkage stub returns what its library function does. A Go function
+    // returns as many values as its callers read.
     let further = if (image.go || declared.is_none()) && float.is_none() && !stack_results {
         results::further_results(program, function.addr)
     } else {
@@ -311,7 +287,6 @@ fn settle_register_return(
                     || results::returns_unset(blocks, lift::convention_of(image, function.addr))
             }
         };
-    // A function the debug info says returns nothing returns no register.
     if declared == Some(&CType::Void) || ignored {
         set_returns(blocks, &Expr::constant(0));
     }
@@ -338,8 +313,7 @@ fn settle_register_return(
     RegisterReturn { float, ignored }
 }
 
-/// The value a function with a declared signature returns, where `binding`
-/// places its result. None when a piece of the result is on the stack.
+/// None when a piece of the result is on the stack.
 fn declared_return(binding: &SignatureAbi) -> Option<Expr> {
     match binding.result.as_ref().map(|value| &value.passing) {
         Some(Passing::Direct(pieces)) => {
@@ -364,8 +338,6 @@ fn declared_return(binding: &SignatureAbi) -> Option<Expr> {
     }
 }
 
-/// The signature of `function` from its body, less the registers Go says
-/// pass no argument.
 fn recover_signature(
     image: &Image,
     function: &Function,
@@ -388,8 +360,6 @@ fn recover_signature(
     signature
 }
 
-/// The parameters passed on the stack, which follow the register ones, and
-/// the structure they make up when registers are left free.
 fn stack_parameters(
     signature: &signature::Signature,
     function: &Function,
@@ -490,8 +460,6 @@ fn add_indirect_result_parameter(ir: &mut FunctionIr) {
     }
 }
 
-/// Lifts `function` and recovers its jump tables, what it returns and its
-/// parameters.
 pub(super) fn lift_function(program: &Program, function: &Function) -> Result<Lifted, LiftError> {
     let image = &program.image;
     let size = function.size.unwrap_or(UNKNOWN_SIZE);
@@ -545,8 +513,6 @@ pub(super) fn lift_function(program: &Program, function: &Function) -> Result<Li
     {
         set_returns(&mut blocks, &returned);
     }
-    // The signature reads the returns as they now are, and the cases
-    // through the switches.
     jump_table::apply(&mut blocks, &tables);
     jump_table::drop_data(&mut blocks, &tables, &landing_pads);
     // Without landing pads, code no path reaches is dead; so is a linkage
@@ -638,11 +604,8 @@ pub(super) fn lift_function(program: &Program, function: &Function) -> Result<Li
     })
 }
 
-/// The stack pointer's alignment on entry to the function at `addr`. The
-/// kernel enters an ELF executable at its entry point with the stack pointer
-/// at the argument count, which the x86-64 ABI aligns to 16 bytes; a raw
-/// image's entry point is entered however its loader chose. Every other
-/// function is called as its convention says.
+/// The kernel enters an ELF entry point with the stack pointer at the argument count,
+/// which the x86-64 ABI aligns to 16 bytes.
 pub(super) fn entry_alignment(
     image: &vlk_loader::loader::Image,
     addr: u64,

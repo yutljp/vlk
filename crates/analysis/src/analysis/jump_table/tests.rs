@@ -39,8 +39,6 @@ fn a_flagless_check_bounds_the_table() {
         (24, Some(0x2000), 0)
     );
     assert_eq!(found.switch_base, Expr::reg(3, 32));
-    // A limit that is no constant, or a value that is not one for
-    // "below", bounds nothing.
     assert!(bound(&check(Expr::reg(5, 32), 1)).is_none());
     assert!(bound(&check(Expr::Const(24), 2)).is_none());
 }
@@ -103,10 +101,7 @@ fn a_table_address_plus_an_index_is_held_until_a_register_of_it_is_written() {
     let mut read = std::collections::HashSet::new();
     vlk_ir::ir::visit::collect_reads(sum, &mut read);
     assert_eq!(read, std::collections::HashSet::from([22]));
-    // A write of the index ends it.
     assert!(!held(vec![assign(22, Expr::Const(1))], Some(&table)).contains_key(&21));
-    // An address that is no table's is not held, nor is any sum
-    // where sums are not looked for.
     assert!(!held(Vec::new(), Some(&|_| false)).contains_key(&21));
     assert!(!held(Vec::new(), None).contains_key(&21));
 }
@@ -356,7 +351,6 @@ fn bounds_checks_with_extreme_constants_do_not_overflow() {
         counted(check_at(vlk_ir::ir::Cond::Hi, 64, BinOp::Sub, 5, 6)),
         (7, 5)
     );
-    // A 32-bit check counts at its own width.
     assert_eq!(
         counted(check_at(
             vlk_ir::ir::Cond::Hi,

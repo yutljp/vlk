@@ -3,9 +3,7 @@
 
 use std::collections::HashSet;
 
-/// A set of names that takes new ones.
 pub(crate) trait Taken {
-    /// Takes `name`; false when it was taken already.
     fn take(&mut self, name: String) -> bool;
 }
 
@@ -15,10 +13,8 @@ impl Taken for HashSet<String> {
     }
 }
 
-/// Names taken in one function, over sets shared by the whole binary.
-///
-/// A binary has as many function and data names as it has symbols, so
-/// copying them into a set for each function costs more than the function.
+/// A binary has as many function and data names as symbols, so copying them into a set
+/// for each function costs more than the function.
 #[derive(Clone, Default)]
 pub(crate) struct Names<'shared> {
     shared: Vec<&'shared HashSet<String>>,
@@ -26,7 +22,6 @@ pub(crate) struct Names<'shared> {
 }
 
 impl<'shared> Names<'shared> {
-    /// `own` over each set of `shared`.
     pub(crate) fn over(
         shared: impl IntoIterator<Item = &'shared HashSet<String>>,
         own: impl IntoIterator<Item = String>,
@@ -41,7 +36,6 @@ impl<'shared> Names<'shared> {
         self.own.contains(name) || self.shared.iter().any(|shared| shared.contains(name))
     }
 
-    /// Takes `name`; false when it was taken already.
     pub(crate) fn insert(&mut self, name: String) -> bool {
         if self.shared.iter().any(|shared| shared.contains(&name)) {
             return false;

@@ -1,6 +1,3 @@
-//! Assembly text of a decoded instruction, with the registers' ABI names
-//! and the usual shorter spellings (`move`, `nop`, `b`, `beqz`, ...).
-
 use super::decode::{
     Alu, Branch, FloatFormat, FloatOp, FloatTest, Instruction, Op, Rounding, Trap,
 };
@@ -19,7 +16,6 @@ fn precision(double: bool) -> char {
     if double { 'd' } else { 's' }
 }
 
-/// A float register's name.
 fn f(register: i64) -> String {
     format!("$f{}", register & 31)
 }
@@ -32,8 +28,6 @@ fn hex(value: i64) -> String {
     }
 }
 
-/// The address a branch or jump at `pc` goes to; None for one through a
-/// register.
 pub fn target(instruction: &Instruction, pc: u64) -> Option<u64> {
     let slot = pc.wrapping_add(4);
     match instruction.op {

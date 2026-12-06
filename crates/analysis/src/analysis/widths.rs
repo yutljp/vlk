@@ -1,15 +1,11 @@
-//! How wide an integer variable needs to be. One whose readers never look
-//! above its low 8, 16 or 32 bits is declared with that many, and one that
-//! only ever holds values of 32 bits with 32, so that C computes on it at
-//! that width and the printer needs no masks or casts to bring its value
-//! back to it.
+//! A variable whose readers never look above its low 8, 16 or 32 bits is declared that
+//! wide, so C computes on it at that width without masks or casts.
 
 use std::collections::{HashMap, HashSet};
 
 use vlk_ir::ir::semantics::operand_width;
 use vlk_ir::ir::{BinOp, Expr, FunctionIr, Operation, Stmt};
 
-/// How a narrow variable holds its values.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Narrow {
     /// Every reader looks at no more than the low `bits`, so the variable
@@ -30,10 +26,8 @@ impl Narrow {
     }
 }
 
-/// The integer variables among `ints` that take fewer than 64 bits.
-/// `narrow` are those the body never reads wider than 32 bits, and
-/// `pointers` the registers holding addresses, a sum with which the
-/// printer prints whole.
+/// `narrow` are the registers never read wider than 32 bits; `pointers` hold
+/// addresses, a sum with which prints whole.
 pub fn narrow_variables(
     ir: &FunctionIr,
     ints: &HashSet<u16>,
@@ -45,12 +39,8 @@ pub fn narrow_variables(
     let decide = |readers: &Readers| -> HashMap<u16, Narrow> {
         ints.iter()
             .filter_map(|index| {
-                // A narrow variable saves a cast or a mask where the body
-                // takes or reads a narrow part of it, and costs a cast where
-                // C would compute on it narrower than the reader looks.
-                // One nothing reads is as wide as an `int`; one the body
-                // reads at no more than 32 bits, but for a whole register
-                // a callee takes at its own width, is 32 bits wide.
+                // A narrow variable saves a cast where the body reads a narrow
+                // part, and costs one where C would compute narrower than the reader.
                 let bits = match readers.bits.get(index) {
                     None => Some(32),
                     Some(read) => [8, 16, 32].into_iter().find(|bits| read <= bits),
@@ -95,10 +85,6 @@ pub fn narrow_variables(
     HashMap::new()
 }
 
-/// For each register, the places a 64-bit variable would go through a mask
-/// or a cast to fewer bits and a narrow one would not: an assignment of a
-/// value masked to them or of a register read narrower, and a narrower
-/// read of the register itself.
 fn saved_casts(ir: &FunctionIr, held: &HashMap<u16, u32>) -> HashMap<(u16, u32), usize> {
     fn reads(expr: &Expr, held: &HashMap<u16, u32>, counts: &mut HashMap<(u16, u32), usize>) {
         match expr {
@@ -147,24 +133,15 @@ fn saved_casts(ir: &FunctionIr, held: &HashMap<u16, u32>) -> HashMap<(u16, u32),
     counts
 }
 
-/// What the readers of each register ask of it.
 #[derive(Default)]
 pub(crate) struct Readers {
-    /// The most low bits any reader looks at.
     pub(crate) bits: HashMap<u16, u32>,
-    /// The readers that would compute on a narrow value at 64 bits, which
-    /// C does only once the value is cast to a 64-bit type: a sum, a
-    /// difference, a product or a left shift of it with a constant or
-    /// another integer variable, its negation or its complement, whose
-    /// result is read beyond 32 bits.
+    /// Readers that would compute at 64 bits, as C does only after a cast: arithmetic or a
+    /// left shift whose result is read beyond 32 bits.
     pub(crate) widened: HashMap<u16, usize>,
-    /// The registers some reader extends with zeros from the low bits
-    /// given, reading further.
     pub(crate) extended: HashSet<(u16, u32)>,
 }
 
-/// The most low bits of each register any reader looks at, as the printer
-/// asks for them, when the variables in `narrow` are as narrow as it says.
 pub(crate) fn read_bits(
     ir: &FunctionIr,
     narrow: &HashMap<u16, Narrow>,
@@ -246,7 +223,6 @@ struct Reads<'a> {
     ints: &'a HashSet<u16>,
     pointers: &'a HashSet<u16>,
     held: &'a HashMap<u16, u32>,
-    /// The parameters of integer types no wider than 32 bits.
     narrow_params: HashSet<u16>,
 }
 
@@ -256,11 +232,8 @@ impl Reads<'_> {
         *entry = (*entry).max(bits);
     }
 
-    /// Counts the reader of `expr`, an operand of an operation C computes
-    /// at the type of its operands, when it is a register read whole, or
-    /// some of its bits that C computes at its type, and the other operand,
-    /// `other`, gives C no wider type. A register read narrower is cast
-    /// whatever its type.
+    /// Counts a reader C computes at its operands' type when `other` gives no wider type;
+    /// a register read narrower is cast whatever its type.
     fn widens(&mut self, expr: &Expr, other: Option<&Expr>, bits: u32) {
         fn register(expr: &Expr) -> Option<u16> {
             match expr {
@@ -302,7 +275,6 @@ impl Reads<'_> {
         self.read_expression(rhs, bits);
     }
 
-    /// The registers `expr` reads, when its reader looks at its low `bits`.
     fn read_expression(&mut self, expr: &Expr, bits: u32) {
         let bits = bits.min(64);
         match expr {
@@ -414,8 +386,6 @@ impl Reads<'_> {
         }
     }
 
-    /// Whether a term of the sum `expr` is a pointer, or a 64-bit value
-    /// loaded from memory that may be one.
     fn contains_pointer_term(&self, expr: &Expr) -> bool {
         let mut terms = Vec::new();
         vlk_ir::ir::visit::sum_terms(expr, false, &mut terms);
@@ -427,8 +397,6 @@ impl Reads<'_> {
     }
 }
 
-/// Registers never read wider than 32 bits, so their zero extension can be
-/// left out.
 pub fn narrow_registers(ir: &FunctionIr) -> std::collections::HashSet<u16> {
     let mut wide: std::collections::HashSet<u16> = std::collections::HashSet::new();
     let mut seen: std::collections::HashSet<u16> = std::collections::HashSet::new();

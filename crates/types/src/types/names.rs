@@ -1,5 +1,3 @@
-//! Names as the printed code shows them.
-
 /// A demangled name as callers read it: without its parameter list, its
 /// generic arguments, or the module path past the last two parts, as
 /// `<core::io::error::Error>::new::<&str>` reads `Error::new`.
@@ -38,7 +36,6 @@ pub fn structure_prefix(name: Option<&str>, addr: u64) -> String {
     }
 }
 
-/// Where the `>` closing the `<` before `text` falls in it.
 fn matching_angle_close(text: &str) -> Option<usize> {
     let mut depth = 1usize;
     for (at, c) in text.char_indices() {
@@ -56,7 +53,6 @@ fn matching_angle_close(text: &str) -> Option<usize> {
     None
 }
 
-/// The text without any `<...>` and what they hold.
 fn without_generics(text: &str) -> String {
     let mut out = String::new();
     let mut depth = 0usize;

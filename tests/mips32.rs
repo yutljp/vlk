@@ -64,7 +64,6 @@ fn every_mips32_fixture_function_has_valid_c_syntax() {
                 fixture.display()
             );
             let symbols = vlk::render::callee_names(binary.program());
-            // The headers declare the imported library functions.
             let imported =
                 |address: &u64| {
                     binary.image().functions.get(address).is_some_and(|callee| {
@@ -523,8 +522,6 @@ fn mips32_object_files_are_relocated() {
     let address = binary.find("fill_bytes").unwrap().addr;
     let code = binary.decompile(address, None, None).unwrap();
     assert!(code.contains("memset(a0, "), "{code}");
-    // The same functions as in the linked program, with nothing left
-    // unresolved.
     let linked =
         Binary::open(&common::fixtures_dir().join("mips32/memory.O2.nodebug.elf")).unwrap();
     assert_eq!(binary.functions().len(), linked.functions().len());
@@ -592,8 +589,6 @@ fn mips32_calls_pass_and_return_floats() {
         let address = binary.find(name).unwrap().addr;
         binary.decompile(address, None, None).unwrap()
     };
-    // The call's value is what the callee returns, and the arguments are
-    // the floats in the order the callee declares them.
     let scaled = code(&mut binary, "use_scale");
     assert!(scaled.contains("= scale(v, "), "{scaled}");
     assert!(!scaled.contains("also returned by the call"), "{scaled}");
@@ -690,17 +685,15 @@ fn mips32_a_local_whose_address_is_passed_on_is_read_from_the_frame() {
     let code = binary.decompile(address, None, None).unwrap();
     assert!(!code.contains("return 5 + g"), "{code}");
     assert!(code.contains("scan("), "{code}");
-    // The table of addresses is still reached through its frame slot.
     let address = binary.find("kept").unwrap().addr;
     let code = binary.decompile(address, None, None).unwrap();
     assert!(code.contains("g"), "{code}");
     assert!(!code.contains("vlk_jump_target"), "{code}");
 }
 
-/// A call to a function of the program that takes further arguments
-/// passes what its format asks for: none for a format without
-/// conversions, those on the stack past the fourth word, and no word for
-/// the gap before a 64-bit value. Skipped without the compiler.
+/// A call to a variadic function of the program passes what its format asks for: none
+/// without conversions, those past the fourth word on the stack, and no word for the
+/// gap before a 64-bit value. Skipped without the compiler.
 #[test]
 fn mips32_calls_pass_what_the_format_of_a_local_function_asks_for() {
     let scratch = common::root().join("target/mips32-further-arguments");
@@ -764,7 +757,6 @@ fn mips32_calls_pass_what_the_format_of_a_local_function_asks_for() {
     let lng = code("lng");
     assert!(lng.contains(r#"say("%lu", "#), "{lng}");
     assert!(lng.contains("a0"), "{lng}");
-    // A format the call does not set leaves every register passed.
     let passed = code("passed");
     assert!(
         passed.contains("say((uint32_t)a0, (uint32_t)a1, (uint32_t)a2, (uint32_t)a3)"),

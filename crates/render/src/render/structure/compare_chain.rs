@@ -4,10 +4,8 @@ use vlk_ir::ir::{BinOp, Expr, FunctionIr, Stmt};
 /// An inclusive interval of case values.
 type Range = (i64, i64);
 
-/// A compare tree over one value, rebuilt as a switch.
-///
-/// Small switches are often compiled to compare trees instead of a jump
-/// table; structuring the tree directly leaves a `goto` per case.
+/// Small switches are often compiled to compare trees instead of a jump table;
+/// structuring the tree directly leaves a `goto` per case.
 pub struct ChainSwitch {
     pub block_start: u64,
     pub index: Expr,
@@ -187,7 +185,6 @@ struct ChainWalk<'a> {
 
 impl ChainWalk<'_> {
     fn compare_bounds(&self, head: u64) -> Option<(i64, i64, bool)> {
-        // The constants of every compare in the tree, along both edges.
         let mut lo = i64::MAX;
         let mut hi = i64::MIN;
         let mut range_compare = false;
@@ -249,7 +246,6 @@ impl ChainWalk<'_> {
         Some((*cond, *k as i64, *target))
     }
 
-    /// The width of the value a chain block compares.
     fn width(&self, at: u64) -> Option<u32> {
         let Some(position) = self.position.get(&at) else {
             return None;
@@ -264,7 +260,6 @@ impl ChainWalk<'_> {
         }
     }
 
-    /// Where the chain's compares send `value`.
     fn route(&self, head: u64, value: i64, bits: u32) -> Option<u64> {
         let mut at = head;
         for _ in 0..=self.blocks.len() {
@@ -289,11 +284,9 @@ impl ChainWalk<'_> {
         None
     }
 
-    /// The switch's default when it sends every value where the chain does:
-    /// each value in `lo..=hi` to its case or the default, and the values
-    /// outside the range, whose compares all agree with one representative
-    /// on each side or at the extremes, to the default. Without a default from
-    /// the walk, it is where the values outside the range go.
+    /// The default only when it sends every value where the chain does: each value in
+    /// `lo..=hi`, and the values outside, whose compares agree with one representative on
+    /// each side.
     fn verified_default(&self, head: u64, lo: i64, hi: i64) -> Option<u64> {
         let Some(bits) = self.width(head) else {
             return None;
@@ -468,7 +461,6 @@ fn holds(cond: vlk_ir::ir::Cond, value: i64, k: i64, bits: u32) -> Option<bool> 
     })
 }
 
-/// A chain of `==`/`!=` tests of one value against constants, as a switch.
 fn equality_chain(
     ir: &FunctionIr,
     head: usize,

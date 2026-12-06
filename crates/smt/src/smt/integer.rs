@@ -1,5 +1,3 @@
-//! Integer operation semantics beyond the scalar binary operators.
-
 use super::{Value, binary, constant, field, low, signed};
 use vlk_ir::ir::Operation;
 
@@ -208,7 +206,6 @@ pub(super) fn operation(op: Operation, args: &[Value]) -> Option<String> {
             let lanes = u32::from(parts) * per_part;
             let fallback = &args[1 + usize::from(parts)].term;
             let selected = |lane: u32| format!("((_ extract {lane} {lane}) {a})");
-            // How many lanes below `lane` the mask selects.
             let before = |lane: u32| {
                 (0..lane)
                     .map(|below| format!("((_ zero_extend 63) {})", selected(below)))

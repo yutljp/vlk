@@ -1,6 +1,3 @@
-//! Where the functions of a run of code start, and what its entry code
-//! gives the global pointer.
-
 use super::decode::{Alu, Instruction, Op};
 use super::{Step, decode};
 use crate::lift::Decoded;
@@ -57,10 +54,9 @@ pub(super) fn sweep(bytes: &[u8], base: u64) -> Vec<Option<Decoded<Step>>> {
     out
 }
 
-/// Function starts in code without symbols: the target of every call,
-/// and the first instruction after a return, a jump, a trap or data,
-/// unless a branch of the same function goes to it. A jump from another
-/// function is a tail call, and what it goes to starts a function too.
+/// Function starts in code without symbols: call targets, and the first instruction
+/// after a return, jump, trap or data unless a branch of the same function goes to it.
+/// A jump from another function is a tail call, so its target starts one too.
 pub(crate) fn function_starts(bytes: &[u8], base: u64) -> Vec<u64> {
     let steps = sweep(bytes, base);
     let inside = |address: u64| address >= base && address - base < bytes.len() as u64;
@@ -103,7 +99,6 @@ pub(crate) fn function_starts(bytes: &[u8], base: u64) -> Vec<u64> {
         let after = merged.partition_point(|(low, _)| *low < address);
         after > 0 && address <= merged[after - 1].1
     };
-    // The places straight-line code cannot reach.
     let mut candidates = Vec::new();
     let mut closed = false;
     let mut previous: Option<&Instruction> = None;

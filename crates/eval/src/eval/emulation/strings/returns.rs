@@ -1,5 +1,3 @@
-//! Checks the actual return destination before accepting an execution result.
-
 use vlk_base::target::Isa;
 use vlk_ir::ir::Expr;
 use vlk_loader::loader::ArmMode;

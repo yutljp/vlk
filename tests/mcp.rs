@@ -1,5 +1,3 @@
-//! Exercises the public stdio protocol as an MCP client.
-
 mod common;
 
 use std::io::Write;

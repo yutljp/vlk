@@ -5,7 +5,6 @@ use std::collections::HashSet;
 use super::{Decode, Transfer};
 use crate::loader::{Image, NameSource};
 
-/// Extends each estimated size over the code its function reaches.
 pub fn refine(image: &mut Image, decode: &dyn Decode) {
     let mut sizes = Vec::new();
     for function in image.functions.values() {

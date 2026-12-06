@@ -1,5 +1,3 @@
-//! Acyclic control flow and byte-array memory for pass equivalence checks.
-
 use super::{Proofs, Value, condition, constant, low, memory_value};
 use std::collections::BTreeMap;
 use vlk_ir::ir::{FunctionIr, Stmt};

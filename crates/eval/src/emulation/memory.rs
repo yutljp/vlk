@@ -1,5 +1,3 @@
-//! Sparse memory backed by loaded sections and bounded zero-filled areas.
-
 use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 

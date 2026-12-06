@@ -174,11 +174,9 @@ fn congruence_classes(ssa: &Ssa, needed: &HashSet<u16>, scope: UpdateScope) -> V
         .collect()
 }
 
-/// The values of vector register halves that hold vector data rather than
-/// a scalar float: a half loaded together with the other one from the next
-/// eight bytes, one an integer lane operation reads or gives, an integer
-/// sum or product, and one computed from those without floating-point
-/// arithmetic.
+/// Vector register halves holding vector data rather than a scalar float: loaded with
+/// the other half, read or given by an integer lane operation, or computed from those
+/// without floating-point arithmetic.
 fn vector_values(ssa: &Ssa) -> HashSet<u16> {
     let isa = ssa.ir.isa;
     let half = |value: u16| {
@@ -324,8 +322,6 @@ fn lane_operands(
     }
 }
 
-/// How many bytes `high` lies past `low`, when both are the same base plus
-/// constants.
 fn address_difference(low: &Expr, high: &Expr) -> Option<i64> {
     fn split(addr: &Expr) -> (Option<&Expr>, i64) {
         match addr {
@@ -350,16 +346,9 @@ fn address_difference(low: &Expr, high: &Expr) -> Option<i64> {
 /// index or a start, and the position of the statement reading them.
 pub(crate) type ScratchReads<B> = BTreeMap<(B, usize), BTreeSet<u16>>;
 
-/// The values statements of `ssa` read without naming them that must stay
-/// in their registers, and the registers each statement, by block and
-/// position, reads unnamed that hold only scratch it passes by.
-///
-/// A value a statement reads without naming it must be in its register,
-/// but for vector data a call of unknown floating-point arguments could
-/// only take as a scalar one, and for a value the code computes with in a
-/// register a call reads unnamed besides its arguments, `AArch64`'s indirect
-/// result register or `SysV`'s vector count: that is scratch the call passes
-/// by. `needed` holds the values statements name.
+/// A value read unnamed must stay in its register, except vector data a call of unknown
+/// float arguments could only take as a scalar, and a value in a register a call reads
+/// besides its arguments (`AArch64`'s indirect result, `SysV`'s vector count).
 fn unnamed_reads(ssa: &Ssa, needed: &HashSet<u16>) -> (HashSet<u16>, ScratchReads<usize>) {
     let vectors = vector_values(ssa);
     let mut implicit: HashSet<u16> = HashSet::new();
@@ -391,9 +380,6 @@ fn unnamed_reads(ssa: &Ssa, needed: &HashSet<u16>) -> (HashSet<u16>, ScratchRead
     (implicit, scratch)
 }
 
-/// The registers each call of `ir`, by block start and position, reads
-/// unnamed that hold only scratch it passes by, as `split_variables` takes
-/// them.
 #[cfg(any(test, feature = "validate"))]
 pub fn scratch_call_reads(ir: &FunctionIr) -> ScratchReads<u64> {
     let Some(ssa) = build(ir) else {
@@ -410,10 +396,8 @@ pub fn scratch_call_reads(ir: &FunctionIr) -> ScratchReads<u64> {
         .collect()
 }
 
-/// Gives each variable a register of `registers` holds once the value it
-/// held on entry is dead a name of its own, from `VARIABLE_BASE` up. The
-/// variable holding the entry value keeps the register, and so does one a
-/// call reads or writes without naming it.
+/// Names each variable of `registers` from `VARIABLE_BASE` up; the one holding the
+/// entry value keeps the register, as does one a call reads or writes unnamed.
 pub fn split_variables(ir: &mut FunctionIr, registers: &[u16]) {
     split(ir, registers, UpdateScope::Locals);
 }

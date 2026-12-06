@@ -261,8 +261,6 @@ fn valid_alignment(layout: &TypeLayout) -> Result<(), AbiIssue> {
     Ok(())
 }
 
-/// How a value of the layout is passed under `profile`: in which
-/// registers or in memory, and which of its bits hold data.
 pub fn classify(profile: AbiProfile, layout: &TypeLayout) -> Result<ClassifiedValue, AbiIssue> {
     let mut inspection = Inspection {
         budget: 65536,
@@ -431,8 +429,6 @@ struct Inspection {
     unaligned: bool,
 }
 
-/// Records a scalar of `bits` bits at `offset` with the register class
-/// that carries it.
 fn inspect_scalar(
     layout: &TypeLayout,
     alignment: u64,
@@ -462,8 +458,6 @@ fn inspect_scalar(
     Ok(())
 }
 
-/// Records a bit-field of `width` bits at `offset`: an integer or a
-/// boolean no wider than its storage.
 fn inspect_bit_field(
     field: &LayoutField,
     width: u64,
@@ -691,8 +685,6 @@ fn homogeneous(layout: &TypeLayout) -> Option<Vec<ClassPiece>> {
     )
 }
 
-/// The calling-convention profile whose classification rules are
-/// modelled for the target; an error for any other target.
 pub fn profile(
     isa: vlk_base::target::Isa,
     format: vlk_base::target::Format,

@@ -1,5 +1,3 @@
-//! Preserves known register bits across partial writes after modeled calls.
-
 use vlk_analysis::ssa::ranges;
 use vlk_analysis::ssa::ranges::Fact;
 use vlk_ir::ir::{BinOp, Expr, RegRef};

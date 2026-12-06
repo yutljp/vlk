@@ -11,9 +11,7 @@ use crate::program::Program;
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(untagged)]
 pub enum ConfigurationValue {
-    /// A string value.
     String(String),
-    /// An integer value.
     Integer(i64),
 }
 
@@ -23,7 +21,6 @@ pub enum ConfigurationValue {
 pub struct ConfigurationField {
     /// Field name or flattened JSON path.
     pub name: String,
-    /// String or integer value.
     pub value: ConfigurationValue,
 }
 
@@ -34,20 +31,17 @@ pub struct DecodedConfiguration {
     /// Address of the decoded buffer in the emulated address space.
     #[serde(serialize_with = "crate::addr::serialize")]
     pub addr: u64,
-    /// Function containing the decoder call.
     #[serde(serialize_with = "crate::addr::serialize")]
     pub function: u64,
     /// Instruction at the decoder call or subsequent string use.
     #[serde(serialize_with = "crate::addr::serialize")]
     pub site: u64,
-    /// Function that produced the bytes.
     #[serde(serialize_with = "crate::addr::serialize")]
     pub decoder: u64,
     /// Loaded decoder name, when available.
     pub decoder_name: Option<String>,
     /// Constant key argument, when available.
     pub key: Option<u64>,
-    /// Original decoded text.
     pub text: String,
     /// Parsing operations that consumed bytes from the buffer.
     pub evidence: Vec<String>,

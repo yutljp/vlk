@@ -26,7 +26,6 @@ impl Drop for Timer {
     }
 }
 
-/// Without the `timing` feature a timer is nothing.
 #[cfg(not(feature = "timing"))]
 pub struct Timer;
 

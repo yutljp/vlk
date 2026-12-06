@@ -1,10 +1,6 @@
-//! Checks the lifters against processors: random instructions run once on
-//! the processor and once as lifted code in the interpreter, from the same
-//! registers, and must leave the same registers and satisfy the same
-//! conditions.
-//!
-//! Each random instruction follows a flag-setting compare, so one that reads
-//! the flags reads ones the lifter knows.
+//! Random instructions run on the processor and as lifted code in the interpreter, and
+//! must leave the same registers. Each follows a flag-setting compare, so one that
+//! reads the flags reads ones the lifter knows.
 
 #[cfg(all(target_arch = "aarch64", target_os = "macos"))]
 mod aarch64;
@@ -28,7 +24,6 @@ use vlk_eval::eval::{self, hash};
 use vlk_ir::ir::{FunctionIr, Stmt};
 use vlk_loader::loader::Image;
 
-/// Register values that reach the edges of the arithmetic often.
 fn value(seed: u64, key: u64) -> u64 {
     const EDGES: [u64; 9] = [
         0,
@@ -127,7 +122,6 @@ fn setup<'a>(registers: &'a [(u16, u64)]) -> eval::Setup<'a> {
     }
 }
 
-/// The first instruction the lifter left unsupported, by its name.
 fn unsupported(ir: &FunctionIr) -> Option<String> {
     ir.blocks
         .iter()
@@ -140,7 +134,6 @@ fn unsupported(ir: &FunctionIr) -> Option<String> {
         })
 }
 
-/// Whether the lifted code leaves the flags to an unknown branch.
 fn branches_on_unknown_flags(ir: &FunctionIr) -> bool {
     ir.blocks
         .iter()
@@ -177,8 +170,6 @@ fn register_differences(
     }
 }
 
-/// Whether lifted code that returns one when a condition holds and zero
-/// otherwise agrees with the processor's `expected`.
 fn condition_differs(ir: &FunctionIr, registers: &[(u16, u64)], expected: bool) -> Option<String> {
     match eval::run(ir, &setup(registers)) {
         eval::Outcome::Return { value, .. } if (value == 1) == expected => None,
@@ -190,7 +181,6 @@ fn condition_differs(ir: &FunctionIr, registers: &[(u16, u64)], expected: bool) 
 #[derive(Default)]
 struct Findings {
     unsupported: BTreeMap<String, usize>,
-    /// Disagreements by kind, each with how often it occurred and one example.
     registers: BTreeMap<String, (usize, String)>,
     conditions: BTreeMap<String, (usize, String)>,
     tried: usize,
@@ -207,7 +197,6 @@ impl Findings {
         kinds.entry(kind).or_insert_with(|| (0, example())).0 += 1;
     }
 
-    /// Fails with every kind of disagreement and one example of each.
     fn assert_agreement(&self) {
         let shown = |kinds: &BTreeMap<String, (usize, String)>| {
             kinds

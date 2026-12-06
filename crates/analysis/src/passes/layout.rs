@@ -1,10 +1,7 @@
 use vlk_ir::ir::{FunctionIr, Stmt};
 
-/// Reorders blocks depth-first, preferring the fall-through edge, and repairs
-/// the fall-through edges the new order broke.
-///
-/// The structurer treats fall-through as "the next block", so a loop latch
-/// placed before its header would leave a label it cannot fold.
+/// Reorders blocks depth-first, preferring the fall-through edge: the structurer treats
+/// fall-through as "the next block", so a latch before its header leaves a label.
 pub fn normalize_layout(ir: &mut FunctionIr) {
     if ir.blocks.len() < 2 {
         return;

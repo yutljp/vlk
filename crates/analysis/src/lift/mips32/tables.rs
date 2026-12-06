@@ -1,27 +1,11 @@
-//! Constants a function keeps in its frame or reads from the global offset
-//! table, written into the blocks as the values they are.
-
 use std::collections::HashSet;
 
 use vlk_arch::arch::mips32::{FP, SP};
 use vlk_ir::ir::{BinOp, Expr, Stmt};
 
-/// Reads the address of a jump table from the frame slot it is kept in:
-/// optimized code that runs out of registers stores the address once and
-/// loads it before each jump through the table.
-///
-/// Only a block that ends in a jump through a register is read this way,
-/// and only a slot that holds an address of read-only data: no variable of
-/// the program is a jump table's address, so the slot is the compiler's
-/// own. The slot is at a fixed offset from the stack pointer, which the
-/// function moves only as it starts and as it returns, and which it does
-/// not copy to a frame pointer. Nothing else is stored over the slot
-/// through the stack pointer, and the store comes before the read on
-/// every path the code shows.
-///
-/// `tables` gives, for the jumps through a register whose tables are
-/// read, the block each ends and where it goes. Returns whether a slot
-/// was read.
+/// Optimized code that runs out of registers keeps a jump table's address in a frame
+/// slot. Only a read-only data address in a slot at a fixed stack offset, stored on
+/// every path before the read and never overwritten, is folded.
 pub(crate) fn fold_table_slots(
     image: &vlk_loader::loader::Image,
     blocks: &mut [vlk_ir::ir::Block],
@@ -49,7 +33,6 @@ pub(crate) fn fold_table_slots(
     // Where each block's statements have the stack pointer of the body:
     // past the move that opens the frame, before the one that closes it.
     let mut body: Vec<std::ops::Range<usize>> = Vec::with_capacity(blocks.len());
-    // The block that opens the frame.
     let mut opening = None;
     for (index, block) in blocks.iter().enumerate() {
         let mut moves = Vec::new();
@@ -130,7 +113,6 @@ pub(crate) fn fold_table_slots(
                 .iter()
                 .find(|(start, _)| *start == blocks_start[*jump])
             {
-                // A jump whose table is read goes where the table says.
                 Some((_, targets)) => all[*jump].extend(
                     blocks_start
                         .iter()
@@ -172,7 +154,6 @@ pub(crate) fn fold_table_slots(
             .section_at(address)
             .is_some_and(|section| section.read_only && !section.executable)
     };
-    // Every store through the stack pointer, and those of such addresses.
     type Known = std::collections::HashMap<u16, u64>;
     fn constant(expr: &Expr, known: &Known) -> Option<u64> {
         match expr {
@@ -205,10 +186,8 @@ pub(crate) fn fold_table_slots(
         }
         known.extend(set);
     }
-    // The constants each block leaves in registers by its own statements
-    // alone. An address is often set in two instructions with a block's
-    // start between them: a block begins with what every block that comes
-    // before it leaves alike.
+    // An address is often set in two instructions with a block's start between
+    // them: a block begins with what every block before it leaves alike.
     let left: Vec<Known> = blocks
         .iter()
         .map(|block| {

@@ -1,5 +1,3 @@
-//! Comments for instruction origins retained by the renderer.
-
 use std::collections::BTreeMap;
 
 pub(super) fn summary_returns(body: &str, ir: &vlk_ir::ir::FunctionIr) -> String {

@@ -1,5 +1,3 @@
-//! Library boundaries, limits, and the published execution examples.
-
 use std::process::Command;
 
 use serde_json::{Value, json};
@@ -192,7 +190,6 @@ fn hooks_match_libc_and_check_mapped_boundaries() {
                     cases.push((routine, 0, 64, size));
                 }
             }
-            // Both overlap directions, identical ranges, and strings ending at the last mapped byte.
             cases.extend([
                 (1, 1, 0, 31),
                 (1, 0, 1, 31),
@@ -624,7 +621,6 @@ fn execution_limits_and_permissions_agree_across_interfaces() {
             }
             let report = interfaces.check(&path, &binary, "spin", json!({"arguments":[HEAP],"memory":[{"address":HEAP,"value":1,"width":4}],"timeLimitMs":20,"stepLimit":20000000}));
             assert_eq!(report["reason"], "time limit", "{report}");
-            // Read the last byte of a loaded read-only section.
             let section = binary
                 .image()
                 .section_at(readonly)

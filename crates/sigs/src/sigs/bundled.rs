@@ -1,5 +1,3 @@
-//! Embedded, compressed instruction databases shared by opened binaries.
-
 use std::io::{Cursor, Read};
 use std::sync::OnceLock;
 
@@ -8,8 +6,6 @@ use flate2::read::GzDecoder;
 use super::{Database, Entry};
 use vlk_base::target::Isa;
 
-/// Returns all built-in library sets, including each entry's source set name.
-///
 /// # Panics
 ///
 /// Panics if a database embedded at build time is invalid.

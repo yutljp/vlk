@@ -1,5 +1,3 @@
-//! Bounded execution of loaded machine code through the IR interpreter.
-
 mod memory;
 pub(crate) mod tls;
 pub use memory::{Access, HEAP_SIZE, Memory};
@@ -16,21 +14,17 @@ use vlk_base::error::{Error, Result};
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct MemoryWrite {
-    /// Start address in the emulated address space.
     pub address: Word,
     /// Raw bytes; mutually exclusive with value and width.
     pub bytes: Option<Vec<u8>>,
-    /// Unsigned integer to store.
     pub value: Option<Word>,
     /// Integer width in bytes: 1, 2, 4 or 8.
     pub width: Option<u8>,
 }
 
-/// Input bytes, supplied directly or loaded from a file before execution.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Input {
-    /// UTF-8 text.
     Text(String),
     /// Hexadecimal byte pairs, with optional ASCII whitespace.
     Hex(String),
@@ -82,45 +76,37 @@ impl Input {
     }
 }
 
-/// How to display bytes read after execution.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum ReadFormat {
     /// UTF-8 text, replacing invalid sequences.
     #[default]
     String,
-    /// An array of byte values.
     Bytes,
-    /// Hexadecimal byte pairs.
     Hex,
     /// Unsigned little-endian integers, represented as decimal strings.
     Integers,
 }
 
-/// A mapped memory range to read after execution.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct MemoryRead {
     /// Exactly one of address, symbol and register must be supplied.
     pub address: Option<Word>,
-    /// A defined data symbol.
     pub symbol: Option<String>,
     /// A full register name whose final value is the address.
     pub register: Option<String>,
     /// Byte count; omit to read up to a terminating NUL (at most 16 MiB).
     pub length: Option<usize>,
-    /// Display format, default string.
     #[serde(default)]
     pub format: ReadFormat,
     /// Integer width in bytes (1, 2, 4, 8); required for integers.
     pub width: Option<u8>,
 }
 
-/// The bytes and formatted value of a requested post-execution read.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ReadResult {
-    /// Start address in hexadecimal.
     pub address: String,
     /// Exact byte values, excluding the terminating NUL for unbounded reads.
     pub bytes: Vec<u8>,
@@ -142,15 +128,13 @@ pub struct Options {
     pub stdin: Option<Input>,
     /// Bytes returned by the connected in-memory socket peer; absent means EOF.
     pub socket_peer: Option<Input>,
-    /// Additional descriptors bound to stdin.
     pub stdin_descriptors: Vec<u32>,
     /// Explicit virtual paths and file bytes; no host files are opened.
     pub files: BTreeMap<String, Vec<u8>>,
     /// Windows process state; used only for x86-64 and i386 PE images.
     pub windows: WindowsOptions,
-    /// Main arguments, including argv[0]; supplies argc and a NUL-terminated argv.
+    /// Main arguments, including `argv[0]`; supplies argc and a NUL-terminated argv.
     pub argv: Option<Vec<String>>,
-    /// Memory ranges to inspect after execution.
     pub reads: Vec<MemoryRead>,
     /// Stop before executing any of these instruction addresses.
     pub end: Vec<Word>,
@@ -164,33 +148,24 @@ pub struct Options {
     pub step_limit: usize,
     /// Maximum elapsed milliseconds, including lifting.
     pub time_limit_ms: u64,
-    /// Include visited instruction addresses.
     pub trace: bool,
     /// Explicit results for calls, keyed by imported name or target address.
     pub call_returns: BTreeMap<String, Word>,
-    /// Treat unhandled calls as returning zero.
     pub skip_calls: bool,
-    /// Answers used for common debugger and environment checks.
     pub anti_analysis: AntiAnalysisOptions,
 }
 
-/// Answers used by anti-analysis checks during emulation.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
 pub struct AntiAnalysisOptions {
-    /// Whether the process is being debugged.
     pub debugger_present: bool,
-    /// Whether the first `ptrace(PTRACE_TRACEME)` call succeeds.
     pub ptrace_traceme_succeeds: bool,
-    /// Parent process identifier returned by `getppid`.
     pub parent_process_id: u32,
-    /// Whether `PR_SET_DUMPABLE` succeeds.
     pub dumpable: bool,
     /// Value returned by `getenv("LD_PRELOAD")`; absent means unset.
     pub preload: Option<String>,
     /// Amount added to emulated clocks for each executed instruction.
     pub clock_ticks_per_instruction: u64,
-    /// Whether a process is reported as dumpable when `/proc/self/status` is read.
     pub tracer_process_id: u32,
 }
 
@@ -277,9 +252,7 @@ impl Default for Options {
 pub struct MemoryChange {
     /// First changed address, in hexadecimal.
     pub address: String,
-    /// Final byte values.
     pub bytes: Vec<u8>,
-    /// Hexadecimal dump of the final bytes.
     pub hex: String,
 }
 
@@ -287,7 +260,6 @@ pub struct MemoryChange {
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ApiCall {
-    /// DLL-qualified API name.
     pub name: String,
     /// Scalar arguments in hexadecimal; empty for APIs with unknown signatures.
     pub arguments: Vec<String>,
@@ -303,7 +275,6 @@ pub struct Report {
     pub stdout: String,
     /// Captured stderr, decoded as UTF-8 with replacement for invalid sequences.
     pub stderr: String,
-    /// Requested memory reads.
     pub reads: Vec<ReadResult>,
     /// Machine register names mapped to hexadecimal values, or "unknown".
     pub registers: BTreeMap<String, String>,
@@ -317,19 +288,13 @@ pub struct Report {
     pub reason: String,
     /// Instruction at which execution stopped, in hexadecimal.
     pub address: String,
-    /// Explanation including the failing instruction address.
     pub error: Option<String>,
-    /// Visited instruction addresses, when requested.
     pub trace: Vec<String>,
     /// First address of the zero-initialized, writable heap area.
     pub heap_base: String,
-    /// Heap capacity in bytes.
     pub heap_size: u64,
-    /// Initial stack pointer, in hexadecimal.
     pub stack_pointer: String,
-    /// Anti-analysis checks answered during execution.
     pub anti_analysis: Vec<String>,
-    /// Windows API calls in execution order.
     pub api_calls: Vec<ApiCall>,
     #[serde(skip)]
     pub(crate) written_regions: Vec<(u64, u64)>,
@@ -347,7 +312,6 @@ pub fn invalid(message: impl Into<String>) -> Error {
     Error::Emulation(message.into())
 }
 
-/// What execution needs of an opened program.
 pub trait Executable {
     fn program(&self) -> &vlk_program::program::Program;
 
@@ -355,20 +319,17 @@ pub trait Executable {
         &self.program().image
     }
 
-    /// The address of the function `name` names.
     fn function_address(&self, name: &str) -> Result<u64>;
 
     /// The address `name` names: a number, or an import, a data symbol or
     /// a function of that name.
     fn find_address(&self, name: &str) -> Result<u64>;
 
-    /// What matching every function against the library signatures found.
     fn symbolic_identifications(
         &self,
     ) -> Result<&BTreeMap<u64, vlk_loader::loader::library::Evidence>>;
 }
 
-/// A loaded file whose addresses are given as numbers.
 #[cfg(test)]
 pub(crate) struct Loaded {
     program: vlk_program::program::Program,

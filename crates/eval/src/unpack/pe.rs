@@ -1,5 +1,3 @@
-//! Writing the memory of an unpacked Windows image back as a PE file.
-
 use std::collections::BTreeMap;
 
 use vlk_base::error::{Error, Result};
@@ -46,38 +44,29 @@ fn align(value: u64, alignment: u64) -> Result<u64> {
     }
 }
 
-/// The fields of the input's headers that rebuilding reads.
 #[derive(Clone, Copy)]
 struct Headers {
-    /// Offset of the PE signature.
     pe: usize,
-    /// Offset of the optional header.
     optional: usize,
-    /// Whether the optional header is the 64-bit form.
     wide: bool,
     base: u64,
     section_alignment: u64,
     file_alignment: u64,
     headers_size: u64,
-    /// Offset of the section table.
     table: usize,
-    /// Number of sections in the input.
     count: usize,
 }
 
 impl Headers {
-    /// Offset of the first data directory entry.
     fn directory(&self) -> usize {
         self.optional + if self.wide { 112 } else { 96 }
     }
 
-    /// Size of an address in bytes.
     fn width(&self) -> usize {
         if self.wide { 8 } else { 4 }
     }
 }
 
-/// Reads the header fields of `input`, or fails when it is not a PE file.
 fn read_headers(input: &[u8]) -> Result<Headers> {
     let pe = match word(input, 0x3c, 4) {
         Ok(offset) => offset as usize,
@@ -127,18 +116,13 @@ fn read_headers(input: &[u8]) -> Result<Headers> {
     })
 }
 
-/// Where the sections are in memory and in the output.
 struct Sections {
-    /// Address, size and output offset of each section.
     placed: Vec<(u64, u64, usize)>,
-    /// End of the image, as an offset from its base.
     image_end: u64,
     /// Where the data that no section covers begins in the input.
     covered: u64,
 }
 
-/// Appends the bytes of each input section and of each region in `extra` to
-/// `output` and writes their section headers.
 fn place_sections(
     input: &[u8],
     headers: &Headers,
@@ -273,8 +257,6 @@ fn place_sections(
     })
 }
 
-/// Copies the bytes that the program wrote into the sections that hold their
-/// addresses.
 fn apply_changes(
     output: &mut [u8],
     placed: &[(u64, u64, usize)],
@@ -436,12 +418,9 @@ fn append_trailing_data(
     Ok(())
 }
 
-/// The headers and sections of `input` with the bytes memory held when
-/// emulation stopped, `entry` as the entry point, and one further section
-/// for each of `extra`, the regions written outside the image. A word of
-/// memory that holds the address of one of `exports`, each named
-/// `dll!function`, is an import the program resolved while it ran: these
-/// become an import table in a section of their own.
+/// `input` with the bytes memory held when emulation stopped and `entry` as the entry
+/// point. Words holding the address of one of `exports` (`dll!function`) become an
+/// import table in a section of its own.
 pub(super) fn rebuild(
     input: &[u8],
     changes: &[crate::emulation::MemoryChange],
@@ -622,9 +601,7 @@ pub(super) fn mapped(
 /// Consecutive words of memory that hold addresses of functions of one
 /// library.
 struct Run {
-    /// Where the first word is in memory.
     address: u64,
-    /// Where it is in the output.
     offset: usize,
     dll: String,
     functions: Vec<Function>,
@@ -636,7 +613,6 @@ enum Function {
     Ordinal(u16),
 }
 
-/// The runs of resolved imports in the sections placed in `output`.
 fn resolved_imports(
     output: &[u8],
     placed: &[(u64, u64, usize)],
@@ -680,8 +656,6 @@ fn resolved_imports(
     runs
 }
 
-/// The bytes of the output from the address `rva` is loaded at to the end
-/// of its section.
 fn loaded<'a>(
     output: &'a [u8],
     placed: &[(u64, u64, usize)],
@@ -781,16 +755,11 @@ fn original_imports(
 
 struct ImportSection {
     bytes: Vec<u8>,
-    /// The bytes of the descriptors at its start.
     descriptors: usize,
-    /// For each run, where the name of each function is, from the base.
     names: Vec<Vec<u64>>,
 }
 
-/// An import section at `rva`: a descriptor for each run, the end of the
-/// list, then for each run its lookup table, the names of its functions
-/// and the name of its library. Everything a descriptor names is in the
-/// section, as readers of import tables expect.
+/// Everything a descriptor names is in the section, as readers of import tables expect.
 fn import_section(runs: &[Run], base: u64, rva: u64, width: usize) -> ImportSection {
     let descriptors = (runs.len() + 1) * 20;
     let mut bytes = vec![0u8; descriptors];

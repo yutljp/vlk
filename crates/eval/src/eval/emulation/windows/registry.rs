@@ -1,5 +1,3 @@
-//! Read-only registry keys supplied explicitly in execution options.
-
 use std::collections::BTreeMap;
 
 use crate::emulation::RegistryValue;

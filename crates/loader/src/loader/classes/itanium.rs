@@ -1,5 +1,3 @@
-//! Itanium class type descriptors and address-point headers.
-
 use std::collections::BTreeMap;
 
 use super::references;
@@ -83,7 +81,6 @@ fn descriptors(image: &Image, width: u64) -> BTreeMap<u64, Class> {
     classes
 }
 
-/// How the type information of a class says it inherits.
 #[derive(Clone, Copy)]
 enum Inheritance {
     None,

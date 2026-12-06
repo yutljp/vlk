@@ -1,5 +1,3 @@
-//! Resolves ARM ELF linkage entries without requiring the dynamic linker.
-
 use vlk_base::target::{Format, Isa};
 use vlk_loader::loader::Image;
 

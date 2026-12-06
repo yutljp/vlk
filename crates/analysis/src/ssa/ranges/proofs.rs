@@ -1,23 +1,16 @@
-//! Soundness of the known-bits and range domain: every value a fact allows
-//! stays allowed by what the transfer functions compute from it, measured
-//! against the operations' own semantics in `vlk_ir::ir::semantics`.
-//!
-//! Products, unsigned and signed quotients and high products are not proved
-//! here: their 64-bit multipliers and dividers kept CBMC from finishing in 30
-//! minutes with either SAT solver. The seeded test
-//! `every_operation_keeps_the_values_it_can_produce` checks them instead.
+//! Products, quotients and high products are not proved here: their 64-bit multipliers
+//! and dividers kept CBMC from finishing in 30 minutes with either SAT solver. The seeded
+//! test `every_operation_keeps_the_values_it_can_produce` checks them instead.
 
 use super::*;
 use vlk_ir::ir::semantics::{holds, scalar};
 
-/// Any fact `Fact::new` can build.
 fn any_fact() -> Fact {
     let fact = Fact::new(kani::any(), kani::any(), kani::any(), kani::any());
     kani::assume(fact.is_some());
     fact.unwrap()
 }
 
-/// Any value `fact` allows.
 fn member(fact: Fact) -> u64 {
     let value: u64 = kani::any();
     kani::assume(fact.contains(value));
@@ -30,8 +23,6 @@ fn any_bits() -> u32 {
     bits
 }
 
-/// The binary operation's fact allows the result for any members of the
-/// operands' facts.
 fn sound(op: BinOp, transfer: fn(Fact, Fact) -> Fact) {
     let (a, b) = (any_fact(), any_fact());
     let (x, y) = (member(a), member(b));
@@ -141,7 +132,6 @@ fn truncations_and_sign_extensions_are_sound() {
     );
 }
 
-/// A decided comparison comes out the same for every pair of members.
 #[kani::proof]
 #[kani::unwind(3)]
 fn decided_comparisons_hold_for_every_member() {
@@ -255,8 +245,6 @@ fn any_register_width() -> u32 {
     }
 }
 
-/// `expression` on an operation of two register reads allows the
-/// operation's value, for registers holding any members of their facts.
 fn expression_is_sound(op: BinOp) {
     let bits = any_register_width();
     let (a, b) = (any_fact().truncate(bits), any_fact().truncate(bits));
@@ -279,8 +267,6 @@ fn signed_remainders_are_sound() {
     expression_is_sound(BinOp::ModS);
 }
 
-/// Exchanging the operands with `swapped`, or negating with `invert`, keeps
-/// the comparison's outcome.
 #[kani::proof]
 fn swapped_and_inverted_comparisons_agree() {
     let cond: Cond = kani::any();
@@ -292,8 +278,6 @@ fn swapped_and_inverted_comparisons_agree() {
     assert_eq!(holds(cond.invert(), x, y, bits), !holds(cond, x, y, bits));
 }
 
-/// A constraint on a read's low bits keeps every value of the read whose
-/// low bits meet it.
 #[kani::proof]
 #[kani::unwind(3)]
 fn constrained_reads_keep_every_member() {

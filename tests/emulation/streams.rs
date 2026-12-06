@@ -1,5 +1,3 @@
-//! Explicit file inputs across the execution interfaces and native libc.
-
 use super::matrix;
 use crate::common;
 

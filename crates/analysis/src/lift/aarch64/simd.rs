@@ -1,5 +1,3 @@
-//! Table lookup, variable shifts, and AES transformations.
-
 use super::{
     BinOp, Cond, Expr, Instruction, LaneOp, Lifter, Operand, Operation, a64, by_halves, halves,
     lane_value, lanewise, vector,

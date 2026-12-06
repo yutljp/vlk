@@ -1,5 +1,3 @@
-//! Recognition and bounded decoding of UPX executables.
-
 mod elf;
 mod filter;
 mod format;
@@ -50,15 +48,11 @@ fn decompress(input: &[u8], size: usize, method: u8) -> std::result::Result<Vec<
     }
 }
 
-/// Packer identification and the decoder selected for recovery.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Report {
-    /// Packer identified from the input.
     pub packer: String,
-    /// Version string stored in the input's UPX identification, when present.
     pub version: Option<String>,
-    /// Decoder selected to reconstruct the complete executable file.
     pub method: String,
 }
 

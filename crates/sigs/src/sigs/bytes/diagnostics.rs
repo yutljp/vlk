@@ -1,5 +1,3 @@
-//! Reproducible samples of missed library names, using generated ground truth.
-
 use std::collections::BTreeMap;
 use std::fs;
 use std::io::Read as _;

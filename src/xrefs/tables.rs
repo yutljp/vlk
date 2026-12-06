@@ -1,5 +1,3 @@
-//! Known constant tables and where the code refers to them.
-
 use std::collections::{BTreeMap, BTreeSet};
 use std::time::Instant;
 

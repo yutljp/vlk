@@ -103,12 +103,10 @@ impl<'a> Lifter<'a> {
         self.out.test(cond, vlk_base::target::Isa::AArch64)
     }
 
-    /// Copies `value` into a register of its own and reads it from there.
     fn hold(&mut self, value: Expr) -> Expr {
         self.out.hold(value)
     }
 
-    /// The low `bits` of a vector register.
     fn read_simd(&self, slot: u16, bits: u16) -> Expr {
         let register = Expr::reg(slot, 64);
         if bits >= 64 {
@@ -194,7 +192,6 @@ impl<'a> Lifter<'a> {
         }
     }
 
-    /// Writes `then` or `els` to `dest` as `test` decides.
     fn select(&mut self, dest: RegRef, test: Test, then: Expr, els: Expr) {
         match test.select(then, els) {
             Some(value) => self.assign(dest, value),
@@ -309,8 +306,6 @@ fn sets_flags(opcode: a64::Opcode) -> bool {
     )
 }
 
-/// The registers, as the IR numbers them, an instruction may write: every
-/// register it names, and a base it writes back.
 fn possibly_written_registers(instruction: &Instruction) -> Vec<u16> {
     let vector = |number: u16| {
         let slot = vlk_arch::arch::aarch64::V0 + 2 * number;
@@ -344,7 +339,6 @@ fn possibly_written_registers(instruction: &Instruction) -> Vec<u16> {
     out
 }
 
-/// A call's write of the address after it, at `pc`, to the link register.
 fn link(lifter: &mut Lifter, pc: u64) {
     let dest = RegRef {
         index: LR,
@@ -437,7 +431,6 @@ fn lift_instruction(lifter: &mut Lifter, instruction: &Instruction, pc: u64) -> 
     {
         return false;
     }
-    // Only loads and stores handle vector operands past this point.
     let vector_operand = instruction.operands.iter().any(|operand| {
         matches!(
             operand,
@@ -550,7 +543,6 @@ fn lift_instruction(lifter: &mut Lifter, instruction: &Instruction, pc: u64) -> 
         O::STR => lift_store(lifter, operands, O::STR),
         O::STRB => lift_store(lifter, operands, O::STRB),
         O::STRH => lift_store(lifter, operands, O::STRH),
-        // The unscaled forms differ only in how the offset is encoded.
         O::LDUR => lift_load(lifter, operands, O::LDR, pc),
         O::LDURB => lift_load(lifter, operands, O::LDRB, pc),
         O::LDURH => lift_load(lifter, operands, O::LDRH, pc),
@@ -577,9 +569,8 @@ fn lift_instruction(lifter: &mut Lifter, instruction: &Instruction, pc: u64) -> 
         ),
         O::B => {
             let target = lifter.target_of(operands[0], pc);
-            // In an object a branch to itself is an unresolved reference to
-            // another function; lift it as a tail call. In a linked image it
-            // is an endless loop.
+            // In an object a branch to itself is an unresolved reference to another
+            // function, so a tail call; in a linked image it is an endless loop.
             if target == Some(pc) && lifter.image.relocatable {
                 lifter.out.stmts.extend([
                     bare(CallKind::Tail, lifter.image, None),
@@ -667,8 +658,8 @@ fn lift_instruction(lifter: &mut Lifter, instruction: &Instruction, pc: u64) -> 
                 lifter.assign(dest, value);
             }
         }
-        // Pointers hold valid addresses without authentication codes in this model.
-        // Signing, authentication and stripping therefore preserve their values.
+        // Pointers carry no authentication codes in this model, so signing,
+        // authenticating and stripping keep their values.
         O::PACIA
         | O::PACIB
         | O::PACDA
@@ -728,7 +719,6 @@ fn lift_instruction(lifter: &mut Lifter, instruction: &Instruction, pc: u64) -> 
                 lifter.assign(dest, value);
             }
         }
-        // The kernel's call: its number and arguments in registers.
         O::SVC
             if matches!(
                 operands[0],
@@ -763,13 +753,10 @@ fn lift_instruction(lifter: &mut Lifter, instruction: &Instruction, pc: u64) -> 
     false
 }
 
-/// The most instructions of an outlined sequence written into its caller.
 const OUTLINED_LIMIT: usize = 32;
 
-/// The instructions of the outlined sequence at `address`, without the
-/// return that ends it: the compiler moved them out of several functions
-/// and calls them with whatever registers and flags they need. Only a
-/// sequence named as one, with no branch or call in it, is taken.
+/// Only a sequence named as outlined, with no branch or call in it, is taken; it runs
+/// with whatever registers and flags its caller has.
 fn outlined_body(
     image: &vlk_loader::loader::Image,
     address: u64,

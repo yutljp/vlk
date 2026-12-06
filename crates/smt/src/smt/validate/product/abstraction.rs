@@ -1,11 +1,6 @@
-//! A query with each computation the solvers reason about slowly made an
-//! unknown function of the bit-vectors it reads: floating-point arithmetic
-//! that yields a bit-vector or a truth value, products of two values that
-//! are not constants, and division by one. Two computations of one form
-//! over the same values are still equal, so a rewrite that keeps them alike
-//! is proved without the solver reasoning about them: a proof of the
-//! abstracted query is one of the query. Its models are any functions, so
-//! they serve only to drop invariant candidates.
+//! Floating-point arithmetic yielding a bit-vector or truth value, and products or
+//! quotients of non-constants, become unknown functions: a proof of the abstracted query
+//! is one of the query, and its models serve only to drop invariant candidates.
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -42,7 +37,6 @@ enum Sort {
 struct Abstraction {
     symbols: HashMap<String, Sort>,
     scopes: RefCell<Vec<HashMap<String, Sort>>>,
-    /// The function of each form and argument widths, with its result.
     functions: HashMap<(String, Vec<u32>), (String, Sort)>,
     order: Vec<(String, Vec<u32>, Sort)>,
 }
@@ -135,7 +129,6 @@ fn declared(sort: &Sexp) -> Sort {
     }
 }
 
-/// The operator of `term`: its head, or the name of an indexed head.
 fn operator(term: &Sexp) -> Option<&str> {
     let Sexp::List(items) = term else {
         return None;
@@ -149,7 +142,6 @@ fn operator(term: &Sexp) -> Option<&str> {
     }
 }
 
-/// The index `at` of an indexed head.
 fn index(term: &Sexp, at: usize) -> Option<u32> {
     let Sexp::List(items) = term else {
         return None;
@@ -170,8 +162,6 @@ fn crossing(term: &Sexp) -> bool {
         })
 }
 
-/// Whether `term` multiplies two values that are not constants, or divides
-/// by one.
 fn nonlinear(term: &Sexp) -> bool {
     let Sexp::List(items) = term else {
         return false;
@@ -193,7 +183,6 @@ fn nonlinear(term: &Sexp) -> bool {
     }
 }
 
-/// Whether `term` is a floating-point value.
 fn floating(term: &Sexp) -> bool {
     operator(term).is_some_and(|name| {
         matches!(
@@ -203,7 +192,6 @@ fn floating(term: &Sexp) -> bool {
     })
 }
 
-/// The width in bits of the floating-point value `term`.
 fn float_bits(term: &Sexp) -> Option<u32> {
     match operator(term)? {
         "to_fp" | "to_fp_unsigned" | "+zero" | "-zero" | "+oo" | "-oo" | "NaN" => {
@@ -306,7 +294,6 @@ impl Abstraction {
         }
     }
 
-    /// `term` with its slow computations abstracted.
     fn term(&mut self, term: &Sexp) -> Option<Sexp> {
         let Sexp::List(items) = term else {
             return Some(term.clone());

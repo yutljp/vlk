@@ -1,4 +1,3 @@
-//! Byte searches and bounded, typed reads of loaded image sections.
 mod types;
 
 use std::borrow::Cow;
@@ -106,7 +105,6 @@ pub(crate) fn bytes(image: &Image, address: u64, size: u64) -> Result<Cow<'_, [u
 
 pub(crate) use crate::loader::image_reads::unsigned;
 
-/// Options for a search within loaded sections.
 #[derive(Debug, PartialEq, Eq, serde::Deserialize)]
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
 pub struct Search {

@@ -59,7 +59,6 @@ pub(super) fn extend_shift(
     shift_expr(style, amount, value)
 }
 
-/// The width in bits of a general register operand, the zero register included.
 pub(super) fn register_width(operand: Operand) -> Option<u8> {
     match operand {
         Operand::Register(size, _) | Operand::RegisterOrSP(size, _) => {
@@ -155,8 +154,7 @@ pub(super) fn lift_madd(lifter: &mut Lifter, ops: [Operand; 4], accumulate: bool
     lifter.assign(dest, value);
 }
 
-/// `bic Rd, Rn, Rm` computes `Rn & ~Rm`.
-/// `orn` and `eon`: the operation with the second operand inverted.
+/// `bic`, `orn` and `eon`: the operation with the second operand inverted.
 pub(super) fn lift_inverted(lifter: &mut Lifter, ops: [Operand; 4], op: BinOp) {
     let (Some(dest), Some(width)) = (destination(ops[0]), register_width(ops[0])) else {
         return;
@@ -286,7 +284,6 @@ pub(super) fn lift_msub(lifter: &mut Lifter, ops: [Operand; 4]) {
         lifter.operand(ops[1], dest.width),
         lifter.operand(ops[2], dest.width),
     ) else {
-        // Unreadable product operands: keep only the accumulate value.
         if let Some(base) = lifter.operand(ops[3], dest.width) {
             lifter.assign(dest, base);
         }
@@ -586,10 +583,9 @@ pub(super) fn lift_bitfield(lifter: &mut Lifter, ops: [Operand; 4], signed: bool
     }
 }
 
-/// The general bitfield move: with `imms >= immr` it extracts bits
-/// `immr..=imms` to the bottom (ubfx, sbfx, sxtw), otherwise it places the low
-/// `imms + 1` bits at `width - immr` (ubfiz, sbfiz). A signed field extends
-/// only when it is 8, 16 or 32 bits wide.
+/// With `imms >= immr` extracts bits `immr..=imms` to the bottom (ubfx, sbfx, sxtw),
+/// otherwise places the low `imms + 1` bits at `width - immr` (ubfiz, sbfiz). A signed
+/// field extends only when it is 8, 16 or 32 bits wide.
 fn bitfield_move(source: Expr, immr: u64, imms: u64, width: u8, signed: bool) -> Option<Expr> {
     let (field, shifted_left) = if imms >= immr {
         (imms - immr + 1, false)
@@ -612,7 +608,6 @@ fn bitfield_move(source: Expr, immr: u64, imms: u64, width: u8, signed: bool) ->
                 value: Box::new(low),
                 width: (field / 8) as u8,
             },
-            // Any other field moves to the top and back down with its sign.
             _ => {
                 let up = Expr::constant(u64::from(width) - field);
                 Expr::bin(BinOp::Sar, Expr::bin(BinOp::Shl, low, up.clone()), up)
@@ -687,7 +682,6 @@ pub(super) fn lift_cs_family(lifter: &mut Lifter, ops: [Operand; 4], opcode: a64
         match opcode {
             a64::Opcode::CSINC => Expr::bin(BinOp::Add, expr, Expr::constant(1)),
             a64::Opcode::CSINV => {
-                // Invert only the destination width.
                 let ones = if dest.width >= 64 {
                     u64::MAX
                 } else {

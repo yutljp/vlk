@@ -1,5 +1,3 @@
-//! Entry-relative frame offsets for fixed x64 prologues.
-
 use crate::loader::Image;
 use iced_x86::{
     Decoder, DecoderOptions, FlowControl, InstructionInfoFactory, Mnemonic, OpAccess, Register,

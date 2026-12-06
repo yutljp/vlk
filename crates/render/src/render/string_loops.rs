@@ -191,16 +191,12 @@ fn fill_byte(value: &Expr, width: u8, ctx: &Ctx<'_>) -> Option<String> {
     Some(format!("0x{byte:x}"))
 }
 
-/// What replaces a recognized loop: the call, and the registers the loop
-/// leaves advanced and counted down.
 struct Replacement<'a> {
     init: &'a Stmt,
     count: vlk_ir::ir::RegRef,
-    /// The number of elements, when the loop starts from a constant.
     constant_count: Option<u64>,
     bytes: Expr,
     call: String,
-    /// Whether the call copies memory rather than fills it.
     copies: bool,
     pointers: Vec<vlk_ir::ir::RegRef>,
     at: Option<u64>,

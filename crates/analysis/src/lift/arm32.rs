@@ -1,5 +1,3 @@
-//! Decodes and lifts little-endian A32 and T32 instructions.
-
 mod decode;
 mod disassembly;
 mod instruction_fallback;
@@ -1356,7 +1354,6 @@ fn shift_value(value: Expr, style: ShiftStyle, amount: Expr) -> Option<Expr> {
             } else {
                 Expr::constant(0)
             };
-            // An immediate amount is known to be in range or not.
             if let Expr::Const(count) = amount {
                 return Some(if count >= 32 {
                     beyond

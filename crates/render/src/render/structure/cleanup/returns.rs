@@ -3,10 +3,8 @@ use crate::render::structure::Node;
 use std::collections::HashMap;
 use vlk_ir::ir::Stmt;
 
-/// The most statements a copied return tail runs before it returns.
 const TAIL_STATEMENTS: usize = 6;
 
-/// The most lines the copies of one return tail may add in all.
 pub(super) const TAIL_LINES: usize = 8;
 
 pub(crate) fn flatten_early_returns(nodes: &mut Vec<Node>) {
@@ -44,11 +42,9 @@ pub(crate) fn flatten_early_returns(nodes: &mut Vec<Node>) {
     *nodes = flattened;
 }
 
-/// Replaces each jump to a label that only runs a few statements before
-/// returning, or before trapping after a call that does not return, with
-/// those statements, while that adds no more than a few lines in all. A
-/// tail that reads as one line, as `return f(x);` does, is copied to every
-/// jump: the copy takes no more room than the goto.
+/// Replaces each jump to a label that only runs a few statements before returning, or
+/// trapping after a call that does not return, with those statements. A one-line tail
+/// such as `return f(x);` is copied to every jump.
 pub(crate) fn inline_return_tails(nodes: &mut Vec<Node>) {
     fn jumps(nodes: &[Node], counts: &mut HashMap<u64, usize>) {
         for node in nodes {
@@ -338,13 +334,11 @@ pub(crate) fn return_known_constants(nodes: &mut Vec<Node>) {
         }
     }
     walk(nodes, &mut Known::new());
-    // Assignments to variables nothing reads now go.
     let mut read = std::collections::HashSet::new();
     reads_in(nodes, &mut read);
     drop_unread(nodes, &read);
 }
 
-/// The registers the nodes read, at any depth.
 fn reads_in(nodes: &[Node], out: &mut std::collections::HashSet<u16>) {
     for node in nodes {
         match node {

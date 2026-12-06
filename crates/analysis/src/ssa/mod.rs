@@ -1,10 +1,6 @@
-//! The SSA layer. Every definition of a register becomes a value of its own,
-//! a register index from `VALUE_BASE` up, so the expression types, the
-//! interpreter and the simplifier work on it unchanged. Where control flow
-//! joins different definitions, a φ at the block's start picks the one the
-//! path came by. Reads and writes a statement makes without naming them,
-//! such as a call's arguments and the registers it clobbers, are kept beside
-//! the statements.
+//! Every definition of a register becomes a value of its own, a register index from
+//! `VALUE_BASE` up, so the expression types, interpreter and simplifier work unchanged.
+//! Implicit reads and writes, such as a call's arguments and clobbers, are kept beside.
 
 mod demand;
 pub mod split;
@@ -42,7 +38,6 @@ pub struct Phi {
 
 #[derive(Debug, Clone)]
 pub struct Ssa {
-    /// The function with every register read and write renamed to its value.
     pub ir: FunctionIr,
     /// The blocks each block is entered from; the entry block's list starts
     /// with `ENTRY`, the call into the function.
@@ -51,11 +46,8 @@ pub struct Ssa {
     pub phis: Vec<Vec<Phi>>,
     /// The register each value stands for, by `value - VALUE_BASE`.
     pub origin: Vec<u16>,
-    /// The value each register holds on entry.
     pub entry: HashMap<u16, u16>,
-    /// The `(register, value)` pairs each statement reads without naming them.
     pub implicit_reads: HashMap<(usize, usize), Vec<(u16, u16)>>,
-    /// The `(register, value)` pairs each statement defines without naming them.
     pub implicit_writes: HashMap<(usize, usize), Vec<(u16, u16)>>,
 }
 
@@ -71,7 +63,6 @@ impl Ssa {
     }
 }
 
-/// The registers an expression names.
 fn named(expr: &Expr, out: &mut HashSet<u16>) {
     vlk_ir::ir::visit::expr_reads(expr, out);
 }
@@ -84,7 +75,6 @@ fn explicit_reads(stmt: &Stmt) -> HashSet<u16> {
     out
 }
 
-/// Renames each register an expression reads by `rename`, keeping widths.
 fn rename_expr(expr: &mut Expr, rename: &mut dyn FnMut(u16) -> u16) {
     if let Expr::Reg { index, .. } = expr {
         *index = rename(*index);
@@ -156,7 +146,6 @@ pub fn build(ir: &FunctionIr) -> Option<Ssa> {
     let frontier = dom::frontiers(&successors, &dominators);
     let live = live_in(ir);
 
-    // The blocks defining each register.
     let mut defining: HashMap<u16, HashSet<usize>> = HashMap::new();
     for (block, contents) in ir.blocks.iter().enumerate() {
         for stmt in &contents.stmts {
@@ -336,12 +325,8 @@ pub fn build(ir: &FunctionIr) -> Option<Ssa> {
     })
 }
 
-/// Makes each read of what a call leaves in a register it changes, but
-/// returns nothing in, read the undefined value: the register's earlier
-/// value is gone, and the code cannot rely on what is there instead. A
-/// value a φ joins with others is left as it is. So is read what a result
-/// register past the first holds on entry when it is no parameter: a
-/// function that returns a byte in it writes that byte alone.
+/// A read of what a call leaves in a register it clobbers but returns nothing in reads
+/// the undefined value. A value a φ joins with others is left as it is.
 pub fn undefine_clobbered_reads(ir: &mut FunctionIr) {
     crate::passes::checked(
         "ssa::undefine_clobbered_reads",
@@ -499,7 +484,6 @@ pub fn count_variadic_arguments(ir: &mut FunctionIr, image: &vlk_loader::loader:
             let Some(register) = registers.get(format) else {
                 continue;
             };
-            // The format's address, as the value the call reads it in.
             let Some(address) = ssa
                 .implicit_reads
                 .get(&(block, position))
@@ -573,7 +557,6 @@ pub(crate) fn c_string(image: &vlk_loader::loader::Image, address: u64) -> Optio
     String::from_utf8(text).ok()
 }
 
-/// Propagates constants across the function through its SSA form.
 pub fn propagate_constants(ir: &mut FunctionIr) {
     crate::passes::checked(
         "ssa::propagate_constants",
@@ -669,7 +652,6 @@ fn take_results_directly_unchecked(ir: &mut FunctionIr) {
     }
 }
 
-/// Leaves SSA form, giving each value its name in `renames` or else its register.
 fn lower_with(ssa: &Ssa, renames: &HashMap<u16, u16>) -> FunctionIr {
     let mut ir = ssa.ir.clone();
     let mut back = |index: u16| {

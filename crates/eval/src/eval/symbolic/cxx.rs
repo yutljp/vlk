@@ -1,5 +1,3 @@
-//! Symbolic adapters for standard C++ stream calls.
-
 use super::{Evaluation, Failure, State, Term};
 use crate::eval::cxx::{self, Call, Direction, Layout, Machine};
 use crate::symbolic::invalid;
@@ -60,7 +58,6 @@ impl State {
     }
 }
 
-// Each failed argument, memory operation or solver query aborts the call.
 impl Machine for Adapter<'_, '_> {
     type Byte = Term;
     type Value = Term;
@@ -534,8 +531,6 @@ impl Adapter<'_, '_> {
         Ok(())
     }
 
-    /// Writes the second argument to standard output as a decimal integer of
-    /// `bits` bits.
     fn output_integer(&mut self, signed: bool, bits: u8) -> Evaluation<()> {
         let argument = match self.state.argument(self.binary, self.convention, 1) {
             Ok(value) => value,

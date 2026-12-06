@@ -1,11 +1,6 @@
-//! Structuring by the dominator tree. Every block is emitted once, inside the
-//! block that dominates it: a block a single forward edge reaches is inlined
-//! where the branch is, and one several forward edges reach (a join) follows
-//! the code of the block dominating it. A back edge to a block that dominates
-//! its source makes that block a loop header; the blocks the loop leaves to
-//! follow the loop. Every branch first becomes a jump, which then reads as
-//! falling through, `break` or `continue` where the shape allows, and as a
-//! goto only where the graph has none.
+//! Every block is emitted once inside the block that dominates it: one a single forward
+//! edge reaches is inlined at the branch, a join follows its dominator's code, and a back
+//! edge to a dominator makes a loop header.
 
 use std::collections::HashMap;
 
@@ -27,7 +22,6 @@ pub(super) struct Graph<'a> {
     children: Vec<Vec<usize>>,
     /// Reached by more than one forward edge.
     merge: Vec<bool>,
-    /// The blocks of the loop each header heads, by header.
     loops: HashMap<usize, Vec<bool>>,
     /// The loop headers containing each block, innermost first.
     enclosing: Vec<Vec<usize>>,
@@ -226,14 +220,9 @@ impl<'a> Graph<'a> {
         graph
     }
 
-    /// The exits of each loop with several that are entered by one branch
-    /// alone and are not where the loop's own tests leave: their code can
-    /// stay inside the loop, so the others follow it. One of them stays
-    /// after the loop when nothing else does, the one heading the most code.
-    /// With `Absorb::Every`, the exits the loop's own tests leave to stay
-    /// inside too, and none need stay after it: exits that all go on to the
-    /// same code then meet it right after the loop. A short return is then
-    /// copied to a test of the loop too, so another exit can follow it.
+    /// Exits entered by one branch alone and not where the loop's own tests leave keep their
+    /// code inside the loop; one stays after it when nothing else does. `Absorb::Every` also
+    /// keeps the tests' own exits inside.
     fn absorbed_exits(&self, absorb: Absorb) -> std::collections::HashSet<usize> {
         let mut absorbed = std::collections::HashSet::new();
         for header in self.loops.keys() {
@@ -265,7 +254,6 @@ impl<'a> Graph<'a> {
         absorbed
     }
 
-    /// How many blocks the subtree `block` heads holds.
     fn subtree_size(&self, block: usize) -> usize {
         let mut count = 0;
         let mut pending = vec![block];
@@ -290,7 +278,6 @@ impl<'a> Graph<'a> {
         self.loops.get(&header).is_some_and(|body| body[block])
     }
 
-    /// The loop headers containing `block`, innermost first.
     fn enclosing(&self, block: usize) -> &[usize] {
         &self.enclosing[block]
     }
@@ -305,7 +292,6 @@ impl<'a> Graph<'a> {
             .rfind(|header| !self.in_loop(*header, child))
     }
 
-    /// The code of the subtree `block` heads, starting with its label.
     fn tree(&self, block: usize, depth: usize) -> Option<Vec<Node>> {
         if depth > MAX_DEPTH {
             return None;
@@ -382,7 +368,6 @@ impl<'a> Graph<'a> {
         Some(out)
     }
 
-    /// The block's statements, its branches resolved into the code they reach.
     fn code(&self, block: usize, depth: usize) -> Option<Vec<Node>> {
         let stmts = &self.blocks[block].stmts;
         let (last, rest) = match stmts.split_last() {
@@ -437,7 +422,6 @@ impl<'a> Graph<'a> {
                 default,
                 at,
             }) => {
-                // One arm per target, with every value that reaches it.
                 let mut arms: Vec<(Vec<i64>, u64)> = Vec::new();
                 for (value, target) in cases {
                     if Some(*target) == *default {
@@ -526,7 +510,6 @@ impl<'a> Graph<'a> {
             .all(|header| !self.loop_test_exits[&header].contains(&target))
     }
 
-    /// The block a chain of blocks that only jump on ends at.
     fn through_jumps(&self, mut block: usize) -> Option<usize> {
         for _ in 0..8 {
             match self.blocks[block].stmts.as_slice() {
@@ -617,7 +600,6 @@ impl<'a> Graph<'a> {
     }
 }
 
-/// Which exits of a loop with several keep their code inside it.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Absorb {
     Nothing,
@@ -678,7 +660,6 @@ fn next_after_node(nodes: &[Node], position: usize, next: &Next) -> Next {
     }
 }
 
-/// The constructs a `break` or `continue` may leave.
 #[derive(Clone)]
 enum Enclosing {
     Loop { header: u64, follow: Next },
@@ -713,7 +694,6 @@ impl Graph<'_> {
     }
 }
 
-/// Rewrites each jump as falling through, `break`, `continue` or a goto.
 fn resolve(nodes: &mut Vec<Node>, next: &Next, enclosing: &mut Vec<Enclosing>) {
     let mut position = 0;
     while position < nodes.len() {
@@ -790,11 +770,9 @@ fn resolve(nodes: &mut Vec<Node>, next: &Next, enclosing: &mut Vec<Enclosing>) {
     }
 }
 
-/// For a loop or a switch control never leaves at its end, the goto its
-/// `bodies` make most often becomes `break`, and that jump follows the
-/// construct instead: returned as it resolves there, unless it falls
-/// through. Exits a compiler sent from deep inside to one place then read
-/// as one `break` each, and the jump after them often as nothing at all.
+/// For a loop or switch whose end is never reached, the goto its `bodies` make most often
+/// becomes `break` and follows the construct, so exits sent from deep inside to one place
+/// read as one `break` each.
 fn leave_by_break(
     bodies: &mut [&mut Vec<Node>],
     after: &Next,
@@ -879,7 +857,6 @@ fn jump(target: u64, after: &Next, enclosing: &[Enclosing], at: Option<u64>) -> 
     }
 }
 
-/// The labels the sequence holds, at any depth.
 fn labels_in(nodes: &[Node], found: &mut Vec<u64>) {
     for node in nodes {
         match node {
@@ -904,7 +881,6 @@ fn labels_in(nodes: &[Node], found: &mut Vec<u64>) {
     }
 }
 
-/// Whether control never leaves the end of the sequence.
 fn ends(nodes: &[Node]) -> bool {
     match nodes.last() {
         Some(Node::Stmt(
@@ -943,7 +919,6 @@ fn mentions_continue(nodes: &[Node]) -> bool {
     binds(nodes, |node| matches!(node, Node::Continue { .. }), false)
 }
 
-/// Drops what follows code that never falls through, up to the next label.
 fn prune_dead(nodes: &mut Vec<Node>) {
     let mut kept = Vec::with_capacity(nodes.len());
     let mut dead = false;
@@ -1024,7 +999,6 @@ fn flatten_exits(nodes: &mut Vec<Node>) {
     *nodes = flat;
 }
 
-/// How many nodes the sequence holds, counting nested ones.
 fn size(nodes: &[Node]) -> usize {
     nodes
         .iter()

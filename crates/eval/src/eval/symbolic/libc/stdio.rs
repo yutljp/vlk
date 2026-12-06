@@ -1,5 +1,3 @@
-//! Symbolic standard input and output operations.
-
 use super::super::{Evaluation, State, Term};
 use super::{IntegerKind, IntegerModel, PredicatePreference, ScanIntegerType};
 use crate::eval::emulation::io::{self, Operation};
@@ -74,7 +72,6 @@ impl State {
         }
     }
 
-    /// Models `fgets` and `gets` on symbolic standard input.
     fn line_input(
         &mut self,
         binary: &dyn crate::emulation::Executable,
@@ -139,7 +136,6 @@ impl State {
         Ok(Term::constant(destination))
     }
 
-    /// Models the `scanf` family on symbolic standard input or a source string.
     fn formatted_input(
         &mut self,
         binary: &dyn crate::emulation::Executable,
@@ -208,8 +204,6 @@ impl State {
         Ok(Term::constant(result))
     }
 
-    /// Models `puts` and `printf`: appends the text to the modelled standard
-    /// output.
     fn formatted_output(
         &mut self,
         binary: &dyn crate::emulation::Executable,

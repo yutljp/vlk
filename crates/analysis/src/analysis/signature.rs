@@ -1,5 +1,3 @@
-//! Heuristic calling-convention and parameter recovery from lifted IR.
-
 use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
 
 use vlk_base::target::Isa;
@@ -25,13 +23,11 @@ pub struct Signature {
     /// The 8-byte arguments past the registers, by offset from the stack
     /// pointer on entry.
     pub stack: Vec<i64>,
-    /// How many bytes of each stack argument the body reads.
     pub stack_widths: Vec<u8>,
     /// The results past the stack arguments that a function of Go's
     /// assembly ABI writes in its caller's frame: offset from the stack
     /// pointer on entry, and width.
     pub stack_results: Vec<(i64, u8)>,
-    /// The body reads `AArch64`'s indirect result register before writing it.
     pub indirect_result: bool,
     /// The stack arguments come while argument registers are left free:
     /// they are one structure passed by value.
@@ -126,12 +122,10 @@ pub(super) fn scan_source(value: &Expr, register: u16) -> Option<&Expr> {
     .then_some(els.as_ref())
 }
 
-/// The part of `value` that an assignment of it to `dest` takes as input.
 fn assigned_source(value: &Expr, dest: u16) -> &Expr {
     scan_source(value, dest).unwrap_or_else(|| partial_write_source(value, dest))
 }
 
-/// The condition kinds only a signed comparison produces.
 fn signed_cond(cond: vlk_ir::ir::Cond) -> bool {
     matches!(
         cond,
@@ -148,8 +142,6 @@ fn note_signed_cond(cond: vlk_ir::ir::Cond, operands: &[&Expr], signed: &mut Has
     }
 }
 
-/// Walks an expression for the operands of signed operations: selects whose
-/// condition is signed, signed division and remainder, and arithmetic shifts.
 fn signed_in_expr(expr: &Expr, signed: &mut HashSet<u16>) {
     match expr {
         Expr::Bin { op, lhs, rhs } => {
@@ -197,7 +189,6 @@ fn signed_in_expr(expr: &Expr, signed: &mut HashSet<u16>) {
 /// The register Go's x86-64 ABI passes a closure's context in.
 const GO_CLOSURE_REGISTER: u16 = 2;
 
-/// The prototype of the library function a call reaches, when known.
 pub type CalleePrototypeLookup<'a> = &'a dyn Fn(&Stmt) -> Option<&'static Prototype>;
 
 fn inputs_known(blocks: &[Block], landing_pads: &[(u64, Vec<(u64, u64)>)]) -> bool {
@@ -325,7 +316,6 @@ pub(super) fn recover_for(
     signature
 }
 
-/// Add non-ABI register inputs after removing register saves and frame setup.
 fn add_register_parameters(
     signature: &mut Signature,
     blocks: &[Block],
@@ -383,8 +373,6 @@ fn add_register_parameters(
     signature.accesses = parameter_accesses(blocks, &signature.params);
 }
 
-/// The signature, with each argument passed unchanged to a library function
-/// of the type that function's prototype gives it.
 pub fn recover_with(
     blocks: &[Block],
     landing_pads: &[(u64, Vec<(u64, u64)>)],
@@ -575,12 +563,9 @@ fn parameter_types(
     if params.is_empty() {
         return HashSet::default();
     }
-    // Which argument each register is derived from through copies and
-    // base-preserving arithmetic, so loads through it type that argument.
-    // A stack slot every store fills from one argument passes it on too, as
-    // unoptimized code keeps each argument in its slot. A register written
-    // once has one origin everywhere; one written more often, only from its
-    // write to the end of the block.
+    // Which argument each register derives from through copies and base-preserving
+    // arithmetic. A register written once has one origin everywhere; one written more
+    // often only from its write to the end of the block.
     let mut definitions: HashMap<u16, usize> = HashMap::default();
     for stmt in blocks.iter().flat_map(|block| &block.stmts) {
         match stmt {
@@ -622,18 +607,14 @@ fn parameter_types(
     };
     let origins = settle(false);
 
-    // What a vector register holds, from the operations that read it: the
-    // floats of a float operation, or the lanes of an integer one.
     let mut vector_reads: HashMap<u16, Option<u8>> = HashMap::default();
     for stmt in blocks.iter().flat_map(|block| &block.stmts) {
         for value in stmt.operands() {
             vector_operands(value, &mut vector_reads);
         }
     }
-    // What each pointer argument points to: the first general-register
-    // access through it, or else the first vector one whose value an
-    // operation reads as floats or lanes. The high half of a vector says
-    // nothing about the element.
+    // The first general-register access through a pointer argument gives its element,
+    // else the first vector one read as floats or lanes; a vector's high half says nothing.
     let mut pointer_elements: HashMap<u16, (bool, CType)> = HashMap::default();
     let note = |addr: &Expr,
                 width: u8,
@@ -687,11 +668,8 @@ fn parameter_types(
                     &mut pointer_elements,
                 );
             } else {
-                // Memory an integer operation reads holds integers.
                 note_integer_loads(value, origin, &mut pointer_elements);
             }
-            // A float operation reading memory reads a float there, and a
-            // lane operation lanes.
             if let Expr::Apply { op, args } = partial_write_source(value, dest.index) {
                 let read_as = vector_operand_type(*op);
                 for arg in args {
@@ -734,7 +712,6 @@ fn parameter_types(
             };
             note(addr, *width, register, None, origin, &mut pointer_elements);
         }
-        // Memory a compare or a return reads holds integers too.
         Stmt::Brif { lhs, rhs, .. } => {
             for value in [lhs, rhs] {
                 note_integer_loads(value, origin, &mut pointer_elements);
@@ -836,7 +813,6 @@ fn parameter_accesses(blocks: &[Block], params: &[Param]) -> Vec<Access> {
             break;
         }
     }
-    // A register advanced from the argument it copies counts from elsewhere.
     let redefined: HashSet<u16> = blocks
         .iter()
         .flat_map(|block| &block.stmts)
@@ -915,7 +891,6 @@ fn register_inputs(
     // body reads it says whether the function returns through memory.
     let indirect = match isa {
         Isa::AArch64 => Some(8),
-        // Go passes a closure's context in rdx.
         Isa::X86_64 if go => Some(GO_CLOSURE_REGISTER),
         _ => None,
     };
@@ -946,7 +921,6 @@ fn register_inputs(
     });
     let mut inputs: HashSet<u16> = HashSet::default();
     let mut incoming = vlk_types::types::Registers::default();
-    // Inputs some read takes more than the low 32 bits of.
     let mut wide_inputs: HashSet<u16> = HashSet::default();
     // Go runtime entry points can use registers beyond the source ABI.
     let known_inputs = !go && inputs_known(blocks, landing_pads);
@@ -1041,7 +1015,6 @@ fn register_inputs(
                 Stmt::Ret { .. } => {}
                 Stmt::BrIndirect { target, .. } => reads(target, &mut used),
                 Stmt::Switch { index, .. } => reads(index, &mut used),
-                // What a call passes on is read here too.
                 Stmt::Call {
                     kind,
                     convention: called,
@@ -1052,10 +1025,8 @@ fn register_inputs(
                     for value in through.iter().chain(args.iter().flatten()) {
                         reads(value, &mut used);
                     }
-                    // A call whose callee's arguments are not known is given
-                    // the argument registers up to the last one the block
-                    // sets for it. Those before it that the block does not
-                    // set hold what the function itself was given.
+                    // A call with unknown arguments gets the argument registers up to the last
+                    // one the block sets; earlier ones it does not set hold the function's own.
                     if *kind != vlk_types::types::CallKind::Syscall && args.is_none() && !go {
                         inherited_call_arguments(
                             block,
@@ -1065,10 +1036,8 @@ fn register_inputs(
                             &mut used,
                         );
                     }
-                    // A system call reads its number and the arguments
-                    // the call of that number takes. Where the block does
-                    // not set the number, the function passes on a number
-                    // and arguments of its own: every register is read.
+                    // A system call reads its number and that call's arguments; where the block
+                    // does not set the number, the function passes on its own: every register.
                     if *kind == vlk_types::types::CallKind::Syscall && args.is_none() {
                         system_call_reads(
                             blocks,
@@ -1145,7 +1114,6 @@ fn register_inputs(
     }
 }
 
-/// The registers a call writes; none for any other statement.
 fn call_writes(stmt: &Stmt, go: bool) -> Vec<u16> {
     // Internal calls can preserve argument registers the ABI permits them
     // to change. Their summaries determine which entry values survive.
@@ -1175,7 +1143,6 @@ fn call_writes(stmt: &Stmt, go: bool) -> Vec<u16> {
     }
 }
 
-/// The registers of `universe` written on every path to each block.
 fn written_on_entry(
     blocks: &[Block],
     predecessors: &[Vec<usize>],
@@ -1238,8 +1205,6 @@ fn written_on_entry(
     entry
 }
 
-/// The registers written before each statement on every path to it, when
-/// the paths can be followed.
 fn definite_path_writes(
     blocks: &[Block],
     float_arguments: &[u16],
@@ -1262,9 +1227,6 @@ fn definite_path_writes(
     paths::definite_writes(blocks, &writes)
 }
 
-/// Adds to `used` the argument registers that a call with unknown
-/// arguments passes on from the function's own: those before the last one
-/// the block sets for the call.
 fn inherited_call_arguments(
     block: &Block,
     position: usize,
@@ -1299,9 +1261,6 @@ fn inherited_call_arguments(
     }
 }
 
-/// Adds to `used` the registers a system call reads: the arguments the
-/// call of its number takes, or every argument register when no block sets
-/// the number.
 fn system_call_reads(
     blocks: &[Block],
     block: &Block,
@@ -1311,8 +1270,6 @@ fn system_call_reads(
     used: &mut HashSet<u16>,
 ) {
     let registers = called.arguments();
-    // What the block last set a register to, when it
-    // set it, and to a constant.
     let set = |register: Option<&u16>| {
         register.and_then(|register| {
             block.stmts[..position]
@@ -1364,7 +1321,6 @@ fn system_call_reads(
                 .flatten(),
         ),
         Some(None) => {}
-        // Another block may set the number.
         None if registers.first().is_some_and(|first| {
             blocks
                 .iter()
@@ -1387,8 +1343,6 @@ fn register_predecessors(blocks: &[Block]) -> Vec<Vec<usize>> {
     predecessors
 }
 
-/// The types library functions give the arguments the body passes them
-/// unchanged, by argument register.
 fn prototype_types(
     blocks: &[Block],
     origins: &Origins,
@@ -1479,17 +1433,12 @@ fn split_address(expr: &Expr) -> Option<(u16, u64)> {
     }
 }
 
-/// The origins of registers written once, and of stack slots by address.
 type FoundOrigins = (HashMap<u16, u16>, HashMap<Expr, Option<u16>>);
 
-/// The arguments registers and stack slots hold, as `recover` follows them.
 struct Origins {
     sp: u16,
-    /// The argument registers on entry.
     entry: HashMap<u16, u16>,
-    /// Registers written at most once, with the argument they hold.
     global: HashMap<u16, u16>,
-    /// Stack slots, by address, that every store fills from one argument.
     slots: HashMap<Expr, Option<u16>>,
     /// How often each register is written; a call counts twice.
     definitions: HashMap<u16, usize>,
@@ -1498,9 +1447,6 @@ struct Origins {
 }
 
 impl Origins {
-    /// Walks every statement with the arguments the registers hold just
-    /// before it, on every path that reaches it, and returns the origins
-    /// this walk finds for registers written once and for stack slots.
     fn walk(
         &self,
         blocks: &[Block],
@@ -1583,8 +1529,6 @@ impl Origins {
         found
     }
 
-    /// What `stmt` does to the arguments the registers hold, noting in
-    /// `found` the slots it fills and the registers written once it sets.
     fn step(&self, stmt: &Stmt, origin: &mut HashMap<u16, u16>, found: Option<&mut FoundOrigins>) {
         match stmt {
             Stmt::Store {
@@ -1653,7 +1597,6 @@ impl Origins {
     }
 }
 
-/// The loads integer arithmetic reads, outside any float or vector operation.
 fn integer_loads<'e>(expr: &'e Expr, out: &mut Vec<(&'e Expr, u8)>) {
     match expr {
         Expr::Load { addr, width, .. } => out.push((addr.as_ref(), *width)),
@@ -1666,7 +1609,6 @@ fn integer_loads<'e>(expr: &'e Expr, out: &mut Vec<(&'e Expr, u8)>) {
     }
 }
 
-/// The argument a register, or its low half, holds.
 fn copy_origin(expr: &Expr, origin: &HashMap<u16, u16>) -> Option<u16> {
     match expr {
         Expr::Reg { index, .. } => origin.get(index).copied(),
@@ -1699,8 +1641,6 @@ fn vector_operand_type(op: Operation) -> Option<Option<u8>> {
     }
 }
 
-/// The registers operations read as floats or as lanes, as
-/// `vector_operand_type` tells them.
 fn vector_operands(expr: &Expr, out: &mut HashMap<u16, Option<u8>>) {
     if let Expr::Apply { op, args } = expr
         && let Some(held) = vector_operand_type(*op)

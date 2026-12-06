@@ -1,5 +1,3 @@
-//! Scalar string effects proved from loop state and memory accesses.
-
 use std::collections::BTreeMap;
 
 use crate::render::{Ctx, InlineFunction, Node, render_expr};

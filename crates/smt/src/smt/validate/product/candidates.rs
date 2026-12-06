@@ -1,5 +1,3 @@
-//! The equations between the two sides that may hold at a block's entry.
-
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::run::observable;
@@ -7,10 +5,8 @@ use super::{Application, Candidate};
 use crate::smt::validate::{expressions, registers_read, shape, unmodeled};
 use vlk_ir::ir::{Block, Expr, Stmt};
 
-/// Every register equal on the two sides, and an equation for each pair of
-/// differing subexpressions at one place of statements paired the way the
-/// blocks list them, when what they read is still what the block entered
-/// with.
+/// Every register equal on the two sides, and an equation for each pair of differing
+/// subexpressions of paired statements, while what they read is what the block entered with.
 pub(super) fn candidates(application: &Application) -> Vec<Candidate> {
     let mut registers = BTreeSet::new();
     // The widths each register is read, written, stored or masked at: a
@@ -313,10 +309,9 @@ pub(super) fn candidates(application: &Application) -> Vec<Candidate> {
                 } if *width < 8 => (1u64 << (8 * u32::from(*width))) - 1,
                 _ => return None,
             };
-            // A 32-bit mask is on nearly every value of a 32-bit
-            // architecture, and of 32-bit operations elsewhere: candidates
-            // for it made the queries of whole functions too slow to decide.
-            // Only a 32-bit load gives one, where addresses are 64-bit.
+            // A 32-bit mask is on nearly every value of a 32-bit architecture: candidates for
+            // it made whole-function queries too slow. Only a 32-bit load gives one where
+            // addresses are 64-bit.
             (mask.wrapping_add(1).is_power_of_two()
                 && (mask < 0xffff_ffff
                     || (mask == 0xffff_ffff
@@ -368,13 +363,8 @@ pub(super) fn candidates(application: &Application) -> Vec<Candidate> {
             }
         }
     }
-    // A register a branch compares unsigned with a constant may stay at or
-    // below it, as a loop's counter does, or below it: on each side, the
-    // comparison holding is a candidate too.
-    // Each bound is a register, a comparison it meets and a constant: at
-    // or below it unsigned, at or below it signed, or at or above it
-    // signed, as either way of a branch leaves it, and whether the branch
-    // compares the register's low 32 bits.
+    // A register a branch compares with a constant may stay within it, as a loop's
+    // counter does: on each side the comparison holding is a candidate too.
     use vlk_ir::ir::Cond;
     let mut bounded: BTreeSet<(u16, u8, u64, bool)> = BTreeSet::new();
     const UNSIGNED_AT_MOST: u8 = 0;
@@ -514,7 +504,6 @@ pub(super) fn register_widths(expr: &Expr, widths: &mut BTreeMap<u16, BTreeSet<u
         Expr::Reg { index, width } => {
             widths.entry(*index).or_default().insert(*width);
         }
-        // A mask of the low bits reads those bits alone.
         Expr::Bin {
             op: vlk_ir::ir::BinOp::And,
             lhs,
@@ -561,7 +550,6 @@ pub(super) fn demand(expr: &Expr, bits: u8, widths: &mut BTreeMap<u16, BTreeSet<
     }
 }
 
-/// `value` cut to the bits a destination of `width` bits keeps.
 pub(super) fn kept(value: Expr, width: u8) -> Expr {
     if width >= 64 {
         return value;
@@ -573,11 +561,9 @@ pub(super) fn kept(value: Expr, width: u8) -> Expr {
     }
 }
 
-/// What one side's statements have changed so far in a block.
 #[derive(Default)]
 pub(super) struct Written {
     registers: BTreeSet<u16>,
-    /// The address and width of each store.
     stores: Vec<(Expr, u8)>,
     /// Whether a call or a machine statement may have written any memory.
     memory: bool,
@@ -586,7 +572,6 @@ pub(super) struct Written {
     values: Vec<(u16, Expr)>,
 }
 
-/// The most nodes an expression put over the entry values may have.
 const ENTRY_NODES: usize = 64;
 
 fn nodes(expr: &Expr) -> usize {
@@ -672,10 +657,8 @@ impl Written {
                     .all(|(addr, width)| vlk_ir::ir::memory::loads_avoid(expr, addr, *width)))
     }
 
-    /// Whether `expr` still has the value it had at the block's entry: it
-    /// reads no register written since, and each load reads bytes no store
-    /// since wrote. The registers of the addresses are unwritten, so a load
-    /// and a store at constant offsets from one base compare by offset.
+    /// The registers of the addresses are unwritten, so a load and a store at constant
+    /// offsets from one base compare by offset.
     fn keeps(&self, expr: &Expr) -> bool {
         let mut read = BTreeSet::new();
         registers_read(expr, &mut read);

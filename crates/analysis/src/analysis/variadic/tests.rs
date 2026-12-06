@@ -69,7 +69,6 @@ fn an_o32_function_that_saves_its_last_registers_takes_further_arguments() {
         Expr::bin(BinOp::Add, Expr::reg(SP, 64), Expr::Const(0x28)),
     );
     assert_eq!(later(vec![close, assign(3, slot(0x2c))]), 0);
-    // From a2 on: f(a0, a1, ...).
     assert_eq!(
         from(
             vec![
@@ -90,7 +89,6 @@ fn an_o32_function_that_saves_its_last_registers_takes_further_arguments() {
         ),
         0
     );
-    // The last register is not saved.
     assert_eq!(
         from(
             vec![
@@ -135,7 +133,6 @@ fn o32_words_follow_the_conversions_of_the_format() {
     assert_eq!(super::o32_argument_words("%d %f %d", 2), (7, vec![3]));
 }
 
-/// An `AArch64` entry saving x`from`..x7 and every vector argument register.
 fn saves_from_register(from: u16) -> FunctionIr {
     let sp = vlk_arch::arch::stack_pointer(Isa::AArch64);
     let store = |register: u16, offset: i64| Stmt::Store {

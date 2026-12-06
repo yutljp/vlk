@@ -66,7 +66,6 @@ fn dce_unchecked(ir: &mut FunctionIr) {
             } if dest.width == 64 && *index == dest.index)
         });
     }
-    // A register read in another block is live at this block's boundary.
     let reads: Vec<std::collections::HashSet<u16>> = ir
         .blocks
         .iter()
@@ -86,7 +85,6 @@ fn dce_unchecked(ir: &mut FunctionIr) {
     let live_in = live_in(ir);
     let live_out = live_outs(ir, &live_in);
     let sp = vlk_arch::arch::stack_pointer(ir.isa);
-    // How many blocks read each register.
     let mut readers: rustc_hash::FxHashMap<u16, usize> = Default::default();
     for register in reads.iter().flatten() {
         *readers.entry(*register).or_default() += 1;

@@ -1,5 +1,3 @@
-//! Memory-store rendering.
-
 use super::{
     conformed, stored_value, update_of_same_location, value_precision, without_update_mask,
 };

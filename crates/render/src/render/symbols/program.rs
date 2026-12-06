@@ -1,15 +1,11 @@
-//! The symbols of a whole program.
-
 use super::Symbols;
 use std::collections::{HashMap, HashSet};
 use vlk_loader::loader::{Function, Image, NameSource};
 use vlk_program::program::Program;
 use vlk_types::types::sanitize;
 
-/// The names of the functions and data objects, by address, and of the
-/// imports by the slots that hold them. A function goes by its name without
-/// the parameter list a demangled name ends in, when no other function has
-/// that name too.
+/// A function goes by its name without the parameter list a demangled name ends in,
+/// when no other function has that name too.
 pub fn callee_names(program: &Program) -> Symbols {
     let image = &program.image;
     let import_wrappers = image.isa == vlk_base::target::Isa::I386
@@ -150,12 +146,10 @@ pub fn callee_names(program: &Program) -> Symbols {
 /// from its name, and the name without its parameter list.
 type Named<'image> = (u64, &'image Function, String, String);
 
-/// Whether the function is the stub that forwards a call to an import.
 fn is_import_stub(function: &Function) -> bool {
     function.sources.contains(&NameSource::Plt)
 }
 
-/// Each named function of the image with the identifier its name gives.
 fn named_functions(image: &Image, import_wrappers: bool) -> Vec<Named<'_>> {
     let base_name = |function: &Function, name: &str, short: &str| {
         let base = sanitize(short);
@@ -222,8 +216,6 @@ fn distinct_names(named: &[Named<'_>], import_wrappers: bool) -> HashMap<u64, St
         .collect()
 }
 
-/// The method name and parameter list of each function whose name is a
-/// C++ member function, by address.
 fn method_names(image: &Image) -> HashMap<u64, String> {
     image
         .functions
@@ -251,7 +243,6 @@ fn method_names(image: &Image) -> HashMap<u64, String> {
         .collect()
 }
 
-/// The return type of each function a library prototype is known for.
 fn function_returns(image: &Image) -> HashMap<u64, vlk_types::types::CType> {
     image
         .functions

@@ -111,7 +111,6 @@ fn a_frame_with_stores_through_pointers_settles() {
         "the adjustments go:\n{}",
         ir.render()
     );
-    // The pointer's slot reads at its entry-frame offset, where it was stored.
     assert!(
         stmts.iter().any(
             |stmt| matches!(stmt, Stmt::Store { addr: Expr::Load { addr, .. }, .. }

@@ -53,22 +53,17 @@ use vlk_ir::ir::FunctionIr;
 use vlk_loader::loader::Function;
 use vlk_types::types::CType;
 
-/// Bytes lifted for a function whose extent neither symbols nor scanning give.
 pub const UNKNOWN_SIZE: u64 = 256;
 
 #[derive(Debug, Clone)]
 pub struct Analysis {
-    /// Value-preserving parameter types recovered for direct calls to imports.
     pub import_parameters: std::collections::BTreeMap<u64, Vec<CType>>,
-    /// Parameters unused by a callee's body, merged from its direct callers.
     pub unused_parameters: std::collections::BTreeMap<u64, prototypes::Prototype>,
-    /// Recovered callee parameters that require a prototype under default promotions.
     pub callee_parameters: std::collections::BTreeMap<u64, Vec<CType>>,
     /// For a callee whose arguments a call passes in another order than it
     /// declares its parameters: the argument each parameter takes, in the
     /// order of the parameters.
     pub callee_orders: std::collections::BTreeMap<u64, Vec<usize>>,
-    /// Predicate and dispatcher removals proved during analysis.
     pub simplification: crate::passes::deobfuscation::Simplification,
     pub ir: FunctionIr,
     pub references: Vec<Reference>,

@@ -154,7 +154,6 @@ pub(in crate::render) fn bits_to_float(bits: Printed, precision: Precision) -> S
     format!("((union {{ {integer} bits; {float} value; }}){{ .bits = {bits} }}).value")
 }
 
-/// The C function that rounds a float to an integral value this way.
 fn rounding_function(rounding: Rounding) -> &'static str {
     match rounding {
         Rounding::TowardZero => "trunc",
@@ -176,7 +175,6 @@ fn zero_count(name: &str, bits: u8, value: &Expr, ctx: &Ctx<'_>) -> String {
     format!("__builtin_{name}g({value}, {bits})")
 }
 
-/// `op` applied to `args`, as C.
 pub(super) fn render_operation(op: Operation, args: &[Expr], ctx: &Ctx<'_>) -> String {
     let infix = |precision, symbol: &str, strength| {
         let mut operands = [
@@ -314,7 +312,6 @@ pub(super) fn render_operation(op: Operation, args: &[Expr], ctx: &Ctx<'_>) -> S
                 integral(&args[0], ctx, u32::from(bits)).text
             )
         }
-        // The halves joined into a dividend of twice the width.
         Operation::WideDivide {
             signed,
             remainder,

@@ -1,8 +1,5 @@
-//! What printing an expression knows about the function it belongs to.
-
 use super::{CType, Expr, HashMap, Isa, Member, Memo, Precision, reg_name};
 
-/// How a parameter or variable is declared.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Declared {
     pub(crate) bits: u32,
@@ -36,16 +33,12 @@ pub(crate) struct Ctx<'a> {
     pub(in crate::render) results: usize,
     /// The function returns nothing: a `return` carries no value.
     pub(in crate::render) void_return: bool,
-    /// The precision of a float the function returns.
     pub(in crate::render) float_return: Option<Precision>,
     pub(in crate::render) names: HashMap<u16, &'a str>,
     pub(in crate::render) go_word_types: HashMap<u16, CType>,
-    /// The declarations used to print calls and function addresses.
     pub(in crate::render) callee_signatures:
         std::collections::BTreeMap<u64, vlk_types::types::DeclaredSignature>,
-    /// The landing pads, with the code ranges whose calls unwind into each.
     pub(in crate::render) landing_pads: HashMap<u64, Vec<(u64, u64)>>,
-    /// The strings constants point at.
     pub(in crate::render) strings: HashMap<u64, String>,
     /// Rendered stack address to local name, computed once per function so a
     /// load and its store share a name even after the stack pointer moves.
@@ -71,9 +64,7 @@ pub(crate) struct Ctx<'a> {
     pub(in crate::render) local_element_types: HashMap<String, CType>,
     /// Pointer locals whose arithmetic C scales by a pointee wider than a byte.
     pub(in crate::render) local_scaled: std::collections::HashSet<String>,
-    /// Locals holding floats, with their precision.
     pub(in crate::render) local_floats: HashMap<String, Precision>,
-    /// Locals declared as signed integers.
     pub(in crate::render) signed_locals: std::collections::HashSet<String>,
     /// Parameters wider than 32 bits: masking one is a real truncation.
     pub(in crate::render) wide_parameters: std::collections::HashSet<u16>,
@@ -89,29 +80,22 @@ pub(crate) struct Ctx<'a> {
     pub(in crate::render) element_types: HashMap<u16, CType>,
     /// The pointers, by name, to `char`, whose sign the platform decides.
     pub(in crate::render) plain_chars: std::collections::HashSet<String>,
-    /// The recovered structures arrays are made of, by name.
     pub(in crate::render) arrays: HashMap<String, crate::render::naming::Layout>,
     pub(in crate::render) scaled_offsets: HashMap<u16, u64>,
     /// Registers whose readers only ever look at the low 32 bits.
     pub(in crate::render) narrow_registers: std::collections::HashSet<u16>,
-    /// Variables holding floats, with their precision.
     pub(in crate::render) floats: HashMap<u16, Precision>,
     pub(in crate::render) readonly_floats: HashMap<u16, (String, Precision)>,
     /// Pointers whose arithmetic C scales by a pointee wider than a byte.
     pub(in crate::render) scaled: std::collections::HashSet<u16>,
-    /// The integer or pointer type the function returns.
     pub(in crate::render) returned: Option<Declared>,
     /// The pointer type each named register is declared with, as a cast
     /// names it, and the function's return type when it is a pointer.
     pub(in crate::render) pointer_types: HashMap<u16, String>,
-    /// The pointer type each pointer local is declared with.
     pub(in crate::render) local_pointer_types: HashMap<String, String>,
     pub(in crate::render) return_pointer_type: Option<String>,
-    /// The integer type each named register is declared with.
     pub(in crate::render) declared: HashMap<u16, Declared>,
-    /// The bits each variable's values fit in.
     pub(in crate::render) value_bits: HashMap<u16, u32>,
-    /// The variables the structured body reads just once.
     pub(in crate::render) read_once: std::collections::HashSet<u16>,
     pub(in crate::render) transfer_values: std::collections::HashSet<(u16, Expr)>,
     /// The functions whose address the body takes, to declare ahead of it.

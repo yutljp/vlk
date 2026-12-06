@@ -69,7 +69,6 @@ pub(super) fn vector(operand: Operand) -> Option<(u16, bool, u8)> {
     ))
 }
 
-/// A vector's halves; a 64-bit one has no high half.
 pub(super) fn halves((slot, full, _): (u16, bool, u8)) -> (Expr, Expr) {
     let high = if full {
         Expr::reg(slot + 1, 64)
@@ -95,12 +94,10 @@ pub(super) fn immediate_lane(operand: Operand, complement: bool, bits: u8) -> Op
     })
 }
 
-/// A constant lane in every lane of `bits` of a half.
 pub(super) fn replicated(lane: u64, bits: u8) -> u64 {
     (0..64 / u32::from(bits)).fold(0, |out, index| out | lane << (index * u32::from(bits)))
 }
 
-/// `value` in every lane of `bits` of a half.
 pub(super) fn replicate(value: Expr, bits: u8) -> Expr {
     if bits == 64 {
         return value;
@@ -120,8 +117,6 @@ pub(super) fn window(parts: &[Expr], start: u64) -> Expr {
     super::super::windows::window(&parts[index], parts.get(index + 1), offset)
 }
 
-/// The count of a shift by an immediate, or a fixed-point conversion's
-/// fraction bits.
 pub(super) fn shift_count(operand: Operand) -> Option<u64> {
     match operand {
         Operand::Immediate(count) => Some(u64::from(count)),
@@ -190,7 +185,6 @@ pub(super) fn lane_shift(op: LaneOp, bits: u8, value: Expr, count: u64) -> Expr 
     }
 }
 
-/// `f` on each half of `a` with the same half of `b`.
 pub(super) fn by_halves(
     (a0, a1): (Expr, Expr),
     (b0, b1): (Expr, Expr),
@@ -292,7 +286,6 @@ pub(super) fn rounding_shift(bits: u8, value: Expr, count: u64, signed: bool) ->
     lanewise(LaneOp::Add, bits, shifted, last)
 }
 
-/// The absolute difference of each pair of lanes.
 pub(super) fn absolute_difference(bits: u8, signed: bool, a: Expr, b: Expr) -> Expr {
     let (max, min) = if signed {
         (LaneOp::MaxSigned, LaneOp::MinSigned)
@@ -332,8 +325,6 @@ pub(super) fn write_narrow(
     }
 }
 
-/// The lanes of `bits` of a half in reverse order within each part of
-/// `part` bits.
 pub(super) fn reverse_lanes(half: Expr, bits: u8, part: u8) -> Expr {
     let (bits, per_part) = (u64::from(bits), u64::from(part / bits));
     (0..64 / bits)

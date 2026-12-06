@@ -1,28 +1,18 @@
-//! Variadic functions. Under `SysV` and `AArch64` a function taking further
-//! arguments saves, on entry, every argument register past its named
-//! parameters to a block of its frame, and the floating-point ones too
-//! (`SysV` only when al says a vector register holds an argument), where
-//! the code `va_arg` expands to finds them. Those registers are no
-//! parameters, and the pseudo-C reads `...` for them instead of their saves.
+//! Under `SysV` and `AArch64` a variadic function saves the argument registers past
+//! its named parameters on entry (`SysV` floats only when al is nonzero); those are no
+//! parameters, and the pseudo-C reads `...` for them.
 
 use std::collections::HashSet;
 
 use vlk_ir::ir::{BinOp, Cond, Expr, FunctionIr, Stmt};
 use vlk_types::types::Convention;
 
-/// Where a function saves the argument registers it does not name.
 pub struct RegisterSaves {
-    /// The integer argument registers past the named ones.
     pub unnamed: Vec<u16>,
-    /// The statements saving them and the floating-point ones, by block and
-    /// position.
     pub stores: Vec<(usize, usize)>,
-    /// `SysV`'s branch around the floating-point saves when al is zero, at
-    /// the end of the entry block.
     pub guard: bool,
 }
 
-/// The register saves of a variadic function's entry, when it has them.
 pub fn register_saves(ir: &FunctionIr) -> Option<RegisterSaves> {
     if !matches!(ir.convention, Convention::SysV | Convention::Aapcs64) || ir.blocks.is_empty() {
         return None;
@@ -62,9 +52,6 @@ pub fn register_saves(ir: &FunctionIr) -> Option<RegisterSaves> {
     if ir.convention == Convention::SysV && guard.is_none() {
         return None;
     }
-    // The blocks the saves are in, entered one after another: the entry
-    // block, then SysV's floating-point saves and the block both ways
-    // through them reach.
     let float_saves_block = if guard.is_some() { 1 } else { 0 };
     let blocks: Vec<usize> = match guard {
         Some(2) => vec![0, 1, 2],
@@ -72,7 +59,6 @@ pub fn register_saves(ir: &FunctionIr) -> Option<RegisterSaves> {
         None => vec![0],
     };
     let mut stores: Vec<(usize, usize)> = Vec::new();
-    // Each register saved before anything writes it, with the offset.
     let mut saved: Vec<(u16, u64)> = Vec::new();
     let mut written: HashSet<u16> = HashSet::new();
     for &block in &blocks {
@@ -187,12 +173,8 @@ pub fn register_saves(ir: &FunctionIr) -> Option<RegisterSaves> {
     })
 }
 
-/// How many arguments an O32 function names before the further ones it
-/// takes, or zero when it does not show that it takes any: as it starts
-/// it stores every argument register from some one on, each not yet
-/// written, to the place the caller leaves for it above the frame, and
-/// takes the address of the first of those places, where its argument
-/// list begins.
+/// An O32 function takes further arguments when it stores every argument register
+/// from some one on to the caller's home area and takes the first one's address.
 pub(crate) fn further_arguments_from(blocks: &[vlk_ir::ir::Block], convention: Convention) -> u8 {
     if convention != Convention::O32 {
         return 0;
@@ -297,7 +279,6 @@ pub(crate) fn further_arguments_from(blocks: &[vlk_ir::ir::Block], convention: C
             }
         }
     }
-    // The place of argument `position` above the frame.
     let place = |position: usize| frame + 4 * position as u64;
     (1..arguments.len())
         .find(|first| {
@@ -307,10 +288,8 @@ pub(crate) fn further_arguments_from(blocks: &[vlk_ir::ir::Block], convention: C
         .map_or(0, |first| first as u8)
 }
 
-/// How many argument words an O32 call passes for a format's conversions
-/// after `named` arguments, and which of those words hold no argument: a
-/// 64-bit value or a double takes two words, the first of them at an even
-/// position, and the word skipped to get there is left unset.
+/// A 64-bit value or a double takes two words from an even position; the word skipped
+/// to get there is left unset.
 pub fn o32_argument_words(format: &str, named: usize) -> (usize, Vec<usize>) {
     let mut words = named;
     let mut skipped = Vec::new();
@@ -332,7 +311,6 @@ pub fn o32_argument_words(format: &str, named: usize) -> (usize, Vec<usize>) {
     (words, skipped)
 }
 
-/// The offset from the stack pointer an address names.
 fn slot(addr: &Expr, sp: u16) -> Option<u64> {
     match addr {
         Expr::Reg { index, .. } if *index == sp => Some(0),
@@ -348,8 +326,6 @@ fn slot(addr: &Expr, sp: u16) -> Option<u64> {
     }
 }
 
-/// Takes the argument registers a variadic function saves for its further
-/// arguments out of its parameters.
 pub(crate) fn mark_variadic(ir: &mut FunctionIr) {
     let Some(saves) = register_saves(ir) else {
         return;
@@ -361,9 +337,6 @@ pub(crate) fn mark_variadic(ir: &mut FunctionIr) {
     ir.variadic = true;
 }
 
-/// Leaves out the saves of a variadic function's further arguments, and
-/// `SysV`'s test of al around them, which the `...` of its declaration stands
-/// for.
 pub fn drop_register_saves(ir: &mut FunctionIr) {
     if !ir.variadic {
         return;

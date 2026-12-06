@@ -55,7 +55,6 @@ fn every_riscv64_fixture_function_has_valid_c_syntax() {
             );
             let rendered = binary.decompile(function.addr, None, None).unwrap();
             let symbols = vlk::render::callee_names(binary.program());
-            // The headers declare the imported library functions.
             let imported =
                 |address: &u64| {
                     binary.image().functions.get(address).is_some_and(|callee| {
@@ -499,8 +498,6 @@ fn riscv64_object_files_are_relocated() {
         let code = binary.decompile(address, None, None).unwrap();
         assert!(code.contains(callee), "{code}");
     }
-    // The branches inside a function reach their blocks: the loop of
-    // `factorial` multiplies.
     let address = binary.find("factorial").unwrap().addr;
     let code = binary.decompile(address, None, None).unwrap();
     assert!(code.contains("do {") || code.contains("while ("), "{code}");
@@ -548,8 +545,6 @@ fn riscv64_calls_pass_and_return_floats() {
         let address = binary.find(name).unwrap().addr;
         binary.decompile(address, None, None).unwrap()
     };
-    // The call's value is what the callee returns, and the arguments are
-    // the floats in the order the callee declares them.
     let scaled = code(&mut binary, "use_scale");
     assert!(scaled.contains("= scale(v, "), "{scaled}");
     assert!(!scaled.contains("also returned by the call"), "{scaled}");

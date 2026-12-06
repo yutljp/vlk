@@ -1,13 +1,6 @@
-//! Word pairs observed at direct calls. Adjacent loads alone do not identify a scalar object.
-//!
-//! A stack pair must be the unmodified low and high words of the same eight-byte load,
-//! declared scalar object, or declared call result at every observed call. Stores invalidate
-//! overlapping object snapshots. Unsupported or missing callers refuse the join. With the
-//! target ABI's placement, joining and extracting the words preserves every input bit; the
-//! callee and all calls use the same recovered declaration.
-//!
-//! A caller reading the high result after a call is evidence of a second result word.
-//! Merely leaving that register defined at a callee's return is not such evidence.
+//! A stack pair is joined only where at every observed call it holds the unmodified low
+//! and high words of one 8-byte object. A callee merely leaving the high result register
+//! defined at its return is no evidence of a second result word.
 
 use std::collections::{HashMap, HashSet};
 
@@ -54,7 +47,6 @@ struct State {
     objects: HashMap<Address, usize>,
     epoch: usize,
     serial: usize,
-    /// Whether the first of a pair's two words is the high one.
     high_first: bool,
 }
 

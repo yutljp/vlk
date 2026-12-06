@@ -1,5 +1,3 @@
-//! Deterministic C library random state and clock effects.
-
 use super::{Evaluation, State, Term};
 use crate::eval::emulation::hooks::Hook;
 use vlk_smt::smt;

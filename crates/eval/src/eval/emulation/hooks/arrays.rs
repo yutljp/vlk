@@ -1,5 +1,3 @@
-//! Sorting and searching arrays through comparison callbacks.
-
 use super::{CallKind, Convention, HEAP_SIZE, Runner, Stop};
 
 impl Runner<'_> {

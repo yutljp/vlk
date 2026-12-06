@@ -1,4 +1,3 @@
-//! CLI listing and code presentation.
 use crate::terminal::{Language, Terminal};
 use serde_json::json;
 use vlk::addr;

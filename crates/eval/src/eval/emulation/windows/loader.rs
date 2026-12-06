@@ -1,5 +1,3 @@
-//! PE headers, loader lists, import addresses and static TLS initialization.
-
 use std::collections::{BTreeMap, BTreeSet};
 
 use vlk_base::target::{Format, Isa};
@@ -30,7 +28,6 @@ fn word(bytes: &[u8], offset: usize, width: usize) -> Result<u64, String> {
 }
 
 fn headers(image: &vlk_loader::loader::Image) -> Result<Headers, String> {
-    // Any missing or invalid header field invalidates the entire process setup.
     let Some(dos) = image.read(0, 64).filter(|bytes| bytes.starts_with(b"MZ")) else {
         return Err("missing DOS header".to_owned());
     };
@@ -131,10 +128,8 @@ fn put(bytes: &mut [u8], offset: usize, value: u64, width: usize) {
     bytes[offset..offset + width].copy_from_slice(&value.to_le_bytes()[..width]);
 }
 
-/// Where a modeled image has its parts, each from its base.
 pub struct Layout {
     size: usize,
-    /// The entry points, 16 bytes each.
     entries: usize,
     addresses: usize,
     names: usize,
@@ -310,7 +305,6 @@ impl Runner<'_> {
         }
     }
 
-    /// Maps a modeled image of `dll` exporting `functions`.
     fn map_module(
         &mut self,
         dll: &str,
@@ -426,7 +420,6 @@ impl Runner<'_> {
         {
             return Ok(());
         }
-        // Setup errors invalidate the complete process; partial loader state is never executed.
         let header = match headers(&self.program.image) {
             Ok(value) => value,
             Err(error) => return Err(error),
@@ -682,8 +675,6 @@ impl Runner<'_> {
         Ok((modules, exports))
     }
 
-    /// Writes one loader entry for each module and links the entries into the
-    /// three module lists at `ldr`.
     fn setup_module_list(&mut self, ldr: u64, modules: &[Module], width: u8) -> Result<(), String> {
         let mut entries = Vec::new();
         for module in modules {
@@ -731,8 +722,6 @@ impl Runner<'_> {
         Ok(())
     }
 
-    /// Writes the environment block and stores its address in the process
-    /// parameters. Returns the bytes of the block.
     fn setup_environment(&mut self, parameters: u64, width: u8) -> Result<Vec<u8>, String> {
         let mut environment = Vec::new();
         let mut variables = BTreeMap::new();
@@ -784,7 +773,6 @@ impl Runner<'_> {
         if directory == 0 {
             return Ok(exports);
         }
-        // Every malformed field invalidates the main module's export table.
         if size < 40 {
             return Err("truncated PE export directory".to_owned());
         }
@@ -895,7 +883,6 @@ impl Runner<'_> {
             return Ok(Vec::new());
         }
         let width = vlk_arch::arch::pointer_bytes(self.program.image.isa);
-        // Invalid TLS metadata invalidates process setup before any callback executes.
         if size < u64::from(width) * 4 + 8 {
             return Err("truncated PE TLS directory".to_owned());
         }

@@ -25,7 +25,6 @@ pub(super) fn comparable_statement(stmt: &Stmt) -> Option<Statement> {
     }
 }
 
-/// Whether both statements are comparable and compare equal.
 pub(super) fn same_statement(left: &Stmt, right: &Stmt) -> bool {
     match (left, right) {
         (

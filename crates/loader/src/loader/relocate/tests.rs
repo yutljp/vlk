@@ -191,7 +191,6 @@ fn riscv_sums_and_differences_change_the_stored_value() {
     assert_eq!(byte, [0xea]);
     super::patch_riscv(&mut byte, 0, 0, 0x0a, elf::R_RISCV_SUB6, &HashMap::new());
     assert_eq!(byte, [0xe0]);
-    // A place the bytes do not hold is left alone.
     let mut short = [0u8; 2];
     super::patch_riscv(&mut short, 0, 0, 8, elf::R_RISCV_JAL, &HashMap::new());
     assert_eq!(short, [0, 0]);

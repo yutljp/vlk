@@ -1,5 +1,3 @@
-//! Process-heap blocks and reserved, committed and protected virtual pages.
-
 use crate::emulation::{Access, HEAP_SIZE};
 
 use super::{Runner, Stop};

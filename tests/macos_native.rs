@@ -1,5 +1,3 @@
-//! Universal Mach-O selection and valid arm64e pointer semantics.
-
 mod common;
 
 use std::fs;

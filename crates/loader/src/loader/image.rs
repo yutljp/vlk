@@ -1,5 +1,3 @@
-//! The loaded image and the records it holds.
-
 use std::collections::{BTreeMap, HashMap};
 use std::fmt;
 use std::path::Path;
@@ -24,7 +22,6 @@ pub struct Section {
     #[serde(skip)]
     pub file_size: u64,
     pub executable: bool,
-    /// The section occupies memory when the image is loaded.
     #[serde(skip)]
     pub loaded: bool,
     /// Data the program does not write once loaded, relocated data included.
@@ -32,7 +29,6 @@ pub struct Section {
     pub read_only: bool,
 }
 
-/// Where a function's start, name or size was found.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum NameSource {
@@ -118,7 +114,6 @@ impl Function {
     }
 }
 
-/// What a call needs to know of its callee.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Summary {
     /// Whether recovered parameter types may change under C's default argument promotions.
@@ -159,7 +154,6 @@ pub struct Summary {
     #[serde(default)]
     pub further_from: u8,
 
-    /// No path through it returns.
     pub noreturn: bool,
 }
 
@@ -198,7 +192,6 @@ pub struct Image {
     pub sections: Vec<Section>,
     pub load_segments: Vec<Section>,
     pub functions: BTreeMap<u64, Function>,
-    /// The names of the data objects the symbol tables define.
     pub data_symbols: BTreeMap<u64, String>,
     pub objc_selectors: BTreeMap<u64, String>,
     /// Code split off a function, such as its cold part, by start and size:
@@ -268,7 +261,6 @@ pub enum Pointer<'image> {
     Import { name: &'image str, addend: i64 },
 }
 
-/// One call range of a landing pad.
 #[derive(Debug)]
 pub(super) struct LandingSite {
     from: u64,
@@ -497,7 +489,6 @@ impl Image {
         self.read(start, end - start)
     }
 
-    /// The bytes of the input the image was read from.
     pub fn input(&self) -> &[u8] {
         &self.bytes
     }
@@ -598,7 +589,6 @@ impl Image {
             .collect()
     }
 
-    /// Gives `pad` the call ranges `sites`.
     pub fn set_landing_pad(&mut self, pad: u64, sites: Vec<(u64, u64)>) {
         self.landing_pads.insert(pad, sites);
         self.landing_sites = Default::default();
@@ -615,7 +605,6 @@ impl Image {
         (pc < row.end).then_some(row.at_entry)
     }
 
-    /// The fragment holding `address`, as its start and size.
     pub fn fragment_at(&self, address: u64) -> Option<(u64, u64)> {
         self.fragments
             .range(..=address)

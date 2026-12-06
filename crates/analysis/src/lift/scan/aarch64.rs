@@ -1,6 +1,3 @@
-//! Scanning `AArch64` code: where functions start and what the startup
-//! code passes to the C runtime.
-
 use vlk_loader::loader::Image;
 use vlk_loader::loader::discover::read_word;
 
@@ -22,7 +19,6 @@ pub(super) fn function_starts(
         };
         let padding = is_padding(word);
         if closed && !padding {
-            // A branch target after a return is still part of the same function.
             if !targets.contains(&(base + offset as u64)) {
                 starts.push(base + offset as u64);
             }
@@ -66,7 +62,6 @@ fn table_dispatch(previous: u32, br: u32) -> bool {
     added && previous & 0x1f == (br >> 5) & 0x1f
 }
 
-/// The target of a `b` instruction (unconditional, no link).
 fn tail_jump(word: u32, pc: u64) -> Option<u64> {
     // `b`: bits 31..26 = 000101
     if word >> 26 != 0b000101 {
@@ -101,7 +96,6 @@ fn branch_targets(bytes: &[u8], base: u64) -> std::collections::HashSet<u64> {
         {
             targets.insert(pc.wrapping_add(delta as u64));
         }
-        // Every AArch64 instruction is one word.
         offset += 4;
     }
     targets

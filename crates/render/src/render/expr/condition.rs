@@ -29,7 +29,6 @@ pub(crate) fn condition(cond: Cond, lhs: &Expr, rhs: &Expr, ctx: &Ctx<'_>) -> St
         let value = load(addr, 1, false, ctx).within(7, false).text;
         return format!("{value} {} 0", if cond == Cond::Eq { "==" } else { "!=" });
     }
-    // A truth value tested against zero reads as the truth value itself.
     if let (Cond::Ne | Cond::Eq, Expr::Const(0)) = (cond, rhs)
         && let Some((text, _)) = logic(lhs, cond == Cond::Eq, ctx)
     {
@@ -120,7 +119,6 @@ pub(crate) fn switch_index(index: &Expr, ctx: &Ctx<'_>) -> Printed {
     index.address_integer()
 }
 
-/// How a comparison reads its operands.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Reading {
     Equal,
@@ -136,10 +134,8 @@ fn reading(cond: Cond) -> Reading {
     }
 }
 
-/// The operands of a comparison, printed so that C, comparing them at the
-/// type it converts both to, compares what the IR does: their low bits as
-/// wide as the comparison, read with its sign. An operand C would read
-/// otherwise is cast to the type of that width and sign.
+/// C compares at the type it converts both operands to; an operand it would read
+/// otherwise is cast to the type of the comparison's width and sign.
 fn compared(cond: Cond, lhs: &Expr, rhs: &Expr, ctx: &Ctx<'_>) -> [Printed; 2] {
     let reading = reading(cond);
     let bits = vlk_ir::ir::semantics::operand_width(lhs, rhs);
@@ -249,10 +245,8 @@ fn compares(
     }
 }
 
-/// An operand C would compare as another value, cast to the type of the
-/// comparison's width and sign. A mask to that width goes, as the cast
-/// truncates; memory read as signed names the signed type instead; and a
-/// narrow mask of no sign stays, as clear as a cast.
+/// A mask to the comparison's width goes, as the cast truncates; memory read as signed
+/// names the signed type instead; a narrow unsigned mask stays.
 fn reread(printed: &Printed, expr: &Expr, reading: Reading, bits: u32, ctx: &Ctx<'_>) -> Printed {
     if !matches!(bits, 8 | 16 | 32 | 64) {
         return printed.clone();
@@ -289,7 +283,6 @@ fn reread(printed: &Printed, expr: &Expr, reading: Reading, bits: u32, ctx: &Ctx
     inner.cast(bits, reading == Reading::Signed, bits)
 }
 
-/// How a logical expression joins its parts, for parenthesizing.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Joined {
     Single,

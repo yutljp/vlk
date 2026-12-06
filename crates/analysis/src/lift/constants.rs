@@ -1,24 +1,15 @@
-//! Constants in registers, followed over the statements of a block and
-//! across the blocks of a function.
-
 use std::collections::{HashMap, HashSet};
 
 use vlk_ir::ir::{Block, Expr, Stmt};
 use vlk_loader::loader::Image;
 
-/// The value each register is known to hold.
 pub(super) type Known = HashMap<u16, u64>;
 
-/// A place in the frame: the register that addresses it and the offset
-/// from that register.
 type Slot = (u16, u64);
 
-/// What is known at a point of the code.
 #[derive(Clone, Default, PartialEq)]
 pub(super) struct Facts {
-    /// The value each register holds.
     pub registers: Known,
-    /// The word each frame slot holds.
     slots: HashMap<Slot, u64>,
     /// For each frame register, the lowest offset from it whose address
     /// the code has taken: what lies from there on may be written through
@@ -38,7 +29,6 @@ impl Facts {
         self.registers.is_empty() && self.slots.is_empty()
     }
 
-    /// Keeps what `other` has alike.
     fn meet(&mut self, other: &Self) {
         self.registers
             .retain(|register, value| other.registers.get(register) == Some(value));
@@ -52,8 +42,6 @@ impl Facts {
         }
     }
 
-    /// Forgets the slots that may be written through an address the code
-    /// took.
     fn forget_taken(&mut self) {
         let taken = &self.taken;
         self.slots.retain(|(register, offset), _| {
@@ -64,7 +52,6 @@ impl Facts {
     }
 }
 
-/// The frame slot `addr` is: a frame register, or one and an offset.
 fn slot(frame: &[u16], addr: &Expr) -> Option<Slot> {
     match addr {
         Expr::Reg { index, width: 64 } if frame.contains(index) => Some((*index, 0)),
@@ -82,16 +69,13 @@ fn slot(frame: &[u16], addr: &Expr) -> Option<Slot> {
     }
 }
 
-/// How constants are followed for an instruction set.
 #[derive(Clone, Default)]
 pub(super) struct Rules {
-    /// What the registers hold where the function begins.
     pub at_entry: Known,
     /// Registers that hold one value through a function once its entry code
     /// has set it: a read of one is written as the value, and its reload
     /// from the frame is left out.
     pub fixed: &'static [u16],
-    /// The registers that address the frame.
     pub frame: &'static [u16],
     /// Registers a function saves in its frame and reads back: one read
     /// back from the frame is taken to hold what it held before, as a
@@ -119,8 +103,6 @@ pub(super) fn word(expr: &Expr) -> &Expr {
     }
 }
 
-/// Whether `expr` reads the frame: a load through one of `frame`, or
-/// through one of them and an offset.
 pub(super) fn frame_load(frame: &[u16], expr: &Expr) -> bool {
     let expr = word(expr);
     let based = |expr: &Expr| matches!(expr, Expr::Reg { index, .. } if frame.contains(index));
@@ -156,11 +138,9 @@ pub(super) fn value(known: &Facts, expr: &Expr, image: &Image, rules: &Rules) ->
     }
 }
 
-/// Follows `stmt`: an assignment of a constant makes its register known,
-/// any other write makes it unknown, and a call leaves known what its
-/// convention, or its callee's summary, says it does not change. Under
-/// rules that fold, a word stored to a frame slot is known there until
-/// something may write the slot.
+/// A call keeps known what its convention or callee's summary says it does not change.
+/// Under rules that fold, a word stored to a frame slot is known until something may
+/// write the slot.
 pub(super) fn apply(known: &mut Facts, stmt: &Stmt, image: &Image, rules: &Rules) {
     match stmt {
         Stmt::Assign {
@@ -173,7 +153,6 @@ pub(super) fn apply(known: &mut Facts, stmt: &Stmt, image: &Image, rules: &Rules
             value: assigned,
             ..
         } => {
-            // An address in the frame, copied out of the frame registers.
             if rules.folds
                 && !rules.frame.contains(&dest.index)
                 && let Some((register, offset)) = slot(rules.frame, word(assigned))
@@ -294,12 +273,8 @@ fn solve(
     (begins, ends)
 }
 
-/// What is known where each block begins: what every block before it
-/// leaves known alike. A register that keeps one value through the
-/// function, where the blocks that set it agree on the value, has it in
-/// every block, however the block is reached: also in a jump table's case
-/// and in a block no branch leads to. Blocks that begin with nothing known
-/// are left out.
+/// A register that keeps one value through the function, where the blocks setting it
+/// agree, has it in every block, including jump-table cases and unreachable blocks.
 pub(super) fn entries(
     image: &Image,
     blocks: &[Block],

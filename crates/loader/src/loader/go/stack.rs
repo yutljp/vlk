@@ -1,5 +1,3 @@
-//! Register argument spill bounds from Go's argument liveness metadata.
-
 use std::collections::HashMap;
 
 use crate::loader::Image;
@@ -22,10 +20,8 @@ pub(super) fn ranges(image: &Image) -> HashMap<u64, (i64, i64)> {
     ranges
 }
 
-/// How many registers carry the arguments of each function, from the list
-/// Go keeps for printing them in a traceback: one offset and size for
-/// each word of an argument a register passes. A list cut short, as a
-/// long one is, tells nothing.
+/// From the list Go keeps for printing arguments in a traceback: one offset and size
+/// per register-passed word. A list cut short, as a long one is, tells nothing.
 pub(super) fn argument_registers(image: &Image) -> HashMap<u64, usize> {
     let mut counts = HashMap::new();
     // FUNCDATA_ArgInfo is entry five.

@@ -1,12 +1,8 @@
-//! Removal of blocks no path reaches and of reads nothing uses.
-
 use std::collections::HashSet;
 
 use vlk_ir::ir::{FunctionIr, Stmt};
 use vlk_loader::loader::Image;
 
-/// Drops the blocks no path from the entry reaches, unless an indirect jump
-/// may reach any of them.
 pub(super) fn drop_unreached(blocks: &mut Vec<vlk_ir::ir::Block>) {
     use vlk_ir::ir::Stmt;
     if blocks.iter().any(|block| {
@@ -42,10 +38,7 @@ pub(super) fn drop_unreached(blocks: &mut Vec<vlk_ir::ir::Block>) {
     });
 }
 
-/// Drops the blocks of `reached`, those a path reached before optimizing,
-/// that none does now: a branch folded to one way leaves the other dead.
-/// Code no path reached to begin with, as a landing pad's the unwind
-/// tables do not lead to, stays.
+/// A landing pad no path reached to begin with stays.
 pub(super) fn drop_folded_away(ir: &mut FunctionIr, reached: &HashSet<u64>) {
     if ir
         .blocks
@@ -59,10 +52,7 @@ pub(super) fn drop_folded_away(ir: &mut FunctionIr, reached: &HashSet<u64>) {
         .retain(|block| now.contains(&block.start) || !reached.contains(&block.start));
 }
 
-/// Drops a value nothing reads that loads only from memory the program
-/// cannot change, such as the jump table entry a switch no longer needs:
-/// code, or constant data, at addresses that may take an index read from
-/// the function's own frame. Other loads may touch a device and stay.
+/// Only loads from code or constant data go; other loads may touch a device.
 pub(super) fn drop_dead_constant_reads(ir: &mut FunctionIr, image: &Image) {
     use vlk_ir::ir::Expr;
     let constant = |address: u64| {

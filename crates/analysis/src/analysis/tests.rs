@@ -158,7 +158,6 @@ fn a_register_read_after_a_call_is_one_the_call_keeps() {
     // call; s1 = a1 + 1: the code counts on a1, not on a2.
     let read = assign(17, Expr::bin(BinOp::Add, Expr::reg(3, 32), Expr::Const(1)));
     assert_eq!(changed(vec![read.clone(), ret.clone()]), (false, true));
-    // Written first, it is the new value that is read.
     assert_eq!(
         changed(vec![assign(3, Expr::Const(5)), read, ret.clone()]),
         (true, true)
@@ -291,7 +290,6 @@ fn mips_system_calls_take_the_registers_their_number_asks_for() {
         None
     );
     assert_eq!(registers(4999), Some(arguments[1..5].to_vec()));
-    // Elsewhere a number without a name still asks for nothing.
     assert_eq!(
         super::call_arguments::system_call_arguments(Convention::SyscallX86, 9999, None),
         None
@@ -514,8 +512,6 @@ fn floating_return_evidence_survives_only_preserving_calls() {
                 ),
                 (!changed).then_some(Precision::Single)
             );
-            // A callee known to return a double gives that, whatever
-            // the call changes.
             assert_eq!(
                 super::float_result::float_result(
                     &blocks,

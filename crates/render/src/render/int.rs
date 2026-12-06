@@ -1,8 +1,6 @@
-//! What C makes of printed integer expressions: the type the text has after
-//! the integer promotions, and how far its value agrees with the IR's. The
-//! IR computes on 64-bit values; C computes at the type of its operands,
-//! extends a narrower value as its type says, and wraps at its width. The
-//! printer compares the two to decide where a cast or a mask is needed.
+//! The IR computes on 64-bit values; C computes at the type of its operands, extends a
+//! narrower value as its type says, and wraps at its width. The printer compares the
+//! two to decide where a cast or a mask is needed.
 
 use std::cmp::Ordering;
 
@@ -35,7 +33,6 @@ impl Int {
         signed: false,
     };
 
-    /// The type a value of a `bits`-bit type has after the integer promotions.
     pub(crate) fn promoted(bits: u32, signed: bool) -> Int {
         if bits < 32 {
             Int::INT
@@ -47,7 +44,6 @@ impl Int {
         }
     }
 
-    /// The type C converts the operands of an arithmetic operator to.
     pub(crate) fn common(self, other: Int) -> Int {
         match self.bits.cmp(&other.bits) {
             Ordering::Greater => self,
@@ -59,7 +55,6 @@ impl Int {
         }
     }
 
-    /// The type of a hexadecimal literal.
     pub fn literal(value: u64) -> Int {
         match value {
             0..=0x7fff_ffff => Int::INT,
@@ -73,20 +68,16 @@ impl Int {
     }
 }
 
-/// An expression printed as C.
 #[derive(Clone, Debug)]
 pub(crate) struct Printed {
     pub(crate) text: String,
     pub(crate) kind: ValueKind,
-    /// The type of the text after the integer promotions.
     pub(crate) ty: Int,
     /// How many low bits of the printed value agree with the IR's value
     /// when both are extended without bound, the printed one as its type
     /// extends and the IR's with zeros; `ALL` when they are equal.
     pub(crate) exact: u32,
-    /// How tightly the text binds, as the printer's precedence counts.
     pub(crate) precedence: u8,
-    /// What the printed value is known to fit in beyond its type.
     pub(crate) range: Range,
     pub(super) conversion: Option<Box<Conversion>>,
 }
@@ -104,7 +95,6 @@ pub(crate) enum ValueKind {
     Opaque,
 }
 
-/// The values a printed expression can take, as the bits they fit in.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Range {
     Any,
@@ -192,9 +182,6 @@ impl Printed {
         }
     }
 
-    /// The text as an operand of an operator binding with `parent`,
-    /// parenthesized when it binds more loosely; `right` marks the right
-    /// operand.
     pub(crate) fn within(&self, parent: u8, right: bool) -> Printed {
         let binds = (self.precedence > parent || (self.precedence == parent && !right))
             && !(parent == 9 && self.precedence == 10)
@@ -307,15 +294,12 @@ pub(crate) fn wrapped(exact: u32, ty: Int) -> u32 {
     if kept >= 64 && !ty.signed { ALL } else { kept }
 }
 
-/// The number of bits the IR's value of `expr` fits in.
 pub(crate) fn value_width(expr: &Expr, ctx: &Ctx<'_>) -> u32 {
     value_width_in(expr, &ctx.value_bits)
 }
 
-/// Makes `printed` agree with the IR's value of `expr` in `bits` bits where
-/// a cast can: one to an unsigned type the value fits in, or to the signed
-/// type it is extended from. A value that needs a wider operation is the
-/// operation's to widen.
+/// Makes `printed` agree with the IR's value in `bits` bits by a cast to an unsigned type
+/// it fits in or the signed type it is extended from; widening an operation is left to it.
 pub(crate) fn fit(mut printed: Printed, expr: &Expr, bits: u32, ctx: &Ctx<'_>) -> Printed {
     if printed.kind != ValueKind::Integer {
         return printed;

@@ -1,13 +1,6 @@
-//! The same query over integers: each bit-vector of width w is an integer
-//! from 0 to 2^w - 1 and each operation its exact value modulo 2^w. Linear
-//! integer arithmetic decides products and quotients of constants, such as
-//! a division recovered from a multiplication by its reciprocal, that the
-//! bit-vector strategies give up on. Memory is an array of integers, each
-//! standing for its value modulo 2^w, so that reading and writing it keep
-//! their meaning. A query with an operation outside that fragment, a product
-//! of two variables, a shift or division by a variable, an equality of
-//! arrays, or a function of bit-vectors the solver does not model, has no
-//! translation.
+//! Each bit-vector of width w is an integer modulo 2^w. Linear integer arithmetic
+//! decides products and quotients of constants, such as a division recovered from its
+//! reciprocal, that the bit-vector strategies give up on.
 
 use std::collections::HashMap;
 use std::fmt::Write as _;
@@ -63,7 +56,6 @@ enum Sort {
 }
 
 impl Sort {
-    /// The sort's name over integers.
     fn integer(self) -> &'static str {
         match self {
             Self::Bool => "Bool",
@@ -73,19 +65,16 @@ impl Sort {
     }
 }
 
-/// What a symbol stands for.
 #[derive(Debug, Clone)]
 enum Symbol {
     /// A value of the sort, known when it is a constant, with the bits that
     /// may be one.
     Value(Sort, Option<u128>, u128),
-    /// A function of the sorts to the sort.
     Function(Vec<Sort>, Sort),
     /// Something with no translation, such as an unmodeled operation.
     Untranslated,
 }
 
-/// A translated term.
 struct Term {
     text: String,
     sort: Sort,
@@ -94,10 +83,8 @@ struct Term {
     ones: u128,
 }
 
-/// The widest bit-vector whose constants are followed.
 const WIDEST: u32 = 128;
 
-/// 2^k in decimal.
 fn power(k: u32) -> String {
     // Base 10^9 digits, least significant first.
     let mut digits: Vec<u64> = vec![1];
@@ -123,7 +110,6 @@ fn modulo(text: &str, width: u32) -> String {
     format!("(mod {text} {})", power(width))
 }
 
-/// The signed value of `text`, of `width` bits.
 fn signed(text: &str, width: u32) -> String {
     format!(
         "(ite (>= {text} {}) (- {text} {}) {text})",
@@ -502,10 +488,8 @@ impl Translation {
         }
     }
 
-    /// `op` on `texts` as a function of its operands, whatever it is, when
-    /// it is a bit-vector operation that is not linear, such as a product
-    /// of two variables: a proof that holds for every such function holds
-    /// for the operation, and only proofs are taken.
+    /// A non-linear bit-vector operation as an unknown function of its operands: a proof
+    /// that holds for every such function holds for the operation, and only proofs are taken.
     fn unknown(&self, op: &str, texts: &[&str], width: u32) -> Option<Term> {
         const NOT_LINEAR: [&str; 11] = [
             "bvmul", "bvshl", "bvlshr", "bvashr", "bvudiv", "bvurem", "bvsdiv", "bvsrem", "bvsmod",
@@ -534,7 +518,6 @@ impl Translation {
             };
             Some(Self::boolean(format!("({relation} {lhs} {rhs})")))
         };
-        // The constant operand of a binary operation, and the other one.
         let by_constant = || -> Option<(&str, u128)> {
             let [lhs, rhs] = terms else {
                 return None;
@@ -728,7 +711,6 @@ impl Translation {
     }
 }
 
-/// `query` over integers, or None when it has no translation.
 pub(super) fn translate(query: &str) -> Option<String> {
     let commands = parse(query)?;
     let mut translation = Translation {

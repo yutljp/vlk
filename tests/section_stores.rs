@@ -1,5 +1,3 @@
-//! Stores and readback in executable sections outside the text segment.
-
 mod common;
 
 use std::path::{Path, PathBuf};

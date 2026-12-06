@@ -1,5 +1,3 @@
-//! Deterministic thread-local state for bounded execution, without a runtime loader.
-
 use crate::emulation::Memory;
 use vlk_base::addr::Word;
 use vlk_base::target::{Format, Isa};

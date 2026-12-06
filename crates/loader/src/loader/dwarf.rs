@@ -1,5 +1,3 @@
-//! Function names and ranges from DWARF debug information.
-
 use gimli::{AttributeValue, Dwarf, EndianSlice, RunTimeEndian, SectionId, Unit};
 
 use crate::loader::Image;
@@ -35,13 +33,10 @@ pub struct FunctionTypes {
     /// The size of a returned structure or union, which decides whether it
     /// comes back in registers or through memory the caller provides.
     pub ret_aggregate_size: Option<u64>,
-    /// The size of each parameter that is a structure or union.
     pub param_aggregate_sizes: Vec<Option<u64>>,
     /// Further, variadic, parameters follow the declared ones.
     pub variadic: bool,
-    /// The named fields of every structure in the unit.
     pub members: Vec<Member>,
-    /// The C definition of every named structure and union in the unit.
     pub definitions: Vec<Definition>,
     pub param_layouts: Vec<Result<TypeLayout, AbiIssue>>,
     pub ret_layout: Result<Option<TypeLayout>, AbiIssue>,
@@ -56,7 +51,6 @@ pub struct FunctionTypes {
     pub source: FunctionSource,
 }
 
-/// The byte order the image's debug information is read in.
 pub(crate) fn order(image: &Image) -> RunTimeEndian {
     if image.byte_order() == Some(object::Endianness::Big) {
         RunTimeEndian::Big
@@ -170,8 +164,6 @@ fn type_name(
     }
 }
 
-/// The byte size of a structure or union type, through typedefs and
-/// qualifiers; None for any other type.
 fn aggregate_size(
     unit: &Unit<EndianSlice<'_, RunTimeEndian>>,
     offset: gimli::UnitOffset<usize>,
@@ -206,7 +198,6 @@ fn aggregate_size(
     }
 }
 
-/// Whether the unit holds any type at all.
 fn describes_types(unit: &Unit<EndianSlice<'_, RunTimeEndian>>) -> bool {
     let mut entries = unit.entries();
     while let Ok(Some(entry)) = entries.next_dfs() {
@@ -379,7 +370,6 @@ fn read_function_types(image: &Image, addr: u64, details: TypeDetails) -> Option
     None
 }
 
-/// A byte count in an attribute.
 fn byte_count(value: AttributeValue<EndianSlice<'_, RunTimeEndian>>) -> Option<u64> {
     match value {
         AttributeValue::Udata(size) => Some(size),
@@ -391,8 +381,6 @@ fn byte_count(value: AttributeValue<EndianSlice<'_, RunTimeEndian>>) -> Option<u
     }
 }
 
-/// The byte size of a type, through typedefs and qualifiers, and of an
-/// array by its element count.
 fn type_size(
     unit: &Unit<EndianSlice<'_, RunTimeEndian>>,
     offset: gimli::UnitOffset<usize>,
@@ -483,7 +471,6 @@ fn attribute_string(
     plausible_name(&text).then_some(text)
 }
 
-/// True for a string that can be a compiler-emitted C identifier.
 fn plausible_name(text: &str) -> bool {
     let mut characters = text.chars();
     let starts_well = characters
@@ -492,7 +479,6 @@ fn plausible_name(text: &str) -> bool {
     starts_well && text.len() <= 96 && characters.all(|c| c.is_ascii_alphanumeric() || c == '_')
 }
 
-/// Rejects type names built from misread strings.
 fn plausible_type(ty: &CType) -> bool {
     let text = ty.to_string();
     !text.is_empty()

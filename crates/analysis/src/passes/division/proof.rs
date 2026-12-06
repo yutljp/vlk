@@ -342,7 +342,6 @@ fn division(value: &Value, input: &Value, divisor: u64, signed_div: bool, width:
     false
 }
 
-// Match an exact multiply-back, retaining the complete quotient expression.
 fn scaled(value: &Value, factor: u64, width: u32) -> Option<Value> {
     if factor == 1 {
         return Some(value.clone());

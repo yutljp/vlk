@@ -1,5 +1,3 @@
-//! A block run on both sides: its obligations and the edges it leaves by.
-
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
@@ -10,22 +8,18 @@ use crate::smt::validate::{BITS, MEMORY, Script, expressions, registers_read, sh
 use crate::smt::{Value, condition, constant, low};
 use vlk_ir::ir::{Cond, Expr, RegRef, Stmt};
 
-/// A way out of a block into another, with both sides' states there.
 pub(super) struct Edge {
     pub(super) target: usize,
     /// When the original side takes it.
     pub(super) path: String,
-    /// Each candidate invariant of the target, in these states.
     pub(super) holds: Vec<String>,
     /// Each register of the original side, then of the rewritten side, and
     /// the memory, in these states.
     pub(super) exit: Vec<String>,
 }
 
-/// Both sides of one block, run from the entry states.
 pub(super) struct Run {
     pub(super) script: Script,
-    /// Each candidate invariant, in the entry states.
     pub(super) assumed: Vec<String>,
     /// What the entry states meet on every path from the function's start.
     pub(super) facts: String,
@@ -93,7 +87,6 @@ pub(super) fn starting(
     format!("(and true {})", facts.join(" "))
 }
 
-/// The candidates in the states both sides start the function in.
 pub(super) fn start(application: &Application, candidates: &[Candidate]) -> (Script, Vec<String>) {
     let mut script = Script::default();
     script.declare("m", MEMORY);
@@ -145,7 +138,6 @@ pub(super) fn start(application: &Application, candidates: &[Candidate]) -> (Scr
     (script, holds)
 }
 
-/// The candidate's truth as a named Boolean.
 pub(super) fn instantiate(
     script: &mut Script,
     before: &mut Side,
@@ -161,8 +153,6 @@ pub(super) fn observable(stmt: &Stmt) -> bool {
     !matches!(stmt, Stmt::Assign { .. })
 }
 
-/// The obligation that the two values agree wherever the original's is
-/// defined, given `path`: the assertion that they do not.
 /// Whether the two values are the same terms with the same definedness, so
 /// that they cannot differ.
 pub(super) fn same(before: &Side, after: &Side, old: &Value, new: &Value) -> bool {
@@ -624,10 +614,8 @@ pub(super) fn run(
                     // A declared callee that passes something through
                     // memory may reach past its arguments' slots.
                     _ if old_stmt.has_deferred_call_memory() => None,
-                    // A callee of the AArch64 procedure call standard whose
-                    // arguments are unknown writes only the stack arguments,
-                    // which its caller places in its own frame: nothing at
-                    // or past where the caller's stack pointer was on entry.
+                    // An AAPCS64 callee of unknown arguments writes only the stack arguments, in
+                    // the caller's frame below where its stack pointer was on entry.
                     (
                         Some(sp),
                         Stmt::Call {
@@ -649,14 +637,9 @@ pub(super) fn run(
                             ..
                         },
                     ) if !convention.go_assembly() => {
-                        // A callee of Go's register convention spills its
-                        // register arguments to the bottom of a caller of
-                        // that convention's frame, where the caller keeps
-                        // nothing it reads after the call: past what the
-                        // stack carries, the callee changes no byte the
-                        // caller reads, on x86-64 and on AArch64 alike. The
-                        // AArch64 procedure call standard gives register
-                        // arguments no place in the frame.
+                        // A callee of Go's register convention spills its register arguments to the
+                        // bottom of the caller's frame, where the caller keeps nothing it reads after the
+                        // call. AAPCS64 gives register arguments no place in the frame.
                         let register_arguments_unread = standard(*convention)
                             || (application.convention.go_registers()
                                 && *convention == application.convention);
@@ -675,15 +658,9 @@ pub(super) fn run(
                     }
                     _ => None,
                 };
-                // What the callee may write of the frame starts at the stack
-                // pointer and ends past its stack arguments, at most eight
-                // bytes each; the rest of a frame no address of which is
-                // handed out keeps its bytes. A pass may move the stack
-                // pointer of one side, so a byte is kept only where both
-                // sides' stack pointers place it past the arguments. The two
-                // sides enter each block with one memory and store the same
-                // bytes in pairs, so the callee is given one memory and
-                // leaves one.
+                // The callee may write from the stack pointer to past its stack arguments, at
+                // most eight bytes each. A pass may move one side's stack pointer, so a byte is
+                // kept only where both sides place it past the arguments.
                 if let Some((sp, (old_offset, new_offset), owned)) = owned {
                     let entry = |term: String, offset: i64| {
                         if offset == 0 {
@@ -841,12 +818,8 @@ pub(super) fn run(
     })
 }
 
-/// Runs the assignments of each side between the same two paired
-/// statements. An assignment of an undefined value that both stretches make
-/// alike, once each, gives it one value on both sides: the original may hold
-/// any value there, so the one the rewritten function holds is among them,
-/// and the obligations then ask only that the rewrite keep what the original
-/// does with it.
+/// An undefined value both stretches make alike gets one value on both sides: the
+/// original may hold any value there, so the rewritten one is among them.
 fn assign_stretch(
     script: &mut Script,
     before: &mut Side,
@@ -886,14 +859,9 @@ fn assign_stretch(
             .find(|(paired, _)| Some(*paired) == wanted)
             .map_or_else(Vec::new, |(_, names)| names.clone())
     };
-    // Where the two sides assign one register differently at one place, an
-    // undefined value the rewritten side puts where the original has an
-    // expression is taken to be what that expression evaluates to, when it
-    // reads an undefined value or a register holding what a call left, both
-    // any value: the rewritten function then does, for one choice of its
-    // undefined values, what the original does for each choice of its own.
-    // An undefined value in place of anything else stays any value, as a
-    // value the function computes is not one to drop.
+    // An undefined value the rewritten side puts where the original computes from an
+    // undefined value or a call's leftover is taken as that expression's value: one
+    // choice of the rewrite's undefined values matches each of the original's.
     type Place = (Option<u64>, RegRef);
     let paired = |stmt: &Stmt| -> Option<&Expr> {
         let Stmt::Assign { at, dest, value } = stmt else {
@@ -913,10 +881,8 @@ fn assign_stretch(
             _ => None,
         }
     };
-    // The undefined values no rule here chooses are any value on each side;
-    // when the two sides have as many of them, in assignments a pass may
-    // have moved or merged, as one inlining a copy, the rewritten side's
-    // may be chosen as the original's in the order they come.
+    // When the two sides have as many unchosen undefined values, the rewritten
+    // side's may be chosen as the original's in order, as for an inlined copy.
     let free = |stmt: &Stmt, original: bool| -> usize {
         let Stmt::Assign { value, .. } = stmt else {
             return 0;

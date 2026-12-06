@@ -1,6 +1,3 @@
-//! Decoding ARM and Thumb code into the steps the lifter takes: an
-//! instruction, and before a conditional one the branch that guards it.
-
 use yaxpeax_arm::armv7::{self, Instruction, Opcode, Operand};
 
 use super::instruction_fallback;

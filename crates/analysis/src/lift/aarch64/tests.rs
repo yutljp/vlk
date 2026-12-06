@@ -85,7 +85,6 @@ fn a_named_outlined_sequence_runs_in_its_caller_with_its_flags_and_registers() {
 #[test]
 fn other_callees_stay_calls() {
     let sequence = [0xf100_001f, 0x9a81_03e9, RET];
-    // No name says the callee is an outlined sequence.
     assert_eq!(calls(&calling_a_sequence(None, &sequence)), 1);
     assert_eq!(calls(&calling_a_sequence(Some("compare"), &sequence)), 1);
     // A branch inside, `b .+8`, or an end that is no return.

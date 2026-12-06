@@ -1,5 +1,3 @@
-//! Definite writes on paths distinguished by constant boolean registers.
-
 use std::collections::{BTreeMap, VecDeque};
 
 use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};

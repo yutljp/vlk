@@ -20,7 +20,6 @@ pub fn successors(ir: &FunctionIr, index: usize) -> Vec<usize> {
     block_successors_with_exceptions(&ir.blocks, index, &ir.landing_pads).merged()
 }
 
-/// `successors` of every block, finding each branch target in one table.
 pub fn all_successors(ir: &FunctionIr) -> Vec<Vec<usize>> {
     all_edges(&ir.blocks, &ir.landing_pads)
         .into_iter()
@@ -28,8 +27,6 @@ pub fn all_successors(ir: &FunctionIr) -> Vec<Vec<usize>> {
         .collect()
 }
 
-/// `block_successors_with_exceptions` of every block, finding each branch
-/// target in one table.
 pub fn all_edges(
     blocks: &[Block],
     landing_pads: &[(u64, Vec<(u64, u64)>)],
@@ -56,7 +53,6 @@ pub struct BlockSuccessors {
 }
 
 impl BlockSuccessors {
-    /// The normal edges, then the exceptional ones not already among them.
     fn merged(self) -> Vec<usize> {
         let mut out = self.normal;
         for next in self.exceptional {
@@ -129,7 +125,6 @@ fn edges(
     edges
 }
 
-/// The starts of the blocks some path from the entry reaches.
 pub fn reached(ir: &FunctionIr) -> HashSet<u64> {
     let mut seen = vec![false; ir.blocks.len()];
     let mut pending = vec![0];
@@ -217,7 +212,6 @@ pub fn cyclic_blocks(ir: &FunctionIr) -> std::collections::HashSet<usize> {
         })
         .collect();
     let mut cyclic = std::collections::HashSet::new();
-    // The walk that last visited each block, one walk per start.
     let mut seen = vec![usize::MAX; ir.blocks.len()];
     let mut stack = Vec::new();
     for start in 0..ir.blocks.len() {
@@ -247,10 +241,8 @@ pub fn opaque(block: &Block) -> bool {
     })
 }
 
-/// The registers live on entry to each block. Computed over dense bit sets
-/// of the registers the function names, from each block's upward-exposed
-/// reads and its writes; a block with an unmodeled effect may read any of
-/// them.
+/// The registers live on entry to each block, over dense bit sets of the registers the
+/// function names; a block with an unmodeled effect may read any of them.
 pub fn live_in(ir: &FunctionIr) -> Vec<HashSet<u16>> {
     let count = ir.blocks.len();
     let registers = registers_used_or_machine(ir);
@@ -268,7 +260,6 @@ pub fn live_in(ir: &FunctionIr) -> Vec<HashSet<u16>> {
         let at = register_positions[&register];
         bits[at / 64] &= !(1 << (at % 64));
     };
-    // What each block reads before writing it, and what it writes.
     let mut uses = vec![vec![0u64; words]; count];
     let mut defs = vec![vec![0u64; words]; count];
     for (index, block) in ir.blocks.iter().enumerate() {
@@ -319,7 +310,6 @@ pub fn live_in(ir: &FunctionIr) -> Vec<HashSet<u16>> {
         .collect()
 }
 
-/// The registers live on leaving block `index`, given `live_in`.
 pub fn live_out(ir: &FunctionIr, live_in: &[HashSet<u16>], index: usize) -> HashSet<u16> {
     if opaque(&ir.blocks[index]) {
         return registers_used_or_machine(ir).into_iter().collect();
@@ -327,7 +317,6 @@ pub fn live_out(ir: &FunctionIr, live_in: &[HashSet<u16>], index: usize) -> Hash
     live_out_of(live_in, &successors(ir, index))
 }
 
-/// `live_out` of every block.
 pub fn live_outs(ir: &FunctionIr, live_in: &[HashSet<u16>]) -> Vec<HashSet<u16>> {
     let successors = all_successors(ir);
     let mut every = None;

@@ -14,25 +14,15 @@ use vlk_ir::ir::{
 };
 use vlk_types::types::CType;
 
-/// The most expression nodes a value may have to move into its reader.
 const VALUE_NODES: usize = 10;
-/// The most nodes an operand of the reader may have once the value is in it.
 const OPERAND_NODES: usize = 16;
-/// The most nodes both sides of a branch's comparison may have together.
 const CONDITION_NODES: usize = 10;
-/// The most nodes a call's arguments may have together.
 const ARGUMENT_NODES: usize = 28;
-/// The deepest an operand of the reader may nest.
 const OPERAND_DEPTH: usize = 5;
 
-/// Writes a value a variable holds for one read straight into the
-/// statement that reads it, later in the same block or in the blocks that
-/// only it leads into: `v5 = *(p + 8); f(v5);` reads `f(*(p + 8))`. The
-/// value moves only where it computes the same: nothing between writes a
-/// register it reads, and a value that reads memory, or may fault, moves
-/// past no other memory access, call or unmodeled instruction. Values too
-/// large for their reader stay, as do floats and structure pointers whose
-/// values read memory or may fault.
+/// `v5 = *(p + 8); f(v5);` reads `f(*(p + 8))`. A value that reads memory or may fault
+/// moves past no other memory access, call or unmodeled instruction; floats and
+/// structure pointers that do stay.
 pub fn fold_values_read_once(ir: &mut FunctionIr) {
     crate::passes::checked(
         "passes::read_once::fold_values_read_once",
@@ -242,8 +232,6 @@ fn integer_value(
     }
 }
 
-/// For each block, the block control always goes on to when that block is
-/// the only way into it.
 fn chained(ir: &FunctionIr) -> Vec<Option<usize>> {
     let successors: Vec<Vec<usize>> = (0..ir.blocks.len())
         .map(|index| successors(ir, index))
@@ -264,10 +252,8 @@ fn chained(ir: &FunctionIr) -> Vec<Option<usize>> {
         .collect()
 }
 
-/// Where the one read of `dest`, which the statement at `def` assigns
-/// `value`, is, when the value can move there unchanged and nothing else
-/// reads it: no later statement before `dest` is assigned again, nor a
-/// later block when the last block searched leaves it as it is.
+/// No later statement reads `dest` before it is assigned again, nor a later block when
+/// the last block searched leaves it as it is.
 fn reader(
     ir: &FunctionIr,
     chained: &[Option<usize>],
@@ -488,7 +474,6 @@ fn substitute_masked(expr: &mut Expr, dest: RegRef, value: &Expr) {
     }
 }
 
-/// Whether the statement still reads at a glance.
 fn readable(stmt: &Stmt, sp: u16) -> bool {
     let operands = stmt.operands();
     let fits = operands
@@ -528,13 +513,11 @@ fn depth(expr: &Expr, sp: u16) -> usize {
     }
 }
 
-/// Whether the value computes or reads a float.
 pub(crate) fn floats(expr: &Expr) -> bool {
     matches!(expr, Expr::Apply { op, .. } if op.result_precision().is_some() || op.argument_precision().is_some())
         || children(expr).into_iter().any(floats)
 }
 
-/// Whether the expression loads a stack slot at a fixed place in the frame.
 fn slot(expr: &Expr, sp: u16) -> bool {
     let Expr::Load { addr, .. } = expr else {
         return false;

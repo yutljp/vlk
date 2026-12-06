@@ -1,5 +1,3 @@
-//! Ordered whole-binary C and navigation results with different thread limits.
-
 mod common;
 
 use std::process::{Command, Output};

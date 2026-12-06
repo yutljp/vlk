@@ -1,6 +1,3 @@
-//! The stubs of the procedure linkage table, named after the imported
-//! function each one jumps to through its slot in the global offset table.
-
 mod pe;
 
 use std::collections::{BTreeMap, HashMap};
@@ -48,10 +45,8 @@ pub(super) fn imports(file: &ObjFile) -> HashMap<u64, String> {
         .collect()
 }
 
-/// The entries of a 32-bit MIPS global offset table that stand for
-/// symbols other modules define. The table has no relocations: its
-/// dynamic tags give the number of local entries and the first dynamic
-/// symbol that has an entry, and the rest pair off in order.
+/// The MIPS global offset table has no relocations: its dynamic tags give the number of
+/// local entries and the first dynamic symbol with an entry, and the rest pair off in order.
 fn mips_imports(file: &ObjFile) -> HashMap<u64, String> {
     const TABLE: u32 = 3;
     const LOCAL_ENTRIES: u32 = 0x7000_000a;

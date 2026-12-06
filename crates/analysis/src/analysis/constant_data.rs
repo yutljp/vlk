@@ -1,12 +1,8 @@
-//! Values that code reads at fixed addresses of constant data.
-
 use vlk_ir::ir::{Expr, FunctionIr, Stmt};
 use vlk_loader::loader::Image;
 
-/// Replaces each load at a constant address of read-only data with the
-/// value stored there, as a vector constant a compiler keeps in `.rodata`.
-/// Printed as a reference instead, such a value would need a definition
-/// that only the binary holds.
+/// Printed as a reference instead, such a value would need a definition only the
+/// binary holds.
 pub(super) fn fold_constant_data(ir: &mut FunctionIr, image: &Image) {
     if image.constant_sections.is_empty() {
         return;
@@ -60,8 +56,6 @@ pub(super) fn fold_constant_data(ir: &mut FunctionIr, image: &Image) {
     }
 }
 
-/// The `width` bytes at `address` when they lie in data that is the same
-/// on every run.
 fn constant(image: &Image, address: u64, width: u8) -> Option<u64> {
     if !matches!(width, 1 | 2 | 4 | 8) {
         return None;
@@ -159,10 +153,8 @@ mod tests {
     fn other_memory_keeps_its_loads() {
         let image = data_image();
         for kept in [
-            // Past the constant data.
             load(DATA + 12, 8, false),
             load(DATA + 16, 4, false),
-            // Code, indexed reads, and widths that are not one value.
             load(0x1000, 4, false),
             Expr::Load {
                 addr: Box::new(Expr::bin(BinOp::Add, Expr::Const(DATA), Expr::reg(0, 64))),
@@ -183,7 +175,6 @@ mod tests {
             folded(&imported, load(DATA, 8, false)),
             load(DATA, 8, false)
         );
-        // The slot is the eight bytes from its start.
         assert_eq!(
             folded(&imported, load(DATA + 8, 4, false)),
             load(DATA + 8, 4, false)

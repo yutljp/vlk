@@ -1,5 +1,3 @@
-//! Operations whose effects depend on processor state outside the registers.
-
 use super::{
     Expr, Instruction, Lifter, Operand, RegRef, Stmt, Write, a64, destination, memory,
     register_width,

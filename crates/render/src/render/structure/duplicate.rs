@@ -4,12 +4,8 @@ use vlk_ir::ir::{FunctionIr, Stmt};
 /// the copies' starts never meet a real one.
 const COPY_ADDRESS_BASE: u64 = 0xc000_0000_0000_0000;
 
-/// The function with each short block that several branches enter, and
-/// that only assigns, stores or calls before going on, copied into each of
-/// them. A branch
-/// that skipped such a block to reach the code after it, as `switch` arms
-/// that leave past the code the default runs, then meets the others there,
-/// where structuring needs no `goto`.
+/// Copies each short block that several branches enter and that only assigns, stores or
+/// calls into each of them, so the branches meet where structuring needs no `goto`.
 pub(super) fn tail_duplicated(ir: &FunctionIr) -> Option<FunctionIr> {
     let mut ir = ir.clone();
     let mut next_copy = COPY_ADDRESS_BASE;
@@ -31,7 +27,6 @@ pub(super) fn tail_duplicated(ir: &FunctionIr) -> Option<FunctionIr> {
                     || (position + 1 == block.stmts.len()
                         && matches!(stmt, Stmt::Br { target: Some(_), .. }))
             });
-        // Where the block goes on to.
         let follow = match block.stmts.last() {
             Some(Stmt::Br {
                 target: Some(target),
@@ -125,7 +120,6 @@ pub(super) fn tail_duplicated(ir: &FunctionIr) -> Option<FunctionIr> {
     changed.then_some(ir)
 }
 
-/// A statement that goes on to the next.
 fn is_straight_line_statement(stmt: &Stmt) -> bool {
     matches!(
         stmt,
@@ -133,10 +127,8 @@ fn is_straight_line_statement(stmt: &Stmt) -> bool {
     )
 }
 
-/// The function with the same test, ending several blocks and choosing
-/// between the same two places, made once in a block of its own that they
-/// all jump to: the check a compiler copied into each branch before the
-/// code they share.
+/// A test a compiler copied into several branches before shared code, made once in a
+/// block of its own they all jump to.
 pub(super) fn merged_checks(ir: &FunctionIr) -> Option<FunctionIr> {
     use vlk_ir::ir::{Cond, Expr};
     let original = ir;
@@ -233,7 +225,6 @@ pub(super) fn merged_checks(ir: &FunctionIr) -> Option<FunctionIr> {
     Some(ir)
 }
 
-/// Which blocks a path from the entry reaches.
 fn reached(ir: &FunctionIr) -> Vec<bool> {
     let mut seen = vec![false; ir.blocks.len()];
     let mut pending = vec![0];
@@ -246,7 +237,6 @@ fn reached(ir: &FunctionIr) -> Vec<bool> {
     seen
 }
 
-/// Sends a branch to `from` to `to` instead.
 fn retarget(stmt: &mut Stmt, from: u64, to: u64) {
     let replace = |target: &mut u64| {
         if *target == from {
@@ -351,15 +341,11 @@ pub(super) fn threaded(ir: &FunctionIr) -> Option<FunctionIr> {
     Some(ir)
 }
 
-/// The function with each branch that went past a test whose outcome its
-/// own test decided sent through that test again. A compiler that knows,
-/// say, that `i == n` where a loop ends sends the loop's exit straight to
-/// where a later `if (i != n)` would go; the later test is then a join of
-/// its own, which the structure can only reach with a goto. Through the
-/// test again, the exit meets the other paths before it.
+/// A compiler that knows `i == n` where a loop ends sends the exit straight to where a
+/// later `if (i != n)` would go, making that test a join reachable only by a goto.
+/// Through the test again, the exit meets the other paths before it.
 pub(super) fn unthreaded(ir: &FunctionIr) -> Option<FunctionIr> {
     use vlk_ir::ir::{Block, Cond, Expr};
-    // The blocks that only test, as (position, cond, lhs, rhs, taken, otherwise).
     type Test<'a> = (usize, Cond, &'a Expr, &'a Expr, u64, u64);
     let tests: Vec<Test> = ir
         .blocks
@@ -397,7 +383,6 @@ pub(super) fn unthreaded(ir: &FunctionIr) -> Option<FunctionIr> {
     let original = ir;
     let mut ir = ir.clone();
     let mut next_copy = COPY_ADDRESS_BASE + 0x2000_0000;
-    // Jumps to add after a block that falls into its branch's new place.
     let mut jumps: Vec<(usize, u64)> = Vec::new();
     let mut changed = false;
     for position in 0..ir.blocks.len() {
@@ -494,7 +479,6 @@ fn implied(
     let cond = if (lhs, rhs) == (left, right) {
         cond
     } else if (lhs, rhs) == (right, left) {
-        // `a < b` is `b > a`.
         match cond {
             Cond::Lt => Cond::Gt,
             Cond::Gt => Cond::Lt,

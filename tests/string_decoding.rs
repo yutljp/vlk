@@ -1,5 +1,3 @@
-//! Source-grounded checks of automatic recovery and its public interfaces.
-
 mod common;
 
 use std::fs;

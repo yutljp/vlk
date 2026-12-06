@@ -1,6 +1,5 @@
-//! The meaning of the IR's operations where it depends on width: an
-//! operand's width comes from its expression, and signed operations and
-//! comparisons act at the wider of their operands' widths, as the
+//! Where meaning depends on width: an operand's width comes from its expression, and
+//! signed operations and comparisons act at the wider of their operands' widths, as the
 //! instruction they came from did.
 
 use super::{BinOp, Cond, Expr, LaneOp, Operation, Rounding};
@@ -180,7 +179,6 @@ pub fn evaluate(expr: &Expr, register: &dyn Fn(u16) -> Option<u64>) -> Option<u6
     })
 }
 
-/// Evaluates a scalar binary operation, or returns None for division by zero.
 pub fn scalar(op: BinOp, a: u64, b: u64, bits: u32) -> Option<u64> {
     Some(match op {
         BinOp::Add => a.wrapping_add(b),
@@ -237,7 +235,6 @@ pub fn fold(op: Operation, args: &[u64]) -> Option<u64> {
     (!nan).then_some(value)
 }
 
-/// `op` on each pair of lanes of `bits` in `a` and `b`.
 fn lanes(op: LaneOp, bits: u32, a: u64, b: u64) -> u64 {
     let ones = mask(bits);
     (0..64 / bits).fold(0, |out, index| {
@@ -299,7 +296,6 @@ fn lanes(op: LaneOp, bits: u32, a: u64, b: u64) -> u64 {
     })
 }
 
-/// `value` held within a signed lane of `bits`.
 fn clamp_signed(value: i64, bits: u32) -> u64 {
     if bits >= 64 {
         return value as u64;
@@ -308,7 +304,6 @@ fn clamp_signed(value: i64, bits: u32) -> u64 {
     value.clamp(-limit, limit - 1) as u64
 }
 
-/// The signed lanes of `from` bits in `low` then `high`, narrowed.
 fn pack(from: u32, unsigned: bool, low: u64, high: u64) -> u64 {
     let narrow = from / 2;
     let per_half = 64 / from;
@@ -334,7 +329,6 @@ fn round(value: f64, rounding: Rounding) -> f64 {
     }
 }
 
-/// How many low bits of each argument `op` reads.
 pub fn argument_bits(op: Operation) -> u32 {
     u32::from(match op {
         Operation::FloatAdd(p)
@@ -389,8 +383,6 @@ pub fn faults(op: Operation, args: &[u64]) -> bool {
     wide_division(signed, u32::from(bits), args).is_none()
 }
 
-/// The quotient and remainder of a wide division, each in `bits`, or None
-/// when it faults.
 fn wide_division(signed: bool, bits: u32, args: &[u64]) -> Option<(u64, u64)> {
     let part = |value: u64| u128::from(value & mask(bits));
     let dividend = (part(args[0]) << bits) | part(args[1]);

@@ -1703,10 +1703,8 @@ fn a_bit_scan_does_not_read_the_register_it_leaves_unchanged() {
     for count in [lowest, highest] {
         let value = scan(count.clone());
         assert_eq!(super::scan_source(&value, 10), Some(&count));
-        // Another register is one the choice reads.
         assert_eq!(super::scan_source(&value, 11), None);
     }
-    // A scan of another value is a plain choice.
     let other = Expr::apply(
         vlk_ir::ir::Operation::CountTrailingZeros(64),
         vec![Expr::reg(2, 64)],
@@ -1822,9 +1820,7 @@ fn registers_passed_on_to_a_call_of_unknown_arguments_are_parameters() {
         parameters(vec![set(2), call.clone(), returns.clone()]),
         [7, 6]
     );
-    // With nothing set for it the call is given no argument.
     assert_eq!(parameters(vec![call.clone(), returns.clone()]), [0u16; 0]);
-    // What was set for an earlier call says nothing of this one.
     assert_eq!(
         parameters(vec![set(2), set(7), set(6), call.clone(), call, returns]),
         [0u16; 0]

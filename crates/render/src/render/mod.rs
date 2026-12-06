@@ -82,7 +82,6 @@ pub struct Rendered {
 /// One recovered memory operation in the selected C body.
 #[derive(Clone, Debug, Eq, PartialEq, serde::Serialize)]
 pub struct InlineFunction {
-    /// Standard function implementing the effect.
     pub function: String,
     /// Constant byte extent, or absent for a runtime count.
     pub bytes: Option<u64>,

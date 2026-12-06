@@ -1,5 +1,3 @@
-//! The names the registers and providers of one function go by.
-
 use super::{
     CType, FunctionIr, FunctionSymbols, HashMap, Locals, SegmentBase, Stmt, abi, declared, expr,
     naming, sanitize, stack_bytes,
@@ -147,8 +145,6 @@ pub(super) fn type_reservations(
     reserved
 }
 
-/// The names the project gives to variables of this function that have a
-/// type and no name yet.
 pub(super) fn project_names(
     ir: &FunctionIr,
     symbols: &FunctionSymbols<'_>,
@@ -166,8 +162,6 @@ pub(super) fn project_names(
         .collect()
 }
 
-/// A name for each typed variable that has none yet and whose use in the
-/// body suggests one.
 pub(super) fn role_names(
     roles: &naming::roles::Roles,
     variable_types: &std::collections::BTreeMap<u16, CType>,
@@ -226,8 +220,6 @@ pub(super) fn exception_providers(
     .collect()
 }
 
-/// The names the parameters and the plans for the entry storage give to
-/// registers.
 pub(super) fn entry_names<'a>(
     ir: &'a FunctionIr,
     incoming: Option<&'a stack_bytes::Plan>,
@@ -345,7 +337,6 @@ pub(super) fn debug_register_names(
     debug_names
 }
 
-/// Names each machine register the body uses that has no name yet.
 pub(super) fn machine_names(
     ir: &FunctionIr,
     symbols: &FunctionSymbols<'_>,

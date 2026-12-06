@@ -1,13 +1,10 @@
-//! Counted-loop recovery.
-
 use super::{indent, render_nodes};
 use crate::render::{Ctx, Node, condition, expr, render_expr, render_stmt};
 use vlk_ir::ir::{BinOp, Expr, Stmt};
 
-/// `init; while (cond) { body; step; }` as `for (init; cond; step) { body }`,
-/// when `init` and `step` write the one register or local the condition
-/// reads, `step` updates it from itself, and no `continue` in the body
-/// would skip the step.
+/// `init; while (cond) { body; step; }` as `for (init; cond; step) { body }` when `init`
+/// and `step` write the one variable the condition reads, `step` updates it from
+/// itself, and no `continue` in the body would skip the step.
 pub(super) fn for_loop(
     init: &Stmt,
     looped: &Node,

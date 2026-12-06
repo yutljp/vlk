@@ -6,12 +6,8 @@ use crate::render::naming::Place;
 use vlk_ir::ir::Expr;
 use vlk_types::types::CType;
 
-/// What printing an expression gave, kept while a body is rendered.
-///
-/// Naming the place an address points at prints the address, and printing a
-/// load names its place, so without this the work doubles with every pointer
-/// an expression follows. Nothing changes the context while a body is
-/// rendered, so an expression prints the same each time.
+/// Naming the place an address points at prints the address, and printing a load names
+/// its place, so without this the work doubles with every pointer an expression follows.
 #[derive(Default)]
 pub(crate) struct Memo {
     kept: Cell<bool>,

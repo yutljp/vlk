@@ -1,5 +1,3 @@
-//! Bit-vector translation shared by symbolic evaluation and equivalence checks.
-
 use std::collections::BTreeMap;
 use std::collections::HashSet;
 use std::io::BufReader;
@@ -559,7 +557,6 @@ pub struct Proofs {
 }
 
 impl Proofs {
-    /// Requires a counterexample to a deliberately incorrect equality.
     pub fn counterexample(&mut self, name: impl Into<String>, before: &str, wrong: &str) {
         self.negative_cases
             .push((name.into(), format!("(not (= {before} {wrong}))")));

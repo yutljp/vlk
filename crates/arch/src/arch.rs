@@ -7,7 +7,6 @@ pub const RETURN: u16 = 0;
 pub const STACK_SPAN: u64 = 1 << 24;
 
 pub mod x86 {
-    /// The word size of the code in bits: 32 or 64.
     #[must_use]
     pub fn bits(isa: super::Isa) -> u32 {
         if isa == super::Isa::I386 { 32 } else { 64 }
@@ -16,7 +15,6 @@ pub mod x86 {
     pub const RAX: u16 = 0;
     pub const RDX: u16 = 2;
     pub const RSP: u16 = 4;
-    /// The segment bases thread-local storage is addressed through.
     pub const FS_BASE: u16 = 16;
     pub const GS_BASE: u16 = 17;
     /// The low 64 bits of xmm0; each xmm register is a pair of slots, low
@@ -32,7 +30,6 @@ pub mod x86 {
     pub const ZMM16: u16 = 146;
     /// The opmask registers k0 to k7, one slot each.
     pub const K0: u16 = 274;
-    /// One more than the highest x86 register slot.
     pub const SLOTS: u16 = 282;
 
     /// The slot that holds the bits 128 above those of an xmm slot.
@@ -54,8 +51,6 @@ pub mod x86 {
         })
     }
 
-    /// The vector register and part a slot holds, the inverse of
-    /// `vector_slot`.
     #[must_use]
     pub fn vector_part(slot: u16) -> Option<(u16, u16)> {
         Some(match slot {
@@ -101,7 +96,6 @@ pub mod x86 {
 pub mod aarch64 {
     /// The EL0 software thread identifier, used as the thread-local base.
     pub const TPIDR_EL0: u16 = 96;
-    /// x30, where a call leaves the address it returns to.
     pub const LR: u16 = 30;
     pub const SP: u16 = 31;
     /// The low 64 bits of v0; each vector register is a pair of slots, low
@@ -146,7 +140,6 @@ pub mod riscv64 {
         "tp",
     ];
 
-    /// The names of f0 to f31.
     pub const FLOAT_NAMES: [&str; 32] = [
         "ft0", "ft1", "ft2", "ft3", "ft4", "ft5", "ft6", "ft7", "fs0", "fs1", "fa0", "fa1", "fa2",
         "fa3", "fa4", "fa5", "fa6", "fa7", "fs2", "fs3", "fs4", "fs5", "fs6", "fs7", "fs8", "fs9",
@@ -222,7 +215,6 @@ pub fn avx512_slot(isa: Isa, register: u16) -> bool {
     }
 }
 
-/// The slots of the opmask registers, which only x86 has.
 #[must_use]
 pub fn mask_registers(isa: Isa) -> std::ops::Range<u16> {
     match isa {

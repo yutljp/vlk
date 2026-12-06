@@ -1,8 +1,5 @@
-//! The registers a function may return with changed. A walk over its blocks
-//! follows what each register holds (its value on entry, an address in the
-//! frame, or anything else) and what each frame slot holds, so a register
-//! stored on entry and loaded back before every return, as a push and a pop
-//! or a pair store and a pair load do, keeps its value for the caller.
+//! A register stored on entry and loaded back before every return keeps its value
+//! for the caller.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
@@ -11,9 +8,7 @@ use vlk_types::types::{Convention, Registers};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Value {
-    /// What the register held on entry.
     Entry(u16),
-    /// The stack pointer on entry, plus an offset.
     Frame(i64),
     /// Bits still computed from a frame address, possibly pointing anywhere in it.
     Derived(u64),
@@ -30,16 +25,13 @@ pub enum Value {
     Other,
 }
 
-/// One half of a 64-bit value.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Half {
     Zero,
-    /// That half of what the register held on entry.
     Of(u16),
     Other,
 }
 
-/// How many machine registers there are.
 const MACHINE_REGISTER_COUNT: usize = vlk_arch::arch::aarch64::V0 as usize + 64;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -48,7 +40,6 @@ struct State {
     /// How many of the first machine registers hold 32-bit values; none
     /// where registers are 64 bits wide.
     narrow: u16,
-    /// What each machine register holds.
     machine: [Value; MACHINE_REGISTER_COUNT],
     /// What the lifter's other registers, as those it keeps flag operands
     /// in, hold where it is known; one not listed holds nothing known,
@@ -61,7 +52,6 @@ struct State {
     /// at: one stored, passed on, offset by an unknown index, or held
     /// differently on the ways into a join.
     exposed: BTreeSet<i64>,
-    /// Whether a frame address was let go at an offset not known.
     lost: bool,
 }
 
@@ -118,17 +108,13 @@ impl State {
         self.class(expr).0
     }
 
-    /// Whether `expr` is computed from a frame address, other than by
-    /// reading memory through one.
     fn involves_frame(&self, expr: &Expr) -> bool {
         let (value, indexed) = self.class(expr);
         indexed || matches!(value, Value::Frame(_) | Value::Derived(_))
     }
 
-    /// What `expr` holds, and whether it is a frame address plus an index
-    /// not known: an address into an object of the frame, which no write
-    /// through it leaves, as one through any address the walk does not
-    /// follow.
+    /// The flag says whether `expr` is a frame address plus an unknown index: an object
+    /// of the frame, which no write through it leaves.
     fn class(&self, expr: &Expr) -> (Value, bool) {
         match expr {
             Expr::Const(value) => return (Value::Constant(*value), false),
@@ -157,7 +143,6 @@ impl State {
                 {
                     return left;
                 }
-                // The halves of a register wider than the machine's words.
                 if self.narrow != 0 {
                     let wide = |register: u16| register >= self.narrow;
                     let halves = |value: Value| match value {
@@ -320,7 +305,6 @@ impl State {
         }
     }
 
-    /// Takes in what `other` may hold too; whether anything changed.
     fn join(&mut self, other: &State) -> bool {
         let mut changed = false;
         // A frame address held on one way in only is no longer followed; a
@@ -407,7 +391,6 @@ impl State {
         changed || before != (self.other_registers.len(), self.slots.len())
     }
 
-    /// The frame slots a store of `width` bytes at `at` overlaps.
     fn forget_slots(&mut self, at: i64, width: u8) {
         let Some(end) = at.checked_add(i64::from(width)) else {
             self.slots.clear();
@@ -421,7 +404,6 @@ impl State {
         });
     }
 
-    /// Takes note of the frame addresses `expr` lets out of the walk's view.
     fn expose(&mut self, expr: &Expr) {
         if let Expr::Select {
             lhs,
@@ -444,7 +426,6 @@ impl State {
             _ => {}
         }
     }
-    /// A write at `addr` other than into a slot the walk follows.
     fn write_through(&mut self, addr: &Expr, width: u8, clobbered: &[u16]) {
         match self.value(addr) {
             Value::Frame(at) => self.forget_slots(at, width),
@@ -456,10 +437,8 @@ impl State {
         }
     }
 
-    /// A write the walk cannot place, as through an exposed address: that
-    /// reaches the object there and so the slots from it up, but not a slot
-    /// below the entry stack pointer saving a register the convention
-    /// preserves, which belongs to no object, unless the address is the
+    /// A write through an exposed address reaches the slots from it up, but not a
+    /// callee-saved register's slot below the entry stack pointer unless it is that
     /// slot's own. Once a frame address was lost it may reach any slot.
     fn write_unplaced(&mut self, clobbered: &[u16]) {
         if self.lost {
@@ -484,9 +463,6 @@ impl State {
         });
     }
 
-    /// The effect of a machine instruction: the values it reads are exposed,
-    /// the slots it may write are forgotten, and its outputs hold nothing
-    /// known.
     fn run_machine(
         &mut self,
         instruction: &MachineInstruction,
@@ -520,10 +496,8 @@ impl State {
             for value in inputs.iter().skip(1) {
                 self.expose(value);
             }
-            // An atomic writes its own address, as a store does;
-            // its ordering only makes visible what other threads
-            // write, which reaches no slot an address of the
-            // function's own does not.
+            // An atomic writes its own address as a store does; its ordering only makes
+            // visible other threads' writes, which reach no slot of this function.
             match inputs.first() {
                 Some(addr) => self.write_through(addr, *width, clobbered),
                 None => self.write_unplaced(clobbered),
@@ -549,9 +523,7 @@ impl State {
         }
     }
 
-    /// The effect of giving `dest` the value of `value`.
     fn assign(&mut self, dest: RegRef, value: &Expr) {
-        // A choice between frame addresses is followed as each of them.
         let computed = if dest.width == 64 && !matches!(value, Expr::Select { .. }) {
             self.value(value)
         } else {
@@ -574,7 +546,6 @@ impl State {
             {
                 Some(Value::Beneath(top))
             }
-            // Clearing low bits of it aligns it downward.
             (
                 Expr::Bin {
                     op: BinOp::And,
@@ -599,8 +570,8 @@ impl State {
         self.set(dest.index, lowered.unwrap_or(computed));
     }
 
-    /// The effect of the call `stmt`. `known` is what is known of the
-    /// registers its callee changes, in place of what the call holds.
+    /// `known` is what is known of the registers the callee changes, in place of what
+    /// the call holds.
     fn call(&mut self, stmt: &Stmt, known: Option<Option<Registers>>, clobbered: &[u16]) {
         let Stmt::Call {
             convention,
@@ -648,7 +619,6 @@ impl State {
     }
 }
 
-/// How far the walk may go, in block visits per block, before it gives up.
 const VISITS_PER_BLOCK: usize = 64;
 
 /// The registers the function `blocks` lift may return with changed, under
@@ -658,8 +628,6 @@ pub(crate) fn clobbers(blocks: &[Block], convention: Convention, sp: u16) -> Opt
     clobbers_knowing(blocks, convention, sp, &|_| None)
 }
 
-/// `clobbers`, a call to a function `known` names changing what it says
-/// in place of what the call holds.
 pub(crate) fn clobbers_knowing(
     blocks: &[Block],
     convention: Convention,

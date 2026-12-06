@@ -1,8 +1,8 @@
 # group: variables with unrelated webs before -> after splitting; live phi joins; fixed register bindings; variables with unknown successors
-C/C++ debug: 557 -> 0; 2112; 1; 0
+C/C++ debug: 557 -> 0; 2112; 0; 0
 C/C++ stripped: 185 -> 0; 967; 0; 0
-Go: 21188 -> 0; 97835; 1407; 2
-Rust: 14463 -> 0; 94539; 1205; 189
+Go: 21223 -> 0; 97476; 1381; 2
+Rust: 14478 -> 0; 94492; 1155; 189
 # alt.o | C/C++ stripped: 1 -> 0; 0; 0; 0
 # arm32/aggregate_abi.arm.O0.elf | C/C++ debug: 0 -> 0; 0; 0; 0
 # arm32/aggregate_abi.arm.O2.elf | C/C++ debug: 0 -> 0; 0; 0; 0
@@ -17,7 +17,7 @@ Rust: 14463 -> 0; 94539; 1205; 189
 # arm32/arith_mixed.thumb.O0.elf | C/C++ debug: 0 -> 0; 2; 0; 0
 # arm32/arith_mixed.thumb.O2.elf | C/C++ debug: 3 -> 0; 8; 0; 0
 # arm32/calls.arm.O0.elf | C/C++ debug: 2 -> 0; 1; 0; 0
-# arm32/calls.arm.O2.elf | C/C++ debug: 1 -> 0; 5; 1; 0
+# arm32/calls.arm.O2.elf | C/C++ debug: 1 -> 0; 5; 0; 0
 # arm32/calls.thumb.O0.elf | C/C++ debug: 3 -> 0; 0; 0; 0
 # arm32/calls.thumb.O2.elf | C/C++ debug: 4 -> 0; 14; 0; 0
 # arm32/control.arm.O0.elf | C/C++ debug: 0 -> 0; 1; 0; 0
@@ -179,15 +179,15 @@ Rust: 14463 -> 0; 94539; 1205; 189
 # compilers/float.gcc14.elf | C/C++ debug: 0 -> 0; 4; 0; 0
 # compilers/float.gcc15.elf | C/C++ debug: 0 -> 0; 4; 0; 0
 # compilers/float.gcc16.elf | C/C++ debug: 0 -> 0; 4; 0; 0
-# compilers/go_probe.go1.19 | Go: 1199 -> 0; 6201; 54; 0
-# compilers/go_probe.go1.20 | Go: 1178 -> 0; 5803; 48; 0
-# compilers/go_probe.go1.21 | Go: 1200 -> 0; 5655; 74; 0
-# compilers/go_probe.go1.22 | Go: 1302 -> 0; 5928; 74; 0
-# compilers/go_probe.go1.23 | Go: 1429 -> 0; 6542; 86; 0
-# compilers/go_probe.go1.24 | Go: 1467 -> 0; 6738; 102; 0
-# compilers/go_probe.go1.25 | Go: 1661 -> 0; 7222; 103; 0
-# compilers/go_probe.go1.26 | Go: 1840 -> 0; 8176; 110; 0
-# compilers/go_probe.go1.27 | Go: 1859 -> 0; 8685; 107; 0
+# compilers/go_probe.go1.19 | Go: 1204 -> 0; 6189; 54; 0
+# compilers/go_probe.go1.20 | Go: 1183 -> 0; 5791; 48; 0
+# compilers/go_probe.go1.21 | Go: 1202 -> 0; 5643; 73; 0
+# compilers/go_probe.go1.22 | Go: 1304 -> 0; 5916; 73; 0
+# compilers/go_probe.go1.23 | Go: 1431 -> 0; 6526; 85; 0
+# compilers/go_probe.go1.24 | Go: 1468 -> 0; 6722; 101; 0
+# compilers/go_probe.go1.25 | Go: 1662 -> 0; 7206; 102; 0
+# compilers/go_probe.go1.26 | Go: 1841 -> 0; 8160; 109; 0
+# compilers/go_probe.go1.27 | Go: 1859 -> 0; 8669; 106; 0
 # compilers/integers.clang15.elf | C/C++ debug: 0 -> 0; 2; 0; 0
 # compilers/integers.clang16.elf | C/C++ debug: 0 -> 0; 2; 0; 0
 # compilers/integers.clang17.elf | C/C++ debug: 0 -> 0; 2; 0; 0
@@ -230,11 +230,11 @@ Rust: 14463 -> 0; 94539; 1205; 189
 # compilers/memory.gcc14.elf | C/C++ debug: 0 -> 0; 1; 0; 0
 # compilers/memory.gcc15.elf | C/C++ debug: 0 -> 0; 1; 0; 0
 # compilers/memory.gcc16.elf | C/C++ debug: 0 -> 0; 1; 0; 0
-# compilers/rust_probe.rust1.100 | Rust: 1344 -> 0; 8613; 100; 0
-# compilers/rust_probe.rust1.66 | Rust: 930 -> 0; 7574; 92; 0
-# compilers/rust_probe.rust1.75 | Rust: 1098 -> 0; 8531; 100; 0
-# compilers/rust_probe.rust1.83 | Rust: 1367 -> 0; 9234; 97; 0
-# compilers/rust_probe.rust1.92 | Rust: 1423 -> 0; 9580; 105; 0
+# compilers/rust_probe.rust1.100 | Rust: 1346 -> 0; 8611; 94; 0
+# compilers/rust_probe.rust1.66 | Rust: 929 -> 0; 7571; 91; 0
+# compilers/rust_probe.rust1.75 | Rust: 1099 -> 0; 8528; 99; 0
+# compilers/rust_probe.rust1.83 | Rust: 1369 -> 0; 9233; 91; 0
+# compilers/rust_probe.rust1.92 | Rust: 1425 -> 0; 9578; 99; 0
 # compilers/structs.clang15.elf | C/C++ debug: 0 -> 0; 5; 0; 0
 # compilers/structs.clang16.elf | C/C++ debug: 0 -> 0; 5; 0; 0
 # compilers/structs.clang17.elf | C/C++ debug: 0 -> 0; 5; 0; 0
@@ -288,11 +288,11 @@ Rust: 14463 -> 0; 94539; 1205; 189
 # flattened_x86_64_O2.o | C/C++ stripped: 0 -> 0; 6; 0; 0
 # frame_bounds_a64.o | C/C++ stripped: 1 -> 0; 4; 0; 0
 # frame_bounds_x64.o | C/C++ stripped: 0 -> 0; 4; 0; 0
-# go_probe | Go: 1432 -> 0; 6523; 85; 0
-# go_probe_arm64 | Go: 1518 -> 0; 7346; 167; 1
-# go_probe_arm64_1_27 | Go: 2155 -> 0; 9151; 145; 0
-# go_stripped | Go: 1431 -> 0; 6521; 85; 0
-# go_stripped_arm64 | Go: 1517 -> 0; 7344; 167; 1
+# go_probe | Go: 1434 -> 0; 6507; 84; 0
+# go_probe_arm64 | Go: 1523 -> 0; 7261; 159; 1
+# go_probe_arm64_1_27 | Go: 2157 -> 0; 9122; 144; 0
+# go_stripped | Go: 1433 -> 0; 6505; 84; 0
+# go_stripped_arm64 | Go: 1522 -> 0; 7259; 159; 1
 # i386_switch.elf | C/C++ stripped: 0 -> 0; 0; 0; 0
 # l0_arith_a64.o | C/C++ stripped: 0 -> 0; 0; 0; 0
 # l0_arith_x64.o | C/C++ stripped: 0 -> 0; 0; 0; 0
@@ -884,12 +884,12 @@ Rust: 14463 -> 0; 94539; 1205; 189
 # riscv64/tail_indirect.O0.elf | C/C++ debug: 0 -> 0; 0; 0; 0
 # riscv64/tail_indirect.O2.elf | C/C++ debug: 0 -> 0; 0; 0; 0
 # riscv64/tail_indirect.O2.nodebug.elf | C/C++ stripped: 0 -> 0; 0; 0; 0
-# rust_demo | Rust: 1422 -> 0; 9570; 102; 0
-# rust_demo_arm64 | Rust: 1359 -> 0; 7439; 135; 63
-# rust_probe | Rust: 1422 -> 0; 9570; 102; 0
-# rust_probe_arm64 | Rust: 1359 -> 0; 7439; 135; 63
-# rust_probe_arm64_stripped | Rust: 1317 -> 0; 7419; 135; 63
-# rust_probe_stripped | Rust: 1422 -> 0; 9570; 102; 0
+# rust_demo | Rust: 1423 -> 0; 9568; 96; 0
+# rust_demo_arm64 | Rust: 1361 -> 0; 7429; 131; 63
+# rust_probe | Rust: 1423 -> 0; 9568; 96; 0
+# rust_probe_arm64 | Rust: 1361 -> 0; 7429; 131; 63
+# rust_probe_arm64_stripped | Rust: 1319 -> 0; 7409; 131; 63
+# rust_probe_stripped | Rust: 1423 -> 0; 9568; 96; 0
 # seh.O0.dll | C/C++ stripped: 0 -> 0; 0; 0; 0
 # seh.O2.dll | C/C++ stripped: 0 -> 0; 0; 0; 0
 # seh_cpp.O0.dll | C/C++ stripped: 0 -> 0; 0; 0; 0

@@ -57,9 +57,16 @@ jobs:
           docker run --rm --security-opt seccomp=unconfined
           -v "$PWD:/work"
           -v "$HOME/.cargo/registry:/root/.cargo/registry"
-          -e CARGO_TERM_COLOR -e CARGO_INCREMENTAL -e VLK_REQUIRE_TOOLS=1 vlk-reference
+          -e CARGO_TERM_COLOR -e CARGO_INCREMENTAL -e PARTITIONS -e VLK_REQUIRE_TOOLS=1 vlk-reference
           sh -c 'cargo nextest run --workspace --profile ci --partition "count:${{ matrix.partition }}/$PARTITIONS"
           && if [ "${{ matrix.partition }}" = 1 ]; then cargo test --workspace --doc; fi'
+      - if: always()
+        run: |
+          {
+            echo '```'
+            grep -ho 'SKIP [^<&]*' target/nextest/ci/junit.xml | sort | uniq -c || echo 'no test skipped'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
       # Some expected outputs differ on Linux; on failure, the failed tests run
       # again writing what they expect, to review and commit from another machine.
       - if: failure()
@@ -68,7 +75,7 @@ jobs:
           -v "$PWD:/work"
           -v "$HOME/.cargo/registry:/root/.cargo/registry"
           -e CARGO_TERM_COLOR -e CARGO_INCREMENTAL -e VLK_BLESS=1 vlk-reference
-          sh -c 'filter=$(uv run --no-project python -I tests/scripts/failed_tests.py target/nextest/ci/junit.xml);
+          sh -c '[ -f target/nextest/ci/junit.xml ] || exit 0; filter=$(uv run --no-project python -I tests/scripts/failed_tests.py target/nextest/ci/junit.xml);
           [ -z "$filter" ] || cargo nextest run --workspace --profile ci --no-tests=pass -E "$filter" || true';
           git diff --binary > expected-outputs.diff
       - if: failure()

@@ -331,6 +331,50 @@ fn check_one(
     }
 }
 
+/// The fixtures of shard `index` of `count`: largest first, each to the shard with
+/// the least work so far, by the seconds a run without kept answers took on
+/// it, from the progress lines ("N/M fixture: …, Ss of Ts"); one not listed counts
+/// as a second.
+fn shard_fixtures(
+    fixtures: Vec<std::path::PathBuf>,
+    index: usize,
+    count: usize,
+) -> Vec<std::path::PathBuf> {
+    let table = std::fs::read_to_string(common::root().join("tests/validate_seconds.tsv"))
+        .expect("read tests/validate_seconds.tsv");
+    let seconds: BTreeMap<&str, u64> = table
+        .lines()
+        .skip(1)
+        .map(|line| {
+            let (fixture, seconds) = line.split_once('\t').expect("fixture and seconds");
+            (fixture, seconds.parse().expect("seconds"))
+        })
+        .collect();
+    let cost = |fixture: &std::path::Path| {
+        seconds
+            .get(fixture.to_string_lossy().as_ref())
+            .copied()
+            .unwrap_or(1)
+    };
+    let mut order: Vec<_> = fixtures.iter().collect();
+    order.sort_by_key(|fixture| std::cmp::Reverse(cost(fixture)));
+    let mut loads = vec![0; count];
+    let mut mine = BTreeSet::new();
+    for fixture in order {
+        let least = (0..count)
+            .min_by_key(|shard| loads[*shard])
+            .expect("a shard");
+        loads[least] += cost(fixture);
+        if least == index {
+            mine.insert(fixture.clone());
+        }
+    }
+    fixtures
+        .into_iter()
+        .filter(|fixture| mine.contains(fixture))
+        .collect()
+}
+
 #[test]
 fn every_applied_rewrite_keeps_what_the_function_does() {
     if std::process::Command::new("z3")
@@ -367,7 +411,7 @@ fn every_applied_rewrite_keeps_what_the_function_does() {
                 .split_once('/')
                 .and_then(|(index, count)| Some((index.parse().ok()?, count.parse().ok()?)))
                 .expect("VLK_VALIDATE_SHARD is i/n");
-            fixtures.into_iter().skip(index).step_by(count).collect()
+            shard_fixtures(fixtures, index, count)
         }
         Err(_) => fixtures,
     };
@@ -393,6 +437,7 @@ fn every_applied_rewrite_keeps_what_the_function_does() {
     let mut report = String::new();
     for (number, fixture) in fixtures.iter().enumerate() {
         let tag = fixture.to_string_lossy().into_owned();
+        let begun = std::time::Instant::now();
         let mut statements = 0;
         let mut local = std::time::Duration::ZERO;
         let mut wanted = BTreeSet::new();
@@ -573,10 +618,12 @@ fn every_applied_rewrite_keeps_what_the_function_does() {
             );
         }
         eprintln!(
-            "{}/{} {tag}: {statements} statement checks in {local}s, {} applications checked whole, {}s",
+            "{}/{} {tag}: {statements} statement checks in {local}s, {} applications checked whole, \
+             {}s of {}s",
             number + 1,
             fixtures.len(),
             wanted.len(),
+            begun.elapsed().as_secs(),
             start.elapsed().as_secs()
         );
     }
@@ -605,4 +652,16 @@ fn every_applied_rewrite_keeps_what_the_function_does() {
         "applications the check does not prove keep what the function does \
          (a changed meaning, or a fact the inferred invariants miss):\n{report}"
     );
+}
+
+#[test]
+fn every_fixture_falls_in_one_shard() {
+    let fixtures = common::fixtures();
+    let mut seen = BTreeSet::new();
+    for index in 0..12 {
+        for fixture in shard_fixtures(fixtures.clone(), index, 12) {
+            assert!(seen.insert(fixture.clone()), "{}", fixture.display());
+        }
+    }
+    assert_eq!(seen.len(), fixtures.len());
 }

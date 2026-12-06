@@ -534,17 +534,13 @@ pub fn returned(statements: &[vlk_ir::ir::Stmt]) -> Value {
 }
 
 /// Whether z3 can be run for `what`. A test without it prints a skip line
-/// and passes, unless `VLK_REQUIRE_SOLVER` is set, which makes it fail.
+/// and passes, unless `VLK_REQUIRE_TOOLS` is set.
 pub fn z3_available(what: &str) -> bool {
     use std::process::Command;
     match Command::new("z3").arg("-version").output() {
         Ok(output) if output.status.success() => true,
         result => {
-            assert!(
-                std::env::var_os("VLK_REQUIRE_SOLVER").is_none(),
-                "{what}: VLK_REQUIRE_SOLVER is set and z3 cannot be run ({result:?})"
-            );
-            eprintln!("SKIP {what}: z3 executable unavailable ({result:?})");
+            vlk_base::skip_test(format!("{what}: z3 executable unavailable ({result:?})"));
             false
         }
     }

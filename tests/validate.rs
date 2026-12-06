@@ -317,11 +317,7 @@ fn every_applied_rewrite_keeps_what_the_function_does() {
         .output()
         .is_err()
     {
-        assert!(
-            std::env::var_os("VLK_REQUIRE_SOLVER").is_none(),
-            "rewrite validation: VLK_REQUIRE_SOLVER is set and z3 is not on PATH"
-        );
-        eprintln!("SKIP rewrite validation: z3 unavailable");
+        vlk_base::skip_test("rewrite validation: z3 unavailable");
         return;
     }
     let filter = std::env::var("VLK_VALIDATE_FIXTURES").ok();

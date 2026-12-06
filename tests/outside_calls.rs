@@ -35,7 +35,7 @@ fn object_calls_to_outside_functions_are_named() {
             .arg(&object)
             .output();
         if !compiled.is_ok_and(|output| output.status.success()) {
-            eprintln!("skipping {target}: no compiler for the target on PATH");
+            vlk_base::skip_test(format!("{target}: no compiler for the target on PATH"));
             continue;
         }
         let mut binary = Binary::open(&object).unwrap();

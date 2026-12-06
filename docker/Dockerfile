@@ -125,6 +125,14 @@ RUN curl -fsSLo /tmp/z3.zip "https://github.com/Z3Prover/z3/releases/download/z3
  && ln -s "/opt/z3-${Z3_VERSION}-x64-glibc-2.39/bin/z3" /usr/local/bin/z3 \
  && rm /tmp/z3.zip
 
+# Wine runs the Windows emulation fixtures natively, to compare with.
+RUN if [ "$SIGNATURE_BUILD" != 1 ]; then \
+      dpkg --add-architecture i386 \
+      && apt-get update \
+      && apt-get install -y --no-install-recommends wine wine64 wine32:i386 \
+      && rm -rf /var/lib/apt/lists/*; \
+    fi
+
 # The tests run under nextest, and the hardware checks start containers of
 # other architectures through the host's Docker socket.
 ARG NEXTEST_VERSION=0.9.152

@@ -204,7 +204,7 @@ fn explored_inputs_replay_natively() {
         .output()
         .is_ok_and(|output| output.status.success())
     {
-        eprintln!("SKIP C++ exploration: z3 unavailable");
+        vlk_base::skip_test("C++ exploration: z3 unavailable");
         return;
     }
     let mut cases = vec![

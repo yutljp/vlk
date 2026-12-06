@@ -254,7 +254,7 @@ fn translation_agrees_with_the_interpreter() {
         .stdout(Stdio::piped())
         .spawn()
     else {
-        eprintln!("SKIP translation agreement: z3 unavailable");
+        vlk_base::skip_test("translation agreement: z3 unavailable");
         return;
     };
     let mut stdin = child.stdin.take().expect("piped z3 stdin");
@@ -348,7 +348,7 @@ fn table_operations_agree_with_the_interpreter() {
         .stdout(Stdio::piped())
         .spawn()
     else {
-        eprintln!("SKIP table operation agreement: z3 unavailable");
+        vlk_base::skip_test("table operation agreement: z3 unavailable");
         return;
     };
     let mut stdin = child.stdin.take().expect("piped z3 stdin");

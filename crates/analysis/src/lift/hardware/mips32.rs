@@ -16,7 +16,9 @@ fn compiler_available() -> bool {
     match probe {
         Ok(output) if output.status.success() => true,
         other => {
-            eprintln!("skipping the MIPS hardware check: no MIPS compiler: {other:?}");
+            vlk_base::skip_test(format!(
+                "the MIPS hardware check: no MIPS compiler: {other:?}"
+            ));
             false
         }
     }
@@ -71,7 +73,7 @@ fn run(directory: &Path, executable: &str, big: bool) -> Option<Vec<u8>> {
     match output {
         Ok(output) if output.status.success() => Some(output.stdout),
         other => {
-            eprintln!("skipping the MIPS hardware check: no emulator: {other:?}");
+            vlk_base::skip_test(format!("the MIPS hardware check: no emulator: {other:?}"));
             None
         }
     }

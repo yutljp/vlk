@@ -1388,7 +1388,9 @@ fn wine_starts(command: &mut Command, expected: i32, phase: &str) -> bool {
     match wine_output(command, phase, Duration::from_secs(45)) {
         Ok(output) if output.status.code() == Some(expected) => true,
         result => {
-            eprintln!("skipping native Windows comparisons: Wine {phase}: {result:?}");
+            vlk_base::skip_test(format!(
+                "native Windows comparisons: Wine {phase}: {result:?}"
+            ));
             false
         }
     }

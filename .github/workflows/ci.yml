@@ -52,7 +52,7 @@ jobs:
           docker run --rm --security-opt seccomp=unconfined
           -v "$PWD:$PWD" -w "$PWD" -v /var/run/docker.sock:/var/run/docker.sock
           -v "$HOME/.cargo/registry:/root/.cargo/registry"
-          -e CARGO_TERM_COLOR -e CARGO_INCREMENTAL -e VLK_REQUIRE_SOLVER=1 vlk-reference
+          -e CARGO_TERM_COLOR -e CARGO_INCREMENTAL -e VLK_REQUIRE_TOOLS=1 vlk-reference
           sh -c 'cargo nextest run --workspace --profile ci && cargo test --workspace --doc'
       # Some expected outputs differ on Linux; on failure, the failed tests run
       # again writing what they expect, to review and commit from another machine.

@@ -21,7 +21,9 @@ fn compiler_available() -> bool {
     match probe {
         Ok(output) if output.status.success() => true,
         other => {
-            eprintln!("skipping the RISC-V hardware check: no RISC-V compiler: {other:?}");
+            vlk_base::skip_test(format!(
+                "the RISC-V hardware check: no RISC-V compiler: {other:?}"
+            ));
             false
         }
     }

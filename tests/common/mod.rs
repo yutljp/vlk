@@ -172,8 +172,7 @@ pub fn mcp_request(mut child: Child, request: &Value) -> Output {
 }
 
 /// Whether an SMT solver can be run for `what`. A test without one prints a
-/// skip line and passes, unless `VLK_REQUIRE_SOLVER` is set, which makes it
-/// fail.
+/// skip line and passes, unless `VLK_REQUIRE_TOOLS` is set.
 pub fn solver_available(what: &str) -> bool {
     let available = ["z3", "bitwuzla"].iter().any(|program| {
         std::process::Command::new(program)
@@ -182,11 +181,7 @@ pub fn solver_available(what: &str) -> bool {
             .is_ok_and(|output| output.status.success())
     });
     if !available {
-        assert!(
-            std::env::var_os("VLK_REQUIRE_SOLVER").is_none(),
-            "{what}: VLK_REQUIRE_SOLVER is set and no SMT solver is on PATH"
-        );
-        eprintln!("SKIP {what}: no SMT solver on PATH");
+        vlk_base::skip_test(format!("{what}: no SMT solver on PATH"));
     }
     available
 }

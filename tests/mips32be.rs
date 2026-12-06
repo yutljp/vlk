@@ -387,7 +387,7 @@ fn mips32be_listings_match_the_toolchain_disassembler() {
         .output()
         .is_ok_and(|output| output.status.success());
     if !available {
-        eprintln!("skipping the listing comparison: no disassembler on PATH");
+        vlk_base::skip_test("the listing comparison: no disassembler on PATH");
         return;
     }
     let mut compared = 0;
@@ -632,7 +632,7 @@ fn mips32be_tables_of_case_addresses_are_recovered() {
             .arg(&executable)
             .output();
         if !built.is_ok_and(|output| output.status.success()) {
-            eprintln!("skipping the case table check: no compiler for the target on PATH");
+            vlk_base::skip_test("the case table check: no compiler for the target on PATH");
             return;
         }
         let mut binary = Binary::open(&executable).unwrap();
@@ -668,7 +668,7 @@ fn mips32be_a_local_whose_address_is_passed_on_is_read_from_the_frame() {
         .arg(&object)
         .output();
     if !compiled.is_ok_and(|output| output.status.success()) {
-        eprintln!("skipping the taken local check: no compiler for the target on PATH");
+        vlk_base::skip_test("the taken local check: no compiler for the target on PATH");
         return;
     }
     let mut binary = Binary::open(&object).unwrap();
@@ -719,7 +719,7 @@ fn mips32be_calls_pass_what_the_format_of_a_local_function_asks_for() {
         .arg(&object)
         .output();
     if !compiled.is_ok_and(|output| output.status.success()) {
-        eprintln!("skipping the further arguments check: no compiler for the target on PATH");
+        vlk_base::skip_test("the further arguments check: no compiler for the target on PATH");
         return;
     }
     let mut binary = Binary::open(&object).unwrap();
@@ -784,7 +784,7 @@ fn mips32be_object_calls_to_outside_functions_are_named() {
         .arg(&object)
         .output();
     if !compiled.is_ok_and(|output| output.status.success()) {
-        eprintln!("skipping the outside calls check: no compiler for the target on PATH");
+        vlk_base::skip_test("the outside calls check: no compiler for the target on PATH");
         return;
     }
     let mut binary = Binary::open(&object).unwrap();

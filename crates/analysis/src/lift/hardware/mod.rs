@@ -233,7 +233,9 @@ fn docker_available(platform: &str, image: &str, architecture: &str) -> bool {
             true
         }
         other => {
-            eprintln!("skipping {platform} hardware check: Docker unavailable: {other:?}");
+            vlk_base::skip_test(format!(
+                "{platform} hardware check: Docker unavailable: {other:?}"
+            ));
             false
         }
     }

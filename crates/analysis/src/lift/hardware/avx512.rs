@@ -440,7 +440,7 @@ fn avx512_instructions_match_the_processor() {
         return;
     }
     let Some(runner) = runner() else {
-        eprintln!("SKIP: no compiler for the AVX-512 runner; the comparison did not run");
+        vlk_base::skip_test("no compiler for the AVX-512 runner; the comparison did not run");
         return;
     };
     let mut findings = Findings::default();

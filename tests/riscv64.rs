@@ -360,7 +360,7 @@ fn riscv64_listings_match_the_toolchain_disassembler() {
         .output()
         .is_ok_and(|output| output.status.success());
     if !available {
-        eprintln!("skipping the listing comparison: no disassembler on PATH");
+        vlk_base::skip_test("the listing comparison: no disassembler on PATH");
         return;
     }
     let mut compared = 0;
@@ -527,7 +527,7 @@ fn riscv64_calls_pass_and_return_floats() {
         .arg(&object)
         .output();
     if !compiled.is_ok_and(|output| output.status.success()) {
-        eprintln!("skipping the float call check: no compiler for the target on PATH");
+        vlk_base::skip_test("the float call check: no compiler for the target on PATH");
         return;
     }
     let linked = Command::new("ld.lld")
@@ -537,7 +537,7 @@ fn riscv64_calls_pass_and_return_floats() {
         .arg(&object)
         .output();
     if !linked.is_ok_and(|output| output.status.success()) {
-        eprintln!("skipping the float call check: no linker on PATH");
+        vlk_base::skip_test("the float call check: no linker on PATH");
         return;
     }
     let mut binary = Binary::open(&scratch.join("calls.elf")).unwrap();

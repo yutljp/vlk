@@ -58,9 +58,9 @@ installed, a subset of the checks also runs with it, because newer compilers rej
 conversions older ones accept. Compilation results are cached in `target/recompile-cache/` and
 reused when their inputs are unchanged.
 
-Checks that need an SMT solver print a skip line and pass when none is installed. Set
-`VLK_REQUIRE_SOLVER=1` to make them fail instead, for example before a release. The SMT checks are
-described in [SMT_RULES.md](SMT_RULES.md).
+Checks that need a tool that is not installed (an SMT solver, a cross compiler, Docker, Wine)
+print a skip line and pass. Set `VLK_REQUIRE_TOOLS=1` to make them fail instead, as CI does. The
+SMT checks are described in [SMT_RULES.md](SMT_RULES.md).
 
 The rewrite validation (`tests/validate.rs`) is too long for every change. The
 [Validate workflow](../.github/workflows/validate.yml) runs it after each push to `main`, split

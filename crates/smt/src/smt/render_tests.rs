@@ -8,7 +8,7 @@ fn wrapping_arithmetic_avoids_c_overflow() {
     use std::io::Write;
 
     if Command::new("clang").arg("--version").output().is_err() {
-        eprintln!("SKIP C overflow regression: clang unavailable");
+        vlk_base::skip_test("C overflow regression: clang unavailable");
         return;
     }
     let value = raw_bin(
@@ -183,7 +183,7 @@ fn compiled_scalar_c_is_equivalent_to_ir() {
     }
     for executable in ["uv", "clang"] {
         if Command::new(executable).arg("--version").output().is_err() {
-            eprintln!("SKIP rendered C SMT proofs: {executable} unavailable");
+            vlk_base::skip_test(format!("rendered C SMT proofs: {executable} unavailable"));
             return;
         }
     }

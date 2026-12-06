@@ -1080,13 +1080,11 @@ fn library_pointer_arguments_preserve_address_bits() {
 }
 
 #[test]
-#[ignore = "fails: an AArch64 Rust function passes undefined arguments (getenv closure at 0x10000b130)"]
 fn every_fixture_function_compiles() {
     scan(&common::fixtures(), "whole-syntax");
 }
 
 #[test]
-#[ignore = "fails: an AArch64 Rust function passes undefined arguments (getenv closure at 0x10000b130)"]
 fn arm64_language_fixture_functions_compile() {
     scan(
         &[

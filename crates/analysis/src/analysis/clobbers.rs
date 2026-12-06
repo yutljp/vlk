@@ -12,6 +12,12 @@ pub enum Value {
     Frame(i64),
     /// Bits still computed from a frame address, possibly pointing anywhere in it.
     Derived(u64),
+    /// A frame address with low bits its alignment leaves clear set or added to: a
+    /// tagged pointer, at most the second number past the address and within the
+    /// aligned block the address starts.
+    Tagged(i64, u64),
+    /// A value not computed from a frame address with no bits set outside the mask.
+    Bits(u64),
     /// The stack pointer after an amount not known was taken from it, as
     /// for a block of a size computed as the function runs: at or below
     /// this offset from the stack pointer on entry.
@@ -37,6 +43,8 @@ const MACHINE_REGISTER_COUNT: usize = vlk_arch::arch::aarch64::V0 as usize + 64;
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct State {
     sp: u16,
+    /// What the stack pointer on entry is a multiple of.
+    alignment: u64,
     /// How many of the first machine registers hold 32-bit values; none
     /// where registers are 64 bits wide.
     narrow: u16,
@@ -63,9 +71,10 @@ impl State {
         });
     }
 
-    fn entry(sp: u16, narrow: u16) -> Self {
+    fn entry(sp: u16, narrow: u16, alignment: u64) -> Self {
         State {
             sp,
+            alignment,
             narrow,
             machine: std::array::from_fn(|index| {
                 if index == usize::from(sp) {
@@ -110,7 +119,23 @@ impl State {
 
     fn involves_frame(&self, expr: &Expr) -> bool {
         let (value, indexed) = self.class(expr);
-        indexed || matches!(value, Value::Frame(_) | Value::Derived(_))
+        indexed
+            || matches!(
+                value,
+                Value::Frame(_) | Value::Derived(_) | Value::Tagged(..)
+            )
+    }
+
+    /// The frame offsets a tagged address may point at.
+    fn tag_range(at: i64, span: u64) -> impl Iterator<Item = i64> {
+        (0..=span).map(move |past| at + past as i64)
+    }
+
+    /// A tagged address `span` past at most, when that stays within the aligned
+    /// block `at` starts.
+    fn tagged(&self, at: i64, span: u64) -> Option<Value> {
+        let aligned = self.alignment.min(1 << at.trailing_zeros().min(63));
+        (span < aligned).then_some(Value::Tagged(at, span))
     }
 
     /// The flag says whether `expr` is a frame address plus an unknown index: an object
@@ -189,6 +214,37 @@ impl State {
                         _ => {}
                     }
                 }
+                // An address keeps clear the bits its alignment does, which a tag
+                // may then set.
+                if *op == BinOp::Or {
+                    let tag = |value: (Value, bool)| match value {
+                        (Value::Constant(bits) | Value::Bits(bits), false) => Some(bits),
+                        _ => None,
+                    };
+                    let tagged = match (left, right) {
+                        ((Value::Frame(at), false), other) | (other, (Value::Frame(at), false)) => {
+                            tag(other).map(|bits| (at, bits))
+                        }
+                        _ => None,
+                    };
+                    // Bits within the mask make a number at most the mask.
+                    if let Some(value) = tagged.and_then(|(at, bits)| self.tagged(at, bits)) {
+                        return (value, false);
+                    }
+                }
+                if *op == BinOp::And && self.narrow == 0 {
+                    let known = |value: (Value, bool)| match value {
+                        (Value::Bits(bits), false) => Some(bits),
+                        (Value::Other | Value::Entry(_), false) => Some(u64::MAX),
+                        _ => None,
+                    };
+                    if let ((Value::Constant(mask), false), other)
+                    | (other, (Value::Constant(mask), false)) = (left, right)
+                        && let Some(bits) = known(other)
+                    {
+                        return (Value::Bits(bits & mask), false);
+                    }
+                }
                 if *op == BinOp::Or
                     && let (Value::Frame(at), Value::Constant(mask))
                     | (Value::Constant(mask), Value::Frame(at)) = (left.0, right.0)
@@ -201,7 +257,7 @@ impl State {
                     }
                 }
                 let bits = |value| match value {
-                    (_, true) | (Value::Frame(_), _) => u64::MAX,
+                    (_, true) | (Value::Frame(_) | Value::Tagged(..), _) => u64::MAX,
                     (Value::Derived(bits), _) => bits,
                     _ => 0,
                 };
@@ -258,9 +314,22 @@ impl State {
                 let based =
                     |(value, indexed): (Value, bool)| indexed || matches!(value, Value::Frame(_));
                 let involved = |(value, indexed): (Value, bool)| {
-                    indexed || matches!(value, Value::Frame(_) | Value::Derived(_))
+                    indexed
+                        || matches!(
+                            value,
+                            Value::Frame(_) | Value::Derived(_) | Value::Tagged(..)
+                        )
                 };
                 match (op, left.0, right.0) {
+                    (BinOp::Add, Value::Tagged(at, span), Value::Constant(delta))
+                    | (BinOp::Add, Value::Constant(delta), Value::Tagged(at, span)) => {
+                        if let Some(value) = span
+                            .checked_add(delta)
+                            .and_then(|span| self.tagged(at, span))
+                        {
+                            return (value, false);
+                        }
+                    }
                     (BinOp::Add, Value::Frame(at), Value::Constant(delta))
                     | (BinOp::Add, Value::Constant(delta), Value::Frame(at)) => {
                         return (Value::Frame(at.wrapping_add(delta as i64)), false);
@@ -326,8 +395,14 @@ impl State {
                 continue;
             }
             for value in [*held, *incoming] {
-                if let Value::Frame(at) = value {
-                    changed |= self.exposed.insert(at);
+                match value {
+                    Value::Frame(at) => changed |= self.exposed.insert(at),
+                    Value::Tagged(at, bits) => {
+                        for at in Self::tag_range(at, bits) {
+                            changed |= self.exposed.insert(at);
+                        }
+                    }
+                    _ => {}
                 }
             }
             let joined =
@@ -371,6 +446,11 @@ impl State {
             for value in [a, b] {
                 match value {
                     Value::Frame(at) => changed |= self.exposed.insert(at),
+                    Value::Tagged(at, bits) => {
+                        for at in Self::tag_range(at, bits) {
+                            changed |= self.exposed.insert(at);
+                        }
+                    }
                     Value::Derived(_) => lost = true,
                     _ => {}
                 }
@@ -422,14 +502,28 @@ impl State {
             Value::Frame(at) => {
                 self.exposed.insert(at);
             }
-            Value::Derived(_) => self.lost = true,
+            Value::Tagged(at, bits) => self.exposed.extend(Self::tag_range(at, bits)),
+            Value::Derived(_) => {
+                if std::env::var_os("DEBUG_CLOBBERS").is_some() {
+                    eprintln!("LOST by expose {expr:?}");
+                }
+                self.lost = true
+            }
             _ => {}
         }
     }
     fn write_through(&mut self, addr: &Expr, width: u8, clobbered: &[u16]) {
         match self.value(addr) {
             Value::Frame(at) => self.forget_slots(at, width),
+            Value::Tagged(at, bits) => {
+                for at in Self::tag_range(at, bits) {
+                    self.forget_slots(at, width);
+                }
+            }
             Value::Derived(_) => {
+                if std::env::var_os("DEBUG_CLOBBERS").is_some() {
+                    eprintln!("CLEAR by write {addr:?}");
+                }
                 self.slots.clear();
                 self.lost |= self.narrow != 0;
             }
@@ -648,13 +742,16 @@ pub(crate) fn clobbers_knowing(
         Convention::O32 => vlk_arch::arch::mips32::HI,
         _ => 0,
     };
+    let alignment = convention.entry_alignment().map_or(1, |alignment| {
+        1 << (alignment.residue | alignment.modulus).trailing_zeros()
+    });
     let starts: HashMap<u64, usize> = blocks
         .iter()
         .enumerate()
         .map(|(index, block)| (block.start, index))
         .collect();
     let mut entry_states: Vec<Option<State>> = vec![None; blocks.len()];
-    entry_states[0] = Some(State::entry(sp, narrow));
+    entry_states[0] = Some(State::entry(sp, narrow, alignment));
     let mut pending = std::collections::BTreeSet::from([0]);
     let mut changed = Registers::default();
     let mut visits = 0;
@@ -729,7 +826,7 @@ pub(crate) fn clobbers_knowing(
                     if state.register(sp) != Value::Frame(0) || (state.narrow != 0 && state.lost) {
                         return None;
                     }
-                    let entry = State::entry(sp, narrow);
+                    let entry = State::entry(sp, narrow, alignment);
                     let machine_pairs = state.machine.iter().zip(&entry.machine).enumerate();
                     for (index, (held, was)) in machine_pairs {
                         if held != was {

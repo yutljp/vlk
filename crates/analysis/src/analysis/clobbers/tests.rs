@@ -756,3 +756,40 @@ fn an_unknown_way_out_leaves_the_registers_unknown() {
     )];
     assert_eq!(clobbers(&blocks, Convention::SysV, RSP), None);
 }
+
+#[test]
+fn a_tagged_frame_address_handed_out_reaches_only_its_aligned_block() {
+    // push rbx; rsp -= 0x18; rax = rsp | (rdi & tag); rax += delta;
+    // [0x5000] = rax; f(); rsp += 0x18; pop rbx; ret
+    // The stack pointer enters 8 past a multiple of 16, so the address
+    // rsp holds, 0x20 below it, is a multiple of 8 alone.
+    let body = |tag: u64, delta: u64| {
+        let mut stmts: Vec<Stmt> = push(RBX).into();
+        stmts.push(assign(
+            RSP,
+            Expr::bin(BinOp::Sub, reg(RSP), Expr::Const(0x18)),
+        ));
+        stmts.push(assign(2, Expr::bin(BinOp::And, reg(7), Expr::Const(tag))));
+        stmts.push(assign(0, Expr::bin(BinOp::Or, reg(RSP), reg(2))));
+        stmts.push(assign(0, Expr::bin(BinOp::Add, reg(0), Expr::Const(delta))));
+        stmts.push(Stmt::Store {
+            addr: Expr::Const(0x5000),
+            value: reg(0),
+            width: 8,
+            at: None,
+        });
+        stmts.push(call());
+        stmts.push(assign(
+            RSP,
+            Expr::bin(BinOp::Add, reg(RSP), Expr::Const(0x18)),
+        ));
+        stmts.extend(pop(RBX));
+        stmts.push(ret());
+        clobbers(&[block(0x1000, stmts)], Convention::SysV, RSP).unwrap()
+    };
+    assert!(!body(0x7, 0).contains(RBX));
+    assert!(!body(0x3, 4).contains(RBX));
+    // A tag or an offset past the alignment may reach the save.
+    assert!(body(0xf, 0).contains(RBX));
+    assert!(body(0x7, 1).contains(RBX));
+}

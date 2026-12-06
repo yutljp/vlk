@@ -881,10 +881,10 @@ riscv64/tail_indirect.O0.elf: 8 lines, 3 prelude lines, 0 variables, 3 casts, 0 
 riscv64/tail_indirect.O2.elf: 8 lines, 3 prelude lines, 0 variables, 3 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 1 indirect calls
 riscv64/tail_indirect.O2.nodebug.elf: 8 lines, 3 prelude lines, 0 variables, 1 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 1 indirect calls
 rust_demo: 52702 lines, 2512 prelude lines, 10605 variables, 11045 casts, 11 registers, 0 unsigned, 30 traps, 1318 gotos, 124 indirect calls
-rust_demo_arm64: 49641 lines, 2795 prelude lines, 9962 variables, 9785 casts, 24 registers, 0 unsigned, 32 traps, 1236 gotos, 154 indirect calls
+rust_demo_arm64: 49634 lines, 2795 prelude lines, 9961 variables, 9790 casts, 24 registers, 0 unsigned, 32 traps, 1236 gotos, 154 indirect calls
 rust_probe: 52702 lines, 2512 prelude lines, 10605 variables, 11045 casts, 11 registers, 0 unsigned, 30 traps, 1318 gotos, 124 indirect calls
-rust_probe_arm64: 49641 lines, 2795 prelude lines, 9962 variables, 9785 casts, 24 registers, 0 unsigned, 32 traps, 1236 gotos, 154 indirect calls
-rust_probe_arm64_stripped: 50188 lines, 2802 prelude lines, 10282 variables, 9752 casts, 24 registers, 0 unsigned, 32 traps, 1278 gotos, 154 indirect calls
+rust_probe_arm64: 49634 lines, 2795 prelude lines, 9961 variables, 9790 casts, 24 registers, 0 unsigned, 32 traps, 1236 gotos, 154 indirect calls
+rust_probe_arm64_stripped: 50181 lines, 2802 prelude lines, 10281 variables, 9757 casts, 24 registers, 0 unsigned, 32 traps, 1278 gotos, 154 indirect calls
 rust_probe_stripped: 52655 lines, 2409 prelude lines, 10583 variables, 10911 casts, 11 registers, 0 unsigned, 30 traps, 1318 gotos, 124 indirect calls
 seh.O0.dll: 95 lines, 8 prelude lines, 14 variables, 11 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls
 seh.O2.dll: 73 lines, 8 prelude lines, 6 variables, 0 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls

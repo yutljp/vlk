@@ -30,29 +30,24 @@ pub(super) fn definitions(code: &str) -> String {
     if names_in_code.contains("FILE") && !code.contains("#include <wchar.h>") {
         definitions.push_str("#include <stdio.h>\n\n");
     }
-    for (name, definition) in [
-        ("DIR", "typedef struct vlk_directory DIR;"),
-        (
-            "pthread_mutex_t",
-            "typedef struct vlk_mutex pthread_mutex_t;",
-        ),
-        (
-            "pthread_mutexattr_t",
-            "typedef struct vlk_mutex_attributes pthread_mutexattr_t;",
-        ),
-        (
-            "pthread_attr_t",
-            "typedef struct vlk_thread_attributes pthread_attr_t;",
-        ),
-        ("pthread_t", "typedef uintptr_t pthread_t;"),
-        ("pthread_key_t", "typedef uint32_t pthread_key_t;"),
-        ("pid_t", "typedef int32_t pid_t;"),
-        ("ssize_t", "typedef intptr_t ssize_t;"),
-        ("off_t", "typedef int64_t off_t;"),
-    ] {
-        if names_in_code.contains(name) {
-            definitions.push_str(&format!("{definition}\n\n"));
-        }
+    if names_in_code.contains("DIR") {
+        definitions.push_str("typedef struct vlk_directory DIR;\n\n");
+    }
+    // The system headers the code includes may define these types already.
+    if [
+        "pthread_mutex_t",
+        "pthread_mutexattr_t",
+        "pthread_attr_t",
+        "pthread_t",
+        "pthread_key_t",
+        "pid_t",
+        "ssize_t",
+        "off_t",
+    ]
+    .iter()
+    .any(|name| names_in_code.contains(name))
+    {
+        definitions.push_str("#include <sys/types.h>\n\n");
     }
     super::prelude::section(&definitions)
 }
@@ -114,8 +109,9 @@ pub(super) fn declaration_header(
             Some("string.h")
         }
         "read" | "write" | "close" | "execv" | "execvp" | "execve" | "getopt" | "fork"
-        | "getpid" | "sleep" | "usleep" | "_exit" => Some("unistd.h"),
+        | "getpid" | "sleep" | "usleep" | "_exit" | "syscall" => Some("unistd.h"),
         "open" | "openat" | "fcntl" | "creat" => Some("fcntl.h"),
+        "signal" | "raise" => Some("signal.h"),
         "err" | "errx" | "warn" | "warnx" | "verr" | "verrx" | "vwarn" | "vwarnx" => Some("err.h"),
         "malloc" | "calloc" | "realloc" | "free" | "abort" | "exit" | "atoi" | "strtol"
         | "strtoul" | "strtoll" | "strtoull" | "strtod" | "strtof" | "abs" => Some("stdlib.h"),

@@ -347,10 +347,9 @@ int skip_negatives(int *p, int n) {
         return v1;
     }
     if ((uint32_t)n < 4) {
-        int32_t v3 = (uint32_t)(sub_20298());
-        return v3;
+        return ((int32_t)(sub_20298((uint32_t)(uintptr_t)p, (uint32_t)n, 0)));
     }
-    int32_t v4 = n & 0x7ffffffc;
+    int32_t v5 = n & 0x7ffffffc;
     /* unsupported: undecodable ARM instruction at 0x2025c: incomplete decoder */
 }
 -- signature
@@ -366,13 +365,13 @@ fn skip_negatives @ 0x20240 (size 136)
     ret v1
   blk2 @ 0x20248:
     v2 = #0x0
-    r2 = #0x0
+    v3 = #0x0
     brif cs r1, #0x4 -> 0x20258
   blk3 @ 0x20255:
-    v3:r0, r1 = call 0x20298
-    ret v3
+    v4:r0, r1 = call 0x20298(r0, r1, #0x0)
+    ret v4
   blk4 @ 0x20258:
-    v4 = (r1 & #0x7ffffffc)
+    v5 = (r1 & #0x7ffffffc)
     unsupported: undecodable ARM instruction at 0x2025c: incomplete decoder
 -- card
 {"addr":"0x20240","approxTokens":144,"blocks":5,"hardReasons":[],"name":"skip_negatives","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":136,"unsupported":1}

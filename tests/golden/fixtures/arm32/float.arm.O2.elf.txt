@@ -15,9 +15,12 @@ uint64_t sub_20134();
 -- decompile
 /* vlk pseudo-C: average @ 0x20104 */
 double average(int64_t a0, int32_t a1) {
+    uint32_t v2;
+    uint32_t v3;
+
     /* unsupported: AAPCS32 multiword, floating-point or aggregate declaration */
     if (a1 < 1) {
-        double v1 = ((union { uint64_t bits; double value; }){ .bits = (uint32_t)(sub_20134()) }).value;
+        double v1 = ((union { uint64_t bits; double value; }){ .bits = (uint32_t)(sub_20134((uint32_t)a0, (uint32_t)a1, v2, v3)) }).value;
         return v1;
     }
     /* unsupported: undecodable ARM instruction at 0x2010c: incomplete decoder */
@@ -32,7 +35,7 @@ fn average @ 0x20104 (size 56)
     unsupported: AAPCS32 multiword, floating-point or aggregate declaration
     brif ge r1, #0x1 -> 0x2010c
   blk1 @ 0x20109:
-    v1:r0, r1 = call 0x20134
+    v1:r0, r1 = call 0x20134(r0, r1, r2, r3)
     ret v1
   blk2 @ 0x2010c:
     unsupported: undecodable ARM instruction at 0x2010c: incomplete decoder

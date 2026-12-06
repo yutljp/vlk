@@ -168,7 +168,9 @@ pub(super) fn callees(input: &Input<'_>) -> String {
                     (name == *taken).then_some(types)
                 })
             {
-                let ret = if types.params.is_empty()
+                let ret = if let Some((_, ty)) = results.iter().find(|(name, _)| name == taken) {
+                    ty
+                } else if types.params.is_empty()
                     && types.ret == CType::Void
                     && call_returns_used.get(taken) == Some(&true)
                 {

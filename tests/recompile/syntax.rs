@@ -1080,13 +1080,13 @@ fn library_pointer_arguments_preserve_address_bits() {
 }
 
 #[test]
-#[ignore = "decompiles and syntax-checks every fixture function"]
+#[ignore = "fails: an AArch64 Rust function passes undefined arguments (getenv closure at 0x10000b130)"]
 fn every_fixture_function_compiles() {
     scan(&common::fixtures(), "whole-syntax");
 }
 
 #[test]
-#[ignore = "decompiles and syntax-checks every AArch64 language fixture function"]
+#[ignore = "fails: an AArch64 Rust function passes undefined arguments (getenv closure at 0x10000b130)"]
 fn arm64_language_fixture_functions_compile() {
     scan(
         &[

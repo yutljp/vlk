@@ -161,7 +161,6 @@ fn pure_parameter_values_fold_into_one_branch_without_losing_snapshots() {
 }
 
 #[test]
-#[ignore = "syntax-checks every debug C/C++ fixture function"]
 fn debug_fixture_functions_compile() {
     let fixtures: Vec<_> = common::fixtures()
         .into_iter()

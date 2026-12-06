@@ -143,9 +143,23 @@ pub(super) fn set_up_arguments(
             entering[next].push(index);
         }
     }
+    // What each block leaves written, for the blocks it jumps to: a call
+    // can follow, as in an epilogue shared by tail calls.
+    let mut exits: Vec<HashSet<u16>> = vec![HashSet::new(); ir.blocks.len()];
     for (position, block) in ir.blocks.iter_mut().enumerate() {
         let mut written = if position == 0 && ir.convention == Convention::Win64 {
             incoming.clone()
+        } else if position > 0
+            && let Some((first, rest)) = entering[position].split_first()
+            && entering[position]
+                .iter()
+                .all(|previous| *previous < position)
+        {
+            exits[*first]
+                .iter()
+                .filter(|register| rest.iter().all(|other| exits[*other].contains(register)))
+                .copied()
+                .collect()
         } else {
             HashSet::new()
         };
@@ -250,5 +264,6 @@ pub(super) fn set_up_arguments(
             }
             written.clear();
         }
+        exits[position] = written;
     }
 }

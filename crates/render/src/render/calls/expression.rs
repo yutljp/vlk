@@ -416,7 +416,11 @@ pub(in crate::render) fn expression(call: &Stmt, ctx: &Ctx<'_>) -> String {
         None
     };
     let callee = if let Some(ret) = unmatched {
-        let pointer = super::super::declaration(ret, "(*)()");
+        let ret = results(call, ctx).map_or_else(
+            || ret.clone(),
+            |count| vlk_types::types::CType::Named(super::super::results::type_name(count)),
+        );
+        let pointer = super::super::declaration(&ret, "(*)()");
         format!("/* unresolved call signature */ (({pointer}){callee})")
     } else {
         callee

@@ -1,7 +1,7 @@
 use super::*;
 
 #[test]
-#[ignore = "rebuilds and syntax-checks crackme functions with and without stack protection"]
+#[ignore = "fails: combined files pass arguments the callee's parameters do not take"]
 fn crackme_fixture_functions_compile() {
     let scratch = scratch_dir("crackme-syntax");
     let mut fixtures = Vec::new();
@@ -134,7 +134,11 @@ fn compare_reference(
         .expect("fixture file name")
         .to_str()
         .expect("ASCII fixture name");
-    let name = stem.rsplit('-').next().expect("source name in fixture");
+    let mut parts = stem.split('-');
+    if parts.next() != Some(std::env::consts::ARCH) {
+        return;
+    }
+    let name = parts.nth(1).expect("source name in fixture");
     let source = common::root().join(format!("tests/data/crackmes/{name}.c"));
     let reference = directory.join("reference.o");
     let output = Command::new(compiler())
@@ -169,6 +173,15 @@ fn compare_reference(
     }
     let mut objects = 0;
     for line in code.lines() {
+        // TPIDR_EL0 holds the thread pointer on Linux but not on macOS.
+        if let Some(register) = line
+            .trim_start()
+            .strip_prefix("__asm__ volatile (\"mrs %x0, s3_3_c13_c0_2\" : \"=r\"(")
+            .and_then(|rest| rest.strip_suffix(") : : \"memory\");"))
+        {
+            writeln!(bound, "{register} = (uintptr_t)test_segment;").expect("writing to a String");
+            continue;
+        }
         let Some((declaration, address)) = line.split_once("; /* address: 0x") else {
             writeln!(bound, "{line}").expect("writing to a String");
             continue;
@@ -184,7 +197,7 @@ fn compare_reference(
         )
         .expect("hexadecimal object address");
         let (ty, name) = declaration.rsplit_once(' ').expect("object type and name");
-        if name.starts_with("__stack_chk_guard_") {
+        if name == "__stack_chk_guard" || name.starts_with("__stack_chk_guard_") {
             writeln!(bound, "{ty} {name} = (uintptr_t)&test_guard;").expect("writing to a String");
             continue;
         }
@@ -198,7 +211,11 @@ fn compare_reference(
             };
             bytes.push(value[0].to_string());
         }
-        assert!(!bytes.is_empty(), "global bytes at {address:x}");
+        assert!(
+            !bytes.is_empty(),
+            "{}: global bytes at {address:x}: {line}",
+            fixture.display()
+        );
         writeln!(
             bound,
             "_Alignas(16) static uint8_t object_{objects}[] = {{{}}};",

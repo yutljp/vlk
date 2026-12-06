@@ -29,8 +29,7 @@ fn <unnamed> @ 0x0 (size 28)
 -- decompile
 /* vlk pseudo-C: sub_1c @ 0x1c */
 int32_t sub_1c(uint32_t a0) {
-    a0 += 2;
-    return ((uint64_t (*)())(uintptr_t)vlk_dynamic_call_target())();
+    return ((uint64_t (*)())(uintptr_t)vlk_dynamic_call_target())(a0 + 2);
 }
 -- signature
 int32_t (uint32_t a0)
@@ -39,10 +38,9 @@ int32_t (uint32_t a0)
 -- ir
 fn <unnamed> @ 0x1c (size 8)
   blk0 @ 0x1c:
-    x0 = (((x0 & #0xffffffff) + #0x2) & #0xffffffff)
   blk1 @ 0x20:
-    v1:x0, x1, d0, d1 = call <dynamic>
-    ret v1
+    v2:x0, x1, d0, d1 = call <dynamic>((((x0 & #0xffffffff) + #0x2) & #0xffffffff))
+    ret v2
 -- card
 {"addr":"0x1c","approxTokens":108,"blocks":2,"hardReasons":[],"name":null,"nameSources":["prologue"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":8,"sizeEstimated":true,"unsupported":0}
 

@@ -230,9 +230,26 @@ pub fn build(ir: &FunctionIr) -> Option<Ssa> {
                 let (writes, reads) = statement_registers(stmt);
                 // A call reads its argument registers whether or not it also
                 // names one, as the address it calls through.
-                let unnamed: Vec<u16> = match stmt {
-                    Stmt::Call { .. } => {
+                let unnamed: Vec<u16> = match &*stmt {
+                    Stmt::Call {
+                        convention,
+                        through,
+                        ..
+                    } => {
                         let mut sources = stmt.unnamed_call_reads();
+                        // A register the call reads besides its arguments that holds the
+                        // address it calls through is read too once a variable holds the
+                        // address instead.
+                        if let Some(through) = through {
+                            let mut addressing = HashSet::new();
+                            vlk_ir::ir::visit::collect_reads(through, &mut addressing);
+                            sources.extend(
+                                convention
+                                    .call_extra()
+                                    .iter()
+                                    .filter(|register| addressing.contains(register)),
+                            );
+                        }
                         sources.extend_from_slice(stmt.declared_call_reads());
                         sources.extend(
                             stmt.preserved_output_sources()

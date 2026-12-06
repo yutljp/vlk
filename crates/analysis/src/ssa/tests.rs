@@ -1752,6 +1752,51 @@ fn scratch_call_reads_name_vector_data_in_a_float_argument_register() {
     assert!(super::split::scratch_call_reads(&block(load(0))).is_empty());
 }
 
+#[test]
+fn a_call_through_rax_reads_it_as_scratch_once_a_variable_holds_the_address() {
+    // rax = [0x4000]; call rax; ret: the vector count `SysV` reads in al is the
+    // address, so splitting the address into a variable leaves al scratch.
+    let mut ir = FunctionIr::single_block(
+        Isa::X86_64,
+        vec![
+            assign(
+                0,
+                Expr::Load {
+                    addr: Box::new(Expr::Const(0x4000)),
+                    width: 8,
+                    signed: false,
+                },
+            ),
+            Stmt::Call {
+                kind: vlk_types::types::CallKind::Invoke,
+                target: None,
+                through: Some(Expr::reg(0, 64)),
+                convention: vlk_types::types::Convention::SysV,
+                args: None,
+                floats_named: false,
+                abi: None,
+                outputs: Vec::new(),
+                clobbers: None,
+                via: None,
+                at: None,
+            },
+            Stmt::Ret {
+                value: Expr::Const(0),
+                at: None,
+            },
+        ],
+    );
+    assert_eq!(
+        super::split::scratch_call_reads(&ir).get(&(ir.blocks[0].start, 1)),
+        Some(&[0].into_iter().collect())
+    );
+    super::split::split_variables(&mut ir, &[0]);
+    assert!(matches!(
+        &ir.blocks[0].stmts[1],
+        Stmt::Call { through: Some(Expr::Reg { index, .. }), .. } if *index != 0
+    ));
+}
+
 /// A function that returns `rax` and `rdx`, having written the low byte of
 /// `rdx` alone; `rdx` is a parameter when `taken`.
 fn byte_in_a_second_result(taken: bool, convention: vlk_types::types::Convention) -> FunctionIr {

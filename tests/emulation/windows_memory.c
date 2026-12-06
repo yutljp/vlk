@@ -87,7 +87,6 @@ EXPORT unsigned virtual_boundaries(void) {
     unsigned result = VirtualProtect(p + 0xfff, 2, 2, &previous) && previous == 4;
     result &= VirtualProtect(p + 0x1000, 1, 4, &previous) && previous == 2;
     result &= VirtualProtect(p + 0x2000, 1, 4, &previous) && previous == 4;
-    result &= !VirtualProtect(p, 1, 4, 0);
     result &= VirtualProtect(p, 1, 4, &previous) && previous == 2;
     result &= VirtualFree(p, 0, 0x4000) != 0;
     result &= !VirtualProtect(p, 1, 4, &previous);
@@ -102,6 +101,12 @@ EXPORT unsigned virtual_boundaries(void) {
     return result;
 }
 
+// Windows fails the call; Wine faults on the null pointer instead, so the
+// program's own run leaves it out.
+EXPORT unsigned virtual_null_output(void) {
+    void *p = VirtualAlloc(0, 0x1000, 0x3000, 4);
+    return p && !VirtualProtect(p, 1, 4, 0);
+}
 EXPORT word heap_oversize(word size) {
     handle heap = GetProcessHeap();
     SetLastError(73);

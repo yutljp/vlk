@@ -512,7 +512,7 @@ fn windows_heap_and_virtual_memory() {
                     }
                 }
             }
-            for function in ["virtual_boundaries", "dynamic_heap"] {
+            for function in ["virtual_boundaries", "virtual_null_output", "dynamic_heap"] {
                 let report = interfaces.check(&path, &binary, function, options());
                 assert_eq!(
                     report["returnValue"], "0x1",

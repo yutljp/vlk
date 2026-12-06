@@ -1418,7 +1418,8 @@ fn windows_reference_timeout() {
 fn windows_matches_wine() {
     let mut differences = Vec::new();
     // Wine refuses a prefix whose parent another user owns, as the repository
-    // is when CI mounts it into a container running as root.
+    // is when CI mounts it into a container running as root; and it crashes
+    // in CI when TMPDIR names another directory.
     let scratch = std::env::temp_dir().join(format!("vlk-wine-{}", std::process::id()));
     let prefix = scratch.join("prefix");
     let runtime = scratch.join("runtime");
@@ -1433,7 +1434,6 @@ fn windows_matches_wine() {
             .arg("-i")
             .env("WINEPREFIX", &prefix)
             .env("XDG_RUNTIME_DIR", &runtime)
-            .env("TMPDIR", &runtime)
             .env("WINEDEBUG", "-all"),
         0,
         "initialization",
@@ -1449,7 +1449,6 @@ fn windows_matches_wine() {
                     .env("WINEPREFIX", &prefix)
                     .env("WINEDEBUG", "-all")
                     .env("XDG_RUNTIME_DIR", &runtime)
-                    .env("TMPDIR", &runtime)
                     .args([
                         "reg",
                         "add",
@@ -1476,7 +1475,6 @@ fn windows_matches_wine() {
                 .env("WINEPREFIX", &prefix)
                 .env("WINEDEBUG", "-all")
                 .env("XDG_RUNTIME_DIR", &runtime)
-                .env("TMPDIR", &runtime)
                 .arg(fixtures().join(format!("{architecture}.probe.exe"))),
             37,
             &format!("{architecture}-probe"),
@@ -1504,7 +1502,6 @@ fn windows_matches_wine() {
                         .env("WINEPREFIX", &prefix)
                         .env("WINEDEBUG", "-all")
                         .env("XDG_RUNTIME_DIR", &runtime)
-                        .env("TMPDIR", &runtime)
                         .current_dir(fixtures())
                         .arg(&path),
                     &phase,

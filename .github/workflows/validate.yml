@@ -73,7 +73,7 @@ jobs:
           key: validate-kept-${{ matrix.shard }}-${{ github.sha }}
           restore-keys: validate-kept-${{ matrix.shard }}-
       - run: >
-          chmod +x validate-runner &&
+          chmod +x validate-runner && mkdir -p target &&
           docker run --rm -v "$PWD:/work" -e VLK_REQUIRE_SOLVER=1
           -e "VLK_VALIDATE_SHARD=${{ matrix.shard }}/$SHARDS" vlk-reference
           ./validate-runner --nocapture 2>&1 | tee validate.log; exit "${PIPESTATUS[0]}"

@@ -249,11 +249,15 @@ impl Side {
             } else {
                 byte
             };
-            memory = format!(
-                "(store {memory} (bvadd {address} {}) ((_ extract {} {first}) {stored}))",
-                constant(u64::from(place)),
-                first + 7,
-            );
+            let at = format!("(bvadd {address} {})", constant(u64::from(place)));
+            let value = format!("((_ extract {} {first}) {stored})", first + 7);
+            memory = match crate::smt::within_constant_data("at") {
+                Some(within) => {
+                    let before = script.define(MEMORY, memory);
+                    format!("(let ((at {at})) (ite {within} {before} (store {before} at {value})))")
+                }
+                None => format!("(store {memory} {at} {value})"),
+            };
         }
         self.memory = script.define(MEMORY, memory);
     }

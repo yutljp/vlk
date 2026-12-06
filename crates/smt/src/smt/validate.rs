@@ -130,6 +130,15 @@ fn constant_reads<'b>(
             visit(expr, &mut reads);
         }
     }
+    // Filling short gaps keeps the ranges a store is tested against few.
+    let addresses: Vec<u64> = reads.keys().copied().collect();
+    for pair in addresses.windows(2) {
+        if let Ok(gap @ 1..=64) = u8::try_from(pair[1] - pair[0] - 1)
+            && let Some(bytes) = constant_bytes(pair[0] + 1, gap)
+        {
+            reads.extend((pair[0] + 1..).zip(bytes));
+        }
+    }
     reads
 }
 
@@ -274,7 +283,13 @@ fn applied(
         }
         return;
     }
-    let reads = constant_reads(before.iter().chain(&ir.blocks));
+    // Only a pass that replaces loads by the bytes they read needs them;
+    // other checks stay as fast without.
+    let reads = if site == "analysis::fold_constant_data" {
+        constant_reads(before.iter().chain(&ir.blocks))
+    } else {
+        BTreeMap::new()
+    };
     super::with_constant_reads(&reads, || {
         record(site, before, ir, callees, changed, reads.clone())
     });
@@ -779,6 +794,13 @@ impl Script {
             let (name, sort, body) = &self.definitions[index];
             writeln!(script, "(define-fun {name} () {sort} {body})").expect("writing to a String");
         }
+        for name in &free {
+            if self.free[*name] == MEMORY
+                && let Some(held) = super::holds_constant_data(name)
+            {
+                writeln!(script, "(assert {held})").expect("writing to a String");
+            }
+        }
         writeln!(script, "(assert {assertion})").expect("writing to a String");
         (script, symbols)
     }
@@ -816,10 +838,15 @@ impl Script {
     fn clause(&self, body: &str, head: &str) -> (String, bool) {
         let (needed, free) = self.needed(&[body, head]);
         let mut variables = String::new();
+        let mut premises = String::new();
         for name in &free {
             write!(variables, "({name} {})", self.free[*name]).expect("writing to a String");
+            if self.free[*name] == MEMORY
+                && let Some(held) = super::holds_constant_data(name)
+            {
+                write!(premises, "{held} ").expect("writing to a String");
+            }
         }
-        let mut premises = String::new();
         let mut applications: Vec<(&str, &str, &[String])> = Vec::new();
         for &index in &needed {
             let (name, sort, body) = &self.definitions[index];
@@ -972,11 +999,17 @@ impl Block {
                     } else {
                         byte
                     };
-                    memory = format!(
-                        "(store {memory} (bvadd {address} {}) ((_ extract {} {first}) {stored}))",
-                        constant(u64::from(place)),
-                        first + 7,
-                    );
+                    let at = format!("(bvadd {address} {})", constant(u64::from(place)));
+                    let value = format!("((_ extract {} {first}) {stored})", first + 7);
+                    memory = match super::within_constant_data("at") {
+                        Some(within) => {
+                            let before = self.define(MEMORY, memory);
+                            format!(
+                                "(let ((at {at})) (ite {within} {before} (store {before} at {value})))"
+                            )
+                        }
+                        None => format!("(store {memory} {at} {value})"),
+                    };
                 }
                 self.memory = self.define(MEMORY, memory);
             }

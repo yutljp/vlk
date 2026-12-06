@@ -349,8 +349,8 @@ thread_local! {
         const { std::cell::RefCell::new(BTreeMap::new()) };
 }
 
-/// Runs `f` with the bytes `reads` taken to stay as given: a load reads one
-/// of them at its address, whatever memory holds.
+/// Runs `f` with memory taken to hold the bytes `reads` wherever its
+/// state is unknown: on entry and after a call.
 pub(crate) fn with_constant_reads<R>(reads: &BTreeMap<u64, u8>, f: impl FnOnce() -> R) -> R {
     let saved = CONSTANT_READS.replace(reads.clone());
     let result = f();
@@ -358,28 +358,47 @@ pub(crate) fn with_constant_reads<R>(reads: &BTreeMap<u64, u8>, f: impl FnOnce()
     result
 }
 
-fn expr_address(addr: &Expr, byte: u8) -> Option<u64> {
-    match addr {
-        Expr::Const(address) => address.checked_add(u64::from(byte)),
-        _ => None,
-    }
-}
-
-/// The 8-bit term of the byte at `address + byte`, `known` when the address is a
-/// constant.
-fn constant_byte(known: Option<u64>, address: &str, byte: u8, memory: &str) -> String {
+/// That the byte at `address` is one of the constant bytes, which a store
+/// leaves as it is; none when there are none.
+pub(crate) fn within_constant_data(address: &str) -> Option<String> {
     CONSTANT_READS.with_borrow(|reads| {
-        if let Some(value) = known.and_then(|known| reads.get(&known)) {
-            return format!("#x{value:02x}");
-        }
-        let address = binary("bvadd", address, &constant(u64::from(byte)));
-        let mut term = format!("(select {memory} {address})");
-        if known.is_none() {
-            for (at, value) in reads {
-                term = format!("(ite (= {address} {}) #x{value:02x} {term})", constant(*at));
+        let mut runs: Vec<(u64, u64)> = Vec::new();
+        for &at in reads.keys() {
+            match runs.last_mut() {
+                Some((_, last)) if last.checked_add(1) == Some(at) => *last = at,
+                _ => runs.push((at, at)),
             }
         }
-        term
+        (!runs.is_empty()).then(|| {
+            let mut within = String::from("(or");
+            for (first, last) in runs {
+                within.push_str(&format!(
+                    " (and (bvuge {address} {}) (bvule {address} {}))",
+                    constant(first),
+                    constant(last)
+                ));
+            }
+            within.push(')');
+            within
+        })
+    })
+}
+
+/// That the memory `memory` holds the constant bytes, as a conjunction; none
+/// when there are none.
+pub(crate) fn holds_constant_data(memory: &str) -> Option<String> {
+    CONSTANT_READS.with_borrow(|reads| {
+        (!reads.is_empty()).then(|| {
+            let mut held = String::from("(and");
+            for (address, value) in reads {
+                held.push_str(&format!(
+                    " (= (select {memory} {}) #x{value:02x})",
+                    constant(*address)
+                ));
+            }
+            held.push(')');
+            held
+        })
     })
 }
 
@@ -416,14 +435,12 @@ pub(crate) fn memory_value_resolved(
             width,
             signed: is_signed,
         } => {
-            let addr_expr = addr;
             let addr = memory_value_resolved(addr, registers, memory, big_endian, resolved);
             defined.push(addr.defined);
             let mut loaded = constant(0);
             for byte in 0..*width {
-                let byte_value =
-                    constant_byte(expr_address(addr_expr, byte), &addr.term, byte, memory);
-                let byte_value = format!("((_ zero_extend 56) {byte_value})");
+                let address = binary("bvadd", &addr.term, &constant(u64::from(byte)));
+                let byte_value = format!("((_ zero_extend 56) (select {memory} {address}))");
                 let place = if big_endian { *width - 1 - byte } else { byte };
                 loaded = binary(
                     "bvor",

@@ -12,7 +12,8 @@
 //! - Nothing after a division by zero is compared, as on x86.
 //! - On 32-bit address architectures the stack pointer starts clear of zero and of the
 //!   top of the address space, aligned as the entry alignment says.
-//! - The bytes in `constant_reads` are the binary's and never written.
+//! - Memory holds the bytes in `constant_reads` on entry and after each call, and a store
+//!   leaves them as they are.
 
 mod abstraction;
 mod bitwuzla;

@@ -2863,4 +2863,21 @@ fn loads_read_the_constant_data_at_computed_addresses() {
         with(vec![block(0, vec![ret(load(Expr::Const(0x1020)))])], &data),
         Verdict::Proved
     );
+    // A store landing on the data leaves it as it is.
+    let stored = vec![block(
+        0,
+        vec![store(r(0), Expr::Const(0)), ret(load(Expr::Const(0x1020)))],
+    )];
+    let mut application = application(
+        stored,
+        vec![block(
+            0,
+            vec![store(r(0), Expr::Const(0)), ret(Expr::Const(0x1234))],
+        )],
+    );
+    application.constant_reads = data.into_iter().collect();
+    assert_eq!(
+        check(&application, 50_000_000, 1_000_000_000),
+        Verdict::Proved
+    );
 }

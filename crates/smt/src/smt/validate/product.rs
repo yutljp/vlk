@@ -12,6 +12,7 @@
 //! - Nothing after a division by zero is compared, as on x86.
 //! - On 32-bit address architectures the stack pointer starts clear of zero and of the
 //!   top of the address space, aligned as the entry alignment says.
+//! - The bytes in `constant_reads` are the binary's and never written.
 
 mod abstraction;
 mod bitwuzla;
@@ -175,6 +176,8 @@ pub struct Application {
     pub narrow_registers: BTreeSet<u16>,
     /// Parameters the function enters with in two registers, low half first.
     pub entry_pairs: BTreeMap<u16, (u16, u16)>,
+    /// Bytes of the binary's constant data that loads of constant addresses read.
+    pub constant_reads: BTreeMap<u64, u8>,
 }
 
 impl Application {
@@ -213,6 +216,7 @@ impl Application {
             scratch_reads,
             narrow_registers,
             entry_pairs,
+            constant_reads,
         } = self;
         let mut hashing = Hashing(sha2::Sha256::new());
         // Debug output escapes line breaks inside values, so each field ends
@@ -228,7 +232,7 @@ impl Application {
              narrow_results {narrow_results:?}\n\
              without_result_address {without_result_address:?}\n\
              scratch_reads {scratch_reads:?}\nnarrow_registers {narrow_registers:?}\n\
-             entry_pairs {entry_pairs:?}\n"
+             entry_pairs {entry_pairs:?}\nconstant_reads {constant_reads:?}\n"
         )
         .expect("hashing does not fail");
         hashing.0.finalize().into()
@@ -322,6 +326,17 @@ pub fn check_measured(
 }
 
 fn check_with(
+    application: &Application,
+    solver: &mut Solver,
+    rlimit: u64,
+    bounded_rlimit: u64,
+) -> Verdict {
+    crate::smt::with_constant_reads(&application.constant_reads, || {
+        check_reading(application, solver, rlimit, bounded_rlimit)
+    })
+}
+
+fn check_reading(
     application: &Application,
     solver: &mut Solver,
     rlimit: u64,

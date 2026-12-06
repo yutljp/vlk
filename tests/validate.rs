@@ -54,7 +54,28 @@ fn decompile(fixture: &std::path::Path, each: &mut dyn FnMut()) {
     if let Ok(mut binary) =
         Binary::open_input(&common::fixtures_dir().join(fixture), None, &options)
     {
-        let addresses: Vec<u64> = binary.image().functions.keys().copied().collect();
+        let image = binary.image();
+        let pointer = u64::from(vlk::arch::pointer_bytes(image.isa));
+        let mut ranges = Vec::new();
+        for section in &image.constant_sections {
+            // The loader fills the import slots when the program starts.
+            let mut start = section.start;
+            let slots = image
+                .imports
+                .range(section.start.saturating_sub(pointer - 1)..section.end)
+                .map(|(slot, _)| *slot);
+            for end in slots.chain([section.end]) {
+                if let Some(bytes) = (start < end)
+                    .then(|| image.read_vaddr(start, end - start))
+                    .flatten()
+                {
+                    ranges.push((start, bytes.to_vec()));
+                }
+                start = start.max(end.saturating_add(pointer));
+            }
+        }
+        validate::constant_data(ranges);
+        let addresses: Vec<u64> = image.functions.keys().copied().collect();
         for address in addresses {
             let _ = binary.decompile(address, None, None);
             each();

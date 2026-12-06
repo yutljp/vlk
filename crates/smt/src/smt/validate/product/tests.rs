@@ -88,6 +88,7 @@ fn application(before: Vec<Block>, after: Vec<Block>) -> Application {
         scratch_reads: BTreeMap::new(),
         narrow_registers: BTreeSet::new(),
         entry_pairs: BTreeMap::new(),
+        constant_reads: BTreeMap::new(),
     }
 }
 
@@ -126,6 +127,7 @@ fn assuming(
             scratch_reads: BTreeMap::new(),
             narrow_registers: BTreeSet::new(),
             entry_pairs: BTreeMap::new(),
+            constant_reads: BTreeMap::new(),
         },
         50_000_000,
         1_000_000_000,
@@ -158,6 +160,7 @@ fn aligned(
             scratch_reads: BTreeMap::new(),
             narrow_registers: BTreeSet::new(),
             entry_pairs: BTreeMap::new(),
+            constant_reads: BTreeMap::new(),
         },
         50_000_000,
         1_000_000_000,
@@ -917,6 +920,7 @@ fn functions_are_compared_across_blocks_and_loops() {
                 scratch_reads: BTreeMap::new(),
                 narrow_registers: narrow,
                 entry_pairs: [(5000, (0, 1))].into(),
+                constant_reads: BTreeMap::new(),
             },
             50_000_000,
             1_000_000_000,
@@ -959,6 +963,7 @@ fn functions_are_compared_across_blocks_and_loops() {
                 scratch_reads: BTreeMap::new(),
                 narrow_registers: if narrow { [13].into() } else { BTreeSet::new() },
                 entry_pairs: BTreeMap::new(),
+                constant_reads: BTreeMap::new(),
             },
             50_000_000,
             1_000_000_000,
@@ -1610,6 +1615,7 @@ fn functions_are_compared_across_blocks_and_loops() {
             scratch_reads: BTreeMap::new(),
             narrow_registers: BTreeSet::new(),
             entry_pairs: BTreeMap::new(),
+            constant_reads: BTreeMap::new(),
         };
         application.without_result_address = without;
         check(&application, 50_000_000, 1_000_000_000)
@@ -2813,5 +2819,48 @@ fn slow_computations_are_abstracted_alike() {
     assert_eq!(
         abstracted("(declare-const a0 (_ BitVec 64))\n(assert true)\n"),
         None
+    );
+}
+
+#[test]
+fn loads_read_the_constant_data_at_computed_addresses() {
+    if !crate::smt::z3_available("product validation") {
+        return;
+    }
+    let load = |addr| Expr::Load {
+        addr: Box::new(addr),
+        width: 2,
+        signed: false,
+    };
+    let before = vec![block(
+        0,
+        vec![
+            assign(1, Expr::Const(0x1010)),
+            assign(
+                1,
+                load(Expr::Bin {
+                    op: BinOp::Add,
+                    lhs: Box::new(r(1)),
+                    rhs: Box::new(Expr::Const(0x10)),
+                }),
+            ),
+            ret(r(1)),
+        ],
+    )];
+    let folded = |value| vec![block(0, vec![ret(Expr::Const(value))])];
+    let with = |after, reads: &[(u64, u8)]| {
+        let mut application = application(before.clone(), after);
+        application.constant_reads = reads.iter().copied().collect();
+        check(&application, 50_000_000, 1_000_000_000)
+    };
+    let data = [(0x1020, 0x34), (0x1021, 0x12)];
+    assert_eq!(with(folded(0x1234), &data), Verdict::Proved);
+    assert!(not_proved(&with(folded(0x1235), &data)));
+    assert!(not_proved(&with(folded(0x1234), &[])));
+    // Memory beyond the data stays unknown.
+    assert!(not_proved(&with(folded(0x1234), &data[..1])));
+    assert_eq!(
+        with(vec![block(0, vec![ret(load(Expr::Const(0x1020)))])], &data),
+        Verdict::Proved
     );
 }

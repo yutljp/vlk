@@ -95,6 +95,54 @@ pub struct Recorded {
     pub fingerprints: BTreeMap<usize, u64>,
 }
 
+static CONSTANT_DATA: std::sync::RwLock<Vec<(u64, Vec<u8>)>> = std::sync::RwLock::new(Vec::new());
+
+/// Sets the bytes of the binary decompiled next that are taken never to
+/// change: its constant data, by start address. A load of a constant
+/// address within them reads them in every check.
+///
+/// # Panics
+///
+/// When a thread setting them before panicked.
+pub fn constant_data(ranges: Vec<(u64, Vec<u8>)>) {
+    *CONSTANT_DATA.write().expect("constant data") = ranges;
+}
+
+/// The bytes of the constant data that loads of constant addresses in
+/// `blocks` read.
+fn constant_reads<'b>(
+    blocks: impl IntoIterator<Item = &'b vlk_ir::ir::Block>,
+) -> BTreeMap<u64, u8> {
+    fn visit(expr: &Expr, reads: &mut BTreeMap<u64, u8>) {
+        if let Expr::Load { addr, width, .. } = expr
+            && let Expr::Const(address) = addr.as_ref()
+            && let Some(bytes) = constant_bytes(*address, *width)
+        {
+            reads.extend((*address..).zip(bytes));
+        }
+        for child in vlk_ir::ir::visit::children(expr) {
+            visit(child, reads);
+        }
+    }
+    let mut reads = BTreeMap::new();
+    for stmt in blocks.into_iter().flat_map(|block| &block.stmts) {
+        for expr in expressions(stmt) {
+            visit(expr, &mut reads);
+        }
+    }
+    reads
+}
+
+fn constant_bytes(address: u64, width: u8) -> Option<Vec<u8>> {
+    let end = address.checked_add(u64::from(width))?;
+    let ranges = CONSTANT_DATA.read().expect("constant data");
+    ranges.iter().find_map(|(start, bytes)| {
+        let offset = usize::try_from(address.checked_sub(*start)?).ok()?;
+        (end - start <= bytes.len() as u64)
+            .then(|| bytes[offset..offset + usize::from(width)].to_vec())
+    })
+}
+
 /// Starts recording, naming what is decompiled next in each obligation.
 ///
 /// # Panics
@@ -226,6 +274,20 @@ fn applied(
         }
         return;
     }
+    let reads = constant_reads(before.iter().chain(&ir.blocks));
+    super::with_constant_reads(&reads, || {
+        record(site, before, ir, callees, changed, reads.clone())
+    });
+}
+
+fn record(
+    site: &'static str,
+    before: Vec<vlk_ir::ir::Block>,
+    ir: &FunctionIr,
+    callees: &vlk_analysis::passes::Callees,
+    changed: bool,
+    constant_reads: BTreeMap<u64, u8>,
+) {
     // The checks see what the architecture does where the IR leaves it
     // open.
     let checked;
@@ -363,6 +425,7 @@ fn applied(
                     })
                     .collect(),
                 returned: returned(ir),
+                constant_reads,
             };
             if let Some((_, each)) = &mut state.revisit {
                 each(whole);
@@ -1319,6 +1382,7 @@ mod tests {
                 scratch_reads: BTreeMap::new(),
                 narrow_registers: BTreeSet::new(),
                 entry_pairs: BTreeMap::new(),
+                constant_reads: BTreeMap::new(),
             },
             50_000_000,
             1_000_000_000,

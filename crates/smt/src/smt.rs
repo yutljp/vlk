@@ -344,6 +344,45 @@ pub fn resolved_value(expr: &Expr, operands: &[(&Expr, &str)]) -> Value {
     memory_value_resolved(expr, &BTreeMap::new(), "memory", false, operands)
 }
 
+thread_local! {
+    static CONSTANT_READS: std::cell::RefCell<BTreeMap<u64, u8>> =
+        const { std::cell::RefCell::new(BTreeMap::new()) };
+}
+
+/// Runs `f` with the bytes `reads` taken to stay as given: a load reads one
+/// of them at its address, whatever memory holds.
+pub(crate) fn with_constant_reads<R>(reads: &BTreeMap<u64, u8>, f: impl FnOnce() -> R) -> R {
+    let saved = CONSTANT_READS.replace(reads.clone());
+    let result = f();
+    CONSTANT_READS.set(saved);
+    result
+}
+
+fn expr_address(addr: &Expr, byte: u8) -> Option<u64> {
+    match addr {
+        Expr::Const(address) => address.checked_add(u64::from(byte)),
+        _ => None,
+    }
+}
+
+/// The 8-bit term of the byte at `address + byte`, `known` when the address is a
+/// constant.
+fn constant_byte(known: Option<u64>, address: &str, byte: u8, memory: &str) -> String {
+    CONSTANT_READS.with_borrow(|reads| {
+        if let Some(value) = known.and_then(|known| reads.get(&known)) {
+            return format!("#x{value:02x}");
+        }
+        let address = binary("bvadd", address, &constant(u64::from(byte)));
+        let mut term = format!("(select {memory} {address})");
+        if known.is_none() {
+            for (at, value) in reads {
+                term = format!("(ite (= {address} {}) #x{value:02x} {term})", constant(*at));
+            }
+        }
+        term
+    })
+}
+
 /// The value of `expr`, with memory holding the most significant byte of
 /// a value first when `big_endian`, and `resolved` giving the terms of the
 /// operands it lists.
@@ -377,12 +416,14 @@ pub(crate) fn memory_value_resolved(
             width,
             signed: is_signed,
         } => {
+            let addr_expr = addr;
             let addr = memory_value_resolved(addr, registers, memory, big_endian, resolved);
             defined.push(addr.defined);
             let mut loaded = constant(0);
             for byte in 0..*width {
-                let address = binary("bvadd", &addr.term, &constant(u64::from(byte)));
-                let byte_value = format!("((_ zero_extend 56) (select {memory} {address}))");
+                let byte_value =
+                    constant_byte(expr_address(addr_expr, byte), &addr.term, byte, memory);
+                let byte_value = format!("((_ zero_extend 56) {byte_value})");
                 let place = if big_endian { *width - 1 - byte } else { byte };
                 loaded = binary(
                     "bvor",

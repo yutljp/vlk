@@ -62,6 +62,10 @@ Checks that need a tool that is not installed (an SMT solver, a cross compiler, 
 print a skip line and pass. Set `VLK_REQUIRE_TOOLS=1` to make them fail instead, as CI does. The
 SMT checks are described in [SMT_RULES.md](SMT_RULES.md).
 
+The [CI workflow](../.github/workflows/ci.yml) runs the tests on Linux x86-64 for every push. It
+runs them on macOS or on Linux AArch64 only when started by hand (`gh workflow run ci.yml -f
+host=macos`), for a change to host-specific code or before a release.
+
 The rewrite validation (`tests/validate.rs`) is too long for every change. The
 [Validate workflow](../.github/workflows/validate.yml) runs it after each push to `main`, split
 over parallel jobs with `VLK_VALIDATE_SHARD`; a newer push cancels it, and the kept answers make

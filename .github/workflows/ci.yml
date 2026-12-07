@@ -39,7 +39,8 @@ jobs:
       - run: cargo clippy --workspace --all-targets -- -D warnings
 
   # Tests run in the reference environment, docker/Dockerfile, whose compiler
-  # versions are pinned, split across runners by nextest; five balance the longest tests best.
+  # versions are pinned, shared among five runners by the seconds each took
+  # (tests/test_seconds.tsv), so no runner gets several of the longest.
   test:
     if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-24.04
@@ -71,7 +72,8 @@ jobs:
           -v "$PWD:/work"
           -v "$HOME/.cargo/registry:/root/.cargo/registry"
           -e CARGO_TERM_COLOR -e CARGO_INCREMENTAL -e PARTITIONS -e VLK_REQUIRE_TOOLS=1 vlk-reference
-          sh -c 'cargo nextest run --workspace --profile ci --partition "count:${{ matrix.partition }}/$PARTITIONS"
+          sh -c 'cargo nextest run --workspace --profile ci
+          -E "$(uv run --no-project python -I tests/scripts/test_partition.py ${{ matrix.partition }} $PARTITIONS)"
           && if [ "${{ matrix.partition }}" = 1 ]; then cargo test --workspace --doc; fi'
       - if: always()
         run: |
@@ -80,6 +82,18 @@ jobs:
             grep -ho 'SKIP [^<&]*' target/nextest/ci/junit.xml | sort | uniq -c || echo 'no test skipped'
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+      # The seconds the tests took, to refresh tests/test_seconds.tsv from.
+      - if: always()
+        run: >
+          docker run --rm -v "$PWD:/work" vlk-reference
+          sh -c 'uv run --no-project python -I tests/scripts/test_partition.py --seconds target/nextest/ci/junit.xml
+          > test-seconds.tsv'
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-seconds-${{ matrix.partition }}
+          path: test-seconds.tsv
+          retention-days: 7
       # Some expected outputs differ on Linux; on failure, the failed tests run
       # again writing what they expect, to review and commit from another machine.
       - if: failure()

@@ -65,6 +65,15 @@ The [CI workflow](../.github/workflows/ci.yml) runs the tests on Linux x86-64 fo
 runs them on macOS or on Linux AArch64 only when started by hand (`gh workflow run ci.yml -f
 host=macos`), for a change to host-specific code or before a release.
 
+The Linux run shares the tests among five jobs by the seconds each took, listed in
+[test_seconds.tsv](../tests/test_seconds.tsv), so that no job gets several of the longest; a test
+not listed runs in the last job. When the jobs drift apart, download the `test-seconds-N`
+artifacts of a run and write the table again:
+
+```bash
+uv run tests/scripts/test_partition.py --table test-seconds-*/test-seconds.tsv > tests/test_seconds.tsv
+```
+
 The rewrite validation (`tests/validate.rs`) is too long for every change. The
 [Validate workflow](../.github/workflows/validate.yml) runs it after each push to `main`, split
 over parallel jobs with `VLK_VALIDATE_SHARD`; a newer push cancels it, and the kept answers make

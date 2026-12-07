@@ -1988,3 +1988,56 @@ fn a_parameter_handed_on_where_a_callee_takes_a_pointer_is_one() {
         ]
     );
 }
+
+#[test]
+fn a_store_stored_over_before_any_read_reads_no_argument() {
+    // push rdx (only to align the stack); rdx = 7; [rsp] = rdi; ret
+    let rsp = vlk_arch::arch::stack_pointer(Isa::X86_64);
+    let slot = Expr::bin(BinOp::Sub, Expr::reg(rsp, 64), Expr::Const(8));
+    let body = |overwrite: bool| {
+        let mut stmts = vec![
+            Stmt::Store {
+                addr: slot.clone(),
+                value: Expr::reg(2, 64),
+                width: 8,
+                at: None,
+            },
+            Stmt::Assign {
+                dest: RegRef {
+                    index: 2,
+                    width: 64,
+                },
+                value: Expr::Const(7),
+                at: None,
+            },
+        ];
+        if overwrite {
+            stmts.push(Stmt::Store {
+                addr: slot.clone(),
+                value: Expr::reg(7, 64),
+                width: 8,
+                at: None,
+            });
+        }
+        stmts.push(Stmt::Ret {
+            value: Expr::Const(0),
+            at: None,
+        });
+        recover(
+            &[Block { start: 0, stmts }],
+            Isa::X86_64,
+            Convention::SysV,
+            false,
+        )
+    };
+    let params = |overwrite| {
+        body(overwrite)
+            .params
+            .iter()
+            .map(|param| param.index)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(params(true), vec![7]);
+    // Kept, the stored value may be read by whoever reads the slot.
+    assert!(params(false).contains(&2));
+}

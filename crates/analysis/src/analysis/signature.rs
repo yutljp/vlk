@@ -269,6 +269,10 @@ fn needed_assignments(
                     needed[index][position] = false;
                     continue;
                 }
+                if overwritten(&blocks[index].stmts, position) {
+                    needed[index][position] = false;
+                    continue;
+                }
                 needed[index][position] = true;
                 live.retain(|register| !writes.contains(register));
                 live.extend(reads.iter().copied());
@@ -282,6 +286,42 @@ fn needed_assignments(
             return needed;
         }
     }
+}
+
+/// Whether the store at `position` is stored over again before anything
+/// can read it: the block stores as much to the same address next, with
+/// no load, call or change to the address between.
+fn overwritten(stmts: &[Stmt], position: usize) -> bool {
+    use vlk_ir::ir::visit::reads_memory;
+    let Some(Stmt::Store { addr, width, .. }) = stmts.get(position) else {
+        return false;
+    };
+    let mut address = HashSet::default();
+    reads(addr, &mut address);
+    for stmt in &stmts[position + 1..] {
+        match stmt {
+            Stmt::Store {
+                addr: next,
+                width: next_width,
+                value,
+                ..
+            } => {
+                if reads_memory(next) || reads_memory(value) {
+                    return false;
+                }
+                if next == addr && next_width >= width {
+                    return true;
+                }
+            }
+            Stmt::Assign { dest, value, .. } => {
+                if reads_memory(value) || address.contains(&dest.index) {
+                    return false;
+                }
+            }
+            _ => return false,
+        }
+    }
+    false
 }
 
 #[cfg(test)]
@@ -1004,8 +1044,10 @@ fn register_inputs(
                     }
                 }
                 Stmt::Store { addr, value, .. } => {
-                    reads(addr, &mut used);
-                    reads(value, &mut used);
+                    if needed[index][position] {
+                        reads(addr, &mut used);
+                        reads(value, &mut used);
+                    }
                 }
                 Stmt::Brif { lhs, rhs, .. } => {
                     reads(lhs, &mut used);

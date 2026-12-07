@@ -350,14 +350,42 @@ pub(super) fn body(
     summaries: crate::lift::Summaries<'_>,
 ) -> Option<Arc<Vec<Block>>> {
     let image = &program.image;
-    let Some((size, starts)) = lifted_as(image, addr) else {
+    let Some((size, mut starts)) = lifted_as(image, addr) else {
         return None;
     };
-    if starts.is_empty() {
+    let blocks = if starts.is_empty() {
         lift_shared(program, addr, size, summaries).ok()
     } else {
         crate::lift::lift_shared_with_targets(program, addr, size, &starts, summaries).ok()
+    }?;
+    if !blocks
+        .iter()
+        .any(|block| matches!(block.stmts.last(), Some(Stmt::BrIndirect { .. })))
+    {
+        return Some(blocks);
     }
+    // The blocks a jump table reaches read what the function reads too, as
+    // its full lift finds them.
+    let extent = addr..addr.saturating_add(size);
+    let mut blocks = blocks.as_ref().clone();
+    let mut tables = super::lifted::recover_tables(program, &mut blocks, extent.clone());
+    for _ in 0..4 {
+        let found: HashSet<u64> = tables
+            .iter()
+            .flat_map(super::jump_table::Recovered::targets)
+            .collect();
+        if found.is_subset(&starts) {
+            break;
+        }
+        starts.extend(found);
+        blocks = crate::lift::lift_shared_with_targets(program, addr, size, &starts, summaries)
+            .ok()?
+            .as_ref()
+            .clone();
+        tables = super::lifted::recover_tables(program, &mut blocks, extent.clone());
+    }
+    super::jump_table::apply(&mut blocks, &tables);
+    Some(Arc::new(blocks))
 }
 
 fn lifted_as(image: &Image, addr: u64) -> Option<(u64, HashSet<u64>)> {

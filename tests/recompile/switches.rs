@@ -927,3 +927,49 @@ fn printed_nested_cases_preserve_call_arguments_and_effects() {
         );
     }
 }
+
+#[test]
+fn callers_pass_arguments_only_a_jump_table_case_reads() {
+    let scratch = scratch_dir("jump-table-arguments");
+    let source = scratch.join("pick.c");
+    let object = scratch.join("pick.o");
+    std::fs::write(
+        &source,
+        "__attribute__((noinline)) long pick(int k, long a, long b, long c, long d) {\n\
+         switch (k) {\n\
+         case 0: return a * 3;\n\
+         case 1: return b + 7;\n\
+         case 2: return c ^ 5;\n\
+         case 3: return a - b;\n\
+         case 4: return d * 9;\n\
+         case 5: return c * b;\n\
+         case 6: return a | c;\n\
+         default: return 0;\n\
+         }\n\
+         }\n\
+         long caller(int k) { return pick(k, 1, 2, 3, 4); }\n",
+    )
+    .expect("the generated test files must be writable");
+    let compiled = Command::new(compiler())
+        .args([
+            "--target=x86_64-unknown-linux-gnu",
+            "-O2",
+            "-ffreestanding",
+            "-c",
+        ])
+        .arg(&source)
+        .arg("-o")
+        .arg(&object)
+        .output()
+        .expect("the test compiler must be executable");
+    assert!(compiled.status.success(), "{compiled:?}");
+    let mut binary = Binary::open(&object).expect("the compiled fixture must be readable");
+    let caller = binary
+        .find("caller")
+        .expect("the compiled fixture must contain the caller")
+        .addr;
+    let code = binary
+        .decompile(caller, None, None)
+        .expect("the caller decompiles");
+    assert!(code.contains("pick(a0, 1, 2, 3, 4)"), "{code}");
+}

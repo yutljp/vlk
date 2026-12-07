@@ -785,11 +785,12 @@ fn a_tagged_frame_address_handed_out_reaches_only_its_aligned_block() {
         ));
         stmts.extend(pop(RBX));
         stmts.push(ret());
-        clobbers(&[block(0x1000, stmts)], Convention::SysV, RSP).unwrap()
+        clobbers(&[block(0x1000, stmts)], Convention::SysV, RSP)
     };
-    assert!(!body(0x7, 0).contains(RBX));
-    assert!(!body(0x3, 4).contains(RBX));
-    // A tag or an offset past the alignment may reach the save.
-    assert!(body(0xf, 0).contains(RBX));
-    assert!(body(0x7, 1).contains(RBX));
+    assert!(!body(0x7, 0).unwrap().contains(RBX));
+    assert!(!body(0x3, 4).unwrap().contains(RBX));
+    // A tag or an offset past the alignment may reach the save: whether the
+    // saved register comes back is then not known.
+    assert_eq!(body(0xf, 0), None);
+    assert_eq!(body(0x7, 1), None);
 }

@@ -717,7 +717,8 @@ const VISITS_PER_BLOCK: usize = 64;
 
 /// The registers the function `blocks` lift may return with changed, under
 /// its own `convention`; None when some way out of it is not known, as a
-/// jump through a register, or the stack pointer is not back where it was.
+/// jump through a register, the stack pointer not back where it was, or a
+/// preserved register saved in a frame slot the walk lost track of.
 pub(crate) fn clobbers(blocks: &[Block], convention: Convention, sp: u16) -> Option<Registers> {
     clobbers_knowing(blocks, convention, sp, &|_| None)
 }
@@ -830,6 +831,9 @@ pub(crate) fn clobbers_knowing(
                     let machine_pairs = state.machine.iter().zip(&entry.machine).enumerate();
                     for (index, (held, was)) in machine_pairs {
                         if held != was {
+                            if state.lost && !clobbered.contains(&(index as u16)) {
+                                return None;
+                            }
                             changed.insert(index as u16);
                         }
                     }

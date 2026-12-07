@@ -1,8 +1,8 @@
 # group: variables with unrelated webs before -> after splitting; live phi joins; fixed register bindings; variables with unknown successors
 C/C++ debug: 557 -> 0; 2112; 0; 0
 C/C++ stripped: 185 -> 0; 967; 0; 0
-Go: 21222 -> 0; 97476; 1381; 2
-Rust: 14458 -> 0; 94521; 1084; 189
+Go: 21222 -> 0; 97478; 1381; 2
+Rust: 14444 -> 0; 94365; 1087; 189
 # alt.o | C/C++ stripped: 1 -> 0; 0; 0; 0
 # arm32/aggregate_abi.arm.O0.elf | C/C++ debug: 0 -> 0; 0; 0; 0
 # arm32/aggregate_abi.arm.O2.elf | C/C++ debug: 0 -> 0; 0; 0; 0
@@ -187,7 +187,7 @@ Rust: 14458 -> 0; 94521; 1084; 189
 # compilers/go_probe.go1.24 | Go: 1468 -> 0; 6722; 101; 0
 # compilers/go_probe.go1.25 | Go: 1662 -> 0; 7206; 102; 0
 # compilers/go_probe.go1.26 | Go: 1842 -> 0; 8160; 109; 0
-# compilers/go_probe.go1.27 | Go: 1859 -> 0; 8669; 106; 0
+# compilers/go_probe.go1.27 | Go: 1859 -> 0; 8671; 106; 0
 # compilers/integers.clang15.elf | C/C++ debug: 0 -> 0; 2; 0; 0
 # compilers/integers.clang16.elf | C/C++ debug: 0 -> 0; 2; 0; 0
 # compilers/integers.clang17.elf | C/C++ debug: 0 -> 0; 2; 0; 0
@@ -230,11 +230,11 @@ Rust: 14458 -> 0; 94521; 1084; 189
 # compilers/memory.gcc14.elf | C/C++ debug: 0 -> 0; 1; 0; 0
 # compilers/memory.gcc15.elf | C/C++ debug: 0 -> 0; 1; 0; 0
 # compilers/memory.gcc16.elf | C/C++ debug: 0 -> 0; 1; 0; 0
-# compilers/rust_probe.rust1.100 | Rust: 1345 -> 0; 8611; 94; 0
-# compilers/rust_probe.rust1.66 | Rust: 920 -> 0; 7571; 91; 0
-# compilers/rust_probe.rust1.75 | Rust: 1095 -> 0; 8528; 99; 0
-# compilers/rust_probe.rust1.83 | Rust: 1364 -> 0; 9230; 91; 0
-# compilers/rust_probe.rust1.92 | Rust: 1424 -> 0; 9578; 99; 0
+# compilers/rust_probe.rust1.100 | Rust: 1345 -> 0; 8480; 94; 0
+# compilers/rust_probe.rust1.66 | Rust: 921 -> 0; 7504; 91; 0
+# compilers/rust_probe.rust1.75 | Rust: 1095 -> 0; 8520; 102; 0
+# compilers/rust_probe.rust1.83 | Rust: 1362 -> 0; 9217; 91; 0
+# compilers/rust_probe.rust1.92 | Rust: 1423 -> 0; 9587; 99; 0
 # compilers/structs.clang15.elf | C/C++ debug: 0 -> 0; 5; 0; 0
 # compilers/structs.clang16.elf | C/C++ debug: 0 -> 0; 5; 0; 0
 # compilers/structs.clang17.elf | C/C++ debug: 0 -> 0; 5; 0; 0
@@ -884,12 +884,12 @@ Rust: 14458 -> 0; 94521; 1084; 189
 # riscv64/tail_indirect.O0.elf | C/C++ debug: 0 -> 0; 0; 0; 0
 # riscv64/tail_indirect.O2.elf | C/C++ debug: 0 -> 0; 0; 0; 0
 # riscv64/tail_indirect.O2.nodebug.elf | C/C++ stripped: 0 -> 0; 0; 0; 0
-# rust_demo | Rust: 1422 -> 0; 9568; 96; 0
+# rust_demo | Rust: 1418 -> 0; 9586; 96; 0
 # rust_demo_arm64 | Rust: 1362 -> 0; 7439; 107; 63
-# rust_probe | Rust: 1422 -> 0; 9568; 96; 0
+# rust_probe | Rust: 1418 -> 0; 9586; 96; 0
 # rust_probe_arm64 | Rust: 1362 -> 0; 7439; 107; 63
 # rust_probe_arm64_stripped | Rust: 1320 -> 0; 7421; 108; 63
-# rust_probe_stripped | Rust: 1422 -> 0; 9568; 96; 0
+# rust_probe_stripped | Rust: 1418 -> 0; 9586; 96; 0
 # seh.O0.dll | C/C++ stripped: 0 -> 0; 0; 0; 0
 # seh.O2.dll | C/C++ stripped: 0 -> 0; 0; 0; 0
 # seh_cpp.O0.dll | C/C++ stripped: 0 -> 0; 0; 0; 0

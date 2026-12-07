@@ -71,7 +71,9 @@ over parallel jobs with `VLK_VALIDATE_SHARD`; a newer push cancels it, and the k
 the next run shorter. It reports problems but blocks nothing. The jobs share the fixtures by the
 seconds each took in a run without kept answers, listed in
 [validate_seconds.tsv](../tests/validate_seconds.tsv); update a fixture's row from its progress
-line when it grows or is added.
+line when it grows or is added. A fixture built from the same code as another, as a stripped
+copy, names that one in the third column: it runs right after it in the same job, where the
+answers kept from it leave little to check, and its row gives the seconds of such a run.
 
 ## Updating golden files
 

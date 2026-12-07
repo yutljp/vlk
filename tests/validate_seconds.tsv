@@ -1,4 +1,4 @@
-fixture	seconds
+fixture	seconds	repeats
 arm32/control.thumb.O2.elf	49
 arm32/integers.thumb.O2.elf	62
 arm64_div.o	79
@@ -23,7 +23,8 @@ compilers/rust_probe.rust1.92	3791
 go_probe	6704
 go_probe_arm64	5290
 go_probe_arm64_1_27	5791
-go_stripped_arm64	5692
+go_stripped	140	go_probe
+go_stripped_arm64	110	go_probe_arm64
 metrics/divmod_a64.aarch64.O0.debug.elf	32
 metrics/divmod_a64.aarch64.O0.stripped.elf	32
 metrics/divmod_a64.aarch64.O2.debug.elf	64
@@ -40,11 +41,11 @@ riscv64/calls.O2.o	61
 riscv64/control.O0.elf	37
 riscv64/divmod_a64.O0.elf	85
 riscv64/divmod_x64.O0.elf	79
-rust_demo	5016
-rust_demo_arm64	4714
+rust_demo	95	rust_probe
+rust_demo_arm64	90	rust_probe_arm64
 rust_probe	5526
 rust_probe_arm64	5454
-rust_probe_arm64_stripped	4495
-rust_probe_stripped	4963
+rust_probe_arm64_stripped	130	rust_probe_arm64
+rust_probe_stripped	1450	rust_probe
 type_library_linux_x86_64	60
 x64_div_macho.o	51

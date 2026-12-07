@@ -331,48 +331,87 @@ fn check_one(
     }
 }
 
-/// The fixtures of shard `index` of `count`: largest first, each to the shard with
-/// the least work so far, by the seconds a run without kept answers took on
-/// it, from the progress lines ("N/M fixture: …, Ss of Ts"); one not listed counts
-/// as a second.
+/// The fixtures of shard `index` of `count`, by the seconds a run without kept answers
+/// took on each, from the progress lines ("N/M fixture: …, Ss of Ts"); one not listed
+/// counts as a second. A fixture listed with another whose checks it repeats runs
+/// right after that one in its shard, finding the answers kept, and is listed with the
+/// seconds of such a run. Each fixture with those repeating it goes, largest first, to
+/// the shard with the least work so far.
 fn shard_fixtures(
     fixtures: Vec<std::path::PathBuf>,
     index: usize,
     count: usize,
 ) -> Vec<std::path::PathBuf> {
-    let table = std::fs::read_to_string(common::root().join("tests/validate_seconds.tsv"))
-        .expect("read tests/validate_seconds.tsv");
-    let seconds: BTreeMap<&str, u64> = table
-        .lines()
-        .skip(1)
-        .map(|line| {
-            let (fixture, seconds) = line.split_once('\t').expect("fixture and seconds");
-            (fixture, seconds.parse().expect("seconds"))
-        })
-        .collect();
-    let cost = |fixture: &std::path::Path| {
-        seconds
-            .get(fixture.to_string_lossy().as_ref())
-            .copied()
-            .unwrap_or(1)
-    };
-    let mut order: Vec<_> = fixtures.iter().collect();
-    order.sort_by_key(|fixture| std::cmp::Reverse(cost(fixture)));
+    let table = SecondsTable::read();
+    let name = |fixture: &std::path::Path| fixture.to_string_lossy().into_owned();
+    let present: BTreeSet<String> = fixtures.iter().map(|fixture| name(fixture)).collect();
+    let mut units: BTreeMap<String, Vec<&std::path::PathBuf>> = BTreeMap::new();
+    for fixture in &fixtures {
+        let own = name(fixture);
+        let first = table
+            .repeats
+            .get(&own)
+            .filter(|first| present.contains(*first))
+            .cloned()
+            .unwrap_or(own);
+        units.entry(first).or_default().push(fixture);
+    }
+    let cost = |fixture: &std::path::Path| table.seconds.get(&name(fixture)).copied().unwrap_or(1);
+    let mut order: Vec<_> = units.iter().collect();
+    order.sort_by_key(|(_, members)| {
+        std::cmp::Reverse(members.iter().map(|member| cost(member)).sum::<u64>())
+    });
     let mut loads = vec![0; count];
     let mut mine = BTreeSet::new();
-    for fixture in order {
+    for (first, members) in order {
         let least = (0..count)
             .min_by_key(|shard| loads[*shard])
             .expect("a shard");
-        loads[least] += cost(fixture);
+        loads[least] += members.iter().map(|member| cost(member)).sum::<u64>();
         if least == index {
-            mine.insert(fixture.clone());
+            mine.insert(first.clone());
         }
     }
     fixtures
-        .into_iter()
-        .filter(|fixture| mine.contains(fixture))
+        .iter()
+        .filter(|fixture| mine.contains(&name(fixture)))
+        .flat_map(|fixture| {
+            let mut members = units[&name(fixture)].clone();
+            members.sort_by_key(|member| *member != fixture);
+            members.into_iter().cloned()
+        })
         .collect()
+}
+
+/// `tests/validate_seconds.tsv`: a fixture, its seconds, and the fixture whose checks it
+/// repeats, if any.
+struct SecondsTable {
+    seconds: BTreeMap<String, u64>,
+    repeats: BTreeMap<String, String>,
+}
+
+impl SecondsTable {
+    fn read() -> Self {
+        let text = std::fs::read_to_string(common::root().join("tests/validate_seconds.tsv"))
+            .expect("read tests/validate_seconds.tsv");
+        let mut table = SecondsTable {
+            seconds: BTreeMap::new(),
+            repeats: BTreeMap::new(),
+        };
+        for line in text.lines().skip(1) {
+            let mut columns = line.split('\t');
+            let fixture = columns.next().expect("a fixture").to_owned();
+            let seconds = columns
+                .next()
+                .and_then(|seconds| seconds.parse().ok())
+                .expect("seconds");
+            if let Some(first) = columns.next() {
+                table.repeats.insert(fixture.clone(), first.to_owned());
+            }
+            table.seconds.insert(fixture, seconds);
+        }
+        table
+    }
 }
 
 #[test]
@@ -664,4 +703,47 @@ fn every_fixture_falls_in_one_shard() {
         }
     }
     assert_eq!(seen.len(), fixtures.len());
+}
+
+#[test]
+fn the_seconds_table_lists_fixtures_and_what_they_repeat() {
+    let fixtures: BTreeSet<String> = common::fixtures()
+        .iter()
+        .map(|fixture| fixture.to_string_lossy().into_owned())
+        .collect();
+    let table = SecondsTable::read();
+    for fixture in table.seconds.keys() {
+        assert!(fixtures.contains(fixture), "{fixture} is no fixture");
+    }
+    for (fixture, first) in &table.repeats {
+        assert!(
+            table.seconds.contains_key(first),
+            "{fixture} repeats {first}, not listed"
+        );
+        assert!(
+            !table.repeats.contains_key(first),
+            "{fixture} repeats {first}, which repeats another"
+        );
+    }
+}
+
+#[test]
+fn a_fixture_runs_right_after_the_one_it_repeats() {
+    let fixtures = common::fixtures();
+    let table = SecondsTable::read();
+    for index in 0..12 {
+        let shard: Vec<String> = shard_fixtures(fixtures.clone(), index, 12)
+            .iter()
+            .map(|fixture| fixture.to_string_lossy().into_owned())
+            .collect();
+        for (at, fixture) in shard.iter().enumerate() {
+            if let Some(first) = table.repeats.get(fixture) {
+                let position = shard.iter().position(|other| other == first);
+                assert!(
+                    position.is_some_and(|position| position < at),
+                    "{fixture} runs before {first} or without it"
+                );
+            }
+        }
+    }
 }

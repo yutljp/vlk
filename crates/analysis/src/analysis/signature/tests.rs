@@ -1860,3 +1860,131 @@ fn a_result_address_read_on_entry_is_the_last_parameter_where_it_is_no_argument(
     // Go passes arguments in x8 too.
     assert!(!params(Convention::GoArm64).1);
 }
+
+#[test]
+fn stack_arguments_read_through_are_pointers_to_what_is_read() {
+    // cdecl: the first argument is loaded and indexed by a local count,
+    // the second is only compared, the third is read through directly, and
+    // the fourth and fifth are added to each other before a read.
+    let mask = |value: Expr| Expr::bin(BinOp::And, value, Expr::Const(0xffff_ffff));
+    let argument = |offset: i64| mask(stack_load(4, offset, 4));
+    let byte = |addr: Expr| Expr::Load {
+        addr: Box::new(mask(addr)),
+        width: 1,
+        signed: false,
+    };
+    let blocks = vec![Block {
+        start: 0,
+        stmts: vec![
+            stack_assign(0, argument(4)),
+            stack_assign(1, argument(-8)),
+            stack_assign(
+                2,
+                byte(Expr::bin(
+                    BinOp::Add,
+                    mask(Expr::reg(0, 64)),
+                    mask(Expr::reg(1, 64)),
+                )),
+            ),
+            stack_assign(
+                3,
+                Expr::Select {
+                    cond: vlk_ir::ir::Cond::Eq,
+                    lhs: Box::new(argument(8)),
+                    rhs: Box::new(Expr::Const(3)),
+                    then: Box::new(Expr::Const(1)),
+                    els: Box::new(Expr::Const(0)),
+                },
+            ),
+            stack_assign(
+                6,
+                Expr::Load {
+                    addr: Box::new(mask(Expr::bin(BinOp::Add, argument(12), Expr::Const(2)))),
+                    width: 2,
+                    signed: false,
+                },
+            ),
+            stack_assign(7, byte(Expr::bin(BinOp::Add, argument(16), argument(20)))),
+            Stmt::Ret {
+                value: Expr::bin(
+                    BinOp::Add,
+                    Expr::bin(BinOp::Add, Expr::reg(2, 64), Expr::reg(3, 64)),
+                    Expr::bin(BinOp::Add, Expr::reg(6, 64), Expr::reg(7, 64)),
+                ),
+                at: None,
+            },
+        ],
+    }];
+    let signature = recover(&blocks, Isa::I386, Convention::Cdecl, false);
+    assert_eq!(signature.stack, vec![4, 8, 12, 16, 20]);
+    assert_eq!(
+        signature.stack_pointees,
+        vec![Some(1), None, Some(2), None, None]
+    );
+}
+
+#[test]
+fn a_parameter_handed_on_where_a_callee_takes_a_pointer_is_one() {
+    // rdi goes to a callee directly, rsi through a spill slot, and rdx to
+    // a position the callee does not take a pointer at.
+    let convention = Convention::of(Isa::X86_64, Format::Elf, false);
+    let slot = stack_address(4, -8);
+    let blocks = vec![Block {
+        start: 0,
+        stmts: vec![
+            Stmt::Store {
+                addr: slot.clone(),
+                value: Expr::reg(6, 64),
+                width: 8,
+                at: None,
+            },
+            Stmt::Call {
+                kind: vlk_types::types::CallKind::Invoke,
+                target: Some(0x1000),
+                through: None,
+                convention,
+                args: Some(vec![
+                    Expr::reg(7, 64),
+                    Expr::Load {
+                        addr: Box::new(slot),
+                        width: 8,
+                        signed: false,
+                    },
+                    Expr::reg(2, 64),
+                ]),
+                floats_named: false,
+                abi: None,
+                outputs: vlk_ir::ir::fallback_call_outputs(convention, None),
+                clobbers: None,
+                via: None,
+                at: None,
+            },
+            Stmt::Ret {
+                value: Expr::Const(0),
+                at: None,
+            },
+        ],
+    }];
+    let mut signature = recover(&blocks, Isa::X86_64, convention, false);
+    let types = |signature: &super::Signature| -> Vec<(u16, String)> {
+        signature
+            .params
+            .iter()
+            .map(|param| (param.index, param.ty.to_string()))
+            .collect()
+    };
+    let before = types(&signature);
+    super::hand_on_pointers(&blocks, Isa::X86_64, &mut signature.params, &|_| 0);
+    assert_eq!(types(&signature), before);
+    super::hand_on_pointers(&blocks, Isa::X86_64, &mut signature.params, &|target| {
+        if target == 0x1000 { 0b011 } else { 0 }
+    });
+    assert_eq!(
+        types(&signature),
+        vec![
+            (7, "void *".to_owned()),
+            (6, "void *".to_owned()),
+            (2, "uint64_t".to_owned())
+        ]
+    );
+}

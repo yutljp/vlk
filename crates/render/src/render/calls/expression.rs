@@ -120,6 +120,12 @@ fn declared_argument(
         };
         return Some(super::super::expr::print_declared_value(value, ctx, Some(declared)).text);
     }
+    // A recovered parameter pointing to a structure is declared untyped, as
+    // the function's own output names the structure apart.
+    if site.recovered && ty.pointee_struct().is_some() {
+        let printed = super::super::expr::print_value_at(value, ctx, 64, false);
+        return Some(super::super::conformed(value, printed, Some("void *"), ctx));
+    }
     let recovered_structure = ty.pointee_struct().is_some_and(|name| {
         ctx.ir
             .structures

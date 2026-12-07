@@ -557,6 +557,15 @@ fn pointer_target_anew(expr: &Expr, ctx: &Ctx<'_>) -> Option<CType> {
                 if let Some(target) = ctx.local_element_types.get(name) {
                     return Some(CType::pointer_to(target.clone()));
                 }
+                if let Some(precision) = ctx.local_floats.get(name) {
+                    return Some(CType::Named(
+                        match precision {
+                            vlk_types::types::Precision::Single => "float",
+                            vlk_types::types::Precision::Double => "double",
+                        }
+                        .into(),
+                    ));
+                }
                 if let Some(width) = ctx.local_widths.get(name) {
                     return Some(CType::int(*width, ctx.signed_locals.contains(name)));
                 }

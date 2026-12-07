@@ -1207,7 +1207,7 @@ fn recovered_parameters_changed_by_promotions_keep_prototypes() {
             ],
         );
         let mut functions = vec![callee, caller];
-        crate::service::batch::share_parameters(&mut functions, false);
+        crate::service::batch::share_parameters(&mut functions, false, &|_| false);
         assert_eq!(
             functions[1].callee_parameters.get(&0x1000),
             Some(&vec![ty.clone()])
@@ -1224,4 +1224,62 @@ fn recovered_parameters_changed_by_promotions_keep_prototypes() {
         );
         assert!(!code.contains("narrow();"), "{code}");
     }
+}
+
+#[test]
+fn pointer_parameters_the_debug_information_types_are_shared() {
+    use crate::types::DeclaredSignature;
+    let bytes = CType::pointer_to(CType::Named("unsigned char".into()));
+    let callee = |declared: bool| {
+        let mut callee = analysis(
+            Isa::X86_64,
+            0x1000,
+            "check",
+            vec![Stmt::Ret {
+                value: Expr::Load {
+                    addr: Box::new(Expr::reg(7, 64)),
+                    width: 1,
+                    signed: false,
+                },
+                at: None,
+            }],
+        );
+        callee.ir.params.push(Param {
+            index: 7,
+            name: "s".into(),
+            ty: bytes.clone(),
+        });
+        callee.ir.declared_signature = declared.then(|| DeclaredSignature {
+            params: vec![("s".into(), bytes.clone())],
+            ret: CType::Named("int".into()),
+            variadic: false,
+            abi: Err(crate::types::AbiIssue::UnsupportedType),
+        });
+        callee
+    };
+    let caller = || {
+        analysis(
+            Isa::X86_64,
+            0x2000,
+            "caller",
+            vec![
+                call(Isa::X86_64, 0x1000, vec![Expr::reg(7, 64)]),
+                Stmt::Ret {
+                    value: Expr::Const(0),
+                    at: None,
+                },
+            ],
+        )
+    };
+    let mut functions = vec![callee(true), caller()];
+    crate::service::batch::share_parameters(&mut functions, false, &|_| false);
+    assert_eq!(
+        functions[1].callee_parameters.get(&0x1000),
+        Some(&vec![bytes.clone()])
+    );
+    // A recovered pointer type is the definition's own guess; calls keep
+    // passing what they hold.
+    let mut functions = vec![callee(false), caller()];
+    crate::service::batch::share_parameters(&mut functions, false, &|_| false);
+    assert_eq!(functions[1].callee_parameters.get(&0x1000), None);
 }

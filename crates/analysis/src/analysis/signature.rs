@@ -24,6 +24,7 @@ pub struct Signature {
     /// pointer on entry.
     pub stack: Vec<i64>,
     pub stack_widths: Vec<u8>,
+    pub stack_pointees: Vec<Option<u8>>,
     /// The results past the stack arguments that a function of Go's
     /// assembly ABI writes in its caller's frame: offset from the stack
     /// pointer on entry, and width.
@@ -560,6 +561,14 @@ pub fn recover_with(
         signed: signed_args,
         stack,
         stack_widths: frame.widths,
+        // Only where every argument is on the stack: a variable a stack
+        // argument past the registers is copied to keeps an integer type.
+        // Go's runtime metadata types its arguments.
+        stack_pointees: if matches!(convention, Convention::Cdecl | Convention::Stdcall) {
+            frame.pointees
+        } else {
+            Vec::new()
+        },
         stack_results: frame.results,
         indirect_result: convention
             .indirect_result()
@@ -1355,6 +1364,97 @@ fn register_predecessors(blocks: &[Block]) -> Vec<Vec<usize>> {
         }
     }
     predecessors
+}
+
+/// A parameter handed on unchanged where a callee takes a pointer is one.
+/// `pointers` gives which argument positions of a callee are pointers.
+pub fn hand_on_pointers(
+    blocks: &[Block],
+    isa: Isa,
+    params: &mut [Param],
+    pointers: &dyn Fn(u64) -> u32,
+) {
+    if params.is_empty() {
+        return;
+    }
+    let mut definitions: HashMap<u16, usize> = HashMap::default();
+    for stmt in blocks.iter().flat_map(|block| &block.stmts) {
+        vlk_ir::ir::visit::for_each_write(stmt, |register| {
+            *definitions.entry(register).or_default() += 1;
+        });
+    }
+    let entry: HashMap<u16, u16> = params
+        .iter()
+        .map(|param| (param.index, param.index))
+        .collect();
+    let mut origins = Origins {
+        global: entry
+            .iter()
+            .filter(|(register, _)| !definitions.contains_key(register))
+            .map(|(register, param)| (*register, *param))
+            .collect(),
+        entry,
+        slots: HashMap::default(),
+        definitions,
+        sp: vlk_arch::arch::stack_pointer(isa),
+        exact: true,
+    };
+    loop {
+        let (global, slots) = origins.walk(blocks, &mut |_, _| {});
+        if global == origins.global && slots == origins.slots {
+            break;
+        }
+        origins.global = global;
+        origins.slots = slots;
+    }
+    let mut handed = HashSet::default();
+    origins.walk(blocks, &mut |stmt, origin| {
+        if stmt.has_declared_call() {
+            return;
+        }
+        let Stmt::Call {
+            target: Some(target),
+            args,
+            convention,
+            ..
+        } = stmt
+        else {
+            return;
+        };
+        let bits = pointers(*target);
+        if bits == 0 {
+            return;
+        }
+        let arguments: Vec<Expr> = match args {
+            Some(args) => args.clone(),
+            None => convention
+                .arguments()
+                .iter()
+                .map(|register| Expr::reg(*register, 64))
+                .collect(),
+        };
+        for (position, arg) in arguments.iter().enumerate().take(32) {
+            if bits & 1 << position == 0 {
+                continue;
+            }
+            let param = match arg {
+                Expr::Reg { index, width: 64 } => origin.get(index).copied(),
+                Expr::Load { addr, width: 8, .. } => {
+                    origins.slots.get(addr.as_ref()).copied().flatten()
+                }
+                _ => None,
+            };
+            handed.extend(param);
+        }
+    });
+    for param in params {
+        if handed.contains(&param.index)
+            && param.ty.integer().is_some_and(|(bits, _)| bits == 64)
+            && !param.ty.is_pointer()
+        {
+            param.ty = CType::pointer_to(CType::Void);
+        }
+    }
 }
 
 fn prototype_types(

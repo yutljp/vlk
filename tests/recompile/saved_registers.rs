@@ -110,7 +110,7 @@ ret
         assert!(!code.contains("undefined"), "{code}");
         let driver = if name == "mask_caller" {
             "uint64_t p = 0; for (uint32_t i = 0; i < 20; ++i) {
-                 if ((uint32_t)mask_caller(i * 0x1234567U, (int64_t)(uintptr_t)&p) != i * 0x1234567U || p != 1) __builtin_trap();
+                 if ((uint32_t)mask_caller(i * 0x1234567U, &p) != i * 0x1234567U || p != 1) __builtin_trap();
              }"
         } else {
             "uint64_t inputs[] = {0, 1, UINT64_MAX, 0x8000000000000000ULL};

@@ -399,8 +399,15 @@ fn stack_parameters(
                 .map(|(slot, offset)| {
                     let position = signature.params.len() + slot;
                     // Only the low bytes of a packed argument are read, as they are.
-                    let ty = match signature.stack_widths.get(slot) {
-                        Some(width) if *width < 8 => CType::int(*width, false),
+                    let ty = match (
+                        signature.stack_widths.get(slot),
+                        signature.stack_pointees.get(slot).copied().flatten(),
+                    ) {
+                        (Some(width), _) if *width < vlk_arch::arch::pointer_bytes(isa) => {
+                            CType::int(*width, false)
+                        }
+                        (_, Some(element)) => CType::pointer_to(CType::int(element, false)),
+                        (Some(width), None) if *width < 8 => CType::int(*width, false),
                         _ => CType::I64,
                     };
                     StackParam {
@@ -526,6 +533,12 @@ pub(super) fn lift_function(program: &Program, function: &Function) -> Result<Li
         drop_unreached(&mut blocks);
     }
     let mut signature = recover_signature(image, function, &blocks, &landing_pads);
+    // Go's runtime metadata types its arguments.
+    if !image.go {
+        signature::hand_on_pointers(&blocks, image.isa, &mut signature.params, &|target| {
+            summary::summary(program, target).pointers
+        });
+    }
     // Read only now, the results are no arguments to the signature.
     if let Some(first) = stack_results.first() {
         let returned = match stack_results.as_slice() {

@@ -224,7 +224,9 @@ fn measure(dir: &Path, case: &str) -> (Vec<(&'static str, Score)>, Vec<String>) 
         let named: Vec<_> = ir
             .params
             .iter()
-            .filter(|param| param.name != "result")
+            .filter(|param| {
+                param.name != "result" && ir.convention.indirect_result() != Some(param.index)
+            })
             .collect();
         let mut registers = named.iter().copied();
         let got_params: Vec<Kind> = (0..named.len() + ir.stack_params.len())

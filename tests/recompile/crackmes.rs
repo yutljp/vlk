@@ -1,7 +1,7 @@
 use super::*;
 
 #[test]
-#[ignore = "fails: combined files pass arguments the callee's parameters do not take"]
+#[ignore = "fails: a local's address passed on is printed through its widest union member, which does not convert to the callee's pointer parameter"]
 fn crackme_fixture_functions_compile() {
     let scratch = scratch_dir("crackme-syntax");
     let mut fixtures = Vec::new();

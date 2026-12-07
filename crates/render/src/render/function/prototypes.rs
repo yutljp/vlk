@@ -200,6 +200,18 @@ pub(super) fn callees(input: &Input<'_>) -> String {
                     }
                     _ => types.clone(),
                 };
+                // A structure is named apart in each function's output, so its
+                // pointer is passed as an untyped one.
+                let ordered: Vec<CType> = ordered
+                    .into_iter()
+                    .map(|ty| {
+                        if ty.pointee_struct().is_some() {
+                            CType::pointer_to(CType::Void)
+                        } else {
+                            ty
+                        }
+                    })
+                    .collect();
                 let params = unused_signature(&ordered, &mut std::collections::HashSet::<String>::new());
                 return format!("{};\n", declaration(ret, &format!("{taken}({params})")));
             }

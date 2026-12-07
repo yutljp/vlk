@@ -1066,7 +1066,7 @@ fn <unnamed> @ 0x1800015a0 (size 35)
 == 0x1800015d0 -
 -- decompile
 /* vlk pseudo-C: sub_1800015d0 @ 0x1800015d0 */
-int64_t sub_1800015d0(int64_t a0, int32_t a1) {
+void *sub_1800015d0(void *a0, int32_t a1) {
     int64_t v2 = sub_180001070(a0);
     if ((a1 & 0x1) == 0) {
         return a0;
@@ -1075,7 +1075,7 @@ int64_t sub_1800015d0(int64_t a0, int32_t a1) {
     return a0;
 }
 -- signature
-int64_t (int64_t a0, int32_t a1)
+void * (void * a0, int32_t a1)
 -- references
 
 -- ir

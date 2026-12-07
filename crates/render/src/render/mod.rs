@@ -40,6 +40,7 @@ mod vector_helpers;
 mod vector_values;
 mod virtual_calls;
 
+pub use abi::prints_declaration;
 pub use addresses::instruction_addresses;
 use body::{indent, render_node, render_nodes, via_comment};
 pub use function::code_mentions;

@@ -10,6 +10,9 @@ pub(super) struct StackFrame {
     /// How many bytes of each argument the body reads, under Go's assembly
     /// ABI; eight elsewhere.
     pub(super) widths: Vec<u8>,
+    /// For each argument the body reads memory through, the width of the
+    /// first such access: the argument is a pointer to that element.
+    pub(super) pointees: Vec<Option<u8>>,
     pub(super) results: Vec<(i64, u8)>,
 }
 
@@ -37,6 +40,7 @@ struct FrameUses {
     extent: HashMap<i64, i64>,
     written: Vec<(i64, i64)>,
     handed: Vec<i64>,
+    pointees: HashMap<i64, u8>,
 }
 
 /// Arguments are loads from the caller's frame up to the last one read. Under Go's
@@ -371,11 +375,28 @@ impl CallerFrame {
         // Registers the block sets to an address in the caller's frame, as
         // an argument structure's address the body reads it through.
         let mut held: HashMap<u16, i64> = HashMap::new();
+        // Registers that hold an argument loaded from its slot.
+        let mut arguments: HashMap<u16, i64> = HashMap::new();
         for stmt in &block.stmts {
             let mut loads = Vec::new();
             for value in stmt.operands() {
                 all_loads(value, &mut loads);
             }
+            let stored = match stmt {
+                Stmt::Store { addr, width, .. } => Some((addr, *width)),
+                _ => None,
+            };
+            for (addr, width) in loads.iter().copied().chain(stored) {
+                if let Some(slot) = self.argument_base(addr, &frame, &held, &arguments) {
+                    uses.pointees.entry(slot).or_insert(width);
+                }
+            }
+            let loaded = match stmt {
+                Stmt::Assign { dest, value, .. } => {
+                    Some((dest.index, self.argument_value(value, &frame, &held)))
+                }
+                _ => None,
+            };
             for (addr, width) in loads {
                 let Some(at) = self.located(addr, &frame, &held) else {
                     continue;
@@ -416,7 +437,70 @@ impl CallerFrame {
                 _ => {}
             }
             self.step(stmt, &mut frame, &mut held, &mut initialized);
+            vlk_ir::ir::visit::for_each_write(stmt, |register| {
+                arguments.remove(&register);
+            });
+            if let Some((register, Some(slot))) = loaded {
+                arguments.insert(register, slot);
+            }
         }
+    }
+
+    /// The argument slot an address is based on, when the argument's value
+    /// is the base.
+    fn argument_base(
+        &self,
+        addr: &Expr,
+        frame: &Frame,
+        held: &HashMap<u16, i64>,
+        arguments: &HashMap<u16, i64>,
+    ) -> Option<i64> {
+        match addr {
+            Expr::Reg { index, .. } => arguments.get(index).copied(),
+            Expr::Bin {
+                op: vlk_ir::ir::BinOp::And,
+                lhs,
+                rhs,
+            } if matches!(rhs.as_ref(), Expr::Const(0xffff_ffff)) => {
+                self.argument_base(lhs, frame, held, arguments)
+            }
+            // Of two arguments added, which is the base is unknown.
+            Expr::Bin {
+                op: vlk_ir::ir::BinOp::Add,
+                lhs,
+                rhs,
+            } => match (
+                self.argument_base(lhs, frame, held, arguments),
+                self.argument_base(rhs, frame, held, arguments),
+            ) {
+                (Some(slot), None) | (None, Some(slot)) => Some(slot),
+                _ => None,
+            },
+            Expr::Bin {
+                op: vlk_ir::ir::BinOp::Sub,
+                lhs,
+                ..
+            } => self.argument_base(lhs, frame, held, arguments),
+            _ => self.argument_value(addr, frame, held),
+        }
+    }
+
+    /// The argument slot a whole-slot load reads.
+    fn argument_value(&self, value: &Expr, frame: &Frame, held: &HashMap<u16, i64>) -> Option<i64> {
+        let value = match value {
+            Expr::Bin {
+                op: vlk_ir::ir::BinOp::And,
+                lhs,
+                rhs,
+            } if matches!(rhs.as_ref(), Expr::Const(0xffff_ffff)) => lhs,
+            _ => value,
+        };
+        let Expr::Load { addr, width, .. } = value else {
+            return None;
+        };
+        self.located(addr, frame, held).filter(|at| {
+            i64::from(*width) == self.slot_bytes && (at - self.start) % self.slot_bytes == 0
+        })
     }
 
     fn arguments_and_results(&self, uses: &FrameUses, result_limit: usize) -> StackFrame {
@@ -452,9 +536,14 @@ impl CallerFrame {
         let results = first.map_or_else(Vec::new, |first| {
             results_from(first, &uses.written, &uses.handed, result_limit)
         });
+        let pointees = offsets
+            .iter()
+            .map(|at| uses.pointees.get(at).copied())
+            .collect();
         StackFrame {
             offsets,
             widths,
+            pointees,
             results,
         }
     }

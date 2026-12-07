@@ -167,14 +167,16 @@ pub(super) fn neighbors(program: &Program, analysis: &Analysis) -> Vec<u64> {
         .collect()
 }
 
-pub(super) fn share_parameters(functions: &mut [Analysis], go: bool) {
+/// A linkage stub is left out: its import's own declaration types the calls.
+pub(super) fn share_parameters(functions: &mut [Analysis], go: bool, stub: &dyn Fn(u64) -> bool) {
     if go {
         return;
     }
     let mut parameters = HashMap::new();
     for analysis in functions.iter() {
         let ir = &analysis.ir;
-        if ir.variadic
+        if stub(ir.addr)
+            || ir.variadic
             || matches!(
                 ir.convention,
                 crate::types::Convention::GoAmd64
@@ -188,19 +190,14 @@ pub(super) fn share_parameters(functions: &mut [Analysis], go: bool) {
         {
             continue;
         }
-        if ir.declared_signature.as_ref().is_some_and(|signature| {
-            signature.params.len() != ir.params.len()
-                || signature
-                    .params
-                    .iter()
-                    .zip(&ir.params)
-                    .any(|((_, ty), param)| *ty != param.ty)
-        }) {
+        // A definition that prints its declaration's aggregate parameters
+        // takes them as the declaration says, not as recovered.
+        if crate::render::prints_declaration(ir) {
             continue;
         }
-        // The parameters as declared, each with where a call passes it: a
-        // call lists the integer registers, then the stack, then the float
-        // registers.
+        // The parameters, each with where a call passes it: a call lists
+        // the integer registers, then the stack, then the float registers,
+        // then the address of a result returned in memory.
         let integers = ir.convention.arguments();
         let floats = ir.convention.float_arguments();
         let mut declared = Vec::new();
@@ -223,6 +220,9 @@ pub(super) fn share_parameters(functions: &mut [Analysis], go: bool) {
                             .iter()
                             .position(|register| *register == param.index)
                             .map(|at| (2, at))
+                    })
+                    .or_else(|| {
+                        (ir.convention.indirect_result() == Some(param.index)).then_some((3, 0))
                     });
                 match place {
                     Some(place) => declared.push((place, param.ty.clone())),
@@ -230,10 +230,15 @@ pub(super) fn share_parameters(functions: &mut [Analysis], go: bool) {
                 }
             }
         }
+        // A pointer parameter the debug information types is shared too: a
+        // caller's buffer converts to it only when the call knows its type.
+        let declared_types = ir.declared_signature.is_some();
         if !placed
-            || !declared
-                .iter()
-                .any(|(_, ty)| crate::types::promoted_parameter(ty) || ty.is_sse_float())
+            || !declared.iter().any(|(_, ty)| {
+                crate::types::promoted_parameter(ty)
+                    || ty.is_sse_float()
+                    || (declared_types && ty.is_pointer())
+            })
         {
             continue;
         }
@@ -314,7 +319,12 @@ pub(super) fn shared(
             Err(error) => return Err(error),
         }
     }
-    share_parameters(&mut functions, image.go);
+    share_parameters(&mut functions, image.go, &|address| {
+        image
+            .functions
+            .get(&address)
+            .is_some_and(|function| function.sources.contains(&crate::loader::NameSource::Plt))
+    });
     crate::analysis::declarations::recover(program, &mut functions);
     Ok(functions
         .into_iter()

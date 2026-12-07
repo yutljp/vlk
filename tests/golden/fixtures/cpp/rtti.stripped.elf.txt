@@ -240,13 +240,13 @@ fn <unnamed> @ 0x201a80 (size 17)
 == 0x201aa0 -
 -- decompile
 /* vlk pseudo-C: sub_201aa0 @ 0x201aa0 */
-int32_t sub_201aa0(int64_t a0) {
+int32_t sub_201aa0(void *a0) {
     int32_t v1 = sub_201a80(a0);
     sub_201a5a();
     return v1;
 }
 -- signature
-int32_t (int64_t a0)
+int32_t (void * a0)
 -- references
 
 -- ir

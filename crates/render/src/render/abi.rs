@@ -126,6 +126,13 @@ struct ValidatedAbi<'ir> {
     captured: HashSet<u16>,
 }
 
+/// Whether the definition is printed with the parameters its declaration
+/// gives rather than those the analysis recovered.
+#[must_use]
+pub fn prints_declaration(ir: &FunctionIr) -> bool {
+    validate(ir).is_some()
+}
+
 fn validate(ir: &FunctionIr) -> Option<ValidatedAbi<'_>> {
     let Some(signature) = ir.declared_signature.as_ref() else {
         return None;

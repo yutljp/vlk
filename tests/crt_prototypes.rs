@@ -115,3 +115,21 @@ fn a_runtime_function_is_defined_returning_what_its_callers_take() {
         assert!(code.contains(&format!("\nuint8_t *{printed}(")), "{code}");
     }
 }
+
+#[test]
+fn sigaltstack_takes_the_stack_type_its_header_declares() {
+    // The header that declares it is included, so the call passes what
+    // that declaration takes instead of declaring it anew.
+    let mut binary = Binary::open(&common::fixtures_dir().join("rust_probe")).unwrap();
+    let addr = binary
+        .find("std::sys::pal::unix::stack_overflow::imp::drop_handler")
+        .unwrap()
+        .addr;
+    let code = binary.decompile(addr, None, None).unwrap();
+    assert!(code.contains("#include <signal.h>"), "{code}");
+    assert!(
+        code.contains("sigaltstack(") && code.contains("stack_t *)"),
+        "{code}"
+    );
+    assert!(!code.contains("sigaltstack();"), "{code}");
+}

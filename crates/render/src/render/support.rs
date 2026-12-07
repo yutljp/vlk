@@ -111,7 +111,8 @@ pub(super) fn declaration_header(
         "read" | "write" | "close" | "execv" | "execvp" | "execve" | "getopt" | "fork"
         | "getpid" | "sleep" | "usleep" | "_exit" | "syscall" => Some("unistd.h"),
         "open" | "openat" | "fcntl" | "creat" => Some("fcntl.h"),
-        "signal" | "raise" => Some("signal.h"),
+        "signal" | "raise" | "kill" | "sigaltstack" | "sigemptyset" | "sigfillset"
+        | "sigaddset" | "sigdelset" | "sigismember" | "sigprocmask" => Some("signal.h"),
         "err" | "errx" | "warn" | "warnx" | "verr" | "verrx" | "vwarn" | "vwarnx" => Some("err.h"),
         "malloc" | "calloc" | "realloc" | "free" | "abort" | "exit" | "atoi" | "strtol"
         | "strtoul" | "strtoll" | "strtoull" | "strtod" | "strtof" | "abs" => Some("stdlib.h"),

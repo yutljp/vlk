@@ -2,7 +2,7 @@
 C/C++ debug: 557 -> 0; 2112; 0; 0
 C/C++ stripped: 185 -> 0; 967; 0; 0
 Go: 21222 -> 0; 97478; 1381; 2
-Rust: 14444 -> 0; 94365; 1091; 189
+Rust: 14440 -> 0; 94365; 1091; 189
 # alt.o | C/C++ stripped: 1 -> 0; 0; 0; 0
 # arm32/aggregate_abi.arm.O0.elf | C/C++ debug: 0 -> 0; 0; 0; 0
 # arm32/aggregate_abi.arm.O2.elf | C/C++ debug: 0 -> 0; 0; 0; 0
@@ -230,7 +230,7 @@ Rust: 14444 -> 0; 94365; 1091; 189
 # compilers/memory.gcc14.elf | C/C++ debug: 0 -> 0; 1; 0; 0
 # compilers/memory.gcc15.elf | C/C++ debug: 0 -> 0; 1; 0; 0
 # compilers/memory.gcc16.elf | C/C++ debug: 0 -> 0; 1; 0; 0
-# compilers/rust_probe.rust1.100 | Rust: 1345 -> 0; 8480; 94; 0
+# compilers/rust_probe.rust1.100 | Rust: 1344 -> 0; 8480; 94; 0
 # compilers/rust_probe.rust1.66 | Rust: 921 -> 0; 7504; 91; 0
 # compilers/rust_probe.rust1.75 | Rust: 1095 -> 0; 8520; 102; 0
 # compilers/rust_probe.rust1.83 | Rust: 1362 -> 0; 9217; 91; 0
@@ -884,12 +884,12 @@ Rust: 14444 -> 0; 94365; 1091; 189
 # riscv64/tail_indirect.O0.elf | C/C++ debug: 0 -> 0; 0; 0; 0
 # riscv64/tail_indirect.O2.elf | C/C++ debug: 0 -> 0; 0; 0; 0
 # riscv64/tail_indirect.O2.nodebug.elf | C/C++ stripped: 0 -> 0; 0; 0; 0
-# rust_demo | Rust: 1418 -> 0; 9586; 97; 0
+# rust_demo | Rust: 1417 -> 0; 9586; 97; 0
 # rust_demo_arm64 | Rust: 1362 -> 0; 7439; 107; 63
-# rust_probe | Rust: 1418 -> 0; 9586; 97; 0
+# rust_probe | Rust: 1417 -> 0; 9586; 97; 0
 # rust_probe_arm64 | Rust: 1362 -> 0; 7439; 107; 63
 # rust_probe_arm64_stripped | Rust: 1320 -> 0; 7421; 108; 63
-# rust_probe_stripped | Rust: 1418 -> 0; 9586; 97; 0
+# rust_probe_stripped | Rust: 1417 -> 0; 9586; 97; 0
 # seh.O0.dll | C/C++ stripped: 0 -> 0; 0; 0; 0
 # seh.O2.dll | C/C++ stripped: 0 -> 0; 0; 0; 0
 # seh_cpp.O0.dll | C/C++ stripped: 0 -> 0; 0; 0; 0

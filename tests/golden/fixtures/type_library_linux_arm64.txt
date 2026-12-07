@@ -25,6 +25,7 @@
 0x934 8 main symtab,unwind,call
 0x93c 20 _fini symtab
 /* vlk prelude */
+#include <signal.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -45,7 +46,6 @@ extern uint8_t completed_0; /* address: 0x20060 */
 
 int (__libc_start_main)(int (*)(int, char **, char **), int, char **, void (*)(void), void (*)(void), void (*)(void), void *);
 int (fsync)(int);
-int (kill)(int, int);
 int (mprotect)(void *, size_t, int);
 int (pthread_kill)(unsigned long, int);
 int (shutdown)(int, int);

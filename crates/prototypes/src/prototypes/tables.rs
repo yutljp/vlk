@@ -299,6 +299,7 @@ pub(super) const LIBRARY: &[&str] = &[
     "int raise(int)",
     "void *signal(int, void (*)(int))",
     "int sigaction(int, const struct sigaction *, struct sigaction *)",
+    "int sigaltstack(const stack_t *, stack_t *)",
     "int sigemptyset(sigset_t *)",
     "int sigfillset(sigset_t *)",
     "int sigaddset(sigset_t *, int)",

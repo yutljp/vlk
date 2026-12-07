@@ -794,3 +794,58 @@ fn a_tagged_frame_address_handed_out_reaches_only_its_aligned_block() {
     assert_eq!(body(0xf, 0), None);
     assert_eq!(body(0x7, 1), None);
 }
+
+#[test]
+fn an_address_stepping_down_from_below_a_save_never_reaches_it() {
+    // push rbp; rbp = rsp; rsp -= 0x80; r8 = rbp + start;
+    // loop: [r8 - 1] = 0 (one byte); r8 -= 1; if rax != 0 goto loop;
+    // f(r8); rsp += 0x80; pop rbp; ret
+    let body = |start: u64| {
+        let mut entry: Vec<Stmt> = push(RBP).into();
+        entry.push(assign(RBP, reg(RSP)));
+        entry.push(assign(
+            RSP,
+            Expr::bin(BinOp::Sub, reg(RSP), Expr::Const(0x80)),
+        ));
+        entry.push(assign(
+            8,
+            Expr::bin(BinOp::Add, reg(RBP), Expr::Const(start)),
+        ));
+        let step = vec![
+            Stmt::Store {
+                addr: Expr::bin(BinOp::Add, reg(8), Expr::Const(u64::MAX)),
+                value: Expr::Const(0),
+                width: 1,
+                at: None,
+            },
+            assign(8, Expr::bin(BinOp::Sub, reg(8), Expr::Const(1))),
+            Stmt::Brif {
+                cond: vlk_ir::ir::Cond::Ne,
+                lhs: reg(0),
+                rhs: Expr::Const(0),
+                target: 0x1010,
+                at: None,
+            },
+        ];
+        let mut called = call();
+        if let Stmt::Call { args, .. } = &mut called {
+            *args = Some(vec![reg(8)]);
+        }
+        let mut exit = vec![
+            called,
+            assign(RSP, Expr::bin(BinOp::Add, reg(RSP), Expr::Const(0x80))),
+        ];
+        exit.extend(pop(RBP));
+        exit.push(ret());
+        let blocks = [
+            block(0x1000, entry),
+            block(0x1010, step),
+            block(0x1020, exit),
+        ];
+        clobbers(&blocks, Convention::SysV, RSP).unwrap()
+    };
+    // From the saved frame pointer's own address, the bytes go below it.
+    assert!(!body(0).contains(RBP));
+    // From the return address down, the first byte is the save's.
+    assert!(body(8).contains(RBP));
+}

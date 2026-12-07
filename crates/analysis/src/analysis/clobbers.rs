@@ -60,6 +60,9 @@ struct State {
     /// at: one stored, passed on, offset by an unknown index, or held
     /// differently on the ways into a join.
     exposed: BTreeSet<i64>,
+    /// The highest offset an address no longer followed may point at
+    /// or below, when one is only known to lie at or below some offset.
+    exposed_below: Option<i64>,
     lost: bool,
 }
 
@@ -86,6 +89,7 @@ impl State {
             other_registers: BTreeMap::new(),
             slots: BTreeMap::new(),
             exposed: BTreeSet::new(),
+            exposed_below: None,
             lost: false,
         }
     }
@@ -122,7 +126,7 @@ impl State {
         indexed
             || matches!(
                 value,
-                Value::Frame(_) | Value::Derived(_) | Value::Tagged(..)
+                Value::Frame(_) | Value::Beneath(_) | Value::Derived(_) | Value::Tagged(..)
             )
     }
 
@@ -161,7 +165,7 @@ impl State {
                 if *op == BinOp::And
                     && (right.0 == Value::Constant(0xffff_ffff))
                     && match left.0 {
-                        Value::Frame(_) => self.narrow != 0,
+                        Value::Frame(_) | Value::Beneath(_) => self.narrow != 0,
                         Value::Entry(register) => register < self.narrow,
                         _ => false,
                     }
@@ -257,7 +261,9 @@ impl State {
                     }
                 }
                 let bits = |value| match value {
-                    (_, true) | (Value::Frame(_) | Value::Tagged(..), _) => u64::MAX,
+                    (_, true) | (Value::Frame(_) | Value::Beneath(_) | Value::Tagged(..), _) => {
+                        u64::MAX
+                    }
                     (Value::Derived(bits), _) => bits,
                     _ => 0,
                 };
@@ -317,7 +323,10 @@ impl State {
                     indexed
                         || matches!(
                             value,
-                            Value::Frame(_) | Value::Derived(_) | Value::Tagged(..)
+                            Value::Frame(_)
+                                | Value::Beneath(_)
+                                | Value::Derived(_)
+                                | Value::Tagged(..)
                         )
                 };
                 match (op, left.0, right.0) {
@@ -336,6 +345,18 @@ impl State {
                     }
                     (BinOp::Sub, Value::Frame(at), Value::Constant(delta)) => {
                         return (Value::Frame(at.wrapping_sub(delta as i64)), false);
+                    }
+                    // Moved down, an address at or below an offset stays so.
+                    (BinOp::Add, Value::Beneath(top), Value::Constant(delta))
+                    | (BinOp::Add, Value::Constant(delta), Value::Beneath(top))
+                        if (delta as i64) <= 0 =>
+                    {
+                        return (Value::Beneath(top.wrapping_add(delta as i64)), false);
+                    }
+                    (BinOp::Sub, Value::Beneath(top), Value::Constant(delta))
+                        if (delta as i64) >= 0 =>
+                    {
+                        return (Value::Beneath(top.wrapping_sub(delta as i64)), false);
                     }
                     _ => {}
                 }
@@ -378,33 +399,30 @@ impl State {
         let mut changed = false;
         // A frame address held on one way in only is no longer followed; a
         // register keeps one computed from it as such, other storage not.
-        for (held, incoming) in self.machine.iter_mut().zip(&other.machine) {
+        let mut unfollowed = Vec::new();
+        let sp = usize::from(self.sp);
+        for (index, (held, incoming)) in self.machine.iter_mut().zip(&other.machine).enumerate() {
             if held == incoming {
                 continue;
             }
             // A stack pointer lowered on one way in, or by another amount,
-            // is at or below the higher of the two.
-            if let (Value::Beneath(a), Value::Beneath(b) | Value::Frame(b))
-            | (Value::Frame(a), Value::Beneath(b)) = (*held, *incoming)
-            {
-                let joined = Value::Beneath(a.max(b));
+            // is at or below the higher of the two; so is an address another
+            // way in brings lower, as one stepping down through a buffer.
+            let bounded = match (*held, *incoming) {
+                (Value::Beneath(a), Value::Beneath(b) | Value::Frame(b))
+                | (Value::Frame(a), Value::Beneath(b)) => Some(a.max(b)),
+                (Value::Frame(a), Value::Frame(b)) if index != sp && b < a => Some(a),
+                _ => None,
+            };
+            if let Some(top) = bounded {
+                let joined = Value::Beneath(top);
                 if *held != joined {
                     *held = joined;
                     changed = true;
                 }
                 continue;
             }
-            for value in [*held, *incoming] {
-                match value {
-                    Value::Frame(at) => changed |= self.exposed.insert(at),
-                    Value::Tagged(at, bits) => {
-                        for at in Self::tag_range(at, bits) {
-                            changed |= self.exposed.insert(at);
-                        }
-                    }
-                    _ => {}
-                }
-            }
+            unfollowed.extend([*held, *incoming]);
             let joined =
                 if matches!(held, Value::Derived(_)) || matches!(incoming, Value::Derived(_)) {
                     Value::Derived(u64::MAX)
@@ -415,6 +433,9 @@ impl State {
                 *held = joined;
                 changed = true;
             }
+        }
+        for value in unfollowed {
+            changed |= self.expose_value(value);
         }
         let mut incoming_value_pairs: Vec<(Value, Value)> = self
             .other_registers
@@ -444,20 +465,18 @@ impl State {
                 continue;
             }
             for value in [a, b] {
-                match value {
-                    Value::Frame(at) => changed |= self.exposed.insert(at),
-                    Value::Tagged(at, bits) => {
-                        for at in Self::tag_range(at, bits) {
-                            changed |= self.exposed.insert(at);
-                        }
-                    }
-                    Value::Derived(_) => lost = true,
-                    _ => {}
+                if matches!(value, Value::Derived(_)) {
+                    lost = true;
+                } else {
+                    changed |= self.expose_value(value);
                 }
             }
         }
         for at in &other.exposed {
             changed |= self.exposed.insert(*at);
+        }
+        if let Some(top) = other.exposed_below {
+            changed |= self.expose_value(Value::Beneath(top));
         }
         if lost && !self.lost {
             self.lost = true;
@@ -499,17 +518,31 @@ impl State {
             return;
         }
         match self.value(expr) {
-            Value::Frame(at) => {
-                self.exposed.insert(at);
+            Value::Derived(_) => self.lost = true,
+            value => {
+                self.expose_value(value);
             }
-            Value::Tagged(at, bits) => self.exposed.extend(Self::tag_range(at, bits)),
-            Value::Derived(_) => {
-                if std::env::var_os("DEBUG_CLOBBERS").is_some() {
-                    eprintln!("LOST by expose {expr:?}");
+        }
+    }
+
+    /// Whether the frame offsets a frame address no longer followed may
+    /// point at grew.
+    fn expose_value(&mut self, value: Value) -> bool {
+        match value {
+            Value::Frame(at) => self.exposed.insert(at),
+            Value::Tagged(at, bits) => {
+                let before = self.exposed.len();
+                self.exposed.extend(Self::tag_range(at, bits));
+                self.exposed.len() != before
+            }
+            Value::Beneath(top) => {
+                let grew = self.exposed_below.is_none_or(|known| top > known);
+                if grew {
+                    self.exposed_below = Some(top);
                 }
-                self.lost = true
+                grew
             }
-            _ => {}
+            _ => false,
         }
     }
     fn write_through(&mut self, addr: &Expr, width: u8, clobbered: &[u16]) {
@@ -520,10 +553,11 @@ impl State {
                     self.forget_slots(at, width);
                 }
             }
+            Value::Beneath(top) => {
+                let end = top.saturating_add(i64::from(width));
+                self.slots.retain(|slot, _| *slot >= end);
+            }
             Value::Derived(_) => {
-                if std::env::var_os("DEBUG_CLOBBERS").is_some() {
-                    eprintln!("CLEAR by write {addr:?}");
-                }
                 self.slots.clear();
                 self.lost |= self.narrow != 0;
             }
@@ -540,6 +574,7 @@ impl State {
             return;
         }
         let exposed = &self.exposed;
+        let below = self.exposed_below;
         self.slots.retain(|slot, (width, value)| {
             let end = slot.saturating_add(i64::from(*width));
             let save = end <= 0
@@ -550,9 +585,9 @@ impl State {
                     | Value::High(register) if !clobbered.contains(register)
                 );
             if save {
-                exposed.range(*slot..end).next().is_none()
+                exposed.range(*slot..end).next().is_none() && below.is_none_or(|top| *slot > top)
             } else {
-                exposed.range(..end).next().is_none()
+                exposed.range(..end).next().is_none() && below.is_none()
             }
         });
     }
@@ -656,7 +691,10 @@ impl State {
             // A value not followed, given to a stack pointer
             // that was lowered: code puts back one it saved
             // before lowering it, and none above its frame.
-            (_, Value::Beneath(top)) if dest.index == self.sp && computed == Value::Other => {
+            (_, Value::Beneath(top))
+                if dest.index == self.sp
+                    && matches!(computed, Value::Other | Value::Derived(_)) =>
+            {
                 Some(Value::Beneath(top))
             }
             _ => None,

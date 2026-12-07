@@ -6,12 +6,14 @@ pub type NarrowReturn<'a> = &'a dyn Fn(u64) -> bool;
 
 /// A write is 32-bit when the lifter wrapped it in a zero-extension mask or it is a
 /// call to a function returning 32 bits; a constant that fits 32 bits is width 0, as
-/// wide as whatever else the register holds.
+/// wide as whatever else the register holds. A write of the low byte or two of a
+/// register written narrow before it in the same block is width 8.
 fn register_writes(blocks: &[Block], narrow_return: NarrowReturn<'_>) -> HashMap<u16, Vec<u8>> {
     use vlk_ir::ir::BinOp;
 
     let mut writes: HashMap<u16, Vec<u8>> = HashMap::new();
     for block in blocks {
+        let mut narrow = std::collections::HashSet::new();
         for stmt in &block.stmts {
             match stmt {
                 Stmt::Assign { dest, value, .. } => {
@@ -22,15 +24,31 @@ fn register_writes(blocks: &[Block], narrow_return: NarrowReturn<'_>) -> HashMap
                             ..
                         } if matches!(rhs.as_ref(), Expr::Const(0xffff_ffff)) => 32,
                         Expr::Const(value) if *value <= 0xffff_ffff => 0,
+                        Expr::Bin {
+                            op: BinOp::Or, lhs, ..
+                        } if narrow.contains(&dest.index)
+                            && matches!(lhs.as_ref(), Expr::Bin { op: BinOp::And, lhs: kept, rhs: keep }
+                                if matches!(kept.as_ref(), Expr::Reg { index, width: 64 } if *index == dest.index)
+                                    && matches!(keep.as_ref(), Expr::Const(0xffff_ffff_ffff_ff00 | 0xffff_ffff_ffff_0000))) =>
+                        {
+                            8
+                        }
                         _ => 64,
                     };
+                    if width == 64 {
+                        narrow.remove(&dest.index);
+                    } else {
+                        narrow.insert(dest.index);
+                    }
                     writes.entry(dest.index).or_default().push(width);
                 }
                 Stmt::Call { target, .. } => {
-                    let narrow = !stmt.has_declared_call() && target.is_some_and(narrow_return);
+                    let narrow_call =
+                        !stmt.has_declared_call() && target.is_some_and(narrow_return);
                     let returned = stmt.primary_call_output().map(|output| output.dest.index);
                     for written in vlk_ir::ir::visit::statement_registers(stmt).0 {
-                        let width = if narrow && Some(written) == returned {
+                        narrow.remove(&written);
+                        let width = if narrow_call && Some(written) == returned {
                             32
                         } else {
                             64
@@ -40,6 +58,7 @@ fn register_writes(blocks: &[Block], narrow_return: NarrowReturn<'_>) -> HashMap
                 }
                 _ => {
                     for written in vlk_ir::ir::visit::statement_registers(stmt).0 {
+                        narrow.remove(&written);
                         writes.entry(written).or_default().push(64);
                     }
                 }
@@ -73,7 +92,8 @@ pub fn returns_32(blocks: &[Block], narrow_return: NarrowReturn<'_>) -> bool {
                 return false;
             };
             writes.get(index).is_some_and(|widths| {
-                widths.contains(&32) && widths.iter().all(|width| *width <= 32)
+                widths.iter().any(|width| matches!(width, 8 | 32))
+                    && widths.iter().all(|width| *width <= 32)
             })
         })
 }

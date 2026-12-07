@@ -265,3 +265,46 @@ fn a_comparison_with_a_value_no_word_holds_stays_wide() {
     assert!(matches!(&ir.blocks[0].stmts[1], Stmt::Brif { lhs, rhs, .. }
         if *lhs == word(Expr::reg(variable, 32)) && *rhs == Expr::Const(0x8000_0000)));
 }
+
+#[test]
+fn a_low_byte_written_over_a_narrow_value_in_the_block_returns_32_bits() {
+    use vlk_ir::ir::BinOp;
+    let low_byte = Expr::bin(
+        BinOp::Or,
+        Expr::bin(
+            BinOp::And,
+            Expr::reg(0, 64),
+            Expr::Const(0xffff_ffff_ffff_ff00),
+        ),
+        Expr::reg(1, 64),
+    );
+    let ret = Stmt::Ret {
+        value: Expr::reg(0, 64),
+        at: None,
+    };
+    let narrow = vec![Block {
+        start: 0,
+        stmts: vec![
+            assign(0, Expr::Const(0)),
+            assign(0, low_byte.clone()),
+            ret.clone(),
+        ],
+    }];
+    assert!(returns_32(&narrow, &|_| false));
+    // The upper bits are the entry value's when nothing narrow precedes it.
+    let entry = vec![Block {
+        start: 0,
+        stmts: vec![assign(0, low_byte.clone()), ret.clone()],
+    }];
+    assert!(!returns_32(&entry, &|_| false));
+    let wide = vec![Block {
+        start: 0,
+        stmts: vec![
+            assign(0, Expr::Const(0)),
+            assign(0, Expr::reg(2, 64)),
+            assign(0, low_byte),
+            ret,
+        ],
+    }];
+    assert!(!returns_32(&wide, &|_| false));
+}

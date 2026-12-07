@@ -38,11 +38,36 @@ jobs:
       # The tests build without the feature, where code only it uses is dead.
       - run: cargo clippy --workspace --all-targets -- -D warnings
 
+  # The seconds every test took in the last run that finished, as one table for
+  # all the test jobs; tests/test_seconds.tsv stands in when no run left them.
+  plan:
+    if: github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: test-seconds
+          key: test-seconds-${{ github.run_id }}
+          restore-keys: test-seconds-
+      - run: |
+          if [ "$(ls test-seconds/*/test-seconds.tsv 2>/dev/null | wc -l)" = 5 ]; then
+            python3 -I tests/scripts/test_partition.py --table test-seconds/*/test-seconds.tsv > table.tsv
+          else
+            cp tests/test_seconds.tsv table.tsv
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-seconds-table
+          path: table.tsv
+          retention-days: 1
+
   # Tests run in the reference environment, docker/Dockerfile, whose compiler
-  # versions are pinned, shared among five runners by the seconds each took
-  # (tests/test_seconds.tsv), so no runner gets several of the longest.
+  # versions are pinned, shared among five runners by the seconds each took,
+  # so no runner gets several of the longest.
   test:
     if: github.event_name != 'workflow_dispatch'
+    needs: plan
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     strategy:
@@ -64,6 +89,9 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           save-if: ${{ matrix.partition == 1 }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: test-seconds-table
       # Without the default seccomp profile, the tests can turn off address
       # randomization for the programs they compile (setarch -R).
       - name: Tests
@@ -73,7 +101,7 @@ jobs:
           -v "$HOME/.cargo/registry:/root/.cargo/registry"
           -e CARGO_TERM_COLOR -e CARGO_INCREMENTAL -e PARTITIONS -e VLK_REQUIRE_TOOLS=1 vlk-reference
           sh -c 'cargo nextest run --workspace --profile ci
-          -E "$(uv run --no-project python -I tests/scripts/test_partition.py ${{ matrix.partition }} $PARTITIONS)"
+          -E "$(uv run --no-project python -I tests/scripts/test_partition.py ${{ matrix.partition }} $PARTITIONS table.tsv)"
           && if [ "${{ matrix.partition }}" = 1 ]; then cargo test --workspace --doc; fi'
       - if: always()
         run: |
@@ -82,7 +110,7 @@ jobs:
             grep -ho 'SKIP [^<&]*' target/nextest/ci/junit.xml | sort | uniq -c || echo 'no test skipped'
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
-      # The seconds the tests took, to refresh tests/test_seconds.tsv from.
+      # The seconds the tests took, for the next run's table.
       - if: always()
         run: >
           docker run --rm -v "$PWD:/work" vlk-reference
@@ -110,6 +138,24 @@ jobs:
         with:
           name: expected-outputs-${{ matrix.partition }}
           path: expected-outputs.diff
+
+  # Kept only from a run whose test jobs all ended, so the table has every test.
+  seconds:
+    if: github.event_name != 'workflow_dispatch' && !cancelled()
+    needs: test
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: test-seconds-[0-9]*
+          path: test-seconds
+      - id: lists
+        run: echo "count=$(ls test-seconds/*/test-seconds.tsv 2>/dev/null | wc -l)" >> "$GITHUB_OUTPUT"
+      - if: steps.lists.outputs.count == 5
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: test-seconds
+          key: test-seconds-${{ github.run_id }}
 
   # On the host itself, with the tools its package manager has; a check
   # whose tool is missing skips.

@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
@@ -232,14 +232,18 @@ pub(super) fn share_parameters(functions: &mut [Analysis], go: bool, stub: &dyn 
         }
         // A pointer parameter the debug information types is shared too: a
         // caller's buffer converts to it only when the call knows its type.
+        // A recovered one is shared only with a caller that passes it a
+        // pointer, which then converts to it without changing its value.
         let declared_types = ir.declared_signature.is_some();
-        if !placed
-            || !declared.iter().any(|(_, ty)| {
-                crate::types::promoted_parameter(ty)
-                    || ty.is_sse_float()
-                    || (declared_types && ty.is_pointer())
-            })
-        {
+        if !placed {
+            continue;
+        }
+        let needed = declared.iter().any(|(_, ty)| {
+            crate::types::promoted_parameter(ty)
+                || ty.is_sse_float()
+                || (declared_types && ty.is_pointer())
+        });
+        if !needed && !declared.iter().any(|(_, ty)| ty.is_pointer()) {
             continue;
         }
         let mut passed: Vec<usize> = (0..declared.len()).collect();
@@ -252,9 +256,29 @@ pub(super) fn share_parameters(functions: &mut [Analysis], go: bool, stub: &dyn 
         for (argument, index) in passed.iter().enumerate() {
             order[*index] = argument;
         }
-        parameters.insert(ir.addr, (ir.convention, types, order));
+        parameters.insert(ir.addr, (ir.convention, types, order, needed));
     }
     for analysis in functions {
+        let ir = &analysis.ir;
+        // Callees whose recovered pointer parameters some call here passes
+        // something other than a pointer.
+        let mut integers = HashSet::new();
+        for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
+            if let crate::ir::Stmt::Call {
+                target: Some(target),
+                through: None,
+                args: Some(args),
+                ..
+            } = stmt
+                && let Some((_, types, _, false)) = parameters.get(target)
+                && args
+                    .iter()
+                    .zip(types)
+                    .any(|(arg, ty)| ty.is_pointer() && !holds_pointer(ir, arg))
+            {
+                integers.insert(*target);
+            }
+        }
         for stmt in analysis.ir.blocks.iter().flat_map(|block| &block.stmts) {
             if let crate::ir::Stmt::Call {
                 target: Some(target),
@@ -263,9 +287,10 @@ pub(super) fn share_parameters(functions: &mut [Analysis], go: bool, stub: &dyn 
                 convention,
                 ..
             } = stmt
-                && let Some((callee_convention, types, order)) = parameters.get(target)
+                && let Some((callee_convention, types, order, _)) = parameters.get(target)
                 && convention == callee_convention
                 && args.len() == types.len()
+                && !integers.contains(target)
             {
                 analysis.callee_parameters.insert(*target, types.clone());
                 if order
@@ -277,6 +302,34 @@ pub(super) fn share_parameters(functions: &mut [Analysis], go: bool, stub: &dyn 
                 }
             }
         }
+    }
+}
+
+/// Whether `value` is an address: of a local, or a value typed as a pointer.
+fn holds_pointer(ir: &crate::ir::FunctionIr, value: &crate::ir::Expr) -> bool {
+    let sp = crate::arch::stack_pointer(ir.isa);
+    match value {
+        crate::ir::Expr::Reg { index, .. } => {
+            *index == sp
+                || ir.pointer_values.contains(index)
+                || ir
+                    .value_types
+                    .get(index)
+                    .is_some_and(crate::types::CType::is_pointer)
+                || ir
+                    .params
+                    .iter()
+                    .any(|param| param.index == *index && param.ty.is_pointer())
+        }
+        crate::ir::Expr::Bin {
+            op: crate::ir::BinOp::Add | crate::ir::BinOp::Sub,
+            lhs,
+            rhs,
+        } => {
+            holds_pointer(ir, lhs)
+                && !matches!(rhs.as_ref(), crate::ir::Expr::Reg { index, .. } if *index == sp)
+        }
+        _ => false,
     }
 }
 

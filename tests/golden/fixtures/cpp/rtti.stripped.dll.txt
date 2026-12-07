@@ -64,15 +64,20 @@ extern uint8_t Virtual_vtable_24; /* address: 0x180002088 */
 
 uint64_t _imported_value__YAHH_Z();
 uint64_t dispatch();
+uint64_t dispatch(uint64_t *unused_arg_0);
+uint64_t dispatch(void *unused_arg_0);
 uint64_t sub_180001000();
-uint64_t sub_180001040();
-uint64_t sub_180001060();
+uint64_t sub_180001000(void *unused_arg_0, int32_t unused_arg_1);
+uint64_t sub_180001040(uint64_t *unused_arg_0, int64_t unused_arg_1);
+uint64_t sub_180001040(void *unused_arg_0, int64_t unused_arg_1);
+uint64_t sub_180001060(void *unused_arg_0);
 uint64_t sub_180001070();
-uint64_t sub_1800010b0();
-uint64_t sub_180001100();
-uint64_t sub_180001120();
-uint64_t sub_180001170();
-uint64_t sub_180001520();
+uint64_t sub_180001070(uint64_t *unused_arg_0);
+uint64_t sub_1800010b0(void *unused_arg_0, int64_t unused_arg_1);
+uint64_t sub_180001100(uint32_t *unused_arg_0);
+uint64_t sub_180001120(uint64_t *unused_arg_0, int64_t unused_arg_1, int32_t unused_arg_2);
+uint64_t sub_180001170(uint64_t *unused_arg_0);
+uint64_t sub_180001520(uint64_t *unused_arg_0);
 uint64_t sub_180001600();
 uint64_t sub_180001630();
 void sub_180001510();
@@ -223,7 +228,7 @@ fn <unnamed> @ 0x180001090 (size 32)
 /* ref: 0x180002068 .rdata */
 struct S1 *sub_1800010b0(struct S1 *a0, int64_t a1) {
     sub_180001000(a0, a1);
-    sub_180001520((uint8_t *)a0 + 0x10);
+    sub_180001520((uint64_t *)((uint8_t *)a0 + 0x10));
     a0->f_0 = (uintptr_t)(&Multiple_vtable_0);
     a0->f_10 = (uintptr_t)(&Multiple_vtable_16);
     return a0;
@@ -396,9 +401,9 @@ int32_t single(int32_t a0) {
     _Alignas(16) struct __attribute__((packed)) { uint8_t gap_0[0x10]; int64_t f_10; } local_0; /* [sp-28] */
 
     local_0.f_10 = -2;
-    sub_180001040(local_0.gap_0, a0 & 0xffffffff);
-    int32_t v3 = dispatch(local_0.gap_0);
-    sub_180001070(local_0.gap_0);
+    sub_180001040((uint64_t *)(local_0.gap_0), a0 & 0xffffffff);
+    int32_t v3 = dispatch((uint64_t *)(local_0.gap_0));
+    sub_180001070((uint64_t *)(local_0.gap_0));
     return v3;
 }
 -- signature
@@ -444,7 +449,7 @@ int32_t multiple(int32_t a0) {
 
     sub_1800010b0(local_0, a0 & 0xffffffff);
     uint32_t v3 = dispatch(local_0);
-    return ((uint32_t)(sub_180001100(local_1))) + v3;
+    return ((uint32_t)(sub_180001100((uint32_t *)(local_1)))) + v3;
 }
 -- signature
 int32_t (int32_t a0)
@@ -470,7 +475,7 @@ int32_t virtual_base(int32_t a0) {
     _Alignas(16) struct __attribute__((packed)) { uint32_t *f_0; uint8_t gap_8[0x20]; int64_t f_28; } local_0; /* [sp-40] */
 
     local_0.f_28 = -2;
-    sub_180001120((uint8_t *)&local_0, a0 & 0xffffffff, 1);
+    sub_180001120((uint64_t *)((uint8_t *)&local_0), a0 & 0xffffffff, 1);
     int64_t v3 = dispatch((uint8_t *)((uintptr_t)((uint8_t *)&local_0) + (int32_t)local_0.f_0[1]));
     sub_180001540(v3);
     return v3;
@@ -776,7 +781,7 @@ int32_t catch_cleanup(int32_t a0) {
     sub_180001040(local_0.gap_0, a0 & 0xffffffff);
     uint32_t v3 = sub_180001060(local_0.gap_0);
     local_0.f_14 = ((int32_t)(_imported_value__YAHH_Z(v3)));
-    sub_180001070(local_0.gap_0);
+    sub_180001070((uint64_t *)(local_0.gap_0));
     return local_0.f_14;
 }
 -- signature
@@ -911,7 +916,7 @@ fn <unnamed> @ 0x180001520 (size 16)
 -- decompile
 /* vlk pseudo-C: sub_180001530 @ 0x180001530 */
 int64_t sub_180001530(uint32_t *a0) {
-    return sub_180001170((uint8_t *)a0 + (int32_t)-a0[-1]);
+    return sub_180001170((uint64_t *)((uint8_t *)a0 + (int32_t)-a0[-1]));
 }
 -- signature
 int64_t (uint32_t * a0)

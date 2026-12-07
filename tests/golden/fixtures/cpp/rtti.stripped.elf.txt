@@ -61,16 +61,19 @@ extern uint8_t Virtual_vtable_0; /* address: 0x202ee0 */
 extern uint8_t Virtual_vtable_16; /* address: 0x202f18 */
 
 uint64_t imported_value();
-uint64_t sub_201a30();
-uint64_t sub_201a60();
-uint64_t sub_201a78();
-uint64_t sub_201a80();
-uint64_t sub_201ad0();
+uint64_t sub_201a30(void *unused_arg_0, int32_t unused_arg_1);
+uint64_t sub_201a60(uint64_t *unused_arg_0, int64_t unused_arg_1);
+uint64_t sub_201a60(void *unused_arg_0, int64_t unused_arg_1);
+uint64_t sub_201a78(void *unused_arg_0);
+uint64_t sub_201a80(uint64_t *unused_arg_0);
+uint64_t sub_201ad0(void *unused_arg_0, int64_t unused_arg_1);
 uint64_t sub_201b08();
-uint64_t sub_201b60();
-uint64_t sub_201b90();
-uint64_t sub_201be0();
-uint64_t sub_201dc0();
+uint64_t sub_201b08(void *unused_arg_0);
+uint64_t sub_201b60(void *unused_arg_0, int64_t unused_arg_1);
+uint64_t sub_201b90(uint64_t *unused_arg_0);
+uint64_t sub_201be0(uint64_t *unused_arg_0);
+uint64_t sub_201be0(void *unused_arg_0);
+uint64_t sub_201dc0(uint64_t *unused_arg_0);
 uint64_t vlk_entry_stack_pointer(void); /* target entry stack pointer */
 uint64_t vlk_exception_selector(void);
 uint64_t vlk_exception_value(void);
@@ -318,7 +321,7 @@ fn <unnamed> @ 0x201ac0 (size 10)
 /* ref: 0x202eb0 .data.rel.ro */
 int32_t sub_201ad0(struct S1 *a0, int64_t a1) {
     sub_201a30(a0, a1);
-    sub_201dc0((uint8_t *)a0 + 0x10);
+    sub_201dc0((uint64_t *)((uint8_t *)a0 + 0x10));
     a0->f_0 = (uintptr_t)(&Multiple_vtable_0);
     a0->f_10 = (uintptr_t)(&Multiple_vtable_16);
     return (uintptr_t)(&Multiple_vtable_16);
@@ -539,7 +542,7 @@ fn <unnamed> @ 0x201b90 (size 15)
 -- decompile
 /* vlk pseudo-C: sub_201ba0 @ 0x201ba0 */
 int32_t sub_201ba0(uint64_t *a0) {
-    return sub_201b90((uint8_t *)a0 + *(uint64_t *)(*a0 - 0x18));
+    return sub_201b90((uint64_t *)((uint8_t *)a0 + *(uint64_t *)(*a0 - 0x18)));
 }
 -- signature
 int32_t (uint64_t * a0)
@@ -692,13 +695,13 @@ int32_t sub_201bf0(int32_t a0) {
     uint64_t rsp = vlk_entry_stack_pointer();
     _Alignas(16) uint8_t local_0[0x10]; /* [sp-18] */
 
-    sub_201a60(local_0, a0 & 0xffffffff);
-    int32_t v3 = sub_201be0(local_0);
-    sub_201a80(local_0);
+    sub_201a60((uint64_t *)(local_0), a0 & 0xffffffff);
+    int32_t v3 = sub_201be0((uint64_t *)(local_0));
+    sub_201a80((uint64_t *)(local_0));
     return v3;
 /* landing pad: an exception thrown by a call at 0x201c02-0x201c0a arrives here */
 L_201c1c:
-    sub_201a80(rsp);
+    sub_201a80((uint64_t *)rsp);
     _Unwind_Resume((void *)vlk_exception_value());
 }
 -- signature
@@ -755,7 +758,7 @@ int32_t sub_201c60(int32_t a0) {
     void *v2 = local_0;
     sub_201b60(local_0, a0 & 0xffffffff);
     int64_t v5 = (uintptr_t)(local_0) + *(uint64_t *)(*(uint64_t *)(local_0) - 0x18);
-    return sub_201be0(v5);
+    return sub_201be0((uint64_t *)v5);
 }
 -- signature
 int32_t (int32_t a0)
@@ -998,16 +1001,16 @@ int32_t sub_201d60(int32_t a0) {
     *(uint64_t *)(rsp) = v5;
     rsp = rsp - 0x10;
     struct S2 *v2 = (struct S2 *)rsp;
-    sub_201a60(rsp, a0 & 0xffffffff);
-    int32_t v8 = imported_value(((uint32_t)(sub_201a78(rsp))));
+    sub_201a60((void *)rsp, a0 & 0xffffffff);
+    int32_t v8 = imported_value(((uint32_t)(sub_201a78((void *)rsp))));
     int32_t v6 = v8;
-    sub_201a80(rsp);
+    sub_201a80((uint64_t *)rsp);
     return v6;
 L_201d8b:
     return v6;
 /* landing pad: an exception thrown by a call at 0x201d7a-0x201d81 arrives here */
 L_201d93:
-    sub_201a80(rsp);
+    sub_201a80((uint64_t *)rsp);
     __cxa_begin_catch((void *)vlk_exception_value());
     __cxa_end_catch();
     return -2;

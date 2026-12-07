@@ -16,7 +16,7 @@
 
 extern uint64_t g_26b8; /* address: 0x26b8 */
 
-uint64_t sub_1506();
+uint64_t sub_1506(uint8_t *unused_arg_0, uint32_t unused_arg_1);
 uint64_t sub_153c();
 /* end vlk prelude */
 
@@ -26,7 +26,7 @@ uint64_t sub_153c();
 int32_t report(const char *__s) {
     puts(__s);
     size_t len = strlen(__s);
-    int32_t v5 = sub_1506(__s, 3);
+    int32_t v5 = sub_1506((uint8_t *)__s, 3);
     return v5 + len;
 }
 -- signature

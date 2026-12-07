@@ -1277,9 +1277,62 @@ fn pointer_parameters_the_debug_information_types_are_shared() {
         functions[1].callee_parameters.get(&0x1000),
         Some(&vec![bytes.clone()])
     );
-    // A recovered pointer type is the definition's own guess; calls keep
-    // passing what they hold.
+    // A recovered pointer type is the definition's own guess; a call passing
+    // an integer keeps passing what it holds.
     let mut functions = vec![callee(false), caller()];
+    crate::service::batch::share_parameters(&mut functions, false, &|_| false);
+    assert_eq!(functions[1].callee_parameters.get(&0x1000), None);
+}
+
+#[test]
+fn recovered_pointer_parameters_are_shared_with_callers_passing_addresses() {
+    let bytes = CType::pointer_to(CType::Named("unsigned char".into()));
+    let sp = crate::arch::stack_pointer(Isa::X86_64);
+    let local = Expr::Bin {
+        op: crate::ir::BinOp::Add,
+        lhs: Box::new(Expr::reg(sp, 64)),
+        rhs: Box::new(Expr::Const(16)),
+    };
+    let callee = || {
+        let mut callee = analysis(
+            Isa::X86_64,
+            0x1000,
+            "check",
+            vec![Stmt::Ret {
+                value: Expr::Load {
+                    addr: Box::new(Expr::reg(7, 64)),
+                    width: 1,
+                    signed: false,
+                },
+                at: None,
+            }],
+        );
+        callee.ir.params.push(Param {
+            index: 7,
+            name: "s".into(),
+            ty: bytes.clone(),
+        });
+        callee
+    };
+    let caller = |arguments: Vec<Expr>| {
+        let mut stmts: Vec<_> = arguments
+            .into_iter()
+            .map(|argument| call(Isa::X86_64, 0x1000, vec![argument]))
+            .collect();
+        stmts.push(Stmt::Ret {
+            value: Expr::Const(0),
+            at: None,
+        });
+        analysis(Isa::X86_64, 0x2000, "caller", stmts)
+    };
+    let mut functions = vec![callee(), caller(vec![local.clone()])];
+    crate::service::batch::share_parameters(&mut functions, false, &|_| false);
+    assert_eq!(
+        functions[1].callee_parameters.get(&0x1000),
+        Some(&vec![bytes.clone()])
+    );
+    // One call passing an integer keeps every call to the callee untyped.
+    let mut functions = vec![callee(), caller(vec![local, Expr::reg(7, 64)])];
     crate::service::batch::share_parameters(&mut functions, false, &|_| false);
     assert_eq!(functions[1].callee_parameters.get(&0x1000), None);
 }

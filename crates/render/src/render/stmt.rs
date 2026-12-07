@@ -90,6 +90,16 @@ pub(super) fn returned(value: &Expr, ctx: &Ctx<'_>) -> String {
 
 /// The value as C takes it into a pointer of type `pointer`, or into an
 /// integer when that is None: C converts between the two only by a cast.
+/// Whether a pointer to `target` is a pointer of type `ty`, or differs from
+/// it only in the signedness of an integer it points to, which C converts
+/// without a cast.
+fn same_pointer_up_to_sign(target: &CType, ty: &str) -> bool {
+    let matches =
+        |target: &CType| CType::pointer_to(target.clone()).to_string().trim_end() == ty.trim_end();
+    matches(target)
+        || matches!(target, CType::Int { bytes, signed } if matches(&CType::int(*bytes, !signed)))
+}
+
 pub(super) fn conformed(
     value: &Expr,
     printed: int::Printed,
@@ -174,9 +184,8 @@ pub(super) fn conformed(
                 && (((matches!(value, Expr::Const(_) | Expr::Select { .. })
                     || (matches!(value, Expr::Bin { .. }) && ty.trim_end() != "void *"))
                     && naming::pointer_target(value, ctx).is_none())
-                    || naming::pointer_target(value, ctx).is_some_and(|target| {
-                        CType::pointer_to(target).to_string().trim_end() != ty.trim_end()
-                    })) =>
+                    || naming::pointer_target(value, ctx)
+                        .is_some_and(|target| !same_pointer_up_to_sign(&target, ty))) =>
         {
             format!("({ty}){}", printed.within(12, false).text)
         }
@@ -626,5 +635,27 @@ pub(crate) fn render_stmt(stmt: &Stmt, ctx: &Ctx<'_>) -> String {
         } => super::machine::render(*instruction, inputs, outputs, ctx),
         Stmt::Unsupported { text, .. } => format!("/* unsupported: {text} */"),
         Stmt::Trap { .. } => "__builtin_trap();".to_owned(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::same_pointer_up_to_sign;
+    use vlk_types::types::CType;
+
+    #[test]
+    fn pointers_differing_only_in_integer_signedness_convert_without_a_cast() {
+        assert!(same_pointer_up_to_sign(&CType::int(8, true), "uint64_t *"));
+        assert!(same_pointer_up_to_sign(&CType::int(1, false), "int8_t *"));
+        assert!(same_pointer_up_to_sign(&CType::int(4, false), "uint32_t *"));
+        assert!(!same_pointer_up_to_sign(&CType::int(8, true), "uint16_t *"));
+        assert!(!same_pointer_up_to_sign(
+            &CType::Named("_Bool".into()),
+            "int8_t *"
+        ));
+        assert!(!same_pointer_up_to_sign(
+            &CType::Named("double".into()),
+            "uint64_t *"
+        ));
     }
 }

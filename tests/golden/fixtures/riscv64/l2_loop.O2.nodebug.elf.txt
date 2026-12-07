@@ -139,7 +139,7 @@ fn sum_skip_odd @ 0x11236 (size 40)
 == 0x1125e find_first
 -- decompile
 /* vlk pseudo-C: find_first @ 0x1125e */
-int32_t find_first(uint32_t *a0, int64_t a1, int64_t a2) {
+int64_t find_first(uint32_t *a0, int64_t a1, int64_t a2) {
     uint32_t *v1 = a0;
     if (0 >= a1) {
         return -1;
@@ -156,7 +156,7 @@ int32_t find_first(uint32_t *a0, int64_t a1, int64_t a2) {
     return v2;
 }
 -- signature
-int32_t (uint32_t * a0, int64_t a1, int64_t a2)
+int64_t (uint32_t * a0, int64_t a1, int64_t a2)
 -- references
 
 -- ir

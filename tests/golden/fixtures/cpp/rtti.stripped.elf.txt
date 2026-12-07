@@ -778,17 +778,17 @@ fn <unnamed> @ 0x201c60 (size 40)
    catch (Error) { handler L_201c98; }
    Exception dispatch is described by unwind metadata. */
 /* vlk pseudo-C: sub_201c90 @ 0x201c90 */
-int32_t sub_201c90(void) {
+int64_t sub_201c90(void) {
     return imported_value();
 /* landing pad: an exception thrown by a call at 0x201c91-0x201c96 arrives here */
 L_201c98:;
     uint32_t *v2 = __cxa_begin_catch((void *)vlk_exception_value());
-    int32_t v3 = *v2;
+    uint32_t v3 = *v2;
     __cxa_end_catch();
     return v3;
 }
 -- signature
-int32_t ()
+int64_t ()
 -- references
 
 -- ir

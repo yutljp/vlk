@@ -100,3 +100,18 @@ fn pe_import_and_call_coverage() {
         panic!("{difference}");
     }
 }
+
+#[test]
+fn a_runtime_function_is_defined_returning_what_its_callers_take() {
+    // Its callers take a pointer from its declaration; one of its own ways
+    // out returning a null constant does not make the definition differ.
+    let mut binary = Binary::open(&common::fixtures_dir().join("rust_probe")).unwrap();
+    for (name, printed) in [
+        ("__rustc::__rdl_alloc", "__rustc____rdl_alloc"),
+        ("__rustc::__rdl_alloc_zeroed", "__rustc____rdl_alloc_zeroed"),
+    ] {
+        let addr = binary.find(name).unwrap().addr;
+        let code = binary.decompile(addr, None, None).unwrap();
+        assert!(code.contains(&format!("\nuint8_t *{printed}(")), "{code}");
+    }
+}

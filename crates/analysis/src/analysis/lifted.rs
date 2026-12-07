@@ -612,6 +612,18 @@ pub(super) fn lift_function(program: &Program, function: &Function) -> Result<Li
     };
     add_indirect_result_parameter(&mut ir);
     go_types::apply_runtime_signature(&mut ir, image);
+    // Its callers take what a runtime function returns from its known
+    // declaration; so does its definition.
+    if !image.go
+        && ir.declared_signature.is_none()
+        && !function.sources.contains(&NameSource::Plt)
+        && let Some(prototype) = function
+            .name
+            .as_deref()
+            .and_then(vlk_prototypes::prototypes::runtime)
+    {
+        ir.ret_type = prototype.ret.clone();
+    }
     Ok(Lifted {
         ir,
         has_jump_tables: !tables.is_empty(),

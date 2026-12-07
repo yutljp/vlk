@@ -78,7 +78,7 @@ return width | win32.O2 | 13/13
 return width | win64.O0 | 126/129
 return width | win64.O2 | 123/127
 return width | x86_64.O0 | 122/126
-return width | x86_64.O2 | 122/126
+return width | x86_64.O2 | 123/126
 float type | aarch64.O0 | 11/15
 float type | aarch64.O2 | 11/12
 float type | i386.O0 | 0/0
@@ -1023,7 +1023,7 @@ struct_arrays.x86_64.O0 0x2011e0 cell_set: parameter 1 signedness differs; retur
 struct_arrays.x86_64.O0 0x201220 item_last_key: ok
 struct_arrays.x86_64.O2 0x201180 item_weight: ok
 struct_arrays.x86_64.O2 0x2011a0 cell_set: parameter 1 signedness differs; parameter 2 signedness differs; returns int64_t, expected void
-struct_arrays.x86_64.O2 0x2011b0 item_last_key: returns 4 bytes, expected 8
+struct_arrays.x86_64.O2 0x2011b0 item_last_key: ok
 structs.aarch64.O0 0x2101fc rect_area: ok
 structs.aarch64.O0 0x210238 record_total: ok
 structs.aarch64.O0 0x2102c0 point_add: ok

@@ -396,9 +396,9 @@ fn narrow_partial_writes_unchecked(ir: &mut FunctionIr) {
             Expr::Const(keep) => Some(*keep),
             Expr::Bin {
                 op: vlk_ir::ir::BinOp::And,
-                lhs,
                 rhs,
-            } if matches!(lhs.as_ref(), Expr::Reg { .. }) => match rhs.as_ref() {
+                ..
+            } => match rhs.as_ref() {
                 Expr::Const(keep) => Some(*keep),
                 _ => None,
             },

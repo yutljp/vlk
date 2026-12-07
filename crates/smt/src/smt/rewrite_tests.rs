@@ -404,49 +404,58 @@ fn cfg_propagation_and_demand_are_equivalent() {
     ];
     for bits in [8, 16, 32, 64] {
         let mask = vlk_ir::ir::semantics::mask(u32::from(bits));
-        for cond in CONDITIONS {
-            for narrow in [false, true] {
-                let merged = raw_bin(
-                    BinOp::Or,
-                    raw_bin(BinOp::And, Expr::reg(3, 64), Expr::Const(!mask)),
-                    raw_bin(BinOp::And, Expr::reg(0, 64), Expr::Const(mask)),
-                );
-                let used = if narrow {
-                    raw_bin(BinOp::And, Expr::reg(3, 64), Expr::Const(mask))
-                } else {
-                    Expr::reg(3, 64)
-                };
-                let mut before = branch(cond, Expr::reg(0, bits), Expr::Const(0x80));
-                before.blocks[0].stmts.insert(0, assign(3, 64, merged));
-                before.blocks[1].stmts = vec![
-                    assign(4, bits, Expr::Const(u64::MAX)),
-                    Stmt::Br {
-                        target: Some(3),
-                        at: None,
-                    },
-                ];
-                before.blocks[2].stmts = vec![
-                    assign(4, bits, used),
-                    Stmt::Br {
-                        target: Some(3),
-                        at: None,
-                    },
-                ];
-                before.blocks.push(Block {
-                    start: 3,
-                    stmts: vec![Stmt::Ret {
-                        value: raw_bin(BinOp::Add, Expr::reg(4, 64), Expr::reg(0, 64)),
-                        at: None,
-                    }],
-                });
-                for (name, pass) in passes {
-                    let mut after = before.clone();
-                    pass(&mut after);
-                    proofs.function(
-                        format!("CFG/{name}/{bits}/{cond:?}/{narrow}"),
-                        &before,
-                        &after,
+        // The kept bits come from the register written or from any other value.
+        for (source, kept) in [
+            ("register", Expr::reg(3, 64)),
+            (
+                "value",
+                raw_bin(BinOp::Sub, Expr::reg(5, 64), Expr::Const(24)),
+            ),
+        ] {
+            for cond in CONDITIONS {
+                for narrow in [false, true] {
+                    let merged = raw_bin(
+                        BinOp::Or,
+                        raw_bin(BinOp::And, kept.clone(), Expr::Const(!mask)),
+                        raw_bin(BinOp::And, Expr::reg(0, 64), Expr::Const(mask)),
                     );
+                    let used = if narrow {
+                        raw_bin(BinOp::And, Expr::reg(3, 64), Expr::Const(mask))
+                    } else {
+                        Expr::reg(3, 64)
+                    };
+                    let mut before = branch(cond, Expr::reg(0, bits), Expr::Const(0x80));
+                    before.blocks[0].stmts.insert(0, assign(3, 64, merged));
+                    before.blocks[1].stmts = vec![
+                        assign(4, bits, Expr::Const(u64::MAX)),
+                        Stmt::Br {
+                            target: Some(3),
+                            at: None,
+                        },
+                    ];
+                    before.blocks[2].stmts = vec![
+                        assign(4, bits, used),
+                        Stmt::Br {
+                            target: Some(3),
+                            at: None,
+                        },
+                    ];
+                    before.blocks.push(Block {
+                        start: 3,
+                        stmts: vec![Stmt::Ret {
+                            value: raw_bin(BinOp::Add, Expr::reg(4, 64), Expr::reg(0, 64)),
+                            at: None,
+                        }],
+                    });
+                    for (name, pass) in passes {
+                        let mut after = before.clone();
+                        pass(&mut after);
+                        proofs.function(
+                            format!("CFG/{name}/{bits}/{cond:?}/{narrow}/{source}"),
+                            &before,
+                            &after,
+                        );
+                    }
                 }
             }
         }

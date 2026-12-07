@@ -1258,6 +1258,41 @@ fn partial_write_drops_unread_upper_bits() {
         "{}",
         ir.render()
     );
+    // Kept from another value, as a byte operation on an address register
+    // keeps the address's upper bits, they are as unread.
+    let keep = Expr::bin(
+        BinOp::And,
+        Expr::bin(BinOp::Sub, Expr::reg(4, 64), Expr::Const(24)),
+        Expr::Const(!0xff),
+    );
+    let mut ir = FunctionIr::single_block(
+        Isa::X86_64,
+        vec![
+            assign(11, Expr::bin(BinOp::Or, keep, Expr::Const(4))),
+            Stmt::Store {
+                addr: Expr::reg(7, 64),
+                value: Expr::reg(11, 64),
+                width: 1,
+                at: None,
+            },
+            Stmt::Ret {
+                value: Expr::reg(0, 64),
+                at: None,
+            },
+        ],
+    );
+    super::narrow_partial_writes(&mut ir);
+    assert!(
+        matches!(
+            &ir.blocks[0].stmts[0],
+            Stmt::Assign {
+                value: Expr::Const(4),
+                ..
+            }
+        ),
+        "{}",
+        ir.render()
+    );
     // Returned whole, the kept bits stay.
     let mut ir = FunctionIr::single_block(
         Isa::X86_64,

@@ -33,7 +33,7 @@ pub(super) fn callees(input: &Input<'_>) -> String {
             call_returns.insert(sanitize(name), ty);
         }
     }
-    for (address, ty) in &symbols.function_returns {
+    for (address, ty) in symbols.function_returns.iter() {
         let name = symbols.function_name(*address);
         call_returns.insert(name, ty);
     }

@@ -745,3 +745,38 @@ fn projected_call_returns_keep_low_bits_and_natural_signed_return_widths() {
         assert!(!text.contains("return sub_1000();"), "{text}");
     }
 }
+
+#[test]
+fn a_callee_an_analysis_knows_returns_nothing_gives_no_result() {
+    // return f(a0); where the definition of f returns nothing.
+    let ir = FunctionIr::single_block(
+        Isa::X86_64,
+        vec![
+            call(0x1000, vec![Expr::reg(7, 64)]),
+            Stmt::Ret {
+                value: Expr::reg(0, 64),
+                at: None,
+            },
+        ],
+    );
+    let analysis = vlk_analysis::analysis::Analysis {
+        import_parameters: Default::default(),
+        unused_parameters: Default::default(),
+        callee_parameters: [(0x1000, vec![CType::U64])].into(),
+        callee_orders: Default::default(),
+        callee_voids: [0x1000].into(),
+        simplification: Default::default(),
+        ir: ir.clone(),
+        references: Vec::new(),
+    };
+    let symbols = crate::render::Symbols::default();
+    let text = crate::render::function::render_with_symbols(
+        &ir,
+        &[],
+        &crate::render::FunctionSymbols::new_with_analysis(&symbols, &analysis),
+        &[],
+    )
+    .code;
+    assert!(!text.contains("return sub_1000("), "{text}");
+    assert!(text.contains("\n    sub_1000("), "{text}");
+}

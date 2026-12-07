@@ -10,6 +10,7 @@ pub struct FunctionSymbols<'symbols> {
     pub addresses: bool,
     pub(super) function_parameters: Cow<'symbols, HashMap<u64, Vec<vlk_types::types::CType>>>,
     pub(super) function_orders: Cow<'symbols, HashMap<u64, Vec<usize>>>,
+    pub(super) function_returns: Cow<'symbols, HashMap<u64, vlk_types::types::CType>>,
     pub(super) import_parameters: Cow<'symbols, HashMap<u64, Vec<vlk_types::types::CType>>>,
     pub(super) unused_parameters:
         Cow<'symbols, HashMap<u64, vlk_prototypes::prototypes::Prototype>>,
@@ -22,6 +23,7 @@ impl<'symbols> FunctionSymbols<'symbols> {
             addresses: false,
             function_parameters: Cow::Borrowed(&symbols.function_parameters),
             function_orders: Cow::Borrowed(&symbols.function_orders),
+            function_returns: Cow::Borrowed(&symbols.function_returns),
             import_parameters: Cow::Borrowed(&symbols.import_parameters),
             unused_parameters: Cow::Borrowed(&symbols.unused_parameters),
         }
@@ -46,6 +48,14 @@ impl<'symbols> FunctionSymbols<'symbols> {
             view.function_parameters
                 .to_mut()
                 .extend(analysis.callee_parameters.clone());
+        }
+        if !analysis.callee_voids.is_empty() {
+            view.function_returns.to_mut().extend(
+                analysis
+                    .callee_voids
+                    .iter()
+                    .map(|target| (*target, vlk_types::types::CType::Void)),
+            );
         }
         if !analysis.callee_orders.is_empty() {
             view.function_orders

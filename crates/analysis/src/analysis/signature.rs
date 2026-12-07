@@ -1014,6 +1014,24 @@ fn register_inputs(
                 // AAPCS64 can return an unchanged first argument even when
                 // the function has effects. Other conventions keep the
                 // void-return heuristic for such functions.
+                // A further result left as it came in is no word of the
+                // result, as an absent slice has no length: only the first
+                // tells of an argument.
+                Stmt::Ret {
+                    value:
+                        Expr::Apply {
+                            op: vlk_ir::ir::Operation::Results,
+                            args,
+                        },
+                    ..
+                } if !convention.go_registers()
+                    && (matches!(convention, Convention::Aapcs64 | Convention::Lp64)
+                        || !(returns_argument && effects)) =>
+                {
+                    if let Some(first) = args.first() {
+                        reads(first, &mut used);
+                    }
+                }
                 Stmt::Ret { value, .. }
                     if matches!(convention, Convention::Aapcs64 | Convention::Lp64)
                         || !(returns_argument && effects) =>

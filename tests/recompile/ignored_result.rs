@@ -107,3 +107,59 @@ fn check_result(debug: bool) {
     }
     std::fs::remove_dir_all(scratch).ok();
 }
+
+#[test]
+fn a_second_result_word_left_unset_is_no_argument() {
+    // One way out returns without the value word, as an absent option has
+    // none; the register it would be in is no argument for that.
+    let scratch = scratch_dir("unset-result-word");
+    let source = scratch.join("option.c");
+    let object = scratch.join("option.o");
+    std::fs::write(
+        &source,
+        "struct option { long some; long value; };\n\
+         __attribute__((noinline)) struct option find(const long *items, long count) {\n\
+         struct option found;\n\
+         found.some = 0;\n\
+         for (long i = 0; i < count; i++)\n\
+         if (items[i] > 9) { found.some = 1; found.value = items[i]; break; }\n\
+         return found;\n\
+         }\n\
+         long first_big(const long *items, long count) {\n\
+         struct option found = find(items, count);\n\
+         return found.some ? found.value : -1;\n\
+         }\n",
+    )
+    .expect("the generated test files must be writable");
+    let compiled = Command::new(compiler())
+        .args([
+            "--target=x86_64-unknown-linux-gnu",
+            "-O2",
+            "-ffreestanding",
+            "-c",
+        ])
+        .arg(&source)
+        .arg("-o")
+        .arg(&object)
+        .output()
+        .expect("the test compiler must be executable");
+    assert!(compiled.status.success(), "{compiled:?}");
+    let mut binary = Binary::open(&object).expect("the compiled fixture must be readable");
+    let addresses: Vec<u64> = ["find", "first_big"]
+        .iter()
+        .map(|name| {
+            binary
+                .find(name)
+                .expect("the compiled fixture must contain the function")
+                .addr
+        })
+        .collect();
+    let code: String = binary
+        .decompile_program(&addresses, None, None)
+        .expect("the program decompiles")
+        .into_iter()
+        .map(|code| code.expect("each function decompiles"))
+        .collect();
+    assert!(code.contains("find(uint64_t *a0, int64_t a1) {"), "{code}");
+    assert!(code.contains("= find(a0, a1);"), "{code}");
+}

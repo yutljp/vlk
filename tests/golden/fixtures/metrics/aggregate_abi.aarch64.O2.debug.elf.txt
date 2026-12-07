@@ -149,7 +149,7 @@ struct abi_hfa3 abi_hfa3_adjust(struct abi_hfa3 value, double bias) {
     }
 }
 -- signature
-int64_t (double a0, double a1, double a2, double a3)
+int64_t (double a0, float a1, double a2, double a3)
 -- references
 
 -- ir
@@ -185,7 +185,7 @@ struct abi_hfa4 abi_hfa4_adjust(struct abi_hfa4 value, double bias) {
     }
 }
 -- signature
-int64_t (double a0, double a1, double a2, double a3, double a4)
+int64_t (double a0, float a1, float a2, double a3, double a4)
 -- references
 
 -- ir

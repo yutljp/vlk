@@ -225,7 +225,7 @@ fn decompile_functions(
             })
             .collect()
     } else {
-        match binary.decompile_many(addresses, signatures, None) {
+        match binary.decompile_program(addresses, signatures, None) {
             Ok(results) => results,
             Err(error) => {
                 for addr in addresses {

@@ -121,12 +121,12 @@ fn declared_argument(
         return Some(super::super::expr::print_declared_value(value, ctx, Some(declared)).text);
     }
     // A recovered parameter pointing to a structure is declared untyped, as
-    // the function's own output names the structure apart; a local's typed
-    // address is converted to it explicitly, as the definition beside it
-    // takes its own structure.
+    // the function's own output names the structure apart; a typed pointer
+    // is converted to it explicitly, as the definition beside it takes its
+    // own structure.
     if site.recovered && ty.pointee_struct().is_some() {
         let printed = super::super::expr::print_value_at(value, ctx, 64, false);
-        if printed.text.starts_with('&')
+        if printed.is_pointer()
             && super::super::naming::pointer_target(value, ctx)
                 .is_some_and(|target| target != vlk_types::types::CType::Void)
         {

@@ -68,24 +68,21 @@ extern uint8_t ___7Single__6B_; /* address: 0x180002028 */
 extern uint8_t ___7Virtual__6B_; /* address: 0x180002088 */
 extern uint8_t ___8Virtual__7B_; /* address: 0x180002078 */
 
-uint64_t __0Multiple__QEAA_H_Z(void *unused_arg_0, int unused_arg_1);
-uint64_t __0Other__QEAA_XZ(void *unused_arg_0);
+uint64_t __0Multiple__QEAA_H_Z();
+uint64_t __0Other__QEAA_XZ();
 uint64_t __0Root__QEAA_H_Z();
-uint64_t __0Root__QEAA_H_Z(void *unused_arg_0, int unused_arg_1);
-uint64_t __0Single__QEAA_H_Z(void *unused_arg_0, int unused_arg_1);
-uint64_t __0Virtual__QEAA_H_Z(void *unused_arg_0, int unused_arg_1, int unused_arg_2);
+uint64_t __0Single__QEAA_H_Z();
+uint64_t __0Virtual__QEAA_H_Z();
 uint64_t __1Single__UEAA_XZ();
-uint64_t __1Single__UEAA_XZ(void *unused_arg_0);
 uint64_t __3_YAXPEAX_K_Z();
 uint64_t ___DVirtual__QEAAXXZ();
 uint64_t ___GMultiple__UEAAPEAXI_Z();
-uint64_t ___GVirtual__UEAAPEAXI_Z(void *unused_arg_0, int unused_arg_1);
+uint64_t ___GVirtual__UEAAPEAXI_Z();
 uint64_t _imported_value__YAHH_Z();
-uint64_t _other_Multiple__UEBAHXZ(void *unused_arg_0);
-uint64_t _value_Single__UEBAHXZ(void *unused_arg_0);
-uint64_t _value_Virtual__UEBAHXZ(void *unused_arg_0);
+uint64_t _other_Multiple__UEBAHXZ();
+uint64_t _value_Single__UEBAHXZ();
+uint64_t _value_Virtual__UEBAHXZ();
 uint64_t dispatch();
-uint64_t dispatch(void *unused_arg_0);
 /* end vlk prelude */
 
 == 0x180001000 ??0Root@@QEAA@H@Z

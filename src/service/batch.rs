@@ -1,4 +1,4 @@
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
@@ -167,169 +167,150 @@ pub(super) fn neighbors(program: &Program, analysis: &Analysis) -> Vec<u64> {
         .collect()
 }
 
-/// A linkage stub is left out: its import's own declaration types the calls.
-pub(super) fn share_parameters(functions: &mut [Analysis], go: bool, stub: &dyn Fn(u64) -> bool) {
-    if go {
-        return;
+/// The parameters of a definition in the order a call passes them, and
+/// where each of them is in that order.
+#[derive(Clone)]
+pub(super) struct Placed {
+    convention: crate::types::Convention,
+    types: Vec<crate::types::CType>,
+    order: Vec<usize>,
+}
+
+/// The parameters of `ir` as its definition declares them, or None for a
+/// definition whose calls take what it declares some other way.
+fn placed_parameters(ir: &crate::ir::FunctionIr) -> Option<Placed> {
+    if ir.variadic
+        || matches!(
+            ir.convention,
+            crate::types::Convention::GoAmd64
+                | crate::types::Convention::GoArm64
+                | crate::types::Convention::GoAbi0
+                | crate::types::Convention::GoAbi0Arm64
+        )
+        || ir.params.iter().any(|param| {
+            !param.ty.is_pointer() && param.ty.integer().is_none() && !param.ty.is_sse_float()
+        })
+    {
+        return None;
     }
-    let mut parameters = HashMap::new();
-    for analysis in functions.iter() {
-        let ir = &analysis.ir;
-        if stub(ir.addr)
-            || ir.variadic
-            || matches!(
-                ir.convention,
-                crate::types::Convention::GoAmd64
-                    | crate::types::Convention::GoArm64
-                    | crate::types::Convention::GoAbi0
-                    | crate::types::Convention::GoAbi0Arm64
-            )
-            || ir.params.iter().any(|param| {
-                !param.ty.is_pointer() && param.ty.integer().is_none() && !param.ty.is_sse_float()
-            })
-        {
-            continue;
-        }
-        // A definition that prints its declaration's aggregate parameters
-        // takes them as the declaration says, not as recovered.
-        if crate::render::prints_declaration(ir) {
-            continue;
-        }
-        // The parameters, each with where a call passes it: a call lists
-        // the integer registers, then the stack, then the float registers,
-        // then the address of a result returned in memory.
-        let integers = ir.convention.arguments();
-        let floats = ir.convention.float_arguments();
-        let mut declared = Vec::new();
-        let mut registers = ir.params.iter();
-        let mut placed = true;
-        for position in 0..ir.params.len().saturating_add(ir.stack_params.len()) {
-            if let Some(param) = ir
-                .stack_params
-                .iter()
-                .find(|param| param.position == position)
-            {
-                declared.push(((1, position), param.ty.clone()));
-            } else if let Some(param) = registers.next() {
-                let place = integers
-                    .iter()
-                    .position(|register| *register == param.index)
-                    .map(|at| (0, at))
-                    .or_else(|| {
-                        floats
-                            .iter()
-                            .position(|register| *register == param.index)
-                            .map(|at| (2, at))
-                    })
-                    .or_else(|| {
-                        (ir.convention.indirect_result() == Some(param.index)).then_some((3, 0))
-                    });
-                match place {
-                    Some(place) => declared.push((place, param.ty.clone())),
-                    None => placed = false,
-                }
-            }
-        }
-        // A pointer parameter the debug information types is shared too: a
-        // caller's buffer converts to it only when the call knows its type.
-        // A recovered one is shared only with a caller that passes it a
-        // pointer, which then converts to it without changing its value.
-        let declared_types = ir.declared_signature.is_some();
-        if !placed {
-            continue;
-        }
-        let needed = declared.iter().any(|(_, ty)| {
-            crate::types::promoted_parameter(ty)
-                || ty.is_sse_float()
-                || (declared_types && ty.is_pointer())
-        });
-        if !needed && !declared.iter().any(|(_, ty)| ty.is_pointer()) {
-            continue;
-        }
-        let mut passed: Vec<usize> = (0..declared.len()).collect();
-        passed.sort_by_key(|index| declared[*index].0);
-        let types: Vec<_> = passed
+    // A definition that prints its declaration's aggregate parameters
+    // takes them as the declaration says, not as recovered.
+    if crate::render::prints_declaration(ir) {
+        return None;
+    }
+    // The parameters, each with where a call passes it: a call lists
+    // the integer registers, then the stack, then the float registers,
+    // then the address of a result returned in memory.
+    let integers = ir.convention.arguments();
+    let floats = ir.convention.float_arguments();
+    let mut declared = Vec::new();
+    let mut registers = ir.params.iter();
+    for position in 0..ir.params.len().saturating_add(ir.stack_params.len()) {
+        if let Some(param) = ir
+            .stack_params
             .iter()
-            .map(|index| declared[*index].1.clone())
-            .collect();
-        let mut order = vec![0; declared.len()];
-        for (argument, index) in passed.iter().enumerate() {
-            order[*index] = argument;
+            .find(|param| param.position == position)
+        {
+            declared.push(((1, position), param.ty.clone()));
+        } else if let Some(param) = registers.next() {
+            let place = integers
+                .iter()
+                .position(|register| *register == param.index)
+                .map(|at| (0, at))
+                .or_else(|| {
+                    floats
+                        .iter()
+                        .position(|register| *register == param.index)
+                        .map(|at| (2, at))
+                })
+                .or_else(|| {
+                    (ir.convention.indirect_result() == Some(param.index)).then_some((3, 0))
+                });
+            declared.push((place?, param.ty.clone()));
         }
-        parameters.insert(ir.addr, (ir.convention, types, order, needed));
     }
-    for analysis in functions {
-        let ir = &analysis.ir;
-        // Callees whose recovered pointer parameters some call here passes
-        // something other than a pointer.
-        let mut integers = HashSet::new();
-        for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
-            if let crate::ir::Stmt::Call {
-                target: Some(target),
-                through: None,
-                args: Some(args),
-                ..
-            } = stmt
-                && let Some((_, types, _, false)) = parameters.get(target)
-                && args
-                    .iter()
-                    .zip(types)
-                    .any(|(arg, ty)| ty.is_pointer() && !holds_pointer(ir, arg))
+    let mut passed: Vec<usize> = (0..declared.len()).collect();
+    passed.sort_by_key(|index| declared[*index].0);
+    let types = passed
+        .iter()
+        .map(|index| declared[*index].1.clone())
+        .collect();
+    let mut order = vec![0; declared.len()];
+    for (argument, index) in passed.iter().enumerate() {
+        order[*index] = argument;
+    }
+    Some(Placed {
+        convention: ir.convention,
+        types,
+        order,
+    })
+}
+
+/// The definitions of the functions rendered as one program: the
+/// parameters each declares, and the analyses already made for rendering.
+struct Definitions {
+    parameters: HashMap<u64, Placed>,
+    prepared: Mutex<HashMap<u64, Analysis>>,
+}
+
+/// Types the calls `analysis` makes to the definitions of `parameters`.
+fn apply_parameters(analysis: &mut Analysis, parameters: &HashMap<u64, Placed>) {
+    for stmt in analysis.ir.blocks.iter().flat_map(|block| &block.stmts) {
+        if let crate::ir::Stmt::Call {
+            target: Some(target),
+            through: None,
+            args: Some(args),
+            convention,
+            ..
+        } = stmt
+            && let Some(placed) = parameters.get(target)
+            && *convention == placed.convention
+            && args.len() == placed.types.len()
+        {
+            analysis
+                .callee_parameters
+                .insert(*target, placed.types.clone());
+            if placed
+                .order
+                .iter()
+                .enumerate()
+                .any(|(index, argument)| index != *argument)
             {
-                integers.insert(*target);
-            }
-        }
-        for stmt in analysis.ir.blocks.iter().flat_map(|block| &block.stmts) {
-            if let crate::ir::Stmt::Call {
-                target: Some(target),
-                through: None,
-                args: Some(args),
-                convention,
-                ..
-            } = stmt
-                && let Some((callee_convention, types, order, _)) = parameters.get(target)
-                && convention == callee_convention
-                && args.len() == types.len()
-                && !integers.contains(target)
-            {
-                analysis.callee_parameters.insert(*target, types.clone());
-                if order
-                    .iter()
-                    .enumerate()
-                    .any(|(index, argument)| index != *argument)
-                {
-                    analysis.callee_orders.insert(*target, order.clone());
-                }
+                analysis.callee_orders.insert(*target, placed.order.clone());
+            } else {
+                analysis.callee_orders.remove(target);
             }
         }
     }
 }
 
-/// Whether `value` is an address: of a local, or a value typed as a pointer.
-fn holds_pointer(ir: &crate::ir::FunctionIr, value: &crate::ir::Expr) -> bool {
-    let sp = crate::arch::stack_pointer(ir.isa);
-    match value {
-        crate::ir::Expr::Reg { index, .. } => {
-            *index == sp
-                || ir.pointer_values.contains(index)
-                || ir
-                    .value_types
-                    .get(index)
-                    .is_some_and(crate::types::CType::is_pointer)
-                || ir
-                    .params
-                    .iter()
-                    .any(|param| param.index == *index && param.ty.is_pointer())
-        }
-        crate::ir::Expr::Bin {
-            op: crate::ir::BinOp::Add | crate::ir::BinOp::Sub,
-            lhs,
-            rhs,
-        } => {
-            holds_pointer(ir, lhs)
-                && !matches!(rhs.as_ref(), crate::ir::Expr::Reg { index, .. } if *index == sp)
-        }
-        _ => false,
+/// Shares with the calls between `functions` the parameter types a call
+/// cannot pass without knowing them: promoted integers, floats, and the
+/// pointers the debug information types, which a caller's buffer converts
+/// to only when the call knows its type.
+/// A linkage stub is left out: its import's own declaration types the calls.
+pub(super) fn share_parameters(functions: &mut [Analysis], go: bool, stub: &dyn Fn(u64) -> bool) {
+    if go {
+        return;
+    }
+    let parameters: HashMap<u64, Placed> = functions
+        .iter()
+        .filter(|analysis| !stub(analysis.ir.addr))
+        .filter_map(|analysis| {
+            let declared_types = analysis.ir.declared_signature.is_some();
+            placed_parameters(&analysis.ir)
+                .filter(|placed| {
+                    placed.types.iter().any(|ty| {
+                        crate::types::promoted_parameter(ty)
+                            || ty.is_sse_float()
+                            || (declared_types && ty.is_pointer())
+                    })
+                })
+                .map(|placed| (analysis.ir.addr, placed))
+        })
+        .collect();
+    for analysis in functions {
+        apply_parameters(analysis, &parameters);
     }
 }
 
@@ -439,6 +420,33 @@ impl Binary {
         signatures: Option<&Database>,
         deadline: Option<Instant>,
     ) -> Result<Vec<Result<String>>> {
+        self.render_batch(addresses, signatures, deadline, false)
+    }
+
+    /// Renders functions to be printed together as one program: as
+    /// `decompile_many` does, except that each call to a function among
+    /// `addresses` passes its arguments as that function's definition
+    /// declares its parameters.
+    ///
+    /// # Panics
+    ///
+    /// Panics if an analysis cache lock is poisoned by another worker.
+    pub fn decompile_program(
+        &mut self,
+        addresses: &[u64],
+        signatures: Option<&Database>,
+        deadline: Option<Instant>,
+    ) -> Result<Vec<Result<String>>> {
+        self.render_batch(addresses, signatures, deadline, true)
+    }
+
+    fn render_batch(
+        &mut self,
+        addresses: &[u64],
+        signatures: Option<&Database>,
+        deadline: Option<Instant>,
+        program: bool,
+    ) -> Result<Vec<Result<String>>> {
         if let Err(error) = self.refresh_project() {
             return Err(error);
         }
@@ -449,7 +457,7 @@ impl Binary {
             return Ok(Vec::new());
         }
         // Identification can change types used by the next request's annotations.
-        if addresses.len() == 1 || (signatures.is_some() && self.project.is_some()) {
+        if (addresses.len() == 1 && !program) || (signatures.is_some() && self.project.is_some()) {
             let mut output = Vec::with_capacity(addresses.len());
             for &addr in addresses {
                 output.push(self.decompile(addr, signatures, deadline));
@@ -495,6 +503,14 @@ impl Binary {
                 )
             }),
         });
+        let program = if program {
+            match self.definitions(addresses, &originals, deadline) {
+                Ok(definitions) => Some(definitions),
+                Err(error) => return Err(error),
+            }
+        } else {
+            None
+        };
         let finished = std::sync::atomic::AtomicUsize::new(0);
         let results = crate::parallel::map(addresses, |&addr| {
             if finished.fetch_add(1, std::sync::atomic::Ordering::Relaxed) % LIFTS_DROPPED_EVERY
@@ -504,10 +520,10 @@ impl Binary {
             }
             let result = self.render_one(
                 addr,
-                addresses.len() <= KEPT_ANALYSES,
                 &originals,
                 &overrides,
                 &identified,
+                program.as_ref(),
                 deadline,
             );
             originals
@@ -546,36 +562,74 @@ impl Binary {
         Ok(output)
     }
 
-    fn render_one(
+    /// The parameters each function of `addresses` declares as its
+    /// definition prints them, for the calls between them, with the shared
+    /// analyses made for that where a request keeps its analyses; a larger
+    /// one analyses each function again to render it.
+    fn definitions(
+        &self,
+        addresses: &[u64],
+        originals: &Mutex<Held>,
+        deadline: Option<Instant>,
+    ) -> Result<Definitions> {
+        let image = &self.program.image;
+        let prepared = Mutex::new(HashMap::new());
+        if image.go {
+            return Ok(Definitions {
+                parameters: HashMap::new(),
+                prepared,
+            });
+        }
+        let kept = addresses.len() <= KEPT_ANALYSES;
+        let placed =
+            crate::parallel::map(addresses, |&addr| {
+                let addr = image.code_address(addr);
+                if image.functions.get(&addr).is_none_or(|function| {
+                    function.sources.contains(&crate::loader::NameSource::Plt)
+                }) {
+                    return Ok(None);
+                }
+                let (analysis, fresh) = match self.shared_one(addr, originals, deadline) {
+                    Ok(shared) => shared,
+                    Err(Error::Lift { .. }) => return Ok(None),
+                    Err(error) => return Err(error),
+                };
+                let placed = placed_parameters(&analysis.ir);
+                if kept && fresh {
+                    prepared
+                        .lock()
+                        .expect("analysis cache lock")
+                        .insert(addr, analysis.into_owned());
+                }
+                Ok(placed.map(|placed| (addr, placed)))
+            });
+        let mut definitions = HashMap::new();
+        for result in placed {
+            match result {
+                Ok(Some((addr, placed))) => {
+                    definitions.insert(addr, placed);
+                }
+                Ok(None) => {}
+                Err(error) => return Err(error),
+            }
+        }
+        Ok(Definitions {
+            parameters: definitions,
+            prepared,
+        })
+    }
+
+    /// The analysis of `addr` after it shared what it shares with the
+    /// functions around it, and whether it was made now rather than kept.
+    fn shared_one(
         &self,
         addr: u64,
-        kept: bool,
         originals: &Mutex<Held>,
-        overrides: &std::collections::BTreeMap<u64, crate::types::DeclaredSignature>,
-        identified: &HashMap<u64, String>,
         deadline: Option<Instant>,
-    ) -> Result<(String, Option<Analysis>)> {
-        let addr = self.program.image.code_address(addr);
-        let decoded_strings = if self.string_decoding {
-            match self.decoded_strings.get(&addr) {
-                Some(strings) => strings.clone(),
-                None => crate::string_decoding::recover(&self.program, addr, deadline)
-                    .unwrap_or_default(),
-            }
-        } else {
-            Vec::new()
-        };
+    ) -> Result<(std::borrow::Cow<'_, Analysis>, bool)> {
         if let Some(analysis) = self.shared_analyses.get(&addr) {
             return match analysis {
-                Ok(analysis) => self
-                    .render_analysis(
-                        analysis,
-                        overrides,
-                        identified.get(&addr).map(String::as_str),
-                        &decoded_strings,
-                        deadline,
-                    )
-                    .map(|rendered| (rendered.code, None)),
+                Ok(analysis) => Ok((std::borrow::Cow::Borrowed(analysis), false)),
                 Err(source) => Err(Error::Lift {
                     addr,
                     source: source.clone(),
@@ -595,21 +649,70 @@ impl Binary {
                 });
             }
         };
-        let analysis = match shared(&self.program, &self.data_ranges, root.clone(), |address| {
+        match shared(&self.program, &self.data_ranges, root.clone(), |address| {
             original(&self.program, originals, address, deadline)
                 .map(|analysis| analysis.as_ref().as_ref().ok().cloned())
         }) {
-            Ok(analysis) => analysis,
-            Err(error) => return Err(error),
+            Ok(analysis) => Ok((std::borrow::Cow::Owned(analysis), true)),
+            Err(error) => Err(error),
+        }
+    }
+
+    fn render_one(
+        &self,
+        addr: u64,
+        originals: &Mutex<Held>,
+        overrides: &std::collections::BTreeMap<u64, crate::types::DeclaredSignature>,
+        identified: &HashMap<u64, String>,
+        program: Option<&Definitions>,
+        deadline: Option<Instant>,
+    ) -> Result<(String, Option<Analysis>)> {
+        let addr = self.program.image.code_address(addr);
+        // Only a request too large to keep its analyses lists those to drop.
+        let kept = originals
+            .lock()
+            .expect("analysis cache lock")
+            .wanted
+            .is_none();
+        let decoded_strings = if self.string_decoding {
+            match self.decoded_strings.get(&addr) {
+                Some(strings) => strings.clone(),
+                None => crate::string_decoding::recover(&self.program, addr, deadline)
+                    .unwrap_or_default(),
+            }
+        } else {
+            Vec::new()
         };
+        let prepared = program.and_then(|program| {
+            program
+                .prepared
+                .lock()
+                .expect("analysis cache lock")
+                .remove(&addr)
+        });
+        let (analysis, fresh) = match prepared {
+            Some(analysis) => (std::borrow::Cow::Owned(analysis), true),
+            None => match self.shared_one(addr, originals, deadline) {
+                Ok(shared) => shared,
+                Err(error) => return Err(error),
+            },
+        };
+        let typed = program.map(|program| {
+            let mut typed = analysis.as_ref().clone();
+            apply_parameters(&mut typed, &program.parameters);
+            typed
+        });
         match self.render_analysis(
-            &analysis,
+            typed.as_ref().unwrap_or(&analysis),
             overrides,
             identified.get(&addr).map(String::as_str),
             &decoded_strings,
             deadline,
         ) {
-            Ok(rendered) => Ok((rendered.code, kept.then_some(analysis))),
+            Ok(rendered) => Ok((
+                rendered.code,
+                (kept && fresh).then(|| analysis.into_owned()),
+            )),
             Err(error) => Err(error),
         }
     }

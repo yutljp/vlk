@@ -58,19 +58,18 @@ extern uint8_t Single_vtable_0; /* address: 0x202e58 */
 extern uint8_t Virtual_vtable_0; /* address: 0x202ee0 */
 extern uint8_t Virtual_vtable_16; /* address: 0x202f18 */
 
-uint64_t Multiple__Multiple(void *unused_arg_0, int unused_arg_1);
+uint64_t Multiple__Multiple();
 uint64_t Multiple___Multiple_201b20();
 uint64_t Multiple__other();
-uint64_t Multiple__other(void *unused_arg_0);
-uint64_t Other__Other(void *unused_arg_0);
-uint64_t Root__Root(void *unused_arg_0, int unused_arg_1);
-uint64_t Single__Single(void *unused_arg_0, int unused_arg_1);
-uint64_t Single___Single_201a80(void *unused_arg_0);
-uint64_t Single__value(void *unused_arg_0);
-uint64_t Virtual__Virtual_201b60(void *unused_arg_0, int unused_arg_1);
+uint64_t Other__Other();
+uint64_t Root__Root();
+uint64_t Single__Single();
+uint64_t Single___Single_201a80();
+uint64_t Single__value();
+uint64_t Virtual__Virtual_201b60();
 uint64_t Virtual___Virtual_201bc0();
-uint64_t Virtual__value(void *unused_arg_0);
-uint64_t dispatch(void *unused_arg_0);
+uint64_t Virtual__value();
+uint64_t dispatch();
 uint64_t imported_value();
 uint64_t operator_delete_201a5a();
 uint64_t vlk_entry_stack_pointer(void); /* target entry stack pointer */
@@ -693,7 +692,7 @@ int single(int value) {
     return v3;
 /* landing pad: an exception thrown by a call at 0x201c02-0x201c0a arrives here */
 L_201c1c:
-    Single___Single_201a80((void *)rsp);
+    Single___Single_201a80(rsp);
     _Unwind_Resume((void *)vlk_exception_value());
 }
 -- signature
@@ -750,7 +749,7 @@ int virtual_base(int value) {
     void *v2 = local_0;
     Virtual__Virtual_201b60(local_0, value & 0xffffffff);
     int64_t v5 = (uintptr_t)(local_0) + *(uint64_t *)(*(uint64_t *)(local_0) - 0x18);
-    return dispatch((void *)v5);
+    return dispatch(v5);
 }
 -- signature
 int (int value)
@@ -993,16 +992,16 @@ int catch_cleanup(int value) {
     *(uint64_t *)(rsp) = v5;
     rsp = rsp - 0x10;
     uint64_t *v2 = (uint64_t *)rsp;
-    Single__Single((void *)rsp, value & 0xffffffff);
-    int32_t v8 = imported_value(((uint32_t)(Single__value((void *)rsp))));
+    Single__Single(rsp, value & 0xffffffff);
+    int32_t v8 = imported_value(((uint32_t)(Single__value(rsp))));
     int32_t v6 = v8;
-    Single___Single_201a80((void *)rsp);
+    Single___Single_201a80(rsp);
     return v6;
 L_201d8b:
     return v6;
 /* landing pad: an exception thrown by a call at 0x201d7a-0x201d81 arrives here */
 L_201d93:
-    Single___Single_201a80((void *)rsp);
+    Single___Single_201a80(rsp);
     __cxa_begin_catch((void *)vlk_exception_value());
     __cxa_end_catch();
     return -2;

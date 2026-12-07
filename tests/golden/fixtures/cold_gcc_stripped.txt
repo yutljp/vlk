@@ -34,7 +34,7 @@ int main(int, char **, char **);
 int32_t sub_11d0();
 int32_t sub_1200();
 uint64_t __gmon_start__();
-uint64_t sub_1290(void *unused_arg_0, int unused_arg_1, int unused_arg_2);
+uint64_t sub_1290();
 uint64_t vlk_entry_stack_pointer(void); /* target entry stack pointer */
 void (__cxa_finalize)(void *);
 void (__stack_chk_fail)(void);
@@ -162,7 +162,7 @@ int main(int argc, char **argv) {
     local_0.f_20 = 0x6f7774;
     local_0.f_18 = 0x1400000002;
     local_0.f_28 = 0;
-    return sub_1290((void *)(&local_0.f_0), 2, argc & 0xffffffff);
+    return sub_1290(&local_0.f_0, 2, argc & 0xffffffff);
 }
 -- signature
 int64_t (int32_t a0)

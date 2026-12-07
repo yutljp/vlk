@@ -1,33 +1,47 @@
 use super::*;
 
 #[test]
-#[ignore = "fails: 3 combined files pass a local to a function the caller does not analyse with it, so the caller has no parameter types for it"]
-fn crackme_fixture_functions_compile() {
-    let scratch = scratch_dir("crackme-syntax");
+fn crackme_functions_compile() {
+    crackme_fixture_functions_compile("unprotected", &["-g0"]);
+}
+
+#[test]
+fn protected_crackme_functions_compile() {
+    crackme_fixture_functions_compile("protected", &["-g0", "-fstack-protector-all"]);
+}
+
+#[test]
+fn debug_crackme_functions_compile() {
+    crackme_fixture_functions_compile("debug-unprotected", &[]);
+}
+
+#[test]
+fn protected_debug_crackme_functions_compile() {
+    crackme_fixture_functions_compile("debug-protected", &["-fstack-protector-all"]);
+}
+
+/// Every function of the crackme fixtures built with `flags` compiles on
+/// its own, and the functions of each fixture rendered as one program
+/// compile and behave as the source does.
+fn crackme_fixture_functions_compile(name: &str, flags: &[&str]) {
+    let scratch = scratch_dir(&format!("crackme-syntax-{name}"));
+    let directory = scratch.join("fixtures");
+    let output = Command::new("bash")
+        .arg(common::root().join("tests/scripts/make_crackme_fixtures.sh"))
+        .arg(&directory)
+        .args(flags)
+        .output()
+        .expect("fixture compiler starts");
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
     let mut fixtures = Vec::new();
-    for (name, flags) in [
-        ("unprotected", vec!["-g0"]),
-        ("protected", vec!["-g0", "-fstack-protector-all"]),
-        ("debug-unprotected", vec![]),
-        ("debug-protected", vec!["-fstack-protector-all"]),
-    ] {
-        let directory = scratch.join(name);
-        let output = Command::new("bash")
-            .arg(common::root().join("tests/scripts/make_crackme_fixtures.sh"))
-            .arg(&directory)
-            .args(flags)
-            .output()
-            .expect("fixture compiler starts");
-        assert!(
-            output.status.success(),
-            "{}",
-            String::from_utf8_lossy(&output.stderr)
-        );
-        for entry in std::fs::read_dir(directory).expect("fixture directory") {
-            let path = entry.expect("fixture entry").path();
-            if path.extension().is_some_and(|extension| extension == "elf") {
-                fixtures.push(path);
-            }
+    for entry in std::fs::read_dir(directory).expect("fixture directory") {
+        let path = entry.expect("fixture entry").path();
+        if path.extension().is_some_and(|extension| extension == "elf") {
+            fixtures.push(path);
         }
     }
     fixtures.sort();
@@ -38,9 +52,8 @@ fn crackme_fixture_functions_compile() {
     for fixture in fixtures {
         let mut binary = Binary::open(&fixture).expect("fixture opens");
         let functions: Vec<_> = binary.image().functions.values().cloned().collect();
-        let mut combined = String::new();
         let mut providers = BTreeSet::new();
-        for function in functions {
+        for function in &functions {
             let rendered = binary
                 .decompile_with_dependencies(function.addr, None, None)
                 .expect("function decompiles");
@@ -51,9 +64,6 @@ fn crackme_fixture_functions_compile() {
                     .map(|dependency| dependency.provider.clone()),
             );
             let code = rendered.code;
-            if !function.sources.contains(&vlk::loader::NameSource::Plt) {
-                combined.push_str(&code);
-            }
             let path = scratch.join(format!("function-{total}.c"));
             std::fs::write(&path, &code).expect("saved C");
             let output = Command::new(compiler())
@@ -80,7 +90,19 @@ fn crackme_fixture_functions_compile() {
             }
             total += 1;
         }
-        let code = vlk::render::combine(&combined);
+        let defined: Vec<u64> = functions
+            .iter()
+            .filter(|function| !function.sources.contains(&vlk::loader::NameSource::Plt))
+            .map(|function| function.addr)
+            .collect();
+        let mut program = String::new();
+        for code in binary
+            .decompile_program(&defined, None, None)
+            .expect("program decompiles")
+        {
+            program.push_str(&code.expect("function decompiles"));
+        }
+        let code = vlk::render::combine(&program);
         let path = scratch.join(format!("binary-{binaries}.c"));
         std::fs::write(&path, &code).expect("saved combined C");
         let output = Command::new(compiler())

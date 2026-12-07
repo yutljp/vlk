@@ -31,13 +31,18 @@ fn whole_binary_c_and_navigation_are_identical_across_thread_limits() {
         assert_eq!(one.stdout, many.stdout, "{fixture}");
         assert!(!one.stdout.is_empty(), "{fixture}");
 
+        // The functions printed together call each other as their printed
+        // definitions declare.
         let mut binary = Binary::open(&common::fixtures_dir().join(fixture)).unwrap();
         let addresses: Vec<_> = binary.image().functions.keys().copied().collect();
         let mut expected = String::new();
-        for address in addresses {
-            if let Ok(code) = binary.decompile(address, None, None) {
-                expected.push_str(&code);
-            }
+        for code in binary
+            .decompile_program(&addresses, None, None)
+            .unwrap()
+            .into_iter()
+            .flatten()
+        {
+            expected.push_str(&code);
         }
         assert_eq!(
             String::from_utf8(one.stdout).unwrap(),

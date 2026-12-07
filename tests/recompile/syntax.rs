@@ -2003,3 +2003,77 @@ fn combined_definitions_convert_pointer_integer_arguments_and_keep_promoted_para
         );
     }
 }
+
+/// The functions of a fixture printed together as one program compile as
+/// one file: those of the fixtures that already do without error, and
+/// those of the rest with no more errors than the same functions printed
+/// one by one.
+#[test]
+fn fixture_programs_compile_as_one_file() {
+    let scratch = scratch_dir("program-syntax");
+    let errors = |path: &Path| {
+        let output = Command::new(compiler())
+            .args([
+                "-fwrapv",
+                "-fno-strict-aliasing",
+                "-std=gnu11",
+                "-fno-builtin",
+            ])
+            .args(["-fsyntax-only", "-ferror-limit=0"])
+            .args([
+                "-Werror=implicit-function-declaration",
+                "-Werror=incompatible-pointer-types",
+            ])
+            .arg(path)
+            .output()
+            .expect("compiler starts");
+        String::from_utf8_lossy(&output.stderr)
+            .matches("error:")
+            .count()
+    };
+    let mut failures = Vec::new();
+    for (fixture, clean) in [
+        ("calls_a64.elf", true),
+        ("cold_gcc", true),
+        ("cpp_virtual_x64.elf", false),
+        ("cpp_virtual_x64_stripped.elf", true),
+        ("go_probe", false),
+        ("rust_probe", false),
+        ("rust_probe_arm64", false),
+        ("seh.O2.dll", true),
+    ] {
+        let mut binary =
+            Binary::open(&common::fixtures_dir().join(fixture)).expect("fixture opens");
+        let addresses: Vec<u64> = binary
+            .image()
+            .functions
+            .values()
+            .filter(|function| !function.sources.contains(&vlk::loader::NameSource::Plt))
+            .map(|function| function.addr)
+            .collect();
+        let mut counts = Vec::new();
+        for (mode, results) in [
+            ("program", binary.decompile_program(&addresses, None, None)),
+            ("functions", binary.decompile_many(&addresses, None, None)),
+        ] {
+            let mut code = String::new();
+            for function in results.expect("functions decompile").into_iter().flatten() {
+                code.push_str(&function);
+            }
+            let path = scratch.join(format!("{fixture}-{mode}.c"));
+            std::fs::write(&path, vlk::render::combine(&code)).expect("saved C");
+            counts.push(errors(&path));
+        }
+        eprintln!(
+            "{fixture}: {} errors as one program, {} as functions",
+            counts[0], counts[1]
+        );
+        if (clean && counts[0] != 0) || counts[0] > counts[1] {
+            failures.push(format!(
+                "{fixture}: {} errors as one program, {} as functions",
+                counts[0], counts[1]
+            ));
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}

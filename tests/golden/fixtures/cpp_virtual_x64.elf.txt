@@ -26,10 +26,10 @@ struct S3 { uint8_t gap_0x0[0x8]; uint32_t f_8; uint32_t f_c; };
 
 extern uint64_t _ZL4used; /* address: 0x204610 */
 
-uint64_t Rect__Rect(void *unused_arg_0, int32_t unused_arg_1, int32_t unused_arg_2);
-uint64_t Rect__scaled(void *unused_arg_0, uint32_t unused_arg_1);
-uint64_t Square__Square(void *unused_arg_0, int32_t unused_arg_1);
-uint64_t Square__area(void *unused_arg_0);
+uint64_t Rect__Rect();
+uint64_t Rect__scaled();
+uint64_t Square__Square();
+uint64_t Square__area();
 void Square___Square();
 /* end vlk prelude */
 

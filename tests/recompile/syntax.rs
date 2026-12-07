@@ -1080,8 +1080,37 @@ fn library_pointer_arguments_preserve_address_bits() {
 }
 
 #[test]
-fn every_fixture_function_compiles() {
-    scan(&common::fixtures(), "whole-syntax");
+fn every_fixture_function_compiles_0() {
+    every_fixture_function_compiles(0);
+}
+
+#[test]
+fn every_fixture_function_compiles_1() {
+    every_fixture_function_compiles(1);
+}
+
+#[test]
+fn every_fixture_function_compiles_2() {
+    every_fixture_function_compiles(2);
+}
+
+#[test]
+fn every_fixture_function_compiles_3() {
+    every_fixture_function_compiles(3);
+}
+
+/// One of four parts of the check that every function of every fixture
+/// compiles, so that the parts run on different test jobs.
+fn every_fixture_function_compiles(part: usize) {
+    let mut fixtures = common::fixtures();
+    fixtures.sort();
+    let fixtures: Vec<_> = fixtures
+        .into_iter()
+        .enumerate()
+        .filter(|(index, _)| index % 4 == part)
+        .map(|(_, fixture)| fixture)
+        .collect();
+    scan(&fixtures, &format!("whole-syntax-{part}"));
 }
 
 #[test]

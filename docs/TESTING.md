@@ -46,10 +46,9 @@ BIN=target/release/vlk bash tests/scripts/ladder.sh
 - **Recompilation.** The printed C of each test function is compiled and run, and its register
   results and memory effects are compared with the IR interpreter. Every `differ` count in
   `tests/golden/recompile.txt` and `tests/golden/recompile_memory.txt` must be 0.
-- **Compiling every function.** A slow check compiles the printed C of every function in every
-  test binary together with the standard headers. It is marked `#[ignore]`; run it with
-  `cargo test --release --test recompile every_fixture_function_compiles -- --ignored --test-threads 3`.
-  A fast subset runs in the normal suite.
+- **Compiling every function.** A check compiles the printed C of every function in every test
+  binary together with the standard headers. It is split into four tests,
+  `every_fixture_function_compiles_0` to `_3`, so that CI runs the parts on different jobs.
 - **Golden output.** `tests/golden/` holds the expected output for each test binary and
   readability metrics (lines, variables, casts, gotos). Review every change to these files.
 

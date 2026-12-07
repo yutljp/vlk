@@ -9,11 +9,14 @@ of each test binary it lists with `*`, go largest first to the partition with
 the least seconds so far. The last partition also runs everything the table
 does not list, so a new test runs before it is listed.
 
---seconds prints the seconds each test of a JUnit report took; --table prints
-the table from such lists, the `test-seconds-N` artifacts of a CI run.
+--seconds prints each test's share of the time a JUnit report's tests ran;
+--table prints the table from such lists, the `test-seconds-N` artifacts of a
+CI run.
 """
 
 import collections
+import datetime
+import itertools
 import pathlib
 import sys
 import xml.etree.ElementTree as ET
@@ -25,14 +28,28 @@ REST_SECONDS = 10
 
 
 def seconds(report):
-    cases = ET.parse(report).getroot().iter("testcase")
-    rows = {
-        f"{case.get('classname')} {case.get('name')}": case.get("time")
-        for case in cases
-    }
-    return "\n".join(
-        ["test\tseconds", *(f"{test}\t{took}" for test, took in sorted(rows.items()))]
-    )
+    """Each test's share of the time the job ran tests: every moment is divided among
+    the tests running then, so the shares add up to that time."""
+    spans = {}
+    for case in ET.parse(report).getroot().iter("testcase"):
+        start = datetime.datetime.fromisoformat(case.get("timestamp")).timestamp()
+        spans[f"{case.get('classname')} {case.get('name')}"] = (
+            start,
+            start + float(case.get("time")),
+        )
+    share = dict.fromkeys(spans, 0.0)
+    edges = sorted({edge for span in spans.values() for edge in span})
+    starting = collections.defaultdict(list)
+    for test, (start, _) in spans.items():
+        starting[start].append(test)
+    running = set()
+    for edge, following in itertools.pairwise(edges):
+        running.update(starting[edge])
+        running = {test for test in running if spans[test][1] > edge}
+        for test in running:
+            share[test] += (following - edge) / len(running)
+    lines = (f"{test}\t{took:.3f}" for test, took in sorted(share.items()))
+    return "\n".join(["test\tseconds", *lines])
 
 
 def table(lists):

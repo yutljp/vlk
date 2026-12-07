@@ -142,11 +142,16 @@ impl Kept {
                 let _ = std::fs::remove_file(entry.path());
             }
         }
-        let path = directory.join(name);
+        let path = directory.join(&name);
+        // What every job of an earlier run kept, put there by the workflow.
+        let shared = common::root()
+            .join("target/validate-kept-shared")
+            .join(name);
         let mut statements = HashMap::new();
         let mut applications = HashMap::new();
+        let lines = [&shared, &path].map(|path| std::fs::read_to_string(path).unwrap_or_default());
         // A line a run cut short does not parse and is passed over.
-        for line in std::fs::read_to_string(&path).unwrap_or_default().lines() {
+        for line in lines.iter().flat_map(|lines| lines.lines()) {
             let Ok(mut kept) = serde_json::from_str::<serde_json::Value>(line) else {
                 continue;
             };

@@ -160,6 +160,11 @@ checker's and the IR's source, the Z3 and Bitwuzla versions and the solver limit
 discards them. A proved application is reused; an undecided one only when the run allows no more
 time than the one that left it undecided; an application not proved is always checked again.
 
+The [Validate workflow](../.github/workflows/validate.yml) gathers the answers of all its jobs
+into one store when a run ends, and every job of the next run reads it from
+`target/validate-kept-shared/`, so a check is not repeated because its fixture moved to another
+job.
+
 An application that runs out of time is reported as undecided with the reason `time limit`, never
 as wrong. Because the time depends on the machine and its load, two runs can differ in which
 applications are undecided. Two further bounds limit memory: an application whose number of

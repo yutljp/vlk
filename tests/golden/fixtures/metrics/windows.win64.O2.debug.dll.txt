@@ -80,7 +80,6 @@ fn saved_xmm @ 0x180001050 (size 49)
 == 0x180001090 make_triple
 -- decompile
 /* vlk pseudo-C: make_triple @ 0x180001090 */
-/* struct: rcx +0x0:uint64_t, +0x8:uint64_t, +0x10:uint64_t */
 struct triple {
     __attribute__((aligned(8))) unsigned long long a;
     unsigned long long b;
@@ -107,7 +106,7 @@ fn make_triple @ 0x180001090 (size 23)
     store64((rdx ^ #0x9), (v1 + #0x10))
     ret v1
 -- card
-{"accesses":["a0 +0x0:uint64_t, +0x8:uint64_t, +0x10:uint64_t"],"addr":"0x180001090","approxTokens":138,"blocks":1,"hardReasons":[],"name":"make_triple","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":23,"structureLayouts":[{"elementSize":null,"fields":[{"offset":"0x0","size":8,"type":"uint64_t"},{"offset":"0x8","size":8,"type":"uint64_t"},{"offset":"0x10","size":8,"type":"uint64_t"}],"minimumSize":24,"name":"S1","sourceFields":null,"sourceSize":null}],"structures":["struct S1 { uint64_t f_0; uint64_t f_8; uint64_t f_10; };"],"unsupported":0}
+{"addr":"0x180001090","approxTokens":138,"blocks":1,"hardReasons":[],"name":"make_triple","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":23,"structureLayouts":[{"elementSize":null,"fields":[{"offset":"0x0","size":8,"type":"uint64_t"},{"offset":"0x8","size":8,"type":"uint64_t"},{"offset":"0x10","size":8,"type":"uint64_t"}],"minimumSize":24,"name":"S1","sourceFields":null,"sourceSize":null}],"structures":["struct S1 { uint64_t f_0; uint64_t f_8; uint64_t f_10; };"],"unsupported":0}
 
 == 0x1800010b0 stack_arguments
 -- decompile

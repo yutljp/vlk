@@ -440,6 +440,8 @@ fn add_indirect_result_parameter(ir: &mut FunctionIr) {
         return;
     };
     let (register, returns_pointer) = (*register, returned_pointer.is_some());
+    // The declared result type describes what is written through it.
+    ir.accesses.retain(|access| access.register != register);
     if !ir.params.iter().any(|param| param.index == register) {
         let mut position = ir.params.len();
         while ir

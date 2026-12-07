@@ -276,3 +276,30 @@ fn a_call_through_an_import_slot_names_the_slot() {
     };
     assert_eq!(**addr, Expr::Const(slot));
 }
+
+#[test]
+fn a_call_passes_the_result_address_last_to_a_callee_that_reads_it() {
+    let image = image(Isa::AArch64);
+    for indirect_result in [false, true] {
+        let summary = Summary {
+            arity: Some(1),
+            indirect_result,
+            ..Summary::default()
+        };
+        let mut stmts = vec![bare(CallKind::Invoke, &image, Some(CALLEE))];
+        settle(&image, Rules::default(), summary, &mut stmts);
+        let [
+            Stmt::Call {
+                args: Some(args), ..
+            },
+        ] = stmts.as_slice()
+        else {
+            panic!("{stmts:?}");
+        };
+        let mut expected = vec![Expr::reg(0, 64)];
+        if indirect_result {
+            expected.push(Expr::reg(8, 64));
+        }
+        assert_eq!(*args, expected);
+    }
+}

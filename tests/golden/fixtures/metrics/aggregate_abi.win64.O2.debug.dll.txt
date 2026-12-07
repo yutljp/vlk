@@ -19,7 +19,6 @@ struct S1 { uint64_t f_0; uint64_t f_8; };
 == 0x180001000 abi_pair_adjust
 -- decompile
 /* vlk pseudo-C: abi_pair_adjust @ 0x180001000 */
-/* struct: rcx +0x0:uint64_t, +0x8:uint64_t */
 /* struct: rdx +0x0:uint64_t */
 struct abi_pair { __attribute__((aligned(8))) unsigned long long low; unsigned long long high; };
 struct abi_pair abi_pair_adjust(struct abi_pair value, unsigned long long tail) {
@@ -41,12 +40,11 @@ fn abi_pair_adjust @ 0x180001000 (size 21)
     store64((r8 ^ load64((rdx + #0x8))), (v1 + #0x8))
     ret v1
 -- card
-{"accesses":["a0 +0x0:uint64_t, +0x8:uint64_t","a1 +0x0:uint64_t"],"addr":"0x180001000","approxTokens":138,"blocks":1,"hardReasons":[],"name":"abi_pair_adjust","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":21,"structureLayouts":[{"elementSize":null,"fields":[{"offset":"0x0","size":8,"type":"uint64_t"},{"offset":"0x8","size":8,"type":"uint64_t"}],"minimumSize":16,"name":"S1","sourceFields":null,"sourceSize":null}],"structures":["struct S1 { uint64_t f_0; uint64_t f_8; };"],"unsupported":0}
+{"accesses":["a1 +0x0:uint64_t"],"addr":"0x180001000","approxTokens":138,"blocks":1,"hardReasons":[],"name":"abi_pair_adjust","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":21,"structureLayouts":[{"elementSize":null,"fields":[{"offset":"0x0","size":8,"type":"uint64_t"},{"offset":"0x8","size":8,"type":"uint64_t"}],"minimumSize":16,"name":"S1","sourceFields":null,"sourceSize":null}],"structures":["struct S1 { uint64_t f_0; uint64_t f_8; };"],"unsupported":0}
 
 == 0x180001020 abi_mixed_adjust
 -- decompile
 /* vlk pseudo-C: abi_mixed_adjust @ 0x180001020 */
-/* struct: rcx +0x0:uint64_t, +0x8:uint64_t */
 struct abi_mixed { __attribute__((aligned(8))) double floating; unsigned long long integer; };
 struct abi_mixed abi_mixed_adjust(struct abi_mixed value, unsigned long long delta, double bias) {
     struct abi_mixed result = {0};
@@ -68,7 +66,7 @@ fn abi_mixed_adjust @ 0x180001020 (size 20)
     store64((r8 ^ load64((rdx + #0x8))), (rcx + #0x8))
     ret rcx
 -- card
-{"accesses":["a0 +0x0:uint64_t, +0x8:uint64_t"],"addr":"0x180001020","approxTokens":132,"blocks":1,"hardReasons":[],"name":"abi_mixed_adjust","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":20,"structureLayouts":[{"elementSize":null,"fields":[{"offset":"0x0","size":8,"type":"uint64_t"},{"offset":"0x8","size":8,"type":"uint64_t"}],"minimumSize":16,"name":"S1","sourceFields":null,"sourceSize":null}],"structures":["struct S1 { uint64_t f_0; uint64_t f_8; };"],"unsupported":0}
+{"addr":"0x180001020","approxTokens":132,"blocks":1,"hardReasons":[],"name":"abi_mixed_adjust","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":20,"structureLayouts":[{"elementSize":null,"fields":[{"offset":"0x0","size":8,"type":"uint64_t"},{"offset":"0x8","size":8,"type":"uint64_t"}],"minimumSize":16,"name":"S1","sourceFields":null,"sourceSize":null}],"structures":["struct S1 { uint64_t f_0; uint64_t f_8; };"],"unsupported":0}
 
 == 0x180001040 abi_hfa1_adjust
 -- decompile
@@ -100,7 +98,6 @@ fn abi_hfa1_adjust @ 0x180001040 (size 15)
 == 0x180001050 abi_hfa2_adjust
 -- decompile
 /* vlk pseudo-C: abi_hfa2_adjust @ 0x180001050 */
-/* struct: rcx +0x0:uint64_t, +0x8:uint64_t */
 /* struct: rdx +0x0:uint64_t, +0x8:uint64_t */
 struct abi_hfa2 { __attribute__((aligned(8))) double a; double b; };
 struct abi_hfa2 abi_hfa2_adjust(struct abi_hfa2 value, double bias) {
@@ -129,12 +126,11 @@ fn abi_hfa2_adjust @ 0x180001050 (size 20)
     store64(v1, (rcx + #0x8))
     ret rcx
 -- card
-{"accesses":["a0 +0x0:uint64_t, +0x8:uint64_t","a1 +0x0:uint64_t, +0x8:uint64_t"],"addr":"0x180001050","approxTokens":132,"blocks":1,"hardReasons":[],"name":"abi_hfa2_adjust","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":20,"unsupported":0}
+{"accesses":["a1 +0x0:uint64_t, +0x8:uint64_t"],"addr":"0x180001050","approxTokens":132,"blocks":1,"hardReasons":[],"name":"abi_hfa2_adjust","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":20,"unsupported":0}
 
 == 0x180001070 abi_hfa3_adjust
 -- decompile
 /* vlk pseudo-C: abi_hfa3_adjust @ 0x180001070 */
-/* struct: rcx +0x0:uint64_t, +0x8:uint64_t, +0x10:uint64_t */
 /* struct: rdx +0x0:uint64_t, +0x8:uint64_t, +0x10:uint64_t */
 struct abi_hfa3 { __attribute__((aligned(8))) double a; double b; double c; };
 struct abi_hfa3 abi_hfa3_adjust(struct abi_hfa3 value, double bias) {
@@ -165,12 +161,11 @@ fn abi_hfa3_adjust @ 0x180001070 (size 25)
     store64(v2, (rcx + #0x8))
     ret rcx
 -- card
-{"accesses":["a0 +0x0:uint64_t, +0x8:uint64_t, +0x10:uint64_t","a1 +0x0:uint64_t, +0x8:uint64_t, +0x10:uint64_t"],"addr":"0x180001070","approxTokens":138,"blocks":1,"hardReasons":[],"name":"abi_hfa3_adjust","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":25,"unsupported":0}
+{"accesses":["a1 +0x0:uint64_t, +0x8:uint64_t, +0x10:uint64_t"],"addr":"0x180001070","approxTokens":138,"blocks":1,"hardReasons":[],"name":"abi_hfa3_adjust","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":25,"unsupported":0}
 
 == 0x180001090 abi_hfa4_adjust
 -- decompile
 /* vlk pseudo-C: abi_hfa4_adjust @ 0x180001090 */
-/* struct: rcx +0x0:uint64_t, +0x8:uint64_t, +0x10:uint64_t, +0x18:uint64_t */
 /* struct: rdx +0x0:uint64_t, +0x8:uint64_t, +0x10:uint64_t, +0x18:uint64_t */
 struct abi_hfa4 { __attribute__((aligned(8))) double a; double b; double c; double d; };
 struct abi_hfa4 abi_hfa4_adjust(struct abi_hfa4 value, double bias) {
@@ -201,7 +196,7 @@ fn abi_hfa4_adjust @ 0x180001090 (size 28)
     store64(v1, (rcx + #0x18))
     ret rcx
 -- card
-{"accesses":["a0 +0x0:uint64_t, +0x8:uint64_t, +0x10:uint64_t, +0x18:uint64_t","a1 +0x0:uint64_t, +0x8:uint64_t, +0x10:uint64_t, +0x18:uint64_t"],"addr":"0x180001090","approxTokens":144,"blocks":1,"hardReasons":[],"name":"abi_hfa4_adjust","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":28,"unsupported":0}
+{"accesses":["a1 +0x0:uint64_t, +0x8:uint64_t, +0x10:uint64_t, +0x18:uint64_t"],"addr":"0x180001090","approxTokens":144,"blocks":1,"hardReasons":[],"name":"abi_hfa4_adjust","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":28,"unsupported":0}
 
 == 0x1800010b0 abi_exhaust_five
 -- decompile
@@ -246,7 +241,6 @@ fn abi_exhaust_seven @ 0x180001110 (size 132)
 == 0x1800011a0 abi_indirect_make
 -- decompile
 /* vlk pseudo-C: abi_indirect_make @ 0x1800011a0 */
-/* struct: rcx +0x0:uint64_t, +0x8:uint64_t, +0x10:uint64_t */
 struct abi_pair { __attribute__((aligned(8))) unsigned long long low; unsigned long long high; };
 struct abi_triple {
     __attribute__((aligned(8))) unsigned long long first;
@@ -278,7 +272,7 @@ fn abi_indirect_make @ 0x1800011a0 (size 32)
     store64((v2 - v3), (v1 + #0x10))
     ret v1
 -- card
-{"accesses":["a0 +0x0:uint64_t, +0x8:uint64_t, +0x10:uint64_t"],"addr":"0x1800011a0","approxTokens":156,"blocks":1,"hardReasons":[],"name":"abi_indirect_make","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":32,"structureLayouts":[{"elementSize":null,"fields":[{"offset":"0x0","size":8,"type":"uint64_t"},{"offset":"0x8","size":8,"type":"uint64_t"},{"offset":"0x10","size":8,"type":"uint64_t"}],"minimumSize":24,"name":"S1","sourceFields":null,"sourceSize":null},{"elementSize":null,"fields":[{"offset":"0x0","size":8,"type":"uint64_t"},{"offset":"0x8","size":8,"type":"uint64_t"}],"minimumSize":16,"name":"S2","sourceFields":null,"sourceSize":null}],"structures":["struct S1 { uint64_t f_0; uint64_t f_8; uint64_t f_10; };","struct S2 { uint64_t f_0; uint64_t f_8; };"],"unsupported":0}
+{"addr":"0x1800011a0","approxTokens":156,"blocks":1,"hardReasons":[],"name":"abi_indirect_make","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":32,"structureLayouts":[{"elementSize":null,"fields":[{"offset":"0x0","size":8,"type":"uint64_t"},{"offset":"0x8","size":8,"type":"uint64_t"},{"offset":"0x10","size":8,"type":"uint64_t"}],"minimumSize":24,"name":"S1","sourceFields":null,"sourceSize":null},{"elementSize":null,"fields":[{"offset":"0x0","size":8,"type":"uint64_t"},{"offset":"0x8","size":8,"type":"uint64_t"}],"minimumSize":16,"name":"S2","sourceFields":null,"sourceSize":null}],"structures":["struct S1 { uint64_t f_0; uint64_t f_8; uint64_t f_10; };","struct S2 { uint64_t f_0; uint64_t f_8; };"],"unsupported":0}
 
 == 0x1800011c0 abi_exhaust_five_aligned
 -- decompile

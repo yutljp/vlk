@@ -501,6 +501,18 @@ pub fn recover_with(
         });
     }
 
+    // The address a caller passes for a result returned in memory, which
+    // its calls pass last.
+    if let Some(register) = convention.indirect_result()
+        && inputs.contains(&register)
+    {
+        params.push(Param {
+            index: register,
+            name: format!("a{}", params.len()),
+            ty: CType::U64,
+        });
+    }
+
     let signed_args = parameter_types(blocks, isa, callees, &mut params);
 
     let ret = vlk_ir::ir::cfg::own_return(blocks).map_or(CType::U64, expression_type);
@@ -549,7 +561,9 @@ pub fn recover_with(
         stack,
         stack_widths: frame.widths,
         stack_results: frame.results,
-        indirect_result: isa == Isa::AArch64 && inputs.contains(&8),
+        indirect_result: convention
+            .indirect_result()
+            .is_some_and(|register| inputs.contains(&register)),
         aggregate,
     }
 }

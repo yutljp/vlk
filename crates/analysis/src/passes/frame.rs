@@ -588,8 +588,22 @@ fn saves_entry_value(ir: &FunctionIr, save: &Access) -> bool {
 /// The restore is the register's last use on the way out of a return.
 fn restores_on_return(ir: &FunctionIr, restore: &Access) -> bool {
     let stmts = &ir.blocks[restore.block].stmts;
+    let link = vlk_arch::arch::link_register(ir.isa) == Some(restore.register);
     matches!(stmts.last(), Some(Stmt::Ret { .. }))
         && stmts[restore.position + 1..].iter().all(|stmt| {
+            // A tail call returns to the caller through the link register
+            // as the function would.
+            if link
+                && matches!(
+                    stmt,
+                    Stmt::Call {
+                        kind: vlk_types::types::CallKind::Tail,
+                        ..
+                    }
+                )
+            {
+                return true;
+            }
             let (writes, reads) = statement_registers(stmt);
             !writes.contains(&restore.register) && !reads.contains(&restore.register)
         })

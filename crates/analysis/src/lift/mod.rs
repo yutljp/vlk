@@ -168,7 +168,6 @@ pub(crate) fn call_summary(summary: Summary) -> Summary {
     Summary {
         promoted_parameters: None,
         pointers: 0,
-        indirect_result: false,
         narrow_return: false,
         float_return: 0,
         ..summary

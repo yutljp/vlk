@@ -1826,3 +1826,37 @@ fn registers_passed_on_to_a_call_of_unknown_arguments_are_parameters() {
         [0u16; 0]
     );
 }
+
+#[test]
+fn a_result_address_read_on_entry_is_the_last_parameter_where_it_is_no_argument() {
+    // [x8] = x0; ret x0
+    let blocks = vec![Block {
+        start: 0,
+        stmts: vec![
+            Stmt::Store {
+                addr: Expr::reg(8, 64),
+                value: Expr::reg(0, 64),
+                width: 8,
+                at: None,
+            },
+            Stmt::Ret {
+                value: Expr::reg(0, 64),
+                at: None,
+            },
+        ],
+    }];
+    let params = |convention| {
+        let signature = recover(&blocks, Isa::AArch64, convention, false);
+        (
+            signature
+                .params
+                .iter()
+                .map(|param| param.index)
+                .collect::<Vec<_>>(),
+            signature.indirect_result,
+        )
+    };
+    assert_eq!(params(Convention::Aapcs64), (vec![0, 8], true));
+    // Go passes arguments in x8 too.
+    assert!(!params(Convention::GoArm64).1);
+}

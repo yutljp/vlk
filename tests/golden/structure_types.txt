@@ -307,7 +307,7 @@ member_types_x64.elf: 2
 metrics/aggregate_abi.aarch64.O0.debug.elf: 8
 metrics/aggregate_abi.aarch64.O0.stripped.elf: 1
 metrics/aggregate_abi.aarch64.O2.debug.elf: 8
-metrics/aggregate_abi.aarch64.O2.stripped.elf: 0
+metrics/aggregate_abi.aarch64.O2.stripped.elf: 1
 metrics/aggregate_abi.win64.O0.debug.dll: 8
 metrics/aggregate_abi.win64.O0.stripped.dll: 4
 metrics/aggregate_abi.win64.O2.debug.dll: 8
@@ -881,10 +881,10 @@ riscv64/tail_indirect.O0.elf: 0
 riscv64/tail_indirect.O2.elf: 0
 riscv64/tail_indirect.O2.nodebug.elf: 0
 rust_demo: 403
-rust_demo_arm64: 408
+rust_demo_arm64: 414
 rust_probe: 403
-rust_probe_arm64: 408
-rust_probe_arm64_stripped: 421
+rust_probe_arm64: 414
+rust_probe_arm64_stripped: 427
 rust_probe_stripped: 404
 seh.O0.dll: 0
 seh.O2.dll: 0

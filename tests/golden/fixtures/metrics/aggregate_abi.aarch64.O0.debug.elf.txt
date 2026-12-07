@@ -249,7 +249,7 @@ struct abi_triple abi_indirect_make(struct abi_pair value, unsigned long long de
     return result;
 }
 -- signature
-void (uint64_t a0, int64_t a1, uint64_t a2, int64_t a3)
+void (uint64_t a0, int64_t a1, uint64_t a2, struct S1 * a3)
 -- references
 
 -- ir

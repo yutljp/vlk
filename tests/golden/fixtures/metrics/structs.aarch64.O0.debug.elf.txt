@@ -124,7 +124,7 @@ struct big big_make(long seed) {
     return result;
 }
 -- signature
-void (int64_t a0, int64_t a1)
+void (int64_t a0, struct S1 * a1)
 -- references
 
 -- ir

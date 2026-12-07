@@ -4,7 +4,7 @@
 #   computes on registers alone: 2822
 #   has an unsupported instruction: 4
 #   keeps the address of a local in memory: 3
-#   reads a register that is not a parameter: 323
+#   reads a register that is not a parameter: 310
 #   reads memory most significant byte first: 429
 #   refers to data: 1489
 #   requires an external machine-state source: 17
@@ -12,9 +12,9 @@
 #   takes an argument that is no integer: 196
 #   takes arguments on the stack: 231
 # runs left out:
-#   reaches memory no page can map: 1042
-#   reads a register that is not a parameter: 2224
-#   step limit: 2757
+#   reaches memory no page can map: 1051
+#   reads a register that is not a parameter: 2239
+#   step limit: 2793
 #   switch without a matching case: 72
 #   takes a function's address: 108
 # arm32/arith_mixed.arm.O0.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (22 runs), 0 differ
@@ -177,8 +177,8 @@
 # l5_switch.o: 2 functions, 1 qualify, 1 compile, 0 do not, 0 compared (0 runs), 0 differ
 # member_types_a64.elf: 1 functions, 1 qualify, 1 compile, 0 do not, 0 compared (0 runs), 0 differ
 # member_types_x64.elf: 1 functions, 1 qualify, 1 compile, 0 do not, 0 compared (0 runs), 0 differ
-# metrics/aggregate_abi.aarch64.O0.stripped.elf: 11 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
-# metrics/aggregate_abi.aarch64.O2.stripped.elf: 11 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# metrics/aggregate_abi.aarch64.O0.stripped.elf: 11 functions, 3 qualify, 3 compile, 0 do not, 3 compared (36 runs), 0 differ
+# metrics/aggregate_abi.aarch64.O2.stripped.elf: 11 functions, 3 qualify, 3 compile, 0 do not, 3 compared (36 runs), 0 differ
 # metrics/aggregate_abi.win64.O0.stripped.dll: 11 functions, 6 qualify, 6 compile, 0 do not, 2 compared (24 runs), 0 differ
 # metrics/aggregate_abi.win64.O2.stripped.dll: 11 functions, 6 qualify, 6 compile, 0 do not, 2 compared (24 runs), 0 differ
 # metrics/aggregate_abi.x86_64.O0.stripped.elf: 11 functions, 5 qualify, 5 compile, 0 do not, 5 compared (60 runs), 0 differ
@@ -295,9 +295,9 @@
 # metrics/struct_arrays.x86_64.O2.debug.elf: 3 functions, 3 qualify, 3 compile, 0 do not, 3 compared (23 runs), 0 differ
 # metrics/struct_arrays.x86_64.O2.stripped.elf: 3 functions, 3 qualify, 3 compile, 0 do not, 3 compared (23 runs), 0 differ
 # metrics/structs.aarch64.O0.debug.elf: 8 functions, 3 qualify, 3 compile, 0 do not, 3 compared (34 runs), 0 differ
-# metrics/structs.aarch64.O0.stripped.elf: 8 functions, 7 qualify, 7 compile, 0 do not, 7 compared (82 runs), 0 differ
+# metrics/structs.aarch64.O0.stripped.elf: 8 functions, 8 qualify, 8 compile, 0 do not, 8 compared (94 runs), 0 differ
 # metrics/structs.aarch64.O2.debug.elf: 8 functions, 2 qualify, 2 compile, 0 do not, 2 compared (22 runs), 0 differ
-# metrics/structs.aarch64.O2.stripped.elf: 8 functions, 2 qualify, 2 compile, 0 do not, 2 compared (22 runs), 0 differ
+# metrics/structs.aarch64.O2.stripped.elf: 8 functions, 3 qualify, 3 compile, 0 do not, 3 compared (34 runs), 0 differ
 # metrics/structs.win64.O0.debug.dll: 8 functions, 3 qualify, 3 compile, 0 do not, 3 compared (34 runs), 0 differ
 # metrics/structs.win64.O0.stripped.dll: 8 functions, 6 qualify, 6 compile, 0 do not, 5 compared (58 runs), 0 differ
 # metrics/structs.win64.O2.debug.dll: 8 functions, 3 qualify, 3 compile, 0 do not, 3 compared (34 runs), 0 differ
@@ -386,10 +386,10 @@
 # riscv64/structs.O2.elf: 8 functions, 3 qualify, 3 compile, 0 do not, 3 compared (34 runs), 0 differ
 # riscv64/structs.O2.nodebug.elf: 8 functions, 5 qualify, 5 compile, 0 do not, 5 compared (56 runs), 0 differ
 # rust_demo: 545 functions, 37 qualify, 37 compile, 0 do not, 22 compared (211 runs), 0 differ
-# rust_demo_arm64: 670 functions, 36 qualify, 36 compile, 0 do not, 26 compared (229 runs), 0 differ
+# rust_demo_arm64: 670 functions, 39 qualify, 39 compile, 0 do not, 28 compared (245 runs), 0 differ
 # rust_probe: 545 functions, 37 qualify, 37 compile, 0 do not, 22 compared (211 runs), 0 differ
-# rust_probe_arm64: 670 functions, 36 qualify, 36 compile, 0 do not, 26 compared (229 runs), 0 differ
-# rust_probe_arm64_stripped: 670 functions, 36 qualify, 36 compile, 0 do not, 26 compared (229 runs), 0 differ
+# rust_probe_arm64: 670 functions, 39 qualify, 39 compile, 0 do not, 28 compared (245 runs), 0 differ
+# rust_probe_arm64_stripped: 670 functions, 39 qualify, 39 compile, 0 do not, 28 compared (245 runs), 0 differ
 # rust_probe_stripped: 545 functions, 37 qualify, 37 compile, 0 do not, 22 compared (211 runs), 0 differ
 # seh.O0.dll: 10 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
 # seh.O2.dll: 10 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ

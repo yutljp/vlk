@@ -645,3 +645,69 @@ fn deferred_call_memory_keeps_an_otherwise_dead_frame_store() {
     assert_eq!(ir.blocks[0].stmts.len(), 2);
     assert!(matches!(ir.blocks[0].stmts[0], Stmt::Call { .. }));
 }
+
+#[test]
+fn a_link_register_restored_before_a_tail_call_is_a_save() {
+    // sp -= 16; [sp] = x30; f(); x30 = [sp]; sp += 16; tail g(); ret
+    const SP: u16 = 31;
+    const X30: u16 = 30;
+    let call = |kind| Stmt::Call {
+        kind,
+        target: Some(0x1000),
+        through: None,
+        convention: Convention::Aapcs64,
+        args: Some(Vec::new()),
+        floats_named: true,
+        clobbers: None,
+        outputs: vlk_ir::ir::fallback_call_outputs(Convention::Aapcs64, None),
+        abi: None,
+        via: None,
+        at: None,
+    };
+    let body = |tail: bool| {
+        let mut stmts = vec![
+            assign(
+                SP,
+                Expr::bin(BinOp::Sub, Expr::reg(SP, 64), Expr::Const(16)),
+            ),
+            Stmt::Store {
+                addr: Expr::reg(SP, 64),
+                value: Expr::reg(X30, 64),
+                width: 8,
+                at: None,
+            },
+            call(vlk_types::types::CallKind::Invoke),
+            assign(
+                X30,
+                Expr::Load {
+                    addr: Box::new(Expr::reg(SP, 64)),
+                    width: 8,
+                    signed: false,
+                },
+            ),
+            assign(
+                SP,
+                Expr::bin(BinOp::Add, Expr::reg(SP, 64), Expr::Const(16)),
+            ),
+        ];
+        // An ordinary call after the restore changes the register again.
+        stmts.push(call(if tail {
+            vlk_types::types::CallKind::Tail
+        } else {
+            vlk_types::types::CallKind::Invoke
+        }));
+        stmts.push(Stmt::Ret {
+            value: Expr::reg(0, 64),
+            at: None,
+        });
+        let mut ir = FunctionIr::single_block(Isa::AArch64, stmts);
+        ir.convention = Convention::Aapcs64;
+        elide_callee_saves(&mut ir);
+        ir.blocks[0]
+            .stmts
+            .iter()
+            .any(|stmt| matches!(stmt, Stmt::Store { .. }))
+    };
+    assert!(!body(true));
+    assert!(body(false));
+}

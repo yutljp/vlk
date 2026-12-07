@@ -179,18 +179,16 @@ fn <unnamed> @ 0x210290 (size 24)
 == 0x2102a8 -
 -- decompile
 /* vlk pseudo-C: sub_2102a8 @ 0x2102a8 */
-int64_t sub_2102a8(uint64_t a0) {
-    uint64_t v2;
-
+int64_t sub_2102a8(uint64_t a0, struct S3 *a1) {
     uint64_t v1 = a0 << 1;
-    *(uint64_t *)(v2) = a0;
-    *(uint64_t *)(v2 + 0x8) = a0 + 1;
-    *(uint64_t *)(v2 + 0x10) = v1;
-    *(uint64_t *)(v2 + 0x18) = v1 + a0;
+    a1->f_0 = a0;
+    a1->f_8 = a0 + 1;
+    a1->f_10 = v1;
+    a1->f_18 = v1 + a0;
     return a0;
 }
 -- signature
-int64_t (uint64_t a0)
+int64_t (uint64_t a0, struct S1 * a1)
 -- references
 
 -- ir
@@ -203,7 +201,7 @@ fn <unnamed> @ 0x2102a8 (size 24)
     store64((v1 + x0), (x8 + #0x18))
     ret x0
 -- card
-{"addr":"0x2102a8","approxTokens":132,"blocks":1,"hardReasons":[],"name":null,"nameSources":["unwind","prologue"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":24,"unsupported":0}
+{"accesses":["a1 +0x0:uint64_t, +0x8:uint64_t, +0x10:uint64_t, +0x18:uint64_t"],"addr":"0x2102a8","approxTokens":132,"blocks":1,"hardReasons":[],"name":null,"nameSources":["unwind","prologue"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":24,"structureLayouts":[{"elementSize":null,"fields":[{"offset":"0x0","size":8,"type":"uint64_t"},{"offset":"0x8","size":8,"type":"uint64_t"},{"offset":"0x10","size":8,"type":"uint64_t"},{"offset":"0x18","size":8,"type":"uint64_t"}],"minimumSize":32,"name":"S1","sourceFields":null,"sourceSize":null}],"structures":["struct S1 { uint64_t f_0; uint64_t f_8; uint64_t f_10; uint64_t f_18; };"],"unsupported":0}
 
 == 0x2102c0 -
 -- decompile

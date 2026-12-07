@@ -515,6 +515,11 @@ pub(crate) fn call(
             }
         }
     }
+    if let (Some(register), Some(args)) = (convention.indirect_result(), &mut args)
+        && summary.is_some_and(|summary| summary.indirect_result)
+    {
+        args.push(Expr::reg(register, 64));
+    }
     let clobbers = summary.and_then(|summary| summary.clobbers);
     Stmt::Call {
         kind,

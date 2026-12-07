@@ -474,6 +474,8 @@ fn every_applied_rewrite_keeps_what_the_function_does() {
     let mut sites: BTreeMap<&'static str, Sites> = BTreeMap::new();
     let mut skipped: BTreeMap<(&'static str, String), usize> = BTreeMap::new();
     let mut report = String::new();
+    let listed = SecondsTable::read().seconds;
+    let mut unlisted = Vec::new();
     for (number, fixture) in fixtures.iter().enumerate() {
         let tag = fixture.to_string_lossy().into_owned();
         let begun = std::time::Instant::now();
@@ -665,6 +667,10 @@ fn every_applied_rewrite_keeps_what_the_function_does() {
             begun.elapsed().as_secs(),
             start.elapsed().as_secs()
         );
+        // Counted as a second, such a fixture overloads the job it falls in.
+        if begun.elapsed().as_secs() >= 60 && !listed.contains_key(&tag) {
+            unlisted.push(format!("{tag} took {}s", begun.elapsed().as_secs()));
+        }
     }
     eprintln!(
         "validation over {} fixtures, reusing {} statement answers and {} application \
@@ -673,6 +679,9 @@ fn every_applied_rewrite_keeps_what_the_function_does() {
         kept.reused[0].load(Ordering::Relaxed),
         kept.reused[1].load(Ordering::Relaxed)
     );
+    for fixture in &unlisted {
+        eprintln!("  not in tests/validate_seconds.tsv: {fixture}");
+    }
     for (site, tally) in &sites {
         eprintln!(
             "  {site}: {} statements proved, {} left to the whole-function check; \

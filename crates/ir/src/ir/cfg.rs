@@ -362,10 +362,15 @@ fn live_out_of(live_in: &[HashSet<u16>], successors: &[usize]) -> HashSet<u16> {
 /// The value of the last return that is not a tail call, which returns
 /// whatever its callee does.
 pub fn own_return(blocks: &[Block]) -> Option<&Expr> {
+    own_returns(blocks).last()
+}
+
+/// The values the function returns itself, in block order, leaving out
+/// those a call it ends with returns.
+pub fn own_returns(blocks: &[Block]) -> impl Iterator<Item = &Expr> {
     blocks
         .iter()
-        .rev()
-        .find_map(|block| match block.stmts.as_slice() {
+        .filter_map(|block| match block.stmts.as_slice() {
             [.., Stmt::Call { .. }, Stmt::Ret { .. }] => None,
             [.., Stmt::Ret { value, .. }] => Some(value),
             _ => None,

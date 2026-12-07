@@ -1523,3 +1523,39 @@ fn format_argument_written_by_body_is_mutable() {
         assert!(text.contains(&format!("{expected} *a0")), "{text}");
     }
 }
+
+#[test]
+fn a_constant_return_does_not_narrow_another_returning_a_wide_load() {
+    // if (rdi == 0) return 0; return *(uint64_t *)rsi;
+    let mut ir = FunctionIr::single_block(
+        Isa::X86_64,
+        vec![Stmt::Brif {
+            cond: vlk_ir::ir::Cond::Eq,
+            lhs: Expr::reg(7, 64),
+            rhs: Expr::Const(0),
+            target: 2,
+            at: None,
+        }],
+    );
+    ir.blocks.push(vlk_ir::ir::Block {
+        start: 1,
+        stmts: vec![Stmt::Ret {
+            value: Expr::Load {
+                addr: Box::new(Expr::reg(6, 64)),
+                width: 8,
+                signed: false,
+            },
+            at: None,
+        }],
+    });
+    ir.blocks.push(vlk_ir::ir::Block {
+        start: 2,
+        stmts: vec![Stmt::Ret {
+            value: Expr::Const(0),
+            at: None,
+        }],
+    });
+    ir.ret_type = CType::U64;
+    apply_width_types(&mut ir, &Default::default());
+    assert_eq!(ir.ret_type.integer().map(|(bits, _)| bits), Some(64));
+}

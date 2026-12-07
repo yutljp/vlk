@@ -238,22 +238,23 @@ fn returns_wide(
     entry: Option<&std::collections::HashMap<u16, u64>>,
     demands: &std::cell::OnceCell<Option<std::collections::HashMap<u16, u64>>>,
 ) -> bool {
-    let Some(value) = vlk_ir::ir::cfg::own_return(&ir.blocks) else {
-        return false;
-    };
-    // Look through a wide register read to its last definition: a 32-bit
-    // division is not wide just because it lands in a 64-bit register.
-    let mut resolved = value;
-    if let vlk_ir::ir::Expr::Reg { index, width } = value
-        && *width > 32
-        && let Some(definition) = last_definition(ir, *index)
-    {
-        resolved = definition;
-    }
-    let mut wide: Vec<u16> = Vec::new();
-    collect_wide_registers(resolved, false, ir.isa, &mut wide);
-    wide.iter()
-        .any(|index| *index == WIDE_VALUE || !narrow_only(ir, *index, outputs, entry, demands))
+    // Any return of the function's own is enough: one returning a constant
+    // that fits says nothing of another returning a pointer.
+    vlk_ir::ir::cfg::own_returns(&ir.blocks).any(|value| {
+        // Look through a wide register read to its last definition: a 32-bit
+        // division is not wide just because it lands in a 64-bit register.
+        let mut resolved = value;
+        if let vlk_ir::ir::Expr::Reg { index, width } = value
+            && *width > 32
+            && let Some(definition) = last_definition(ir, *index)
+        {
+            resolved = definition;
+        }
+        let mut wide: Vec<u16> = Vec::new();
+        collect_wide_registers(resolved, false, ir.isa, &mut wide);
+        wide.iter()
+            .any(|index| *index == WIDE_VALUE || !narrow_only(ir, *index, outputs, entry, demands))
+    })
 }
 
 /// A value that is wide on its own, without naming a register (an 8-byte

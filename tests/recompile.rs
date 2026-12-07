@@ -5479,18 +5479,34 @@ fn prepare(fixture: &Path, mode: Mode) -> Fixture {
         let code = rendered.code;
         // Register inputs outside the signature have no defined C value.
         // Inspect the IR so the exclusion does not depend on local names.
+        let foreign = |index: u16| {
+            index < vlk::ir::TEMP_BASE
+                && index != vlk::arch::stack_pointer(ir.isa)
+                && !ir.params.iter().any(|param| param.index == index)
+                && machine_register(&vlk::ir::reg_name(ir.isa, index, 64))
+        };
         if ir.blocks.iter().flat_map(|block| &block.stmts).any(|stmt| {
-            if matches!(stmt, Stmt::Ret { .. }) && ir.ret_type == CType::Void {
-                return false;
+            match stmt {
+                Stmt::Ret { .. } if ir.ret_type == CType::Void => false,
+                // A further result word left as it came in prints as
+                // undefined: a run returning it returns another value with
+                // another seed and is left out alone.
+                Stmt::Ret {
+                    value:
+                        Expr::Apply {
+                            op: Operation::Results,
+                            args,
+                        },
+                    ..
+                } => args.first().is_some_and(|first| {
+                    let mut reads = std::collections::HashSet::new();
+                    vlk::ir::visit::expr_reads(first, &mut reads);
+                    reads.into_iter().any(foreign)
+                }),
+                _ => vlk::ir::visit::statement_reads(stmt)
+                    .into_iter()
+                    .any(foreign),
             }
-            vlk::ir::visit::statement_reads(stmt)
-                .into_iter()
-                .any(|index| {
-                    index < vlk::ir::TEMP_BASE
-                        && index != vlk::arch::stack_pointer(ir.isa)
-                        && !ir.params.iter().any(|param| param.index == index)
-                        && machine_register(&vlk::ir::reg_name(ir.isa, index, 64))
-                })
         }) {
             *excluded
                 .entry("reads a register that is not a parameter")

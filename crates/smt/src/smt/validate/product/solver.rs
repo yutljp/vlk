@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use rustc_hash::FxHashMap;
 use std::io::{BufRead, BufReader, Write};
 use std::process::{Command, Stdio};
 use std::time::Instant;
@@ -21,8 +21,8 @@ pub(crate) struct Solver {
     pub(super) stats: Stats,
     /// Keyed by the query's digest: the queries of one large function, kept whole, take
     /// gigabytes.
-    pub(super) replies: HashMap<(Digest, Strategy, u64), Reply>,
-    pub(super) horns: HashMap<(Digest, u64), Reply>,
+    pub(super) replies: FxHashMap<(Digest, Strategy, u64), Reply>,
+    pub(super) horns: FxHashMap<(Digest, u64), Reply>,
     satisfied: Option<String>,
     /// When the process stops answering: z3 exits by itself then, and every
     /// query after it is undecided.
@@ -43,7 +43,7 @@ pub(crate) struct Solver {
     /// Whether a model of an abstracted query that is not one of the query
     /// dropped invariant candidates.
     pub(super) guessed: bool,
-    guesses: HashMap<(Digest, Strategy, u64), Reply>,
+    guesses: FxHashMap<(Digest, Strategy, u64), Reply>,
 }
 
 const MISSES: usize = 8;
@@ -102,8 +102,8 @@ impl Solver {
             stdin,
             stdout,
             stats: Stats::default(),
-            replies: HashMap::new(),
-            horns: HashMap::new(),
+            replies: FxHashMap::default(),
+            horns: FxHashMap::default(),
             satisfied: None,
             deadline,
             megabytes,
@@ -112,7 +112,7 @@ impl Solver {
             misses: 0,
             exact: false,
             guessed: false,
-            guesses: HashMap::new(),
+            guesses: FxHashMap::default(),
         })
     }
 

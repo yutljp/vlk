@@ -1,4 +1,5 @@
-use std::collections::{BTreeMap, HashMap};
+use rustc_hash::FxHashMap;
+use std::collections::BTreeMap;
 use std::ops::Bound;
 use std::path::Path;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -306,7 +307,7 @@ fn elf_load_segments(file: &ObjFile, bytes: &[u8], slice_offset: u64) -> Vec<Sec
 /// it, leaving out those that would run past the end of the address space.
 fn file_sections(
     file: &ObjFile,
-    bases: &HashMap<object::SectionIndex, u64>,
+    bases: &FxHashMap<object::SectionIndex, u64>,
     slice_offset: u64,
 ) -> Vec<Section> {
     let mut sections = Vec::new();
@@ -347,7 +348,7 @@ struct BranchRelocations {
 /// to symbols it does not define, held in a `.plt` section added to `sections`.
 fn branch_relocations(
     file: &ObjFile,
-    bases: &HashMap<object::SectionIndex, u64>,
+    bases: &FxHashMap<object::SectionIndex, u64>,
     bytes: &[u8],
     sections: &mut Vec<Section>,
 ) -> BranchRelocations {
@@ -516,7 +517,7 @@ fn x86_branch_address(
 
 fn data_symbols(
     file: &ObjFile,
-    bases: &HashMap<object::SectionIndex, u64>,
+    bases: &FxHashMap<object::SectionIndex, u64>,
 ) -> BTreeMap<u64, String> {
     let mut data_symbols = BTreeMap::new();
     for sym in file.symbols().chain(file.dynamic_symbols()) {
@@ -534,7 +535,10 @@ fn data_symbols(
 
 /// Finds the instruction set mode of the code at each address of a 32-bit ARM
 /// file, from the low bit of its function symbols and from its mapping symbols.
-fn arm_modes(file: &ObjFile, bases: &HashMap<object::SectionIndex, u64>) -> BTreeMap<u64, ArmMode> {
+fn arm_modes(
+    file: &ObjFile,
+    bases: &FxHashMap<object::SectionIndex, u64>,
+) -> BTreeMap<u64, ArmMode> {
     let mut arm_modes = BTreeMap::new();
     for sym in file.symbols().chain(file.dynamic_symbols()) {
         let address = relocate::symbol_address(&sym, bases);
@@ -572,7 +576,7 @@ fn physical(address: u64, arm: bool) -> u64 {
 
 fn symbol_functions(
     file: &ObjFile,
-    bases: &HashMap<object::SectionIndex, u64>,
+    bases: &FxHashMap<object::SectionIndex, u64>,
     arm: bool,
     outside: Vec<(String, u64)>,
 ) -> BTreeMap<u64, Function> {
@@ -686,7 +690,7 @@ fn literal_regions(file: &ObjFile) -> (Vec<std::ops::Range<u64>>, std::collectio
 /// relocation, fixup or binding writes.
 fn constant_regions(
     file: &ObjFile,
-    bases: &HashMap<object::SectionIndex, u64>,
+    bases: &FxHashMap<object::SectionIndex, u64>,
 ) -> Vec<std::ops::Range<u64>> {
     use object::SectionKind;
     if file.kind() == object::ObjectKind::Relocatable {
@@ -890,7 +894,7 @@ impl Image {
     /// estimates again the sizes they cut short. Returns whether any went.
     pub fn drop_scanned_starts(
         &mut self,
-        starts: &std::collections::HashSet<u64>,
+        starts: &rustc_hash::FxHashSet<u64>,
         scan: Option<&dyn Scan>,
     ) -> bool {
         let before = self.functions.len();
@@ -927,7 +931,7 @@ impl Image {
         self.go = !discovered.is_empty();
         discovered.sort_by_key(|(function, _)| function.addr);
         discovered.dedup_by_key(|(function, _)| function.addr);
-        let argument_sizes: HashMap<u64, u32> = discovered
+        let argument_sizes: FxHashMap<u64, u32> = discovered
             .iter()
             .filter_map(|(function, size)| size.map(|size| (function.addr, size)))
             .collect();

@@ -26,7 +26,7 @@ fn dce_flow_unchecked(ir: &mut FunctionIr) {
                 _ => true,
             };
             if let Stmt::Assign { dest, value, .. } = stmt {
-                let mut own = std::collections::HashSet::new();
+                let mut own = rustc_hash::FxHashSet::default();
                 vlk_ir::ir::visit::collect_reads(value, &mut own);
                 if pure && !live.contains(&dest.index) && !own.contains(&dest.index) {
                     keep[position] = false;
@@ -66,7 +66,7 @@ fn dce_unchecked(ir: &mut FunctionIr) {
             } if dest.width == 64 && *index == dest.index)
         });
     }
-    let reads: Vec<std::collections::HashSet<u16>> = ir
+    let reads: Vec<rustc_hash::FxHashSet<u16>> = ir
         .blocks
         .iter()
         .map(|block| {

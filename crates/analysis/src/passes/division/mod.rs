@@ -41,10 +41,10 @@ pub fn recover_divisions(ir: &mut FunctionIr) {
 }
 
 fn recover_divisions_unchecked(ir: &mut FunctionIr) {
-    let mut domains: std::collections::HashSet<(u16, bool)> = std::collections::HashSet::new();
+    let mut domains: rustc_hash::FxHashSet<(u16, bool)> = rustc_hash::FxHashSet::default();
     let mut narrowed: Vec<(u16, bool)> = Vec::new();
     // Signed 64-bit chains prove an int64 dividend, so these widen instead.
-    let mut wide_signed: std::collections::HashSet<u16> = std::collections::HashSet::new();
+    let mut wide_signed: rustc_hash::FxHashSet<u16> = rustc_hash::FxHashSet::default();
     let mut wide_signed_return_registers: Vec<u16> = Vec::new();
     for block in &mut ir.blocks {
         magic_block(
@@ -103,12 +103,12 @@ fn statement_register_dest_or_zero(block: &vlk_ir::ir::Block, index: usize) -> u
 
 fn magic_block(
     block: &mut vlk_ir::ir::Block,
-    domains: &mut std::collections::HashSet<(u16, bool)>,
+    domains: &mut rustc_hash::FxHashSet<(u16, bool)>,
     narrowed: &mut Vec<(u16, bool)>,
-    wide_signed: &mut std::collections::HashSet<u16>,
+    wide_signed: &mut rustc_hash::FxHashSet<u16>,
     wide_signed_return_registers: &mut Vec<u16>,
 ) {
-    let mut consumed: std::collections::HashSet<usize> = std::collections::HashSet::new();
+    let mut consumed: rustc_hash::FxHashSet<usize> = rustc_hash::FxHashSet::default();
     let mut replacements: Vec<(usize, Expr)> = Vec::new();
     let mut index = 0usize;
 

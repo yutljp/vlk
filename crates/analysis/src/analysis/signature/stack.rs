@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use rustc_hash::FxHashMap;
 
 use vlk_base::target::Isa;
 use vlk_ir::ir::{Block, Expr, Stmt};
@@ -37,10 +37,10 @@ struct CallerFrame {
 #[derive(Default)]
 struct FrameUses {
     last: Option<i64>,
-    extent: HashMap<i64, i64>,
+    extent: FxHashMap<i64, i64>,
     written: Vec<(i64, i64)>,
     handed: Vec<i64>,
-    pointees: HashMap<i64, u8>,
+    pointees: FxHashMap<i64, u8>,
 }
 
 /// Arguments are loads from the caller's frame up to the last one read. Under Go's
@@ -213,7 +213,7 @@ impl CallerFrame {
         frame.get(&base).and_then(|at| at.checked_add(delta))
     }
 
-    fn located(&self, addr: &Expr, frame: &Frame, held: &HashMap<u16, i64>) -> Option<i64> {
+    fn located(&self, addr: &Expr, frame: &Frame, held: &FxHashMap<u16, i64>) -> Option<i64> {
         let through = based(addr, self.isa == Isa::I386)
             .and_then(|(base, delta)| held.get(&base).and_then(|at| at.checked_add(delta)));
         self.offset_of(addr, frame)
@@ -235,7 +235,7 @@ impl CallerFrame {
         &self,
         stmt: &Stmt,
         frame: &mut Frame,
-        held: &mut HashMap<u16, i64>,
+        held: &mut FxHashMap<u16, i64>,
         written: &mut Written,
     ) {
         let assigned = match stmt {
@@ -312,7 +312,7 @@ impl CallerFrame {
         while let Some(index) = entries.work.pop() {
             entries.queued[index] = false;
             let mut frame = entries.frames[index].clone().expect("visited");
-            let mut held = HashMap::new();
+            let mut held = FxHashMap::default();
             let mut written = entries.written[index];
             let edges = &graph[index];
             let mut exceptional: Option<(Frame, Written)> = None;
@@ -374,9 +374,9 @@ impl CallerFrame {
     ) {
         // Registers the block sets to an address in the caller's frame, as
         // an argument structure's address the body reads it through.
-        let mut held: HashMap<u16, i64> = HashMap::new();
+        let mut held: FxHashMap<u16, i64> = FxHashMap::default();
         // Registers that hold an argument loaded from its slot.
-        let mut arguments: HashMap<u16, i64> = HashMap::new();
+        let mut arguments: FxHashMap<u16, i64> = FxHashMap::default();
         for stmt in &block.stmts {
             let mut loads = Vec::new();
             for value in stmt.operands() {
@@ -452,8 +452,8 @@ impl CallerFrame {
         &self,
         addr: &Expr,
         frame: &Frame,
-        held: &HashMap<u16, i64>,
-        arguments: &HashMap<u16, i64>,
+        held: &FxHashMap<u16, i64>,
+        arguments: &FxHashMap<u16, i64>,
     ) -> Option<i64> {
         match addr {
             Expr::Reg { index, .. } => arguments.get(index).copied(),
@@ -486,7 +486,12 @@ impl CallerFrame {
     }
 
     /// The argument slot a whole-slot load reads.
-    fn argument_value(&self, value: &Expr, frame: &Frame, held: &HashMap<u16, i64>) -> Option<i64> {
+    fn argument_value(
+        &self,
+        value: &Expr,
+        frame: &Frame,
+        held: &FxHashMap<u16, i64>,
+    ) -> Option<i64> {
         let value = match value {
             Expr::Bin {
                 op: vlk_ir::ir::BinOp::And,

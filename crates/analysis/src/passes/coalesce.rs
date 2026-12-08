@@ -1,7 +1,7 @@
 //! Leaving SSA form names each value apart and connects them with copies, as
 //! `v4 = v1; ... v1 = v4;` around a loop; variables whose lives do not overlap are joined.
 
-use std::collections::{HashMap, HashSet};
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use vlk_ir::ir::cfg::{live_in, live_out, opaque};
 use vlk_ir::ir::visit::statement_registers;
@@ -101,7 +101,7 @@ fn coalesce(
     // How many low bits each variable's values can have: a read of fewer
     // bits of another variable holds the same value only when it covers
     // them all.
-    let mut bits: HashMap<u16, u32> = HashMap::new();
+    let mut bits: FxHashMap<u16, u32> = FxHashMap::default();
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
         if let Stmt::Assign { dest, value, .. } = stmt {
             let hi = crate::ssa::ranges::of(value).hi;
@@ -162,7 +162,7 @@ fn coalesce(
     // Values a register held one after another, of one width, are one
     // variable too where their lives do not overlap, as the register is
     // in the machine code: a counter reused for a second loop.
-    let mut addresses = HashSet::new();
+    let mut addresses = FxHashSet::default();
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
         if let Stmt::Store { addr, .. } = stmt {
             vlk_ir::ir::visit::collect_reads(addr, &mut addresses);
@@ -174,7 +174,7 @@ fn coalesce(
     // Only plain values: one that takes part in an address, as a base or
     // an index, would give its pointer type to the other's values.
     if matches!(mode, CoalesceMode::Analysis) {
-        let mut kinds: HashMap<(u16, bool), Vec<u16>> = HashMap::new();
+        let mut kinds: FxHashMap<(u16, bool), Vec<u16>> = FxHashMap::default();
         for (variable, register) in &ir.variable_registers {
             if !bits.contains_key(variable) || addresses.contains(variable) {
                 continue;
@@ -207,7 +207,7 @@ fn coalesce(
     if !joined {
         return no_copies(ir);
     }
-    let renamed: HashMap<u16, u16> = groups
+    let renamed: FxHashMap<u16, u16> = groups
         .leader
         .keys()
         .map(|variable| (*variable, groups.find(*variable)))
@@ -249,14 +249,14 @@ fn no_copies(ir: &FunctionIr) -> Vec<Vec<bool>> {
         .collect()
 }
 
-type Interference = HashMap<u16, HashSet<u16>>;
+type Interference = FxHashMap<u16, FxHashSet<u16>>;
 
 fn interference(
     ir: &FunctionIr,
     same_value: &impl Fn(&Stmt) -> Option<(u16, u16)>,
-) -> (Interference, Vec<(u16, u16)>, HashSet<u16>) {
+) -> (Interference, Vec<(u16, u16)>, FxHashSet<u16>) {
     let live_in = live_in(ir);
-    let mut interferes: Interference = HashMap::new();
+    let mut interferes: Interference = FxHashMap::default();
     let mut copies = Vec::new();
     for index in 0..ir.blocks.len() {
         let mut live = live_out(ir, &live_in, index);
@@ -286,8 +286,8 @@ fn interference(
 
 #[derive(Default)]
 struct Groups {
-    leader: HashMap<u16, u16>,
-    members: HashMap<u16, Vec<u16>>,
+    leader: FxHashMap<u16, u16>,
+    members: FxHashMap<u16, Vec<u16>>,
 }
 
 impl Groups {
@@ -312,8 +312,8 @@ impl Groups {
         &mut self,
         a: u16,
         b: u16,
-        interferes: &HashMap<u16, HashSet<u16>>,
-        entry: &HashSet<u16>,
+        interferes: &FxHashMap<u16, FxHashSet<u16>>,
+        entry: &FxHashSet<u16>,
     ) -> bool {
         let (a, b) = (self.find(a), self.find(b));
         if a == b {
@@ -341,7 +341,7 @@ impl Groups {
     }
 }
 
-fn address_reads(expr: &Expr, out: &mut HashSet<u16>) {
+fn address_reads(expr: &Expr, out: &mut FxHashSet<u16>) {
     if let Expr::Load { addr, .. } = expr {
         vlk_ir::ir::visit::collect_reads(addr, out);
     }
@@ -371,7 +371,7 @@ fn sink_copied_definitions(
             copy += 1;
             continue;
         };
-        let mut reads = HashSet::new();
+        let mut reads = FxHashSet::default();
         vlk_ir::ir::visit::collect_reads(value, &mut reads);
         let loads = !load_free(value);
         let movable = stmts[definition + 1..copy].iter().all(|stmt| {
@@ -388,7 +388,7 @@ fn sink_copied_definitions(
     }
 }
 
-pub fn rename(stmt: &mut Stmt, renamed: &HashMap<u16, u16>) {
+pub fn rename(stmt: &mut Stmt, renamed: &FxHashMap<u16, u16>) {
     for dest in vlk_ir::ir::visit::statement_destinations_mut(stmt) {
         if let Some(joined) = renamed.get(&dest.index) {
             dest.index = *joined;

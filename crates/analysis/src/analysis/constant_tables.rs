@@ -1,7 +1,8 @@
 //! Read-only data a function reads at an address it computes, such as the table a
 //! `switch` over values is compiled to, as far as that address is known to reach.
 
-use std::collections::{BTreeMap, HashSet};
+use rustc_hash::FxHashSet;
+use std::collections::BTreeMap;
 
 use vlk_ir::ir::{ConstantTable, Expr, FunctionIr, Stmt};
 use vlk_loader::loader::Image;
@@ -17,7 +18,7 @@ struct Found<'a> {
     /// Elements read from each address at each width.
     elements: BTreeMap<(u64, u8), u64>,
     /// Addresses used some way that does not bound what is read from them.
-    unbounded: HashSet<u64>,
+    unbounded: FxHashSet<u64>,
 }
 
 impl Found<'_> {
@@ -103,7 +104,7 @@ pub(super) fn constant_tables(ir: &FunctionIr, image: &Image) -> Vec<ConstantTab
     let mut found = Found {
         image,
         elements: BTreeMap::new(),
-        unbounded: HashSet::new(),
+        unbounded: FxHashSet::default(),
     };
     for (block, body) in ssa.ir.blocks.iter().enumerate() {
         if !ranges.executable(block) {

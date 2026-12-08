@@ -15,7 +15,7 @@ struct Lowering {
     blocks: Vec<Block>,
     next: u64,
     locations: Vec<(usize, usize)>,
-    used: std::collections::HashSet<u64>,
+    used: rustc_hash::FxHashSet<u64>,
 }
 
 impl Lowering {
@@ -265,7 +265,7 @@ pub(crate) fn split_variables_before_copy_coalescing(
     let (mut lowered, mut locations) = lowered(ir, nodes);
     exception_edges(ir, &mut lowered);
     drop_empty_paths(&mut lowered, &mut locations);
-    let fixed: std::collections::HashSet<u16> = lowered
+    let fixed: rustc_hash::FxHashSet<u16> = lowered
         .blocks
         .iter()
         .flat_map(|block| &block.stmts)
@@ -448,14 +448,14 @@ fn exception_edges(original: &FunctionIr, lowered: &mut FunctionIr) {
     }
     // Structured order is not address order. Give the analysis blocks ordered
     // addresses and translate the protected calls along with their handlers.
-    let addresses: std::collections::HashMap<u64, u64> = lowered
+    let addresses: rustc_hash::FxHashMap<u64, u64> = lowered
         .blocks
         .iter()
         .enumerate()
         .map(|(index, block)| (block.start, index as u64))
         .collect();
-    let mut lowered_sites: std::collections::HashMap<String, Vec<usize>> =
-        std::collections::HashMap::new();
+    let mut lowered_sites: rustc_hash::FxHashMap<String, Vec<usize>> =
+        rustc_hash::FxHashMap::default();
     for (position, block) in lowered.blocks.iter().enumerate() {
         for stmt in &block.stmts {
             if matches!(stmt, Stmt::Call { .. } | Stmt::Unsupported { .. }) {

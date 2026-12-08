@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use rustc_hash::FxHashSet;
 
 /// Compiled code reads an argument or temporary register after a call only where the
 /// compiler knows the callee keeps it, which the callee's summary may not show.
@@ -24,7 +24,7 @@ pub(super) fn keep_registers_read_after_calls(blocks: &mut [vlk_ir::ir::Block]) 
         if matches!(stmt, Stmt::Call { .. } | Stmt::Ret { .. }) {
             return Registers::default();
         }
-        let mut read = HashSet::new();
+        let mut read = FxHashSet::default();
         for operand in stmt.operands() {
             vlk_ir::ir::visit::collect_reads(operand, &mut read);
         }

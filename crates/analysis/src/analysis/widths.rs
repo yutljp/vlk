@@ -1,7 +1,7 @@
 //! A variable whose readers never look above its low 8, 16 or 32 bits is declared that
 //! wide, so C computes on it at that width without masks or casts.
 
-use std::collections::{HashMap, HashSet};
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use vlk_ir::ir::semantics::operand_width;
 use vlk_ir::ir::{BinOp, Expr, FunctionIr, Operation, Stmt};
@@ -30,13 +30,13 @@ impl Narrow {
 /// addresses, a sum with which prints whole.
 pub fn narrow_variables(
     ir: &FunctionIr,
-    ints: &HashSet<u16>,
-    narrow: &HashSet<u16>,
-    pointers: &HashSet<u16>,
-) -> HashMap<u16, Narrow> {
+    ints: &FxHashSet<u16>,
+    narrow: &FxHashSet<u16>,
+    pointers: &FxHashSet<u16>,
+) -> FxHashMap<u16, Narrow> {
     let held = super::value_width::value_bits(ir);
     let saved = saved_casts(ir, &held);
-    let decide = |readers: &Readers| -> HashMap<u16, Narrow> {
+    let decide = |readers: &Readers| -> FxHashMap<u16, Narrow> {
         ints.iter()
             .filter_map(|index| {
                 // A narrow variable saves a cast where the body reads a narrow
@@ -82,11 +82,11 @@ pub fn narrow_variables(
         }
         decided = next;
     }
-    HashMap::new()
+    FxHashMap::default()
 }
 
-fn saved_casts(ir: &FunctionIr, held: &HashMap<u16, u32>) -> HashMap<(u16, u32), usize> {
-    fn reads(expr: &Expr, held: &HashMap<u16, u32>, counts: &mut HashMap<(u16, u32), usize>) {
+fn saved_casts(ir: &FunctionIr, held: &FxHashMap<u16, u32>) -> FxHashMap<(u16, u32), usize> {
+    fn reads(expr: &Expr, held: &FxHashMap<u16, u32>, counts: &mut FxHashMap<(u16, u32), usize>) {
         match expr {
             Expr::Reg { index, width }
                 if *width < 64 && held.get(index).is_none_or(|bits| *bits > u32::from(*width)) =>
@@ -105,7 +105,7 @@ fn saved_casts(ir: &FunctionIr, held: &HashMap<u16, u32>) -> HashMap<(u16, u32),
             }
         }
     }
-    let mut counts = HashMap::new();
+    let mut counts = FxHashMap::default();
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
         if let Stmt::Assign { dest, value, .. } = stmt {
             let bits = match value {
@@ -135,19 +135,19 @@ fn saved_casts(ir: &FunctionIr, held: &HashMap<u16, u32>) -> HashMap<(u16, u32),
 
 #[derive(Default)]
 pub(crate) struct Readers {
-    pub(crate) bits: HashMap<u16, u32>,
+    pub(crate) bits: FxHashMap<u16, u32>,
     /// Readers that would compute at 64 bits, as C does only after a cast: arithmetic or a
     /// left shift whose result is read beyond 32 bits.
-    pub(crate) widened: HashMap<u16, usize>,
-    pub(crate) extended: HashSet<(u16, u32)>,
+    pub(crate) widened: FxHashMap<u16, usize>,
+    pub(crate) extended: FxHashSet<(u16, u32)>,
 }
 
 pub(crate) fn read_bits(
     ir: &FunctionIr,
-    narrow: &HashMap<u16, Narrow>,
-    ints: &HashSet<u16>,
-    pointers: &HashSet<u16>,
-    held: &HashMap<u16, u32>,
+    narrow: &FxHashMap<u16, Narrow>,
+    ints: &FxHashSet<u16>,
+    pointers: &FxHashSet<u16>,
+    held: &FxHashMap<u16, u32>,
 ) -> Readers {
     let mut reads = Reads {
         readers: Readers::default(),
@@ -220,10 +220,10 @@ pub(crate) fn read_bits(
 
 struct Reads<'a> {
     readers: Readers,
-    ints: &'a HashSet<u16>,
-    pointers: &'a HashSet<u16>,
-    held: &'a HashMap<u16, u32>,
-    narrow_params: HashSet<u16>,
+    ints: &'a FxHashSet<u16>,
+    pointers: &'a FxHashSet<u16>,
+    held: &'a FxHashMap<u16, u32>,
+    narrow_params: FxHashSet<u16>,
 }
 
 impl Reads<'_> {
@@ -397,9 +397,9 @@ impl Reads<'_> {
     }
 }
 
-pub fn narrow_registers(ir: &FunctionIr) -> std::collections::HashSet<u16> {
-    let mut wide: std::collections::HashSet<u16> = std::collections::HashSet::new();
-    let mut seen: std::collections::HashSet<u16> = std::collections::HashSet::new();
+pub fn narrow_registers(ir: &FunctionIr) -> rustc_hash::FxHashSet<u16> {
+    let mut wide: rustc_hash::FxHashSet<u16> = rustc_hash::FxHashSet::default();
+    let mut seen: rustc_hash::FxHashSet<u16> = rustc_hash::FxHashSet::default();
     for block in &ir.blocks {
         for stmt in &block.stmts {
             match stmt {
@@ -448,8 +448,8 @@ pub fn narrow_registers(ir: &FunctionIr) -> std::collections::HashSet<u16> {
 
 pub(crate) fn collect_register_read_widths(
     expr: &Expr,
-    seen: &mut std::collections::HashSet<u16>,
-    wide: &mut std::collections::HashSet<u16>,
+    seen: &mut rustc_hash::FxHashSet<u16>,
+    wide: &mut rustc_hash::FxHashSet<u16>,
 ) {
     match expr {
         Expr::Reg { index, width } => {

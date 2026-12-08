@@ -1,4 +1,4 @@
-use std::collections::{HashMap, HashSet};
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use iced_x86::{Decoder, DecoderOptions, FlowControl, Instruction, OpKind, Register};
 use serde::Serialize;
@@ -54,8 +54,8 @@ pub fn listing(
         .collect())
 }
 
-fn literal_strings(image: &Image, instructions: &[RawInstruction]) -> HashMap<u64, String> {
-    let mut addresses = HashSet::new();
+fn literal_strings(image: &Image, instructions: &[RawInstruction]) -> FxHashMap<u64, String> {
+    let mut addresses = FxHashSet::default();
     for instruction in instructions {
         let Some(reference) = instruction.reference else {
             continue;
@@ -75,7 +75,7 @@ fn literal_strings(image: &Image, instructions: &[RawInstruction]) -> HashMap<u6
             addresses.insert(address);
         }
     }
-    let mut literals = HashMap::new();
+    let mut literals = FxHashMap::default();
     for address in addresses {
         if let Some(text) = crate::xrefs::string_at(image, address) {
             literals.insert(address, text);
@@ -608,7 +608,7 @@ fn aarch64_memory_address(instruction: &a64::Instruction, register: u16, page: u
 fn comment(
     image: &Image,
     instruction: &RawInstruction,
-    literals: &HashMap<u64, String>,
+    literals: &FxHashMap<u64, String>,
     decoded_strings: &[crate::eval::emulation::DecodedString],
 ) -> Option<String> {
     let relocation = image

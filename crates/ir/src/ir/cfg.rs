@@ -1,11 +1,11 @@
-use std::collections::HashSet;
+use rustc_hash::FxHashSet;
 
 use crate::ir::visit::statement_registers;
 use crate::ir::{Block, Expr, FunctionIr, Stmt};
 
 /// How many edges, normal and exceptional, enter each block, by its start.
-pub fn predecessor_counts(ir: &FunctionIr) -> std::collections::HashMap<u64, usize> {
-    let mut counts: std::collections::HashMap<u64, usize> = std::collections::HashMap::new();
+pub fn predecessor_counts(ir: &FunctionIr) -> rustc_hash::FxHashMap<u64, usize> {
+    let mut counts: rustc_hash::FxHashMap<u64, usize> = rustc_hash::FxHashMap::default();
     for edges in all_edges(&ir.blocks, &ir.landing_pads) {
         for successor in edges.normal.into_iter().chain(edges.exceptional) {
             *counts.entry(ir.blocks[successor].start).or_default() += 1;
@@ -125,7 +125,7 @@ fn edges(
     edges
 }
 
-pub fn reached(ir: &FunctionIr) -> HashSet<u64> {
+pub fn reached(ir: &FunctionIr) -> FxHashSet<u64> {
     let mut seen = vec![false; ir.blocks.len()];
     let mut pending = vec![0];
     while let Some(at) = pending.pop() {
@@ -189,8 +189,8 @@ pub fn normal_successors(
 }
 
 /// The blocks that can reach themselves: the bodies of the loops.
-pub fn cyclic_blocks(ir: &FunctionIr) -> std::collections::HashSet<usize> {
-    let index: std::collections::HashMap<u64, usize> = ir
+pub fn cyclic_blocks(ir: &FunctionIr) -> rustc_hash::FxHashSet<usize> {
+    let index: rustc_hash::FxHashMap<u64, usize> = ir
         .blocks
         .iter()
         .enumerate()
@@ -211,7 +211,7 @@ pub fn cyclic_blocks(ir: &FunctionIr) -> std::collections::HashSet<usize> {
             next
         })
         .collect();
-    let mut cyclic = std::collections::HashSet::new();
+    let mut cyclic = rustc_hash::FxHashSet::default();
     let mut seen = vec![usize::MAX; ir.blocks.len()];
     let mut stack = Vec::new();
     for start in 0..ir.blocks.len() {
@@ -243,7 +243,7 @@ pub fn opaque(block: &Block) -> bool {
 
 /// The registers live on entry to each block, over dense bit sets of the registers the
 /// function names; a block with an unmodeled effect may read any of them.
-pub fn live_in(ir: &FunctionIr) -> Vec<HashSet<u16>> {
+pub fn live_in(ir: &FunctionIr) -> Vec<FxHashSet<u16>> {
     let count = ir.blocks.len();
     let registers = registers_used_or_machine(ir);
     let register_positions: rustc_hash::FxHashMap<u16, usize> = registers
@@ -310,14 +310,14 @@ pub fn live_in(ir: &FunctionIr) -> Vec<HashSet<u16>> {
         .collect()
 }
 
-pub fn live_out(ir: &FunctionIr, live_in: &[HashSet<u16>], index: usize) -> HashSet<u16> {
+pub fn live_out(ir: &FunctionIr, live_in: &[FxHashSet<u16>], index: usize) -> FxHashSet<u16> {
     if opaque(&ir.blocks[index]) {
         return registers_used_or_machine(ir).into_iter().collect();
     }
     live_out_of(live_in, &successors(ir, index))
 }
 
-pub fn live_outs(ir: &FunctionIr, live_in: &[HashSet<u16>]) -> Vec<HashSet<u16>> {
+pub fn live_outs(ir: &FunctionIr, live_in: &[FxHashSet<u16>]) -> Vec<FxHashSet<u16>> {
     let successors = all_successors(ir);
     let mut every = None;
     (0..ir.blocks.len())
@@ -327,7 +327,7 @@ pub fn live_outs(ir: &FunctionIr, live_in: &[HashSet<u16>]) -> Vec<HashSet<u16>>
                     .get_or_insert_with(|| {
                         registers_used_or_machine(ir)
                             .into_iter()
-                            .collect::<HashSet<u16>>()
+                            .collect::<FxHashSet<u16>>()
                     })
                     .clone();
             }
@@ -352,7 +352,7 @@ fn registers_used_or_machine(ir: &FunctionIr) -> Vec<u16> {
     registers.into_iter().collect()
 }
 
-fn live_out_of(live_in: &[HashSet<u16>], successors: &[usize]) -> HashSet<u16> {
+fn live_out_of(live_in: &[FxHashSet<u16>], successors: &[usize]) -> FxHashSet<u16> {
     successors
         .iter()
         .flat_map(|next| live_in[*next].iter().copied())

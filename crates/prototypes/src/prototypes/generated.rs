@@ -2,7 +2,7 @@
 //! Aggregate values, variadic calls and mixed integer/float parameters are
 //! left out of import signatures.
 
-use std::collections::{HashMap, HashSet};
+use rustc_hash::{FxHashMap, FxHashSet};
 use std::sync::OnceLock;
 
 use serde::Deserialize;
@@ -18,13 +18,13 @@ use vlk_types::types::{AbiProfile, CType, Definition, Member};
 struct Source<'a> {
     version: u32,
     #[serde(borrow)]
-    functions: HashMap<&'a str, &'a RawValue>,
+    functions: FxHashMap<&'a str, &'a RawValue>,
     #[serde(default, borrow)]
-    parameter_names: HashMap<&'a str, &'a RawValue>,
+    parameter_names: FxHashMap<&'a str, &'a RawValue>,
     #[serde(borrow)]
-    records: HashMap<&'a str, &'a RawValue>,
+    records: FxHashMap<&'a str, &'a RawValue>,
     #[serde(default, borrow)]
-    variables: HashMap<&'a str, &'a RawValue>,
+    variables: FxHashMap<&'a str, &'a RawValue>,
 }
 
 #[derive(Deserialize)]
@@ -77,9 +77,9 @@ struct Field<'a> {
 }
 
 struct Library {
-    functions: HashMap<&'static str, Function>,
-    records: HashMap<&'static str, RecordData>,
-    variables: HashMap<&'static str, VariableData>,
+    functions: FxHashMap<&'static str, Function>,
+    records: FxHashMap<&'static str, RecordData>,
+    variables: FxHashMap<&'static str, VariableData>,
 }
 
 struct Function {
@@ -220,39 +220,39 @@ pub(super) fn record(name: &str, image: &Image) -> Option<super::LibraryRecord> 
 struct Targets<'a> {
     version: u32,
     #[serde(borrow)]
-    targets: HashMap<&'a str, Target<'a>>,
+    targets: FxHashMap<&'a str, Target<'a>>,
 }
 
 #[derive(Deserialize)]
 struct Target<'a> {
     #[serde(borrow)]
-    functions: HashMap<&'a str, &'a RawValue>,
+    functions: FxHashMap<&'a str, &'a RawValue>,
     #[serde(borrow)]
-    records: HashMap<&'a str, &'a RawValue>,
+    records: FxHashMap<&'a str, &'a RawValue>,
     #[serde(default, borrow)]
-    variables: HashMap<&'a str, &'a RawValue>,
+    variables: FxHashMap<&'a str, &'a RawValue>,
     #[serde(default, borrow)]
-    imports: HashMap<&'a str, &'a str>,
+    imports: FxHashMap<&'a str, &'a str>,
     #[serde(default, borrow)]
-    parameter_names: HashMap<&'a str, &'a RawValue>,
+    parameter_names: FxHashMap<&'a str, &'a RawValue>,
     #[serde(default, borrow)]
-    conventions: HashMap<&'a str, &'a str>,
+    conventions: FxHashMap<&'a str, &'a str>,
     #[serde(default, borrow)]
-    typedefs: HashMap<&'a str, &'a str>,
+    typedefs: FxHashMap<&'a str, &'a str>,
     #[serde(default, borrow)]
-    guids: HashMap<&'a str, [u8; 16]>,
+    guids: FxHashMap<&'a str, [u8; 16]>,
 }
 
 struct TargetLibrary {
     library: Library,
-    imports: HashMap<&'static str, &'static str>,
-    conventions: HashMap<&'static str, &'static str>,
-    typedefs: HashMap<&'static str, &'static str>,
-    guids: HashMap<[u8; 16], Vec<&'static str>>,
+    imports: FxHashMap<&'static str, &'static str>,
+    conventions: FxHashMap<&'static str, &'static str>,
+    typedefs: FxHashMap<&'static str, &'static str>,
+    guids: FxHashMap<[u8; 16], Vec<&'static str>>,
 }
 
-static WINDOWS: OnceLock<HashMap<&'static str, TargetLibrary>> = OnceLock::new();
-static LINUX: OnceLock<HashMap<&'static str, TargetLibrary>> = OnceLock::new();
+static WINDOWS: OnceLock<FxHashMap<&'static str, TargetLibrary>> = OnceLock::new();
+static LINUX: OnceLock<FxHashMap<&'static str, TargetLibrary>> = OnceLock::new();
 
 pub fn is_i386_com_interface(name: &str) -> bool {
     if !name.starts_with("struct I") {
@@ -270,7 +270,7 @@ pub fn is_i386_com_interface(name: &str) -> bool {
         })
 }
 
-fn targets(text: &'static str) -> HashMap<&'static str, TargetLibrary> {
+fn targets(text: &'static str) -> FxHashMap<&'static str, TargetLibrary> {
     let source: Targets<'static> =
         serde_json::from_str(text).expect("valid generated target libraries");
     assert_eq!(source.version, 2, "supported target library version");
@@ -288,7 +288,7 @@ fn targets(text: &'static str) -> HashMap<&'static str, TargetLibrary> {
                 typedefs,
                 guids: target_guids,
             } = target;
-            let mut guids = HashMap::<[u8; 16], Vec<&str>>::new();
+            let mut guids = FxHashMap::<[u8; 16], Vec<&str>>::default();
             for (name, bytes) in target_guids {
                 guids.entry(bytes).or_default().push(name);
             }
@@ -733,7 +733,7 @@ pub fn apply_records(ir: &mut FunctionIr, image: &Image) {
     let Some(library) = image_library(image) else {
         return;
     };
-    let mut visited = HashSet::new();
+    let mut visited = FxHashSet::default();
     while let Some(name) = pending.pop() {
         if !visited.insert(name.clone()) {
             continue;

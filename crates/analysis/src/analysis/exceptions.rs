@@ -1,11 +1,11 @@
-use std::collections::HashSet;
+use rustc_hash::FxHashSet;
 
 /// The addresses inside `extent` where an exception may resume: each landing
 /// pad, and the end of each call range that leads to one.
 pub(super) fn exception_starts(
     landing_pads: &[(u64, Vec<(u64, u64)>)],
     extent: std::ops::Range<u64>,
-) -> HashSet<u64> {
+) -> FxHashSet<u64> {
     landing_pads
         .iter()
         .flat_map(|(_, sites)| sites.iter().map(|(_, end)| *end))
@@ -19,7 +19,7 @@ pub(super) fn exception_starts(
 /// those.
 pub(super) fn receive_exceptions(
     blocks: &mut [vlk_ir::ir::Block],
-    pads: &HashSet<u64>,
+    pads: &FxHashSet<u64>,
     isa: vlk_base::target::Isa,
 ) {
     let (exception, selector) = match isa {

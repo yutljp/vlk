@@ -4,7 +4,7 @@
 
 mod common;
 
-use std::collections::HashSet;
+use rustc_hash::FxHashSet;
 use std::path::Path;
 
 use vlk::ir::visit;
@@ -111,7 +111,7 @@ fn violations(path: &Path, fixture: &Path) -> Vec<String> {
 
 /// True when a reachable path leaves the last block without a return, jump
 /// or trap, as after a call that does not return.
-fn ir_runs_off_the_end(ir: &FunctionIr, reachable: &HashSet<usize>) -> bool {
+fn ir_runs_off_the_end(ir: &FunctionIr, reachable: &FxHashSet<usize>) -> bool {
     let last = ir.blocks.len().saturating_sub(1);
     reachable.contains(&last)
         && !matches!(
@@ -166,9 +166,9 @@ fn falls_through(nodes: &[Node]) -> bool {
     }
 }
 
-fn reachable(ir: &FunctionIr) -> HashSet<usize> {
+fn reachable(ir: &FunctionIr) -> FxHashSet<usize> {
     let position = |target: &u64| ir.blocks.iter().position(|block| block.start == *target);
-    let mut seen = HashSet::new();
+    let mut seen = FxHashSet::default();
     let mut pending = vec![0];
     while let Some(index) = pending.pop() {
         if index >= ir.blocks.len() || !seen.insert(index) {
@@ -245,8 +245,8 @@ fn effect_comparison_ignores_origins_and_retains_memory_operands() {
 /// The stores, calls, returns and unsupported instructions of the reachable
 /// IR that the structured body leaves out; folding may rewrite assignments
 /// and branches, but never drops an effect or an exit.
-fn dropped_effects(ir: &FunctionIr, nodes: &[Node], reachable: &HashSet<usize>) -> Vec<String> {
-    fn collect(nodes: &[Node], kept: &mut HashSet<String>) {
+fn dropped_effects(ir: &FunctionIr, nodes: &[Node], reachable: &FxHashSet<usize>) -> Vec<String> {
+    fn collect(nodes: &[Node], kept: &mut FxHashSet<String>) {
         for node in nodes {
             match node {
                 Node::Stmt(stmt) => {
@@ -271,7 +271,7 @@ fn dropped_effects(ir: &FunctionIr, nodes: &[Node], reachable: &HashSet<usize>) 
             }
         }
     }
-    let mut kept = HashSet::new();
+    let mut kept = FxHashSet::default();
     collect(nodes, &mut kept);
     let mut dropped: Vec<String> = ir
         .blocks
@@ -345,12 +345,12 @@ fn labels_can_precede_a_null_statement() {
 /// Registers the body reads that are neither parameters nor assigned, apart from the
 /// stack, frame and link registers and the callee-saved ones a prologue spills. A body
 /// with an unsupported instruction, which may write any register, is not checked.
-fn unassigned_reads(ir: &FunctionIr, isa: Isa) -> HashSet<u16> {
+fn unassigned_reads(ir: &FunctionIr, isa: Isa) -> FxHashSet<u16> {
     let stmts = || ir.blocks.iter().flat_map(|block| &block.stmts);
     if stmts().any(|stmt| matches!(stmt, Stmt::Unsupported { .. })) {
-        return HashSet::new();
+        return FxHashSet::default();
     }
-    let mut written: HashSet<u16> = ir.params.iter().map(|param| param.index).collect();
+    let mut written: FxHashSet<u16> = ir.params.iter().map(|param| param.index).collect();
     // A landing pad receives the exception and its selector.
     written.extend([vlk::ir::EXCEPTION, vlk::ir::SELECTOR]);
     // A variadic function's further arguments arrive in the argument
@@ -359,7 +359,7 @@ fn unassigned_reads(ir: &FunctionIr, isa: Isa) -> HashSet<u16> {
         written.extend(ir.convention.arguments());
         written.extend(ir.convention.float_arguments());
     }
-    let mut read = HashSet::new();
+    let mut read = FxHashSet::default();
     for stmt in stmts() {
         match stmt {
             Stmt::Machine {

@@ -298,7 +298,7 @@ impl Types {
         if header.u16().map(usize::from) != Some(fields.len()) {
             return None;
         }
-        let names: std::collections::HashSet<_> =
+        let names: rustc_hash::FxHashSet<_> =
             fields.iter().map(|(name, _, _)| name.clone()).collect();
         if names.len() != fields.len() {
             return None;

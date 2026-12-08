@@ -60,7 +60,7 @@ pub(super) fn sweep(bytes: &[u8], base: u64) -> Vec<Option<Decoded<Step>>> {
 pub(crate) fn function_starts(bytes: &[u8], base: u64) -> Vec<u64> {
     let steps = sweep(bytes, base);
     let inside = |address: u64| address >= base && address - base < bytes.len() as u64;
-    let mut jumps: std::collections::HashMap<u64, Vec<u64>> = std::collections::HashMap::new();
+    let mut jumps: rustc_hash::FxHashMap<u64, Vec<u64>> = rustc_hash::FxHashMap::default();
     let mut starts = std::collections::BTreeSet::new();
     // A conditional branch stays in its function, so nothing between it
     // and where it goes starts another.

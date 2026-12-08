@@ -1,10 +1,10 @@
-use std::collections::HashMap;
+use rustc_hash::FxHashMap;
 
 use crate::loader::Image;
 use vlk_base::target::Isa;
 
-pub(super) fn ranges(image: &Image) -> HashMap<u64, (i64, i64)> {
-    let mut ranges = HashMap::new();
+pub(super) fn ranges(image: &Image) -> FxHashMap<u64, (i64, i64)> {
+    let mut ranges = FxHashMap::default();
     // FUNCDATA_ArgLiveInfo is entry six after the PCDATA offsets.
     function_data(image, 6, |address, args, data| {
         let Some(live) = crate::loader::image_reads::bounded_bytes(image, data, 1) else {
@@ -22,8 +22,8 @@ pub(super) fn ranges(image: &Image) -> HashMap<u64, (i64, i64)> {
 
 /// From the list Go keeps for printing arguments in a traceback: one offset and size
 /// per register-passed word. A list cut short, as a long one is, tells nothing.
-pub(super) fn argument_registers(image: &Image) -> HashMap<u64, usize> {
-    let mut counts = HashMap::new();
+pub(super) fn argument_registers(image: &Image) -> FxHashMap<u64, usize> {
+    let mut counts = FxHashMap::default();
     // FUNCDATA_ArgInfo is entry five.
     function_data(image, 5, |address, _, data| {
         let mut count = 0;

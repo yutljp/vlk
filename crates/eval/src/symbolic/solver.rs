@@ -1,6 +1,6 @@
 //! Persistent SMT-LIB transport with isolated assertions for each query.
 
-use std::collections::HashMap;
+use rustc_hash::FxHashMap;
 use std::hash::Hash;
 use std::io::{BufRead, BufReader, Write};
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
@@ -14,7 +14,7 @@ pub fn invalid(message: impl Into<String>) -> Error {
 }
 
 fn insert_bounded<K: Eq + Hash, V>(
-    cache: &mut HashMap<K, V>,
+    cache: &mut FxHashMap<K, V>,
     cache_bytes: &mut usize,
     key: K,
     value: V,
@@ -35,9 +35,9 @@ pub struct Solver {
     output: BufReader<ChildStdout>,
     next: u64,
     failed: bool,
-    definitions: HashMap<String, String>,
+    definitions: FxHashMap<String, String>,
     definition_bytes: usize,
-    satisfiability: HashMap<Vec<String>, bool>,
+    satisfiability: FxHashMap<Vec<String>, bool>,
     satisfiability_bytes: usize,
 }
 
@@ -110,9 +110,9 @@ impl Solver {
             output,
             next: 0,
             failed: false,
-            definitions: HashMap::new(),
+            definitions: FxHashMap::default(),
             definition_bytes: 0,
-            satisfiability: HashMap::new(),
+            satisfiability: FxHashMap::default(),
             satisfiability_bytes: 0,
         };
         if let Err(error) = solver.send("(set-option :print-success false)\n(set-option :produce-models true)\n(set-logic QF_BV)") { return Err(error); }

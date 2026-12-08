@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use rustc_hash::FxHashMap;
 
 use crate::render::expr::Ctx;
 use crate::render::structure::Node;
@@ -24,7 +24,7 @@ pub(super) fn fold(ir: &FunctionIr, nodes: &mut Vec<Node>, ctx: &Ctx<'_>) -> boo
     true
 }
 
-fn rewrite(nodes: &mut Vec<Node>, renamed: &HashMap<u16, u16>) {
+fn rewrite(nodes: &mut Vec<Node>, renamed: &FxHashMap<u16, u16>) {
     nodes.retain(|node| {
         !matches!(node, Node::Stmt(Stmt::Assign { dest, .. }) if renamed.contains_key(&dest.index))
     });

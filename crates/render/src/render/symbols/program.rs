@@ -1,5 +1,5 @@
 use super::Symbols;
-use std::collections::{HashMap, HashSet};
+use rustc_hash::{FxHashMap, FxHashSet};
 use vlk_loader::loader::{Function, Image, NameSource};
 use vlk_program::program::Program;
 use vlk_types::types::sanitize;
@@ -185,15 +185,15 @@ fn named_functions(image: &Image, import_wrappers: bool) -> Vec<Named<'_>> {
 
 /// The name each function goes by: its identifier, with its address
 /// appended where another function has the same identifier.
-fn distinct_names(named: &[Named<'_>], import_wrappers: bool) -> HashMap<u64, String> {
-    let mut bases: HashMap<&str, usize> = HashMap::new();
+fn distinct_names(named: &[Named<'_>], import_wrappers: bool) -> FxHashMap<u64, String> {
+    let mut bases: FxHashMap<&str, usize> = FxHashMap::default();
     for (_, function, base, _) in named {
         if !import_wrappers && is_import_stub(function) {
             continue;
         }
         *bases.entry(base.as_str()).or_default() += 1;
     }
-    let mut used = HashSet::new();
+    let mut used = FxHashSet::default();
     named
         .iter()
         .map(|(address, function, base, _)| {
@@ -216,7 +216,7 @@ fn distinct_names(named: &[Named<'_>], import_wrappers: bool) -> HashMap<u64, St
         .collect()
 }
 
-fn method_names(image: &Image) -> HashMap<u64, String> {
+fn method_names(image: &Image) -> FxHashMap<u64, String> {
     image
         .functions
         .iter()
@@ -243,7 +243,7 @@ fn method_names(image: &Image) -> HashMap<u64, String> {
         .collect()
 }
 
-fn function_returns(image: &Image) -> HashMap<u64, vlk_types::types::CType> {
+fn function_returns(image: &Image) -> FxHashMap<u64, vlk_types::types::CType> {
     image
         .functions
         .iter()

@@ -312,8 +312,8 @@ fn library_prelude_uses_the_prototype_despite_inferred_return_width() {
             ],
         );
         let symbols = Symbols {
-            functions: [(0x1000, "abs".into())].into(),
-            function_returns: [(0x1000, CType::U64)].into(),
+            functions: [(0x1000, "abs".into())].into_iter().collect(),
+            function_returns: [(0x1000, CType::U64)].into_iter().collect(),
             ..Default::default()
         };
         let source = render::render(&function.ir, &[], &symbols, &[]);
@@ -626,7 +626,7 @@ fn unknown_import_prototypes_preserve_promoted_values() {
             Some(&vec![CType::I32, CType::I64])
         );
         let symbols = Symbols {
-            functions: [(0x5000, "external_value".into())].into(),
+            functions: [(0x5000, "external_value".into())].into_iter().collect(),
             import_parameters: functions[0].import_parameters.clone().into_iter().collect(),
             ..Default::default()
         };
@@ -771,7 +771,7 @@ fn sysv_unknown_imports_keep_the_unprototyped_call() {
     )];
     recover(&program, &mut functions);
     let symbols = Symbols {
-        functions: [(0x5000, "external_value".into())].into(),
+        functions: [(0x5000, "external_value".into())].into_iter().collect(),
         import_parameters: functions[0].import_parameters.clone().into_iter().collect(),
         ..Default::default()
     };
@@ -870,7 +870,7 @@ fn win64_unknown_imports_keep_the_promoted_argument() {
     recover(&program, &mut functions);
     let symbols = Symbols {
         target_format: Some(crate::target::Format::Pe),
-        functions: [(0x5000, "external_value".into())].into(),
+        functions: [(0x5000, "external_value".into())].into_iter().collect(),
         import_parameters: functions[0].import_parameters.clone().into_iter().collect(),
         ..Default::default()
     };
@@ -956,7 +956,7 @@ fn unknown_import_string_literals_keep_their_pointer_value() {
         let mut functions = vec![caller];
         recover(&program, &mut functions);
         let symbols = Symbols {
-            functions: [(0x5000, "external_text".into())].into(),
+            functions: [(0x5000, "external_text".into())].into_iter().collect(),
             import_parameters: functions[0].import_parameters.clone().into_iter().collect(),
             ..Default::default()
         };
@@ -1002,7 +1002,7 @@ fn unknown_import_with_only_zero_argument_calls_has_a_void_parameter_list() {
         )];
         recover(&program, &mut functions);
         let symbols = Symbols {
-            functions: [(0x5000, "external_zero".into())].into(),
+            functions: [(0x5000, "external_zero".into())].into_iter().collect(),
             import_parameters: functions[0].import_parameters.clone().into_iter().collect(),
             ..Default::default()
         };
@@ -1059,7 +1059,7 @@ fn unknown_import_bool_arguments_keep_their_promoted_values() {
         let mut functions = vec![caller];
         recover(&program, &mut functions);
         let symbols = Symbols {
-            functions: [(0x5000, "external_bool".into())].into(),
+            functions: [(0x5000, "external_bool".into())].into_iter().collect(),
             import_parameters: functions[0].import_parameters.clone().into_iter().collect(),
             ..Default::default()
         };

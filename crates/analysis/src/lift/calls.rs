@@ -1,7 +1,7 @@
 //! Completes bare calls as blocks are built: convention, arguments and results come
 //! from the target, and a call through a register holding a known address goes to it.
 
-use std::collections::HashMap;
+use rustc_hash::FxHashMap;
 
 use vlk_base::target::Isa;
 use vlk_ir::ir::{BinOp, Expr, Stmt, Table, Via};
@@ -58,7 +58,7 @@ pub(super) struct Calls {
     rules: Rules,
     start: u64,
     known: Facts,
-    loaded: HashMap<u16, u64>,
+    loaded: FxHashMap<u16, u64>,
 }
 
 fn slot_word(slot: u64) -> Expr {
@@ -75,7 +75,7 @@ impl Calls {
             rules,
             start,
             known: Facts::default(),
-            loaded: HashMap::new(),
+            loaded: FxHashMap::default(),
         }
     }
 
@@ -327,7 +327,7 @@ pub(super) fn count_tail_formats(
     summaries: Summaries<'_>,
     rules: &Rules,
     start: u64,
-    begins: &HashMap<u64, Facts>,
+    begins: &FxHashMap<u64, Facts>,
     blocks: &mut [vlk_ir::ir::Block],
 ) {
     for block in blocks {

@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use rustc_hash::FxHashMap;
 
 use vlk_ir::ir::visit::children;
 use vlk_ir::ir::visit::unused_temporaries;
@@ -19,14 +19,14 @@ fn cse_unchecked(ir: &mut FunctionIr) {
     let temporaries = unused_temporaries(ir);
     for block in &mut ir.blocks {
         for mut stmt in std::mem::take(&mut block.stmts) {
-            let mut counts: HashMap<Expr, usize> = HashMap::new();
+            let mut counts: FxHashMap<Expr, usize> = FxHashMap::default();
             count_stmt(&stmt, &mut counts);
             if counts.values().all(|count| *count <= 1) {
                 block.stmts.push(stmt);
                 continue;
             }
 
-            let mut bound: HashMap<Expr, u16> = HashMap::new();
+            let mut bound: FxHashMap<Expr, u16> = FxHashMap::default();
             let mut available = temporaries.iter().copied();
             let mut pending: Vec<Stmt> = Vec::new();
             let mut share = |value: &mut Expr| {
@@ -66,8 +66,8 @@ fn cse_unchecked(ir: &mut FunctionIr) {
 /// is how often the subtree being bound around `expr` occurs.
 fn bind(
     expr: Expr,
-    counts: &HashMap<Expr, usize>,
-    bound: &mut HashMap<Expr, u16>,
+    counts: &FxHashMap<Expr, usize>,
+    bound: &mut FxHashMap<Expr, u16>,
     pending: &mut Vec<Stmt>,
     available: &mut impl Iterator<Item = u16>,
     conditional: bool,
@@ -224,7 +224,7 @@ fn safe_to_speculate(expr: &Expr) -> bool {
     }
 }
 
-fn count_stmt(stmt: &Stmt, counts: &mut std::collections::HashMap<Expr, usize>) {
+fn count_stmt(stmt: &Stmt, counts: &mut rustc_hash::FxHashMap<Expr, usize>) {
     match stmt {
         Stmt::Assign { value, .. } => count_nodes(value, counts),
         Stmt::Store { addr, value, .. } => {
@@ -242,7 +242,7 @@ fn count_stmt(stmt: &Stmt, counts: &mut std::collections::HashMap<Expr, usize>) 
     }
 }
 
-fn count_nodes(expr: &Expr, counts: &mut std::collections::HashMap<Expr, usize>) {
+fn count_nodes(expr: &Expr, counts: &mut rustc_hash::FxHashMap<Expr, usize>) {
     if load_free(expr) {
         *counts.entry(expr.clone()).or_insert(0) += 1;
     }

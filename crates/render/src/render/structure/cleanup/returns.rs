@@ -1,6 +1,6 @@
 use super::{children, children_mut, terminates, writes_in};
 use crate::render::structure::Node;
-use std::collections::HashMap;
+use rustc_hash::FxHashMap;
 use vlk_ir::ir::Stmt;
 
 const TAIL_STATEMENTS: usize = 6;
@@ -46,7 +46,7 @@ pub(crate) fn flatten_early_returns(nodes: &mut Vec<Node>) {
 /// trapping after a call that does not return, with those statements. A one-line tail
 /// such as `return f(x);` is copied to every jump.
 pub(crate) fn inline_return_tails(nodes: &mut Vec<Node>) {
-    fn jumps(nodes: &[Node], counts: &mut HashMap<u64, usize>) {
+    fn jumps(nodes: &[Node], counts: &mut FxHashMap<u64, usize>) {
         for node in nodes {
             if let Node::Stmt(
                 Stmt::Br {
@@ -63,7 +63,7 @@ pub(crate) fn inline_return_tails(nodes: &mut Vec<Node>) {
             }
         }
     }
-    fn bounded(nodes: &[Node], remaining: &mut usize, known: &HashMap<u64, Vec<Node>>) -> bool {
+    fn bounded(nodes: &[Node], remaining: &mut usize, known: &FxHashMap<u64, Vec<Node>>) -> bool {
         fn cleanup(nodes: &[Node]) -> bool {
             nodes.iter().any(|node| match node {
                 Node::Stmt(Stmt::Store { .. } | Stmt::Call { .. }) => true,
@@ -119,8 +119,8 @@ pub(crate) fn inline_return_tails(nodes: &mut Vec<Node>) {
     fn collect(
         nodes: &[Node],
         following: &[&Node],
-        known: &HashMap<u64, Vec<Node>>,
-        tails: &mut HashMap<u64, Vec<Node>>,
+        known: &FxHashMap<u64, Vec<Node>>,
+        tails: &mut FxHashMap<u64, Vec<Node>>,
     ) {
         for index in 0..nodes.len() {
             if let Node::Label(label) = nodes[index]
@@ -165,7 +165,7 @@ pub(crate) fn inline_return_tails(nodes: &mut Vec<Node>) {
             }
         }
     }
-    fn replace(nodes: &mut Vec<Node>, tails: &HashMap<u64, Vec<Node>>) {
+    fn replace(nodes: &mut Vec<Node>, tails: &FxHashMap<u64, Vec<Node>>) {
         let mut index = 0;
         while index < nodes.len() {
             if let Node::Stmt(Stmt::Brif {
@@ -206,19 +206,19 @@ pub(crate) fn inline_return_tails(nodes: &mut Vec<Node>) {
             index += 1;
         }
     }
-    let mut tails = HashMap::new();
+    let mut tails = FxHashMap::default();
     // A cleanup may jump to another short cleanup before returning or
     // resuming unwinding. Only expand tails already known to terminate;
     // cycles stay as branches, and the expanded body keeps the same bound.
     for _ in 0..=TAIL_STATEMENTS {
-        let mut found = HashMap::new();
+        let mut found = FxHashMap::default();
         collect(nodes, &[], &tails, &mut found);
         if found.is_empty() {
             break;
         }
         tails.extend(found);
     }
-    let mut counts = HashMap::new();
+    let mut counts = FxHashMap::default();
     jumps(nodes, &mut counts);
     tails.retain(|label, tail| {
         let added = added_lines(tail);
@@ -263,7 +263,7 @@ fn added_lines(tail: &[Node]) -> usize {
 /// the path set it last, and drops assignments nothing reads any more.
 pub(crate) fn return_known_constants(nodes: &mut Vec<Node>) {
     use vlk_ir::ir::Expr;
-    type Known = std::collections::HashMap<u16, u64>;
+    type Known = rustc_hash::FxHashMap<u16, u64>;
     fn walk(nodes: &mut [Node], known: &mut Known) {
         for node in nodes.iter_mut() {
             // A jump into a nested body can bypass the assignments before it.
@@ -319,7 +319,7 @@ pub(crate) fn return_known_constants(nodes: &mut Vec<Node>) {
                 // label may be entered from anywhere.
                 other => {
                     for child in children_mut(other) {
-                        walk(child, &mut Known::new());
+                        walk(child, &mut Known::default());
                     }
                     if matches!(other, Node::Label(_)) {
                         known.clear();
@@ -333,13 +333,13 @@ pub(crate) fn return_known_constants(nodes: &mut Vec<Node>) {
             }
         }
     }
-    walk(nodes, &mut Known::new());
-    let mut read = std::collections::HashSet::new();
+    walk(nodes, &mut Known::default());
+    let mut read = rustc_hash::FxHashSet::default();
     reads_in(nodes, &mut read);
     drop_unread(nodes, &read);
 }
 
-fn reads_in(nodes: &[Node], out: &mut std::collections::HashSet<u16>) {
+fn reads_in(nodes: &[Node], out: &mut rustc_hash::FxHashSet<u16>) {
     for node in nodes {
         match node {
             Node::Stmt(stmt) => vlk_ir::ir::visit::collect_statement_reads(stmt, out),
@@ -394,7 +394,7 @@ fn reads_in(nodes: &[Node], out: &mut std::collections::HashSet<u16>) {
 
 /// Drops the assignments of constants to variables `read` does not hold,
 /// and those right before a return that does not read them.
-fn drop_unread(nodes: &mut Vec<Node>, read: &std::collections::HashSet<u16>) {
+fn drop_unread(nodes: &mut Vec<Node>, read: &rustc_hash::FxHashSet<u16>) {
     nodes.retain(|node| {
         !matches!(node, Node::Stmt(Stmt::Assign { dest, value: vlk_ir::ir::Expr::Const(_), .. })
             if dest.index >= vlk_ir::ir::VARIABLE_BASE && !read.contains(&dest.index))

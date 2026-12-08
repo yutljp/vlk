@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use rustc_hash::FxHashSet;
 
 use vlk_ir::ir::{FunctionIr, Stmt};
 use vlk_loader::loader::Image;
@@ -14,7 +14,7 @@ pub(super) fn drop_stack_protector(ir: &mut FunctionIr, image: &Image) {
                     .is_some_and(|name| name.trim_start_matches('_') == "stack_chk_fail"))
         })
     };
-    let failing: HashSet<u64> = ir
+    let failing: FxHashSet<u64> = ir
         .blocks
         .iter()
         .filter(|block| fails(block))
@@ -26,7 +26,7 @@ pub(super) fn drop_stack_protector(ir: &mut FunctionIr, image: &Image) {
     let sp = vlk_arch::arch::stack_pointer(ir.isa);
     let in_frame = |expr: &Expr| match expr {
         Expr::Load { addr, .. } => {
-            let mut read = HashSet::new();
+            let mut read = FxHashSet::default();
             vlk_ir::ir::visit::collect_reads(addr, &mut read);
             read.contains(&sp)
         }
@@ -79,7 +79,7 @@ pub(super) fn drop_stack_protector(ir: &mut FunctionIr, image: &Image) {
         });
     }
     loop {
-        let reached: HashSet<usize> = (0..ir.blocks.len())
+        let reached: FxHashSet<usize> = (0..ir.blocks.len())
             .flat_map(|from| vlk_ir::ir::cfg::block_successors(&ir.blocks, from))
             .collect();
         let before = ir.blocks.len();

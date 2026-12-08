@@ -1,4 +1,5 @@
-use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
+use rustc_hash::{FxHashMap, FxHashSet};
+use std::collections::{BTreeMap, VecDeque};
 
 use super::FrameAccess;
 use vlk_analysis::passes::frame_slots::frame_slot;
@@ -6,7 +7,7 @@ use vlk_ir::ir::{BinOp, Expr, FunctionIr, Stmt};
 
 /// An offset from an escaped frame pointer can cross any inferred slot boundary.
 pub(super) fn offsets_frame_pointer(ir: &FunctionIr, sp: u16, frames: &[Option<i64>]) -> bool {
-    fn based(expr: &Expr, pointers: &HashSet<u16>) -> bool {
+    fn based(expr: &Expr, pointers: &FxHashSet<u16>) -> bool {
         match expr {
             Expr::Reg { index, .. } => pointers.contains(index),
             Expr::Bin {
@@ -26,7 +27,7 @@ pub(super) fn offsets_frame_pointer(ir: &FunctionIr, sp: u16, frames: &[Option<i
         return false;
     }
     let mut entries = vec![None; ir.blocks.len()];
-    entries[0] = Some(HashSet::new());
+    entries[0] = Some(FxHashSet::default());
     let mut pending_blocks = VecDeque::from([0]);
     while let Some(position) = pending_blocks.pop_front() {
         let Some(mut pointers) = entries[position].clone() else {
@@ -110,8 +111,8 @@ pub(super) fn extend(
     accesses: &mut Vec<FrameAccess>,
 ) {
     let mut starts = BTreeMap::new();
-    let mut advanced = HashSet::new();
-    let mut invalid = HashSet::new();
+    let mut advanced = FxHashSet::default();
+    let mut invalid = FxHashSet::default();
     for (block, frame) in ir.blocks.iter().zip(frames) {
         let mut frame = *frame;
         for stmt in &block.stmts {
@@ -185,8 +186,8 @@ pub(super) fn extend(
     }
 }
 
-pub(super) fn extents(ir: &FunctionIr, sp: u16) -> HashMap<i64, i64> {
-    let mut extents = HashMap::new();
+pub(super) fn extents(ir: &FunctionIr, sp: u16) -> FxHashMap<i64, i64> {
+    let mut extents = FxHashMap::default();
     let mut indexed = false;
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
         if let Stmt::Store { addr, .. } = stmt {
@@ -226,7 +227,7 @@ pub(super) fn extents(ir: &FunctionIr, sp: u16) -> HashMap<i64, i64> {
         };
         for (stmt, renamed) in block.stmts.iter().zip(&renamed.stmts) {
             let inspect =
-                |addr: &Expr, renamed: &Expr, width: u8, extents: &mut HashMap<i64, i64>| {
+                |addr: &Expr, renamed: &Expr, width: u8, extents: &mut FxHashMap<i64, i64>| {
                     let Some((base, _)) = super::offset_local(addr, sp) else {
                         return;
                     };

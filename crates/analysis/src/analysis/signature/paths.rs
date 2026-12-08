@@ -1,11 +1,11 @@
 use std::collections::{BTreeMap, VecDeque};
 
-use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use vlk_ir::ir::{Block, Expr, Stmt};
 
-type Writes = Vec<Vec<Option<HashSet<u16>>>>;
-type Entries = BTreeMap<Vec<(u16, u64)>, HashSet<u16>>;
+type Writes = Vec<Vec<Option<FxHashSet<u16>>>>;
+type Entries = BTreeMap<Vec<(u16, u64)>, FxHashSet<u16>>;
 
 /// Keeps boolean assignments separate at joins so a guarded read does not
 /// require an entry value when every path enabling it first writes it.
@@ -14,7 +14,7 @@ pub(super) fn definite_writes(
     blocks: &[Block],
     writes: &[Vec<rustc_hash::FxHashSet<u16>>],
 ) -> Option<Writes> {
-    let mut guards = HashSet::default();
+    let mut guards = FxHashSet::default();
     for stmt in blocks.iter().flat_map(|block| &block.stmts) {
         if let Stmt::Assign {
             dest,
@@ -28,13 +28,13 @@ pub(super) fn definite_writes(
     if guards.is_empty() || guards.len() > 6 || blocks.is_empty() {
         return None;
     }
-    let starts: HashMap<_, _> = blocks
+    let starts: FxHashMap<_, _> = blocks
         .iter()
         .enumerate()
         .map(|(index, block)| (block.start, index))
         .collect();
     let mut entering: Vec<Entries> = vec![BTreeMap::new(); blocks.len()];
-    entering[0].insert(Vec::new(), HashSet::default());
+    entering[0].insert(Vec::new(), FxHashSet::default());
     let mut pending = VecDeque::from([(0, Vec::new())]);
     let mut result: Writes = blocks
         .iter()
@@ -47,7 +47,7 @@ pub(super) fn definite_writes(
             return None;
         }
         let mut written = entering[index][&key].clone();
-        let mut constants: HashMap<u16, u64> = key.into_iter().collect();
+        let mut constants: FxHashMap<u16, u64> = key.into_iter().collect();
         let mut branch = None;
         for (position, stmt) in blocks[index].stmts.iter().enumerate() {
             match &mut result[index][position] {

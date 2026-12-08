@@ -1,6 +1,6 @@
 mod common;
 
-use std::collections::HashSet;
+use rustc_hash::FxHashSet;
 use std::fmt::Write as _;
 use std::process::{Command, Stdio};
 
@@ -64,7 +64,7 @@ fn condition_joins() {
                     binary.program(),
                     function.addr,
                     function.size.unwrap(),
-                    &HashSet::new(),
+                    &FxHashSet::default(),
                 )
                 .unwrap();
                 assert!(
@@ -214,7 +214,7 @@ fn internal_pc_targets() {
             binary.program(),
             function.addr,
             function.size.unwrap(),
-            &HashSet::new(),
+            &FxHashSet::default(),
         )
         .unwrap();
         assert!(
@@ -315,7 +315,7 @@ fn pc_load_modes() {
         binary.program(),
         arm.addr,
         thumb_target + 4 - arm.addr,
-        &HashSet::from([thumb_target]),
+        &FxHashSet::from_iter([thumb_target]),
     )
     .unwrap();
     let registers = [(1, 0x1000)];
@@ -347,7 +347,7 @@ fn pc_load_modes() {
             binary.program(),
             function.addr,
             size,
-            &HashSet::from([target]),
+            &FxHashSet::from_iter([target]),
         )
         .unwrap();
         assert!(

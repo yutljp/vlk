@@ -98,9 +98,9 @@ fn a_table_address_plus_an_index_is_held_until_a_register_of_it_is_written() {
     // longer is.
     let kept = held(Vec::new(), Some(&table));
     let sum = kept.get(&21).expect("the sum");
-    let mut read = std::collections::HashSet::new();
+    let mut read = rustc_hash::FxHashSet::default();
     vlk_ir::ir::visit::collect_reads(sum, &mut read);
-    assert_eq!(read, std::collections::HashSet::from([22]));
+    assert_eq!(read, rustc_hash::FxHashSet::from_iter([22]));
     assert!(!held(vec![assign(22, Expr::Const(1))], Some(&table)).contains_key(&21));
     assert!(!held(Vec::new(), Some(&|_| false)).contains_key(&21));
     assert!(!held(Vec::new(), None).contains_key(&21));

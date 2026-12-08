@@ -165,7 +165,7 @@ fn input_binding(
     }
     // Callee stack effects use the stack pointer before the call.
     let mut dependencies = vec![sp];
-    let mut registers = HashSet::new();
+    let mut registers = FxHashSet::default();
     let mut count = 0;
     let mut transport = |location: AbiLocation, bytes: u8| -> Result<CallTransport, AbiIssue> {
         if bytes == 0 || bytes > 8 {

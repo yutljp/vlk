@@ -179,5 +179,5 @@ fn copy_chains_do_not_extend_source_lifetimes() {
     ]);
     ir.value_types.insert(second, CType::U64);
     let renamed = redundant_copy_renames(&ir).expect("the first copy is redundant");
-    assert_eq!(renamed, HashMap::from([(first, source)]));
+    assert_eq!(renamed, FxHashMap::from_iter([(first, source)]));
 }

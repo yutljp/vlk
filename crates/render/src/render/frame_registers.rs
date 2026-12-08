@@ -3,7 +3,7 @@
 
 mod objects;
 
-use std::collections::HashSet;
+use rustc_hash::FxHashSet;
 
 use super::stack_bytes::{Origins, origin, origins, transfer};
 use vlk_ir::ir::{BinOp, Expr, FunctionIr, Stmt};
@@ -87,7 +87,7 @@ fn drop_unread_frame_addresses(ir: &mut FunctionIr, sp: u16) {
     if statements().any(|stmt| matches!(stmt, Stmt::Unsupported { .. })) {
         return;
     }
-    let read: HashSet<u16> = statements()
+    let read: FxHashSet<u16> = statements()
         .flat_map(|stmt| vlk_ir::ir::visit::statement_registers(stmt).1)
         .collect();
     let unread = |register: u16| {
@@ -98,7 +98,7 @@ fn drop_unread_frame_addresses(ir: &mut FunctionIr, sp: u16) {
                 .get(&register)
                 .is_some_and(|physical| read.contains(physical))
     };
-    let dropped: HashSet<u16> = statements()
+    let dropped: FxHashSet<u16> = statements()
         .filter_map(|stmt| match stmt {
             Stmt::Assign { dest, value, .. }
                 if dest.width == 64 && base_register(value) == Some(sp) && unread(dest.index) =>
@@ -175,7 +175,7 @@ fn unspill(ir: &mut FunctionIr, sp: u16) {
         return;
     };
     let mut accesses: Vec<(i64, u8, Option<Option<i64>>)> = Vec::new();
-    let mut taken: HashSet<i64> = HashSet::new();
+    let mut taken: FxHashSet<i64> = FxHashSet::default();
     for (block, entry) in ir.blocks.iter().zip(&entries) {
         let Some(mut state) = entry.clone() else {
             continue;
@@ -212,7 +212,7 @@ fn unspill(ir: &mut FunctionIr, sp: u16) {
             transfer(stmt, &mut state);
         }
     }
-    let mut spills: std::collections::HashMap<i64, i64> = std::collections::HashMap::new();
+    let mut spills: rustc_hash::FxHashMap<i64, i64> = rustc_hash::FxHashMap::default();
     for (offset, width, stored) in &accesses {
         let Some(Some(target)) = stored else {
             continue;
@@ -265,7 +265,7 @@ fn frame_uses(
     address: OperandUse,
     pointer: bool,
     accesses: &mut Vec<(i64, u8, Option<Option<i64>>)>,
-    taken: &mut HashSet<i64>,
+    taken: &mut FxHashSet<i64>,
 ) {
     let address = matches!(address, OperandUse::Address);
     if let Expr::Load { addr, width, .. } = expr {
@@ -307,7 +307,7 @@ fn frame_uses(
 fn reload(
     expr: &mut Expr,
     state: &Origins,
-    spills: &std::collections::HashMap<i64, i64>,
+    spills: &rustc_hash::FxHashMap<i64, i64>,
     sp: u16,
     frame: i64,
     pointer: bool,

@@ -1,5 +1,6 @@
+use rustc_hash::{FxHashMap, FxHashSet};
 use std::cell::RefCell;
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::BTreeMap;
 
 use vlk_types::types::{CType, Precision};
 
@@ -62,13 +63,13 @@ struct Used<'shared> {
 /// every function, so built once.
 #[derive(Default)]
 pub struct Base {
-    linkable: HashSet<u64>,
-    types: HashMap<u64, CType>,
-    sizes: HashMap<u64, u64>,
-    headers: HashMap<u64, String>,
-    names: HashMap<u64, String>,
-    repeated: HashSet<String>,
-    bindings: HashMap<u64, (String, i64)>,
+    linkable: FxHashSet<u64>,
+    types: FxHashMap<u64, CType>,
+    sizes: FxHashMap<u64, u64>,
+    headers: FxHashMap<u64, String>,
+    names: FxHashMap<u64, String>,
+    repeated: FxHashSet<String>,
+    bindings: FxHashMap<u64, (String, i64)>,
 }
 
 /// The data one function names. `types`, `sizes` and `names` hold what the
@@ -76,16 +77,16 @@ pub struct Base {
 #[derive(Default)]
 pub(super) struct Globals<'shared> {
     base: std::sync::Arc<Base>,
-    types: HashMap<u64, CType>,
-    sizes: HashMap<u64, u64>,
-    names: HashMap<u64, String>,
+    types: FxHashMap<u64, CType>,
+    sizes: FxHashMap<u64, u64>,
+    names: FxHashMap<u64, String>,
     tables: Vec<vlk_ir::ir::ConstantTable>,
     used: RefCell<Used<'shared>>,
 }
 
 impl Base {
     pub(super) fn new(symbols: &super::Symbols) -> Self {
-        let mut names: HashMap<_, _> = symbols
+        let mut names: FxHashMap<_, _> = symbols
             .import_slots
             .iter()
             .chain(&symbols.data)
@@ -102,11 +103,11 @@ impl Base {
                 names.insert(*address, identifier(name));
             }
         }
-        let mut counts = HashMap::<&str, usize>::new();
+        let mut counts = FxHashMap::<&str, usize>::default();
         for name in names.values() {
             *counts.entry(name).or_default() += 1;
         }
-        let repeated: HashSet<String> = counts
+        let repeated: FxHashSet<String> = counts
             .into_iter()
             .filter(|(_, count)| *count > 1)
             .map(|(name, _)| name.to_owned())
@@ -160,7 +161,7 @@ impl Base {
 impl<'shared> Globals<'shared> {
     pub(super) fn new(
         symbols: &super::Symbols,
-        shared: impl IntoIterator<Item = &'shared HashSet<String>>,
+        shared: impl IntoIterator<Item = &'shared FxHashSet<String>>,
         reserved: impl IntoIterator<Item = String>,
     ) -> Self {
         Self {
@@ -261,7 +262,7 @@ impl<'shared> Globals<'shared> {
     pub(super) fn add_types(
         &mut self,
         ir: &vlk_ir::ir::FunctionIr,
-        layouts: &HashMap<String, super::naming::Layout>,
+        layouts: &FxHashMap<String, super::naming::Layout>,
     ) {
         self.tables.clone_from(&ir.constant_tables);
         for (address, ty, size) in &ir.debug_globals {
@@ -458,7 +459,7 @@ impl<'shared> Globals<'shared> {
                 .push((*address, global));
         }
         let mut declarations = self.object_declarations(body);
-        let mut replacements = HashMap::new();
+        let mut replacements = FxHashMap::default();
         for name in used.objects.values() {
             replacements.insert(format!("*(&{name})"), name.clone());
         }
@@ -543,7 +544,7 @@ impl<'shared> Globals<'shared> {
     }
 }
 
-fn replace_expressions(code: &str, replacements: &HashMap<String, String>) -> String {
+fn replace_expressions(code: &str, replacements: &FxHashMap<String, String>) -> String {
     let mut output = String::new();
     let bytes = code.as_bytes();
     let mut at = 0;
@@ -722,7 +723,7 @@ mod tests {
     #[test]
     fn views_share_addresses_but_keep_their_storage_types() {
         let symbols = super::super::Symbols {
-            data: HashMap::from([(0x1000, "value".to_owned())]),
+            data: FxHashMap::from_iter([(0x1000, "value".to_owned())]),
             ..Default::default()
         };
         let globals = Globals::new(&symbols, [], []);
@@ -745,7 +746,7 @@ mod tests {
     #[test]
     fn views_do_not_shadow_visible_names_or_each_other() {
         let symbols = super::super::Symbols {
-            data: HashMap::from([
+            data: FxHashMap::from_iter([
                 (0x10, "value".to_owned()),
                 (0x20, "same.name".to_owned()),
                 (0x30, "same_name".to_owned()),
@@ -780,7 +781,7 @@ mod tests {
     #[test]
     fn view_replacement_is_simultaneous_and_leaves_literals_unchanged() {
         let symbols = super::super::Symbols {
-            data: HashMap::from([(0x1000, "value".to_owned())]),
+            data: FxHashMap::from_iter([(0x1000, "value".to_owned())]),
             ..Default::default()
         };
         let globals = Globals::new(&symbols, [], []);

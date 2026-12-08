@@ -3,7 +3,7 @@ mod i386;
 pub use checked::checked_frame_slot;
 pub(crate) use i386::settle_i386;
 
-use std::collections::HashMap;
+use rustc_hash::FxHashMap;
 use vlk_arch::arch::stack_pointer;
 
 use crate::passes::{copies, frame};
@@ -250,7 +250,7 @@ fn substitute_frame_pointer(ir: &mut FunctionIr, frames: &[Option<i64>]) -> bool
     let mut successors: Vec<Vec<usize>> = (0..ir.blocks.len())
         .map(|index| vlk_ir::ir::cfg::block_successors(&ir.blocks, index))
         .collect();
-    let starts: HashMap<u64, usize> = ir
+    let starts: FxHashMap<u64, usize> = ir
         .blocks
         .iter()
         .enumerate()
@@ -653,7 +653,7 @@ pub fn frame_slot(expr: &Expr, frame: i64, sp: u16) -> Option<i64> {
 /// flow; `None` when unreachable or when paths disagree.
 pub fn block_entry_frame_offsets(ir: &FunctionIr, sp: u16) -> Vec<Option<i64>> {
     let stack = Stack::at(ir, sp);
-    let index: HashMap<u64, usize> = ir
+    let index: FxHashMap<u64, usize> = ir
         .blocks
         .iter()
         .enumerate()

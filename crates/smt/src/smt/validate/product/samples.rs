@@ -2,7 +2,8 @@
 //! solver is asked, sparing slow counterexample queries. A run stops where the model
 //! leaves a choice open, such as a division by zero.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use rustc_hash::FxHashMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use vlk_ir::ir::semantics::{fold, holds, mask, operand_width, scalar, sign_extend};
 use vlk_ir::ir::{Block, Expr, Operation, RegRef, Stmt};
@@ -90,7 +91,7 @@ struct State {
     seed: u64,
     registers: BTreeMap<u16, u64>,
     /// The bytes written; any other holds what `chosen` gives its address.
-    memory: HashMap<u64, u8>,
+    memory: FxHashMap<u64, u8>,
     big_endian: bool,
 }
 
@@ -270,7 +271,7 @@ fn starting(application: &Application, seed: u64) -> Option<State> {
     let mut state = State {
         seed,
         registers: BTreeMap::new(),
-        memory: HashMap::new(),
+        memory: FxHashMap::default(),
         big_endian: application.big_endian,
     };
     for &register in &application.narrow_registers {
@@ -306,8 +307,8 @@ fn starting(application: &Application, seed: u64) -> Option<State> {
 /// What a side's calls do with memory: the original's keep it and record
 /// it, the rewritten's find what the original's had.
 enum Calls<'a> {
-    Record(&'a mut Vec<HashMap<u64, u8>>),
-    Find(&'a [HashMap<u64, u8>]),
+    Record(&'a mut Vec<FxHashMap<u64, u8>>),
+    Find(&'a [FxHashMap<u64, u8>]),
 }
 
 /// Runs one side's `block`, the `key[1]`-th, entered for the `key[2]`-th

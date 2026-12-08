@@ -7,7 +7,7 @@ pub use disassembly::{disassembly, position_independent_instruction};
 pub(super) use literals::resolve_internal_pc_loads;
 pub use literals::{fold_literals, literal};
 
-use std::collections::HashSet;
+use rustc_hash::FxHashSet;
 
 use yaxpeax_arm::armv7::{Instruction, Opcode, Operand, RegShiftStyle, ShiftStyle};
 
@@ -31,7 +31,7 @@ pub(super) fn lift(
     program: &Program,
     addr: u64,
     bytes: &[u8],
-    targets: &HashSet<u64>,
+    targets: &FxHashSet<u64>,
     summaries: Summaries<'_>,
 ) -> Result<Vec<Block>, LiftError> {
     lift_in_mode(
@@ -48,7 +48,7 @@ pub(super) fn lift_in_mode(
     program: &Program,
     addr: u64,
     bytes: &[u8],
-    targets: &HashSet<u64>,
+    targets: &FxHashSet<u64>,
     summaries: Summaries<'_>,
     mode: super::execution::Mode,
 ) -> Result<Vec<Block>, LiftError> {
@@ -66,7 +66,7 @@ pub(super) fn lift_in_mode(
     }
     let mut targets = targets.clone();
     let (decoded, _) = decode(image, bytes, addr);
-    let starts: HashSet<u64> = decoded.iter().map(|instruction| instruction.pc).collect();
+    let starts: FxHashSet<u64> = decoded.iter().map(|instruction| instruction.pc).collect();
     let blocks = loop {
         let blocks = super::lift_continuing(
             program,
@@ -711,7 +711,7 @@ impl Lifter<'_> {
                     return None;
                 };
                 if load {
-                    let mut reads = HashSet::new();
+                    let mut reads = FxHashSet::default();
                     if let Some((base, value)) = &writeback {
                         vlk_ir::ir::visit::collect_reads(value, &mut reads);
                         if *base == first.number()
@@ -786,7 +786,7 @@ impl Lifter<'_> {
                         return self.load_program_counter(instruction, addr, back);
                     }
                     if let Some((_, value)) = &back {
-                        let mut reads = HashSet::new();
+                        let mut reads = FxHashSet::default();
                         vlk_ir::ir::visit::collect_reads(value, &mut reads);
                         if reads.contains(&u16::from(reg.number())) {
                             return None;

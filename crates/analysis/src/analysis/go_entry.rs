@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use rustc_hash::FxHashSet;
 
 use vlk_ir::ir::Stmt;
 use vlk_loader::loader::Image;
@@ -61,7 +61,7 @@ pub(super) fn drop_stack_growth_check(blocks: &mut Vec<vlk_ir::ir::Block>, image
     let Some(entry) = blocks.first().map(|block| block.start) else {
         return;
     };
-    let mut dropped = HashSet::new();
+    let mut dropped = FxHashSet::default();
     for index in 0..blocks.len() {
         let Some(Stmt::Brif { target, .. }) = blocks[index].stmts.last() else {
             continue;
@@ -87,7 +87,7 @@ pub(super) fn drop_stack_growth_check(blocks: &mut Vec<vlk_ir::ir::Block>, image
             continue;
         };
         let sp = vlk_arch::arch::stack_pointer(image.isa);
-        let mut compared = std::collections::HashSet::new();
+        let mut compared = rustc_hash::FxHashSet::default();
         vlk_ir::ir::visit::collect_reads(lhs, &mut compared);
         vlk_ir::ir::visit::collect_reads(rhs, &mut compared);
         compared.remove(&sp);

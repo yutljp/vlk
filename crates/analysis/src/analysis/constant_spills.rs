@@ -1,6 +1,6 @@
 //! Constant frame values kept across calls that cannot write the caller's memory.
 
-use std::collections::HashMap;
+use rustc_hash::FxHashMap;
 
 use crate::passes::frame_slots::frame_slot;
 use vlk_ir::ir::{BinOp, Block, Expr, FunctionIr, Stmt};
@@ -65,7 +65,7 @@ pub(super) fn forward(ir: &mut FunctionIr, program: &Program) {
     {
         return;
     }
-    let mut callees = HashMap::new();
+    let mut callees = FxHashMap::default();
     let mut changed = false;
     for (block, frames) in normalized.blocks.iter_mut().zip(call_frames) {
         let mut frames = frames.into_iter();

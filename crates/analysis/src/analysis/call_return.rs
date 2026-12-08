@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use rustc_hash::FxHashSet;
 
 use vlk_ir::ir::{FunctionIr, Stmt};
 use vlk_program::program::Program;
@@ -89,7 +89,7 @@ pub(super) fn apply_call_return(ir: &mut FunctionIr, program: &Program) {
 pub(super) fn returned_type(program: &Program, addr: u64) -> Option<vlk_types::types::CType> {
     let image = &program.image;
     thread_local! {
-        static UNDER_WAY: std::cell::RefCell<HashSet<u64>> = Default::default();
+        static UNDER_WAY: std::cell::RefCell<FxHashSet<u64>> = Default::default();
         /// How many times a function already under way was asked for.
         static CUT: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
     }

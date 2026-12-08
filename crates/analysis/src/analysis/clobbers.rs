@@ -1,7 +1,8 @@
 //! A register stored on entry and loaded back before every return keeps its value
 //! for the caller.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use rustc_hash::FxHashMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use vlk_ir::ir::{BinOp, Block, Expr, MachineInstruction, RegRef, Stmt};
 use vlk_types::types::{Convention, Registers};
@@ -784,7 +785,7 @@ pub(crate) fn clobbers_knowing(
     let alignment = convention.entry_alignment().map_or(1, |alignment| {
         1 << (alignment.residue | alignment.modulus).trailing_zeros()
     });
-    let starts: HashMap<u64, usize> = blocks
+    let starts: FxHashMap<u64, usize> = blocks
         .iter()
         .enumerate()
         .map(|(index, block)| (block.start, index))

@@ -2,8 +2,8 @@
 //! quotients of non-constants, become unknown functions: a proof of the abstracted query
 //! is one of the query, and its models serve only to drop invariant candidates.
 
+use rustc_hash::FxHashMap;
 use std::cell::RefCell;
-use std::collections::HashMap;
 
 use crate::smt::validate::integer::{Sexp, parse, print};
 
@@ -35,9 +35,9 @@ enum Sort {
 
 #[derive(Default)]
 struct Abstraction {
-    symbols: HashMap<String, Sort>,
-    scopes: RefCell<Vec<HashMap<String, Sort>>>,
-    functions: HashMap<(String, Vec<u32>), (String, Sort)>,
+    symbols: FxHashMap<String, Sort>,
+    scopes: RefCell<Vec<FxHashMap<String, Sort>>>,
+    functions: FxHashMap<(String, Vec<u32>), (String, Sort)>,
     order: Vec<(String, Vec<u32>, Sort)>,
 }
 
@@ -265,7 +265,7 @@ impl Abstraction {
                         let Sexp::List(bindings) = items.get(1)? else {
                             return None;
                         };
-                        let mut scope = HashMap::new();
+                        let mut scope = FxHashMap::default();
                         for binding in bindings {
                             let Sexp::List(pair) = binding else {
                                 return None;
@@ -330,7 +330,7 @@ impl Abstraction {
             let Sexp::List(bindings) = items.get(1)? else {
                 return None;
             };
-            let mut scope = HashMap::new();
+            let mut scope = FxHashMap::default();
             let mut abstracted = Vec::new();
             for binding in bindings {
                 let Sexp::List(pair) = binding else {

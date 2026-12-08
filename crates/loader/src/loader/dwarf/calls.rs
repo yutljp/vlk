@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use rustc_hash::FxHashMap;
 use std::sync::{Arc, Mutex, OnceLock};
 
 use gimli::{AttributeValue, Dwarf, EndianSlice, RunTimeEndian, Unit};
@@ -21,8 +21,8 @@ type UnitCell = Arc<OnceLock<Result<Arc<CallUnit>, AbiIssue>>>;
 #[derive(Debug, Default)]
 pub struct Declarations {
     pub index: OnceLock<Result<CallIndex, AbiIssue>>,
-    pub units: Mutex<HashMap<u64, UnitCell>>,
-    pub addresses: Mutex<HashMap<u64, Arc<OnceLock<Answer>>>>,
+    pub units: Mutex<FxHashMap<u64, UnitCell>>,
+    pub addresses: Mutex<FxHashMap<u64, Arc<OnceLock<Answer>>>>,
 }
 
 #[derive(Debug, Default)]

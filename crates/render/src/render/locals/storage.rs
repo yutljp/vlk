@@ -1,11 +1,11 @@
 use super::{
-    CType, FrameAccess, FunctionIr, HashMap, Local, MemberIndex, debug, slot_types, ty_width,
+    CType, FrameAccess, FunctionIr, FxHashMap, Local, MemberIndex, debug, slot_types, ty_width,
 };
 
 pub(super) fn declaration_order(
     accesses: &[FrameAccess],
-    within: &HashMap<i64, i64>,
-    slot_names: &HashMap<i64, Local>,
+    within: &FxHashMap<i64, i64>,
+    slot_names: &FxHashMap<i64, Local>,
 ) -> Vec<i64> {
     let mut order: Vec<i64> = Vec::new();
     for slot in accesses.iter().filter_map(|(slot, ..)| *slot) {
@@ -17,7 +17,7 @@ pub(super) fn declaration_order(
     order
 }
 
-pub(super) fn name_fields(slot_names: &mut HashMap<i64, Local>) {
+pub(super) fn name_fields(slot_names: &mut FxHashMap<i64, Local>) {
     for local in slot_names.values_mut() {
         for field in &mut local.fields {
             field.name = if field.name.starts_with('[') {
@@ -33,10 +33,10 @@ pub(super) fn name_fields(slot_names: &mut HashMap<i64, Local>) {
 }
 
 pub(super) fn merge_overlapping_slots(
-    slot_names: &mut HashMap<i64, Local>,
-    sign_loads: &std::collections::HashSet<i64>,
-    zero_loads: &std::collections::HashSet<i64>,
-) -> HashMap<i64, i64> {
+    slot_names: &mut FxHashMap<i64, Local>,
+    sign_loads: &rustc_hash::FxHashSet<i64>,
+    zero_loads: &rustc_hash::FxHashSet<i64>,
+) -> FxHashMap<i64, i64> {
     // An untyped address still needs scalar storage when no extent is known.
     for local in slot_names.values_mut() {
         if local.width == 0 {
@@ -79,7 +79,7 @@ pub(super) fn merge_overlapping_slots(
     }
     // A slot that lies within a wider local is part of it: as a local of its
     // own, the wider one would not see what is written there.
-    let within: HashMap<i64, i64> = slot_names
+    let within: FxHashMap<i64, i64> = slot_names
         .keys()
         .filter_map(|inner| {
             let end = inner.saturating_add(
@@ -110,7 +110,7 @@ pub(super) fn type_storage(
     frames: &[Option<i64>],
     variables: &std::collections::BTreeMap<u16, CType>,
     symbols: &super::super::Symbols,
-    slot_names: &mut HashMap<i64, Local>,
+    slot_names: &mut FxHashMap<i64, Local>,
 ) {
     let (mut types, signs, points_to) = slot_types(ir, sp, frames, variables, symbols);
     // A local holding another's address points at what that one holds.
@@ -146,7 +146,7 @@ pub(super) fn name_storage(
     roles: &super::super::naming::roles::Roles,
     accesses: &[FrameAccess],
     order: &[i64],
-    slot_names: &mut HashMap<i64, Local>,
+    slot_names: &mut FxHashMap<i64, Local>,
     reserved: &mut super::super::names::Names<'_>,
 ) {
     for (number, slot) in order.iter().enumerate() {
@@ -217,7 +217,7 @@ pub(super) fn name_storage(
 pub(super) fn region_field(
     outer: i64,
     group: &[(i64, u8)],
-    slot_names: &HashMap<i64, Local>,
+    slot_names: &FxHashMap<i64, Local>,
     accesses: &[FrameAccess],
 ) -> Option<Local> {
     let Some(&(start, _)) = group.first() else {
@@ -320,7 +320,7 @@ pub(super) fn layered_field(
     outer: i64,
     group: &[(i64, u8)],
     span: u8,
-    slot_names: &HashMap<i64, Local>,
+    slot_names: &FxHashMap<i64, Local>,
     accesses: &[FrameAccess],
 ) -> Option<Local> {
     let Some(&(start, _)) = group.first() else {

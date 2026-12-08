@@ -1,10 +1,10 @@
-use std::collections::{HashMap, HashSet};
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use vlk_ir::ir::visit;
 use vlk_ir::ir::{Expr, FunctionIr, Stmt, VARIABLE_BASE};
 use vlk_types::types::CType;
 
-pub fn redundant_copy_renames(ir: &FunctionIr) -> Option<HashMap<u16, u16>> {
+pub fn redundant_copy_renames(ir: &FunctionIr) -> Option<FxHashMap<u16, u16>> {
     if ir.blocks.is_empty()
         || !ir.landing_pads.is_empty()
         || ir.blocks.iter().any(vlk_ir::ir::cfg::opaque)
@@ -12,8 +12,8 @@ pub fn redundant_copy_renames(ir: &FunctionIr) -> Option<HashMap<u16, u16>> {
         return None;
     }
     let types = crate::analysis::variables::types(ir);
-    let mut copies = HashMap::new();
-    let mut excluded = HashSet::new();
+    let mut copies = FxHashMap::default();
+    let mut excluded = FxHashSet::default();
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
         let (writes, reads) = visit::statement_registers(stmt);
         let copy = match stmt {
@@ -57,7 +57,7 @@ pub fn redundant_copy_renames(ir: &FunctionIr) -> Option<HashMap<u16, u16>> {
     }
     let reached = vlk_ir::ir::cfg::reached(ir);
     let mut incoming = vec![Vec::new(); ir.blocks.len()];
-    let mut disconnected = HashSet::new();
+    let mut disconnected = FxHashSet::default();
     for (index, block) in ir.blocks.iter().enumerate() {
         if !reached.contains(&block.start) {
             // Unreachable code can have an entry outside the modeled graph.
@@ -76,11 +76,11 @@ pub fn redundant_copy_renames(ir: &FunctionIr) -> Option<HashMap<u16, u16>> {
     if copies.is_empty() {
         return None;
     }
-    let all: HashSet<u16> = copies.keys().copied().collect();
+    let all: FxHashSet<u16> = copies.keys().copied().collect();
     let mut exits = vec![all; ir.blocks.len()];
-    let entry = |index: usize, exits: &[HashSet<u16>]| {
+    let entry = |index: usize, exits: &[FxHashSet<u16>]| {
         if index == 0 || incoming[index].is_empty() {
-            return HashSet::new();
+            return FxHashSet::default();
         }
         let mut available = exits[incoming[index][0]].clone();
         for from in &incoming[index][1..] {
@@ -102,7 +102,7 @@ pub fn redundant_copy_renames(ir: &FunctionIr) -> Option<HashMap<u16, u16>> {
             break;
         }
     }
-    let mut valid: HashSet<u16> = copies.keys().copied().collect();
+    let mut valid: FxHashSet<u16> = copies.keys().copied().collect();
     for (index, block) in ir.blocks.iter().enumerate() {
         let mut available = entry(index, &exits);
         for stmt in &block.stmts {
@@ -117,12 +117,12 @@ pub fn redundant_copy_renames(ir: &FunctionIr) -> Option<HashMap<u16, u16>> {
     }
     // Keep dependent copies: removing them together could introduce source reads
     // after the source's own copy stopped being available.
-    let destinations: HashSet<u16> = copies.keys().copied().collect();
+    let destinations: FxHashSet<u16> = copies.keys().copied().collect();
     copies.retain(|_, source| !destinations.contains(source));
     (!copies.is_empty()).then_some(copies)
 }
 
-fn transfer(stmt: &Stmt, copies: &HashMap<u16, u16>, available: &mut HashSet<u16>) {
+fn transfer(stmt: &Stmt, copies: &FxHashMap<u16, u16>, available: &mut FxHashSet<u16>) {
     let (writes, _) = visit::statement_registers(stmt);
     available.retain(|dest| !writes.contains(dest) && !writes.contains(&copies[dest]));
     if let Stmt::Assign {

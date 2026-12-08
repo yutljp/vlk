@@ -1,5 +1,6 @@
+use rustc_hash::FxHashMap;
 use std::cell::{Cell, RefCell};
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet};
 
 use vlk_loader::loader::Image;
 
@@ -543,8 +544,8 @@ impl<'a> Memory<'a> {
 
     pub(crate) fn changes(
         &self,
-        before: &HashMap<u64, u8>,
-        after: &HashMap<u64, u8>,
+        before: &FxHashMap<u64, u8>,
+        after: &FxHashMap<u64, u8>,
     ) -> Vec<MemoryChange> {
         use std::fmt::Write as _;
         let mut changed = BTreeMap::new();

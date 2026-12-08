@@ -145,7 +145,7 @@ impl<'a> Lifter<'a> {
     /// The high half is held first when it reads the low one it replaces.
     fn write_vector(&mut self, (slot, full, _): (u16, bool, u8), low: Expr, high: Expr) {
         let high = if full {
-            let mut read = std::collections::HashSet::new();
+            let mut read = rustc_hash::FxHashSet::default();
             vlk_ir::ir::visit::collect_reads(&high, &mut read);
             if read.contains(&slot) {
                 self.hold(high)

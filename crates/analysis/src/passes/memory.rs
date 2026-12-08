@@ -114,7 +114,7 @@ fn forward_stored_values_unchecked(ir: &mut FunctionIr) {
                     pending.retain(|(_, _, stored)| !vlk_ir::ir::visit::reads_memory(stored));
                     pending.retain(|(_, addr, stored)| {
                         let (base, offset) = split_offset(addr);
-                        let mut reads = std::collections::HashSet::new();
+                        let mut reads = rustc_hash::FxHashSet::default();
                         vlk_ir::ir::visit::collect_reads(stored, &mut reads);
                         private_frame
                             && matches!(base, Expr::Reg { index, .. } if *index == sp)
@@ -136,7 +136,7 @@ fn forward_stored_values_unchecked(ir: &mut FunctionIr) {
                         pending = pending
                             .drain(..)
                             .filter_map(|(width, addr, stored)| {
-                                let mut reads = std::collections::HashSet::new();
+                                let mut reads = rustc_hash::FxHashSet::default();
                                 vlk_ir::ir::visit::collect_reads(&stored, &mut reads);
                                 if reads.contains(&sp) {
                                     return None;
@@ -163,7 +163,7 @@ fn forward_stored_values_unchecked(ir: &mut FunctionIr) {
                     // A remembered store that reads the register now describes
                     // its old value.
                     pending.retain(|(_, addr, stored)| {
-                        let mut reads = std::collections::HashSet::new();
+                        let mut reads = rustc_hash::FxHashSet::default();
                         vlk_ir::ir::visit::collect_reads(addr, &mut reads);
                         vlk_ir::ir::visit::collect_reads(stored, &mut reads);
                         !reads.contains(&dest.index)
@@ -201,7 +201,7 @@ fn forward_stored_values_unchecked(ir: &mut FunctionIr) {
                         forward_expr(input, &pending);
                     }
                     pending.retain(|(_, addr, stored)| {
-                        let mut reads = std::collections::HashSet::new();
+                        let mut reads = rustc_hash::FxHashSet::default();
                         vlk_ir::ir::visit::collect_reads(addr, &mut reads);
                         vlk_ir::ir::visit::collect_reads(stored, &mut reads);
                         !outputs.iter().any(|output| reads.contains(&output.index))
@@ -422,7 +422,7 @@ fn read_later(
     stmts: &[Stmt],
     from: usize,
     dest: u16,
-    live_out: &std::collections::HashSet<u16>,
+    live_out: &rustc_hash::FxHashSet<u16>,
 ) -> bool {
     for stmt in &stmts[from..] {
         let (writes, reads) = statement_registers(stmt);
@@ -438,7 +438,7 @@ fn read_later(
 
 fn fuse_block(
     block: &mut vlk_ir::ir::Block,
-    live_out: &std::collections::HashSet<u16>,
+    live_out: &rustc_hash::FxHashSet<u16>,
     sp: u16,
     private_frame: bool,
 ) {
@@ -476,7 +476,7 @@ fn fuse_block(
         // must be the update that rewrites it.
         let mut op_at = None;
         let mut clean = true;
-        let mut sources = std::collections::HashSet::new();
+        let mut sources = rustc_hash::FxHashSet::default();
         vlk_ir::ir::visit::collect_reads(&load, &mut sources);
         if sources.contains(&dest) {
             index += 1;
@@ -659,11 +659,11 @@ fn store_back(
     dest: u16,
     address: &Expr,
     update: &Expr,
-    live_out: &std::collections::HashSet<u16>,
+    live_out: &rustc_hash::FxHashSet<u16>,
     crosses: bool,
 ) -> Option<usize> {
     let mut store_at = None;
-    let mut sources = std::collections::HashSet::new();
+    let mut sources = rustc_hash::FxHashSet::default();
     vlk_ir::ir::visit::collect_reads(update, &mut sources);
     if sources.contains(&dest) {
         return None;
@@ -694,7 +694,7 @@ fn store_back(
     (!read_later(stmts, store_at + 1, dest, live_out)).then_some(store_at)
 }
 
-fn fusion_barrier(stmt: &Stmt, sources: &std::collections::HashSet<u16>) -> bool {
+fn fusion_barrier(stmt: &Stmt, sources: &rustc_hash::FxHashSet<u16>) -> bool {
     if statement_registers(stmt)
         .0
         .iter()
@@ -752,7 +752,7 @@ pub fn forward_spilled_variables(ir: &mut FunctionIr) {
 }
 
 fn forward_spilled_variables_unchecked(ir: &mut FunctionIr) {
-    use std::collections::HashMap;
+    use rustc_hash::FxHashMap;
     let sp = stack_pointer(ir.isa);
     let go = ir.convention.go_registers();
     if frame_address_escapes(ir, sp)
@@ -782,12 +782,12 @@ fn forward_spilled_variables_unchecked(ir: &mut FunctionIr) {
         }
         frame.checked_add(offset)
     };
-    let mut accesses: HashMap<i64, Vec<(usize, usize, u8, bool)>> = HashMap::new();
+    let mut accesses: FxHashMap<i64, Vec<(usize, usize, u8, bool)>> = FxHashMap::default();
     let mut overlapping: Vec<(i64, u8)> = Vec::new();
-    let mut passed: std::collections::HashSet<i64> = std::collections::HashSet::new();
+    let mut passed: rustc_hash::FxHashSet<i64> = rustc_hash::FxHashSet::default();
     // The Go calls of unknown arguments, which may spill over any slot.
     let mut unknown: Vec<(usize, usize)> = Vec::new();
-    let mut definitions: HashMap<u16, Vec<(usize, usize)>> = HashMap::new();
+    let mut definitions: FxHashMap<u16, Vec<(usize, usize)>> = FxHashMap::default();
     for (block, stmts) in ir.blocks.iter().enumerate() {
         let Some(mut frame) = frames[block] else {
             // A block of unknown frame may touch any slot.

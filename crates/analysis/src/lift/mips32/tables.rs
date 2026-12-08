@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use rustc_hash::FxHashSet;
 
 use vlk_arch::arch::mips32::{FP, SP};
 use vlk_ir::ir::{BinOp, Expr, Stmt};
@@ -9,7 +9,7 @@ use vlk_ir::ir::{BinOp, Expr, Stmt};
 pub(crate) fn fold_table_slots(
     image: &vlk_loader::loader::Image,
     blocks: &mut [vlk_ir::ir::Block],
-    cases: &HashSet<u64>,
+    cases: &FxHashSet<u64>,
     tables: &[(u64, Vec<u64>)],
 ) -> bool {
     if !blocks
@@ -154,7 +154,7 @@ pub(crate) fn fold_table_slots(
             .section_at(address)
             .is_some_and(|section| section.read_only && !section.executable)
     };
-    type Known = std::collections::HashMap<u16, u64>;
+    type Known = rustc_hash::FxHashMap<u16, u64>;
     fn constant(expr: &Expr, known: &Known) -> Option<u64> {
         match expr {
             Expr::Const(value) => Some(*value),
@@ -191,7 +191,7 @@ pub(crate) fn fold_table_slots(
     let left: Vec<Known> = blocks
         .iter()
         .map(|block| {
-            let mut known = Known::new();
+            let mut known = Known::default();
             for stmt in &block.stmts {
                 step(stmt, &mut known);
             }
@@ -216,7 +216,7 @@ pub(crate) fn fold_table_slots(
                 })
                 .map(|(register, value)| (*register, *value))
                 .collect(),
-            _ => Known::new(),
+            _ => Known::default(),
         };
         for (position, stmt) in block.stmts.iter().enumerate() {
             if let Stmt::Store {

@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use rustc_hash::FxHashMap;
 
 use vlk_ir::ir::{BinOp, Expr, FunctionIr, Stmt};
 
@@ -7,13 +7,13 @@ pub fn simplify(ir: &mut FunctionIr) {
 }
 
 fn simplify_unchecked(ir: &mut FunctionIr) {
-    let starts: std::collections::HashSet<_> = if ir.isa == vlk_base::target::Isa::Arm32 {
+    let starts: rustc_hash::FxHashSet<_> = if ir.isa == vlk_base::target::Isa::Arm32 {
         ir.blocks.iter().map(|block| block.start).collect()
     } else {
-        std::collections::HashSet::new()
+        rustc_hash::FxHashSet::default()
     };
     for block in &mut ir.blocks {
-        let mut constants: HashMap<u16, u64> = HashMap::new();
+        let mut constants: FxHashMap<u16, u64> = FxHashMap::default();
         for stmt in &mut block.stmts {
             simplify_stmt(stmt, &mut constants);
             if let Stmt::BrIndirect {
@@ -31,7 +31,7 @@ fn simplify_unchecked(ir: &mut FunctionIr) {
     }
 }
 
-fn simplify_stmt(stmt: &mut Stmt, constants: &mut HashMap<u16, u64>) {
+fn simplify_stmt(stmt: &mut Stmt, constants: &mut FxHashMap<u16, u64>) {
     match stmt {
         Stmt::Assign { dest, value, .. } => {
             let simplified = simplify_expr(value.clone(), constants);
@@ -229,7 +229,7 @@ fn move_offset_across(lhs: &mut Expr, rhs: &mut Expr) {
     *lhs = inner.as_ref().clone();
 }
 
-fn simplify_expr(expr: Expr, constants: &HashMap<u16, u64>) -> Expr {
+fn simplify_expr(expr: Expr, constants: &FxHashMap<u16, u64>) -> Expr {
     match expr {
         Expr::Reg { index, width } => match constants.get(&index) {
             Some(value) if width >= 64 => Expr::constant(*value),
@@ -1034,16 +1034,30 @@ mod select_tests {
             Cond::Vc,
         ] {
             for (lhs, rhs, constants, a, b, bits) in [
-                (Expr::Const(1), Expr::Const(2), HashMap::new(), 1, 2, 64),
+                (
+                    Expr::Const(1),
+                    Expr::Const(2),
+                    FxHashMap::default(),
+                    1,
+                    2,
+                    64,
+                ),
                 (
                     Expr::reg(0, 8),
                     Expr::Const(255),
-                    HashMap::from([(0, 127)]),
+                    FxHashMap::from_iter([(0, 127)]),
                     127,
                     255,
                     8,
                 ),
-                (Expr::reg(0, 32), Expr::reg(0, 32), HashMap::new(), 0, 0, 32),
+                (
+                    Expr::reg(0, 32),
+                    Expr::reg(0, 32),
+                    FxHashMap::default(),
+                    0,
+                    0,
+                    32,
+                ),
             ] {
                 let value = Expr::Select {
                     cond,

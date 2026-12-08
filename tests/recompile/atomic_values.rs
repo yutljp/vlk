@@ -147,7 +147,7 @@ fn printed_private_values_cross_atomics_without_moving_shared_loads() {
         vlk::passes::copies::inline_local_copies(&mut ir);
         vlk::passes::copies::copy_propagate_guarded(&mut ir);
         let symbols = vlk::render::Symbols {
-            data: [(0x3000_0000_0000, "shared".into())].into(),
+            data: [(0x3000_0000_0000, "shared".into())].into_iter().collect(),
             ..Default::default()
         };
         let code = vlk::render::render(&ir, &[], &symbols, &[]);

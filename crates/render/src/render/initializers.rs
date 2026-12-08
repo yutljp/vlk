@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use rustc_hash::FxHashMap;
 
 pub(super) enum Placement {
     Assignments,
@@ -25,7 +25,7 @@ pub(super) fn fold(
 
 struct Discovery {
     declarations: String,
-    replacements: HashMap<usize, String>,
+    replacements: FxHashMap<usize, String>,
 }
 
 fn discover(
@@ -36,10 +36,10 @@ fn discover(
     placement: Placement,
 ) -> Discovery {
     let mut declarations = declarations.to_owned();
-    let candidates: HashMap<_, _> = candidates.collect();
+    let candidates: FxHashMap<_, _> = candidates.collect();
     let mut scopes = Vec::with_capacity(lines.len());
     let mut stack = Vec::new();
-    let mut labels = HashMap::new();
+    let mut labels = FxHashMap::default();
     let mut jumps = Vec::new();
     for (position, line) in lines.iter().enumerate() {
         let text = line.trim();
@@ -58,7 +58,7 @@ fn discover(
             stack.push(position);
         }
     }
-    let mut replacements = HashMap::new();
+    let mut replacements = FxHashMap::default();
     for (name, declaration) in candidates {
         let search = super::variables::WordSearch::new(&name);
         let Some(position) = lines.iter().position(|line| search.contains(line)) else {

@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use rustc_hash::FxHashSet;
 
 use crate::lift::lift;
 use vlk_base::target::Isa;
@@ -27,7 +27,7 @@ fn image(isa: Isa, code: Vec<u8>, functions: &[(u64, u64)]) -> Image {
 
 fn lifted(program: &vlk_program::program::Program) -> Vec<Block> {
     let size = program.image.functions[&0].size.expect("sized");
-    lift(program, 0, size, &HashSet::new()).expect("lifts")
+    lift(program, 0, size, &FxHashSet::default()).expect("lifts")
 }
 
 fn calls(blocks: &[Block]) -> Vec<Option<u64>> {

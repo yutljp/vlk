@@ -1,5 +1,5 @@
 use super::{
-    CType, FunctionIr, FunctionSymbols, HashMap, Locals, MemberIndex, Stmt, abi, expr, naming,
+    CType, FunctionIr, FunctionSymbols, FxHashMap, Locals, MemberIndex, Stmt, abi, expr, naming,
     stack_bytes, stack_pointer, union_views,
 };
 
@@ -30,7 +30,7 @@ pub(super) fn capture_declaration(ir: &FunctionIr, register: u16) -> expr::Decla
 pub(super) fn register_pointer_types(
     ir: &FunctionIr,
     variable_types: &std::collections::BTreeMap<u16, CType>,
-) -> HashMap<u16, String> {
+) -> FxHashMap<u16, String> {
     ir.params
         .iter()
         .map(|param| (param.index, &param.ty))
@@ -45,7 +45,7 @@ pub(super) fn register_pointer_types(
 pub(super) fn body_variable_types(
     ir: &FunctionIr,
     symbols: &FunctionSymbols<'_>,
-    narrow_registers: &std::collections::HashSet<u16>,
+    narrow_registers: &rustc_hash::FxHashSet<u16>,
     float_return: Option<vlk_types::types::Precision>,
     incoming: Option<&stack_bytes::Plan>,
     logical: Option<&abi::Plan>,
@@ -81,9 +81,9 @@ pub(super) fn body_variable_types(
 /// never writes, with their names and precisions.
 pub(super) fn readonly_floats(
     ir: &FunctionIr,
-    float_entries: &std::collections::HashSet<u16>,
-    written_registers: &std::collections::HashSet<u16>,
-) -> HashMap<u16, (String, vlk_types::types::Precision)> {
+    float_entries: &rustc_hash::FxHashSet<u16>,
+    written_registers: &rustc_hash::FxHashSet<u16>,
+) -> FxHashMap<u16, (String, vlk_types::types::Precision)> {
     ir.params.iter()
         .filter(|param| float_entries.contains(&param.index) && !written_registers.contains(&param.index))
         .filter(|param| matches!(&param.ty, CType::Named(name) if name.split_whitespace().all(|word| matches!(word, "const" | "float" | "double"))))
@@ -94,8 +94,8 @@ pub(super) fn readonly_floats(
 pub(super) fn type_machine_integers(
     ir: &FunctionIr,
     machine: &[(u16, String)],
-    written_registers: &std::collections::HashSet<u16>,
-    narrow_registers: &std::collections::HashSet<u16>,
+    written_registers: &rustc_hash::FxHashSet<u16>,
+    narrow_registers: &rustc_hash::FxHashSet<u16>,
     variable_types: &mut std::collections::BTreeMap<u16, CType>,
 ) {
     // The printer introduces reads of physical call results not present as IR operands.
@@ -126,7 +126,7 @@ pub(super) fn type_machine_integers(
 pub(super) fn float_registers(
     ir: &FunctionIr,
     variable_types: &std::collections::BTreeMap<u16, CType>,
-) -> HashMap<u16, vlk_types::types::Precision> {
+) -> FxHashMap<u16, vlk_types::types::Precision> {
     variable_types
         .iter()
         .chain(
@@ -143,8 +143,8 @@ pub(super) fn float_registers(
         .collect()
 }
 
-pub(super) fn structure_layouts(ir: &FunctionIr) -> HashMap<String, naming::Layout> {
-    let mut arrays: HashMap<String, naming::Layout> = ir
+pub(super) fn structure_layouts(ir: &FunctionIr) -> FxHashMap<String, naming::Layout> {
+    let mut arrays: FxHashMap<String, naming::Layout> = ir
         .structures
         .iter()
         .filter_map(|structure| {
@@ -163,8 +163,8 @@ pub(super) fn scaled_registers(
     ir: &FunctionIr,
     variable_types: &std::collections::BTreeMap<u16, CType>,
     go_groups: &[super::super::go_values::Group],
-) -> std::collections::HashSet<u16> {
-    let mut scaled: std::collections::HashSet<u16> = ir
+) -> rustc_hash::FxHashSet<u16> {
+    let mut scaled: rustc_hash::FxHashSet<u16> = ir
         .params
         .iter()
         .map(|param| (param.index, &param.ty))
@@ -185,7 +185,7 @@ pub(super) fn scaled_registers(
 pub(super) fn register_element_types(
     ir: &FunctionIr,
     variable_types: &std::collections::BTreeMap<u16, CType>,
-) -> HashMap<u16, CType> {
+) -> FxHashMap<u16, CType> {
     ir.params
         .iter()
         .map(|param| (param.index, &param.ty))
@@ -200,9 +200,9 @@ pub(super) fn register_element_types(
 pub(super) fn plain_char_names(
     ir: &FunctionIr,
     variable_types: &std::collections::BTreeMap<u16, CType>,
-    names: &HashMap<u16, &str>,
+    names: &FxHashMap<u16, &str>,
     locals: &Locals,
-) -> std::collections::HashSet<String> {
+) -> rustc_hash::FxHashSet<String> {
     // `char` alone, which is neither `signed char` nor `unsigned char`.
     let plain_char = |ty: &CType| match ty {
         CType::Pointer(target) => match target.as_ref() {
@@ -214,7 +214,7 @@ pub(super) fn plain_char_names(
         },
         _ => false,
     };
-    let mut plain_chars: std::collections::HashSet<String> = ir
+    let mut plain_chars: rustc_hash::FxHashSet<String> = ir
         .params
         .iter()
         .filter(|param| plain_char(&param.ty))
@@ -242,7 +242,7 @@ pub(super) fn plain_char_names(
 
 pub(super) fn local_pointer_types(
     locals: &[super::super::locals::Local],
-) -> HashMap<String, String> {
+) -> FxHashMap<String, String> {
     locals
         .iter()
         .flat_map(|local| local.named())
@@ -257,7 +257,7 @@ pub(super) fn local_pointer_types(
 
 pub(super) fn local_element_types(
     locals: &[super::super::locals::Local],
-) -> HashMap<String, CType> {
+) -> FxHashMap<String, CType> {
     locals
         .iter()
         .flat_map(|local| local.named())
@@ -270,7 +270,7 @@ pub(super) fn local_element_types(
 
 pub(super) fn scaled_locals(
     locals: &[super::super::locals::Local],
-) -> std::collections::HashSet<String> {
+) -> rustc_hash::FxHashSet<String> {
     locals
         .iter()
         .flat_map(|local| local.named())
@@ -281,7 +281,7 @@ pub(super) fn scaled_locals(
 
 pub(super) fn local_floats(
     locals: &[super::super::locals::Local],
-) -> HashMap<String, vlk_types::types::Precision> {
+) -> FxHashMap<String, vlk_types::types::Precision> {
     locals
         .iter()
         .flat_map(|local| local.named())
@@ -301,7 +301,7 @@ pub(super) fn local_floats(
 
 pub(super) fn signed_locals(
     locals: &[super::super::locals::Local],
-) -> std::collections::HashSet<String> {
+) -> rustc_hash::FxHashSet<String> {
     locals
         .iter()
         .flat_map(|local| local.named())
@@ -314,15 +314,16 @@ pub(super) fn signed_locals(
 }
 
 pub(super) struct StructureMembers {
-    pub(super) members: HashMap<(String, i64), vlk_types::types::Member>,
-    pub(super) member_views: HashMap<(String, i64), Vec<vlk_types::types::Member>>,
+    pub(super) members: FxHashMap<(String, i64), vlk_types::types::Member>,
+    pub(super) member_views: FxHashMap<(String, i64), Vec<vlk_types::types::Member>>,
 }
 
 pub(super) fn structure_members(ir: &FunctionIr) -> StructureMembers {
     // Each field of a recovered structure, and for the fields that share a
     // cell, the union member naming each.
-    let mut member_views: HashMap<(String, i64), Vec<vlk_types::types::Member>> = HashMap::new();
-    let mut members: HashMap<(String, i64), vlk_types::types::Member> = ir
+    let mut member_views: FxHashMap<(String, i64), Vec<vlk_types::types::Member>> =
+        FxHashMap::default();
+    let mut members: FxHashMap<(String, i64), vlk_types::types::Member> = ir
         .members
         .iter()
         .cloned()
@@ -387,10 +388,7 @@ pub(super) fn structure_members(ir: &FunctionIr) -> StructureMembers {
 
 pub(super) fn machine_registers(
     ir: &FunctionIr,
-) -> (
-    std::collections::BTreeSet<u16>,
-    std::collections::HashSet<u16>,
-) {
+) -> (std::collections::BTreeSet<u16>, rustc_hash::FxHashSet<u16>) {
     let general = match ir.isa {
         vlk_base::target::Isa::I386 => 0..8,
         vlk_base::target::Isa::X86_64 => 0..16,
@@ -400,8 +398,8 @@ pub(super) fn machine_registers(
         vlk_base::target::Isa::Mips32 => 0..33,
         vlk_base::target::Isa::Unsupported => 0..0,
     };
-    let mut used = std::collections::HashSet::new();
-    let mut written = std::collections::HashSet::new();
+    let mut used = rustc_hash::FxHashSet::default();
+    let mut written = rustc_hash::FxHashSet::default();
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
         written.extend(vlk_ir::ir::visit::statement_registers(stmt).0);
         for value in stmt.operands() {
@@ -428,8 +426,8 @@ pub(super) fn declared_types(
     ir: &FunctionIr,
     variables: &std::collections::BTreeMap<u16, CType>,
     machine: impl Iterator<Item = u16>,
-) -> HashMap<u16, expr::Declared> {
-    let mut types: HashMap<u16, expr::Declared> = machine
+) -> FxHashMap<u16, expr::Declared> {
+    let mut types: FxHashMap<u16, expr::Declared> = machine
         .map(|index| (index, declared(&CType::U64, false).expect("an integer")))
         .collect();
     for (index, ty) in variables {

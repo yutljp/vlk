@@ -246,7 +246,7 @@ fn logical_parameter_names_avoid_c_keywords() {
         let mut ir = function(8, Expr::reg(7, 64));
         ir.declared_signature.as_mut().unwrap().params[0].0 = name.to_owned();
         let mut plan = prepare(&mut ir, &Symbols::default()).unwrap();
-        plan.resolve_names(HashSet::new(), Vec::new());
+        plan.resolve_names(FxHashSet::default(), Vec::new());
         assert_eq!(plan.params[0].0, format!("{name}_2"));
         assert_eq!(plan.captures[0].object, format!("{name}_2"));
     }
@@ -257,19 +257,19 @@ fn logical_names_reserve_real_locals_and_keep_struct_tags_available() {
     let mut ir = function(8, Expr::reg(7, 64));
     ir.declared_signature.as_mut().unwrap().params[0].0 = "local_0".to_owned();
     let mut plan = prepare(&mut ir, &Symbols::default()).unwrap();
-    plan.resolve_names(HashSet::from(["local_0".to_owned()]), Vec::new());
+    plan.resolve_names(FxHashSet::from_iter(["local_0".to_owned()]), Vec::new());
     assert_eq!(plan.params[0].0, "local_0_2");
     assert_eq!(plan.captures[0].object, "local_0_2");
 
     ir.declared_signature.as_mut().unwrap().params[0].0 = "uint64_t".to_owned();
     let mut plan = prepare(&mut ir, &Symbols::default()).unwrap();
-    plan.resolve_names(HashSet::new(), Vec::new());
+    plan.resolve_names(FxHashSet::default(), Vec::new());
     assert_eq!(plan.params[0].0, "uint64_t_2");
     assert_eq!(plan.captures[0].object, "uint64_t_2");
 
     ir.declared_signature.as_mut().unwrap().params[0].0 = "bytes".to_owned();
     let mut plan = prepare(&mut ir, &Symbols::default()).unwrap();
-    plan.resolve_names(HashSet::new(), Vec::new());
+    plan.resolve_names(FxHashSet::default(), Vec::new());
     assert_eq!(plan.params[0].0, "bytes");
     assert_eq!(plan.captures[0].object, "bytes");
 }
@@ -303,7 +303,7 @@ fn sanitized_names_keep_each_capture_bound_to_its_parameter() {
         .arguments
         .push(value(8, 6, true));
     let mut plan = prepare(&mut ir, &Symbols::default()).unwrap();
-    plan.resolve_names(HashSet::new(), Vec::new());
+    plan.resolve_names(FxHashSet::default(), Vec::new());
     assert_eq!(plan.params[0].0, "value_x");
     assert_eq!(plan.params[1].0, "value_x_2");
     assert_eq!(plan.captures[0].object, "value_x");
@@ -323,7 +323,7 @@ fn a_collision_does_not_take_an_available_later_source_name() {
         .arguments
         .push(value(8, 6, false));
     let mut plan = prepare(&mut ir, &Symbols::default()).unwrap();
-    plan.resolve_names(HashSet::from(["local_0".to_owned()]), Vec::new());
+    plan.resolve_names(FxHashSet::from_iter(["local_0".to_owned()]), Vec::new());
     assert_eq!(plan.params[0].0, "local_0_3");
     assert_eq!(plan.params[1].0, "local_0_2");
     assert_eq!(plan.captures[0].object, "local_0_3");

@@ -78,7 +78,9 @@ fn copies_across_branches_preserve_snapshots_and_remove_redundant_names() {
         });
         ir.value_types = [(source, CType::U64), (saved, CType::U64)].into();
         let symbols = vlk::render::Symbols {
-            variable_names: [((ir.addr, saved), "snapshot".into())].into(),
+            variable_names: [((ir.addr, saved), "snapshot".into())]
+                .into_iter()
+                .collect(),
             ..Default::default()
         };
         let code = vlk::render::render(&ir, &[], &symbols, &[]);
@@ -166,8 +168,8 @@ fn incoming_go_parameter_spills_reuse_parameters() {
     ir.stack_spills = Some((8, 24));
     ir.value_types.insert(result, CType::U64);
     let symbols = vlk::render::Symbols {
-        functions: [(0x1000, "go_result".into())].into(),
-        function_returns: [(0x1000, CType::U64)].into(),
+        functions: [(0x1000, "go_result".into())].into_iter().collect(),
+        function_returns: [(0x1000, CType::U64)].into_iter().collect(),
         ..Default::default()
     };
     let code = vlk::render::render(&ir, &[], &symbols, &[]);

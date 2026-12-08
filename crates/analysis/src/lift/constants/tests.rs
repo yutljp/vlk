@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use rustc_hash::FxHashSet;
 
 use super::{Facts, Known, Rules, apply, entries, value};
 use crate::lift::calls::bare;
@@ -19,7 +19,7 @@ fn image() -> Image {
 
 fn rules() -> Rules {
     Rules {
-        at_entry: Known::from([(T9, START)]),
+        at_entry: Known::from_iter([(T9, START)]),
         fixed: &[GP],
         frame: &[SP, FP],
         saved: &[S0],
@@ -69,7 +69,7 @@ fn follow(stmts: &[Stmt]) -> Facts {
 #[test]
 fn an_expression_of_known_registers_is_its_value() {
     let (image, rules) = (image(), rules());
-    let known = Facts::of(&Known::from([(1, 0x1_0000_0010), (2, 4)]));
+    let known = Facts::of(&Known::from_iter([(1, 0x1_0000_0010), (2, 4)]));
     let eval = |expr: &Expr| value(&known, expr, &image, &rules);
     assert_eq!(eval(&Expr::Const(7)), Some(7));
     assert_eq!(eval(&Expr::reg(1, 64)), Some(0x1_0000_0010));
@@ -213,7 +213,7 @@ fn a_block_begins_with_what_the_blocks_before_it_agree_on() {
         block(0x1010, vec![assign(2, Expr::Const(7)), jump(0x1020)]),
         block(0x1020, vec![assign(3, Expr::reg(1, 64))]),
     ];
-    let begins = entries(&image, &blocks, &HashSet::new(), &rules);
+    let begins = entries(&image, &blocks, &FxHashSet::default(), &rules);
     let joined = &begins[&0x1020];
     assert_eq!(joined.registers.get(&1), Some(&5));
     assert_eq!(joined.registers.get(&2), None);
@@ -235,7 +235,7 @@ fn a_fixed_register_is_known_in_every_block() {
         block(0x1030, vec![jump(0x1040)]),
         block(0x1040, Vec::new()),
     ];
-    let cases = HashSet::from([0x1020]);
+    let cases = FxHashSet::from_iter([0x1020]);
     let begins = entries(&image, &blocks, &cases, &rules);
     for start in [0x1020, 0x1030, 0x1040] {
         assert_eq!(
@@ -265,7 +265,7 @@ fn a_word_the_first_block_stores_stays_where_nothing_can_change_it() {
         store(slot(20), Expr::Const(8)),
     ];
     let read = |blocks: &[Block]| {
-        let begins = entries(&image, blocks, &HashSet::from([0x1020]), &rules);
+        let begins = entries(&image, blocks, &FxHashSet::from_iter([0x1020]), &rules);
         let mut known = begins.get(&0x1020).cloned().unwrap_or_default();
         apply(&mut known, &assign(1, load(slot(16))), &image, &rules);
         apply(&mut known, &assign(2, load(slot(20))), &image, &rules);

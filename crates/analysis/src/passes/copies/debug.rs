@@ -24,7 +24,7 @@ pub fn fold_stack_locals(ir: &mut FunctionIr) -> bool {
             predecessors[next].push(index);
         }
     }
-    let mut definitions = std::collections::HashMap::<u16, usize>::new();
+    let mut definitions = rustc_hash::FxHashMap::<u16, usize>::default();
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
         for register in statement_registers(stmt).0 {
             let count = definitions.entry(register).or_default();

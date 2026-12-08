@@ -1,7 +1,8 @@
 mod returns;
 
+use rustc_hash::{FxHashMap, FxHashSet};
 use serde::Serialize;
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::BTreeMap;
 use std::time::Instant;
 
 use crate::emulation::Options;
@@ -20,13 +21,13 @@ const MAX_MEMORY_BYTES: usize = 65536;
 
 pub(super) struct Recovery {
     pub(super) function: u64,
-    pub(super) registers: HashMap<u16, u8>,
+    pub(super) registers: FxHashMap<u16, u8>,
     memory: BTreeMap<u64, MemoryByte>,
     writes: Vec<u64>,
     results: Vec<DecodedString>,
     pub(super) depth: usize,
-    inline_writes: HashSet<u64>,
-    returns: HashMap<usize, returns::ReturnAddress>,
+    inline_writes: FxHashSet<u64>,
+    returns: FxHashMap<usize, returns::ReturnAddress>,
 }
 
 struct MemoryByte {
@@ -62,13 +63,13 @@ pub fn recover_strings(
     };
     let recovery = Recovery {
         function,
-        registers: HashMap::new(),
+        registers: FxHashMap::default(),
         memory: BTreeMap::new(),
         writes: Vec::new(),
         results: Vec::new(),
         depth: 0,
-        inline_writes: HashSet::new(),
-        returns: HashMap::new(),
+        inline_writes: FxHashSet::default(),
+        returns: FxHashMap::default(),
     };
     match super::run_with_recovery(program, function, &options, deadline, Some(recovery), None) {
         Ok((report, _)) if report.reason == "time limit" => None,

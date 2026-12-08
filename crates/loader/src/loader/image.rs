@@ -1,4 +1,5 @@
-use std::collections::{BTreeMap, HashMap};
+use rustc_hash::FxHashMap;
+use std::collections::BTreeMap;
 use std::fmt;
 use std::path::Path;
 
@@ -204,13 +205,13 @@ pub struct Image {
     /// The direct calls and jumps of a MIPS object file to symbols it does
     /// not define: the address of each, and the table entry that stands
     /// for its symbol.
-    pub outside_calls: HashMap<u64, u64>,
+    pub outside_calls: FxHashMap<u64, u64>,
     /// Go functions called through the assembly ABI: their callers zero
     /// xmm15 again right after each call. Built on first use.
-    pub go_abi0: std::sync::OnceLock<std::collections::HashSet<u64>>,
+    pub go_abi0: std::sync::OnceLock<rustc_hash::FxHashSet<u64>>,
     /// For i386 functions by address and size: the parts of ecx and edx
     /// read on entry, and the bytes the returns pop. Filled on use.
-    pub i386_scans: std::sync::Mutex<HashMap<(u64, u64), I386Scan>>,
+    pub i386_scans: std::sync::Mutex<FxHashMap<(u64, u64), I386Scan>>,
     /// The unwind table's rows, by address. Built on first use.
     pub(super) stack_rows: std::sync::OnceLock<Vec<unwind::StackRow>>,
     /// The call ranges of `landing_pads` in address order, each with the
@@ -230,7 +231,7 @@ pub struct Image {
     /// Byte addends for imported pointers, keyed by the slots that hold them.
     pub import_addends: BTreeMap<u64, i64>,
     /// DLL-qualified names of PE imports, keyed by their slots.
-    pub qualified_imports: HashMap<u64, String>,
+    pub qualified_imports: FxHashMap<u64, String>,
     pub exception_regions: Vec<unwind::Region>,
     /// The landing pads of the exception tables, each with the code ranges
     /// whose calls unwind into it. Changed through `set_landing_pad` once
@@ -240,10 +241,10 @@ pub struct Image {
     /// The image carries a Go pclntab, so its functions follow the Go ABI.
     pub go: bool,
     pub go_types: std::sync::OnceLock<go::types::Types>,
-    pub(crate) go_stack_spills: std::sync::OnceLock<HashMap<u64, (i64, i64)>>,
-    pub(crate) go_argument_registers: std::sync::OnceLock<HashMap<u64, usize>>,
+    pub(crate) go_stack_spills: std::sync::OnceLock<FxHashMap<u64, (i64, i64)>>,
+    pub(crate) go_argument_registers: std::sync::OnceLock<FxHashMap<u64, usize>>,
     /// The stack argument byte sizes stored in Go's pclntab, by function entry.
-    pub go_argument_sizes: std::sync::OnceLock<HashMap<u64, u32>>,
+    pub go_argument_sizes: std::sync::OnceLock<FxHashMap<u64, u32>>,
     /// The C++ virtual tables, by address point. Built on first use.
     pub vtables: std::sync::OnceLock<std::collections::BTreeSet<u64>>,
     pub classes: std::sync::OnceLock<Vec<classes::Class>>,
@@ -374,7 +375,7 @@ impl Image {
             landing_sites: Default::default(),
             imports: BTreeMap::new(),
             import_addends: BTreeMap::new(),
-            qualified_imports: HashMap::new(),
+            qualified_imports: FxHashMap::default(),
             landing_pads: BTreeMap::new(),
             exception_regions: Vec::new(),
             exception_handlers: Vec::new(),
@@ -449,20 +450,20 @@ impl Image {
     }
 
     /// The addresses of branch instructions the linker has not bound yet.
-    pub fn relocated_branches(&self) -> std::collections::HashSet<u64> {
+    pub fn relocated_branches(&self) -> rustc_hash::FxHashSet<u64> {
         self.relocations.keys().copied().collect()
     }
 
     /// The addresses of code that read-only data holds, as a table of a
     /// switch holds those of its cases.
-    pub fn code_addresses_in_data(&self) -> std::collections::HashSet<u64> {
+    pub fn code_addresses_in_data(&self) -> rustc_hash::FxHashSet<u64> {
         let code = |address: u64| {
             address.is_multiple_of(4)
                 && self
                     .section_at(address)
                     .is_some_and(|section| section.executable)
         };
-        let mut found = std::collections::HashSet::new();
+        let mut found = rustc_hash::FxHashSet::default();
         for section in &self.sections {
             if section.executable || !section.loaded || !section.read_only {
                 continue;

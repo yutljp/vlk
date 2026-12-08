@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use rustc_hash::FxHashMap;
 
 use vlk_base::target::Isa;
 use vlk_ir::ir::{Expr, FunctionIr, RegRef, Stmt, VARIABLE_BASE};
@@ -30,7 +30,7 @@ fn void_call_outputs_keep_identity_values_and_define_other_destinations() {
                     ],
                 );
                 let symbols = crate::render::Symbols {
-                    function_returns: HashMap::from([(0x1000, CType::Void)]),
+                    function_returns: FxHashMap::from_iter([(0x1000, CType::Void)]),
                     ..Default::default()
                 };
                 let text = crate::render::render(&ir, &[], &symbols, &[]);
@@ -53,7 +53,7 @@ fn void_call_outputs_keep_identity_values_and_define_other_destinations() {
 fn shared_snapshot_declaration_uses_only_final_blocks() {
     let outputs = super::Outputs {
         temporary: "call_values".into(),
-        snapshot_sizes: std::cell::RefCell::new([2, 3, 9].into()),
+        snapshot_sizes: std::cell::RefCell::new([2, 3, 9].into_iter().collect()),
         ..Default::default()
     };
     let single = "    {\n        uint64_t call_values[2];\n        call_values[0] = left;\n    }\n";
@@ -299,8 +299,8 @@ fn known_float_returns_use_the_recorded_output_register_without_guessing_from_na
     );
     ir.ret_type = CType::Named("double".to_owned());
     let symbols = crate::render::Symbols {
-        functions: HashMap::from([(0x1000, "strtod".to_owned())]),
-        function_returns: HashMap::from([(0x1000, CType::Named("double".to_owned()))]),
+        functions: FxHashMap::from_iter([(0x1000, "strtod".to_owned())]),
+        function_returns: FxHashMap::from_iter([(0x1000, CType::Named("double".to_owned()))]),
         ..Default::default()
     };
     let text = crate::render::render(&ir, &[], &symbols, &[]);
@@ -345,7 +345,7 @@ fn a_callee_known_to_return_a_float_gives_the_call_its_value() {
     );
     ir.ret_type = CType::Named("double".to_owned());
     let symbols = crate::render::Symbols {
-        functions: HashMap::from([(0x1000, "twice".to_owned())]),
+        functions: FxHashMap::from_iter([(0x1000, "twice".to_owned())]),
         ..Default::default()
     };
     // Nothing says what the callee returns: the float register's value

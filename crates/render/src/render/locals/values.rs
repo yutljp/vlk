@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use rustc_hash::FxHashSet;
 
 use crate::render::expr::Ctx;
 use crate::render::structure::Node;
@@ -25,7 +25,7 @@ pub(in crate::render) fn fold(ir: &FunctionIr, nodes: &mut Vec<Node>, ctx: &Ctx<
     walk(nodes, ctx, &once) || changed
 }
 
-fn walk(nodes: &mut Vec<Node>, ctx: &Ctx<'_>, once: &HashSet<u16>) -> bool {
+fn walk(nodes: &mut Vec<Node>, ctx: &Ctx<'_>, once: &FxHashSet<u16>) -> bool {
     let mut changed = false;
     for node in nodes.iter_mut() {
         match node {
@@ -126,7 +126,7 @@ fn load_into_store(stmt: &mut Stmt, dest: RegRef, load: &Expr, ctx: &Ctx<'_>) ->
     {
         return false;
     }
-    let mut sources = HashSet::new();
+    let mut sources = FxHashSet::default();
     visit::collect_reads(addr, &mut sources);
     if sources.iter().any(|source| !plain_register(*source, ctx)) {
         return false;

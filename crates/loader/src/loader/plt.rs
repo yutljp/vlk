@@ -1,6 +1,7 @@
 mod pe;
 
-use std::collections::{BTreeMap, HashMap};
+use rustc_hash::FxHashMap;
+use std::collections::BTreeMap;
 
 use object::read::{File as ObjFile, Object, ObjectSection, ObjectSymbol, ObjectSymbolTable};
 use object::{RelocationTarget, SymbolIndex};
@@ -14,7 +15,7 @@ pub(super) fn is_stub_section(name: &str) -> bool {
 /// The slots dynamic relocations, or Mach-O's indirect symbol table, fill
 /// with the address of a symbol another module defines, by the symbol's
 /// name.
-pub(super) fn imports(file: &ObjFile) -> HashMap<u64, String> {
+pub(super) fn imports(file: &ObjFile) -> FxHashMap<u64, String> {
     if let ObjFile::Pe32(pe) = file {
         return self::pe::imports(pe);
     }
@@ -47,11 +48,11 @@ pub(super) fn imports(file: &ObjFile) -> HashMap<u64, String> {
 
 /// The MIPS global offset table has no relocations: its dynamic tags give the number of
 /// local entries and the first dynamic symbol with an entry, and the rest pair off in order.
-fn mips_imports(file: &ObjFile) -> HashMap<u64, String> {
+fn mips_imports(file: &ObjFile) -> FxHashMap<u64, String> {
     const TABLE: u32 = 3;
     const LOCAL_ENTRIES: u32 = 0x7000_000a;
     const FIRST_SYMBOL: u32 = 0x7000_0013;
-    let mut imports = HashMap::new();
+    let mut imports = FxHashMap::default();
     let Some(dynamic) = file
         .section_by_name(".dynamic")
         .and_then(|section| section.data().ok())
@@ -96,11 +97,11 @@ fn mips_imports(file: &ObjFile) -> HashMap<u64, String> {
     imports
 }
 
-pub(super) fn qualified_imports(file: &ObjFile) -> HashMap<u64, String> {
+pub(super) fn qualified_imports(file: &ObjFile) -> FxHashMap<u64, String> {
     match file {
         ObjFile::Pe32(pe) => self::pe::qualified_imports(pe),
         ObjFile::Pe64(pe) => self::pe::qualified_imports(pe),
-        _ => HashMap::new(),
+        _ => FxHashMap::default(),
     }
 }
 
@@ -118,7 +119,7 @@ pub(super) fn stubs(file: &ObjFile) -> Vec<(u64, String)> {
     else {
         return macho_entries(file, true);
     };
-    let slots: HashMap<u64, String> = relocations
+    let slots: FxHashMap<u64, String> = relocations
         .filter_map(|(slot, relocation)| {
             let RelocationTarget::Symbol(index) = relocation.target() else {
                 return None;
@@ -361,7 +362,7 @@ pub(super) fn local_branches(file: &ObjFile) -> BTreeMap<u64, u64> {
     if file.architecture() != object::Architecture::I386 {
         return Default::default();
     }
-    let definitions: HashMap<_, _> = file
+    let definitions: FxHashMap<_, _> = file
         .dynamic_symbols()
         .filter_map(|symbol| {
             if symbol.is_undefined() {
@@ -371,7 +372,7 @@ pub(super) fn local_branches(file: &ObjFile) -> BTreeMap<u64, u64> {
             Some((name.to_owned(), symbol.address()))
         })
         .collect();
-    let targets: HashMap<_, _> = stubs(file)
+    let targets: FxHashMap<_, _> = stubs(file)
         .into_iter()
         .filter_map(|(stub, name)| definitions.get(&name).copied().map(|target| (stub, target)))
         .collect();

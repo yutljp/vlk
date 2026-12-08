@@ -1,5 +1,5 @@
+use rustc_hash::FxHashSet;
 use std::collections::BTreeMap;
-use std::collections::HashSet;
 use std::io::BufReader;
 use std::process::{Command, Stdio};
 
@@ -714,7 +714,7 @@ impl Proofs {
         let mut stdin = child.stdin.take().expect("piped z3 stdin");
         let mut stdout = BufReader::new(child.stdout.take().expect("piped z3 stdout"));
         let check = "(check-sat-using (then (using-params simplify :som true :sort-sums true :bv-sort-ac true :bv-extract-prop true) reduce-bv-size smt))";
-        let mut seen = HashSet::new();
+        let mut seen = FxHashSet::default();
         let cases = self.cases.iter().map(|case| (case, "unsat"));
         let negative_cases = self.negative_cases.iter().map(|case| (case, "sat"));
         for ((name, mismatch), expected) in cases.chain(negative_cases) {

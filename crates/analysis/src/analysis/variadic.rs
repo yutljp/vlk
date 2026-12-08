@@ -2,7 +2,7 @@
 //! its named parameters on entry (`SysV` floats only when al is nonzero); those are no
 //! parameters, and the pseudo-C reads `...` for them.
 
-use std::collections::HashSet;
+use rustc_hash::FxHashSet;
 
 use vlk_ir::ir::{BinOp, Cond, Expr, FunctionIr, Stmt};
 use vlk_types::types::Convention;
@@ -60,7 +60,7 @@ pub fn register_saves(ir: &FunctionIr) -> Option<RegisterSaves> {
     };
     let mut stores: Vec<(usize, usize)> = Vec::new();
     let mut saved: Vec<(u16, u64)> = Vec::new();
-    let mut written: HashSet<u16> = HashSet::new();
+    let mut written: FxHashSet<u16> = FxHashSet::default();
     for &block in &blocks {
         for (position, stmt) in ir.blocks[block].stmts.iter().enumerate() {
             if let Stmt::Store {
@@ -129,7 +129,7 @@ pub fn register_saves(ir: &FunctionIr) -> Option<RegisterSaves> {
         }
     }
     let unnamed: Vec<u16> = arguments[first..].to_vec();
-    let mut keep: HashSet<u16> = unnamed.iter().copied().collect();
+    let mut keep: FxHashSet<u16> = unnamed.iter().copied().collect();
     for register in floats {
         keep.insert(*register);
         keep.insert(register + 1);
@@ -157,7 +157,7 @@ pub fn register_saves(ir: &FunctionIr) -> Option<RegisterSaves> {
                     .iter()
                     .any(|register| unnamed.contains(register))
                     || stmt.operands().into_iter().any(|operand| {
-                        let mut read = HashSet::new();
+                        let mut read = FxHashSet::default();
                         vlk_ir::ir::visit::collect_reads(operand, &mut read);
                         unnamed.iter().any(|register| read.contains(register))
                     }))
@@ -199,7 +199,7 @@ pub(crate) fn further_arguments_from(blocks: &[vlk_ir::ir::Block], convention: C
     };
     let arguments = convention.arguments();
     let mut frame = None;
-    let mut written: HashSet<u16> = HashSet::new();
+    let mut written: FxHashSet<u16> = FxHashSet::default();
     let mut saved: Vec<(usize, u64)> = Vec::new();
     let mut taken: Vec<u64> = Vec::new();
     for stmt in &entry.stmts {

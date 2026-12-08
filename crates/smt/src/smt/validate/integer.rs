@@ -2,7 +2,7 @@
 //! decides products and quotients of constants, such as a division recovered from its
 //! reciprocal, that the bit-vector strategies give up on.
 
-use std::collections::HashMap;
+use rustc_hash::FxHashMap;
 use std::fmt::Write as _;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -155,7 +155,7 @@ fn and_constant(text: &str, constant: u128, width: u32) -> String {
 }
 
 struct Translation {
-    symbols: HashMap<String, Symbol>,
+    symbols: FxHashMap<String, Symbol>,
     /// Functions of integers standing for operations that are not linear,
     /// with the number of operands each takes.
     unknown: std::cell::RefCell<std::collections::BTreeMap<String, usize>>,
@@ -264,7 +264,7 @@ impl Translation {
             .then_some(width)
     }
 
-    fn term(&self, sexp: &Sexp, scope: &HashMap<String, Sort>) -> Option<Term> {
+    fn term(&self, sexp: &Sexp, scope: &FxHashMap<String, Sort>) -> Option<Term> {
         let items = match sexp {
             Sexp::Atom(atom) => return self.atom(atom, scope),
             Sexp::List(items) => items,
@@ -323,7 +323,7 @@ impl Translation {
         }
     }
 
-    fn atom(&self, atom: &str, scope: &HashMap<String, Sort>) -> Option<Term> {
+    fn atom(&self, atom: &str, scope: &FxHashMap<String, Sort>) -> Option<Term> {
         if let Some((value, width)) = Self::literal(atom) {
             return Some(Self::constant(value, width));
         }
@@ -714,7 +714,7 @@ impl Translation {
 pub(super) fn translate(query: &str) -> Option<String> {
     let commands = parse(query)?;
     let mut translation = Translation {
-        symbols: HashMap::new(),
+        symbols: FxHashMap::default(),
         unknown: std::cell::RefCell::default(),
     };
     let mut script = String::new();
@@ -775,7 +775,7 @@ pub(super) fn translate(query: &str) -> Option<String> {
             ("define-fun", [Sexp::Atom(name), Sexp::List(parameters), sort, body]) => {
                 let defined = (|| {
                     let result = Translation::sort(sort)?;
-                    let mut scope = HashMap::new();
+                    let mut scope = FxHashMap::default();
                     let mut declared = Vec::new();
                     let mut sorts = Vec::new();
                     for parameter in parameters {
@@ -818,7 +818,7 @@ pub(super) fn translate(query: &str) -> Option<String> {
                 }
             }
             ("assert", [assertion]) => {
-                let term = translation.term(assertion, &HashMap::new())?;
+                let term = translation.term(assertion, &FxHashMap::default())?;
                 if term.sort != Sort::Bool {
                     return None;
                 }
@@ -898,7 +898,7 @@ mod tests {
         let term = term.replace('X', "x").replace('Y', "y");
         let parsed = parse(&integer_term).expect("a term");
         let translated = translation
-            .term(&parsed[0], &HashMap::new())
+            .term(&parsed[0], &FxHashMap::default())
             .unwrap_or_else(|| panic!("{term} translates"));
         let value = match translated.sort {
             Sort::Bool => term.clone(),

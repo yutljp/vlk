@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use rustc_hash::FxHashMap;
 
 use crate::render::structure::Node;
 use crate::render::structure::cleanup::fold_exit_branches;
@@ -9,8 +9,8 @@ use vlk_ir::ir::{Cond, Expr, Stmt};
 
 pub(crate) struct Structurer<'a> {
     pub(super) blocks: &'a [vlk_ir::ir::Block],
-    pub(super) index: HashMap<u64, usize>,
-    pub(super) targeted: std::collections::HashSet<u64>,
+    pub(super) index: FxHashMap<u64, usize>,
+    pub(super) targeted: rustc_hash::FxHashSet<u64>,
     /// Enables the shapes only the reordered layout produces, such as a
     /// latch that closes with an unconditional branch.
     pub(super) reordered: bool,
@@ -403,7 +403,7 @@ impl Structurer<'_> {
                     // `Node::While` carries the continue predicate,
                     // the inverse of the header's exit test.
                     // Registers read by other blocks must stay assigned.
-                    let other_reads: std::collections::HashSet<u16> = self
+                    let other_reads: rustc_hash::FxHashSet<u16> = self
                         .blocks
                         .iter()
                         .enumerate()

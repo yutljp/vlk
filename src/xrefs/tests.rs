@@ -1,7 +1,7 @@
 use super::*;
 use crate::loader::Function;
 use crate::target::Isa;
-use std::collections::HashMap;
+use rustc_hash::FxHashMap;
 
 fn image(code: Vec<u8>) -> Image {
     let size = code.len() as u64;
@@ -134,7 +134,7 @@ fn data_reads_writes_and_string_addresses_keep_their_access_kind() {
 
 #[test]
 fn narrow_register_reads_and_writes_do_not_reuse_a_full_address() {
-    let values = HashMap::from([(0, Expr::Const(0x12345678))]);
+    let values = FxHashMap::from_iter([(0, Expr::Const(0x12345678))]);
     assert_eq!(
         crate::analysis::navigation::resolve(&Expr::reg(0, 8), &values),
         Expr::Const(0x78)

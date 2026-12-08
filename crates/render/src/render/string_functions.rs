@@ -74,7 +74,7 @@ fn argument(value: &Expr, function: &str, ctx: &Ctx<'_>) -> String {
 }
 
 fn comparison(call: &str, function: &str, bytes: Option<u64>, ctx: &Ctx<'_>) -> String {
-    let mut reserved: std::collections::HashSet<String> =
+    let mut reserved: rustc_hash::FxHashSet<String> =
         ctx.names.values().map(|name| (*name).to_owned()).collect();
     reserved.extend(ctx.slots.values().cloned());
     for block in &ctx.ir.blocks {
@@ -454,7 +454,7 @@ fn length(nodes: &[Node], initial: &Values, iteration: u16) -> Option<Expr> {
         return None;
     }
     // Other changed values must be assigned before the next iteration reads them.
-    let mut defined = std::collections::HashSet::new();
+    let mut defined = rustc_hash::FxHashSet::default();
     for node in body {
         let Node::Stmt(stmt) = node else { return None };
         let (writes, reads) = vlk_ir::ir::visit::statement_registers(stmt);
@@ -497,7 +497,7 @@ fn length(nodes: &[Node], initial: &Values, iteration: u16) -> Option<Expr> {
     } else {
         first
     };
-    let mut source_reads = std::collections::HashSet::new();
+    let mut source_reads = rustc_hash::FxHashSet::default();
     vlk_ir::ir::visit::collect_reads(&source, &mut source_reads);
     if vlk_ir::ir::visit::reads_memory(&source) || source_reads.contains(&iteration) {
         return None;

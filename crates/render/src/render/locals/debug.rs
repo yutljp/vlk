@@ -1,5 +1,5 @@
 use super::{Local, scalar_storage_size};
-use std::collections::{HashMap, HashSet};
+use rustc_hash::{FxHashMap, FxHashSet};
 use vlk_ir::ir::{Expr, FunctionIr};
 use vlk_types::types::CType;
 use vlk_types::types::DebugLocal;
@@ -58,7 +58,7 @@ fn candidates(ir: &FunctionIr) -> Vec<&DebugLocal> {
         .collect()
 }
 
-pub(super) fn extend(ir: &FunctionIr, slots: &mut HashMap<i64, Local>) {
+pub(super) fn extend(ir: &FunctionIr, slots: &mut FxHashMap<i64, Local>) {
     for var in candidates(ir) {
         let aggregate = matches!(var.ty, CType::Array(_))
             || matches!(&var.ty, CType::Named(name) if name.starts_with("struct ") || name.starts_with("union "));
@@ -101,10 +101,10 @@ pub(super) fn extend(ir: &FunctionIr, slots: &mut HashMap<i64, Local>) {
 pub(super) fn apply(
     ir: &FunctionIr,
     symbols: &crate::render::Symbols,
-    slots: &mut HashMap<i64, Local>,
+    slots: &mut FxHashMap<i64, Local>,
     accesses: &[(Option<i64>, Expr, u8, Option<bool>)],
-) -> HashSet<i64> {
-    let mut applied = HashSet::new();
+) -> FxHashSet<i64> {
+    let mut applied = FxHashSet::default();
     let mut reserved = crate::render::names::Names::over(
         [
             &symbols.written().functions,

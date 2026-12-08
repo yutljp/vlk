@@ -1,4 +1,5 @@
-use std::collections::{BTreeMap, HashMap, HashSet};
+use rustc_hash::{FxHashMap, FxHashSet};
+use std::collections::BTreeMap;
 
 use vlk_ir::ir::{BinOp, Expr, FunctionIr, Stmt};
 use vlk_types::types::{CType, Structure};
@@ -21,7 +22,7 @@ pub(crate) fn recover(ir: &mut FunctionIr) {
 }
 
 fn parameter_structures(ir: &mut FunctionIr, function: &str) -> Vec<Structure> {
-    let assigned: HashSet<u16> = ir
+    let assigned: FxHashSet<u16> = ir
         .blocks
         .iter()
         .flat_map(|block| &block.stmts)
@@ -98,7 +99,7 @@ fn parameter_structures(ir: &mut FunctionIr, function: &str) -> Vec<Structure> {
     structures
 }
 
-fn stepped_variables(ir: &FunctionIr) -> HashSet<u16> {
+fn stepped_variables(ir: &FunctionIr) -> FxHashSet<u16> {
     ir.blocks
         .iter()
         .flat_map(|block| &block.stmts)
@@ -106,7 +107,7 @@ fn stepped_variables(ir: &FunctionIr) -> HashSet<u16> {
             let Stmt::Assign { dest, value, .. } = stmt else {
                 return None;
             };
-            let mut reads = HashSet::new();
+            let mut reads = FxHashSet::default();
             vlk_ir::ir::visit::collect_reads(value, &mut reads);
             (reads.contains(&dest.index) && !matches!(value, Expr::Reg { .. } | Expr::Load { .. }))
                 .then_some(dest.index)
@@ -118,7 +119,7 @@ fn pointer_variables(ir: &FunctionIr, touches: &[MemoryAccess]) -> Vec<u16> {
     let mut variables: Vec<u16> = touches
         .iter()
         .flat_map(|touch| {
-            let mut reads = HashSet::new();
+            let mut reads = FxHashSet::default();
             vlk_ir::ir::visit::collect_reads(&touch.addr, &mut reads);
             reads
                 .into_iter()
@@ -253,7 +254,7 @@ fn adjusted_layout(
     touches: &[MemoryAccess],
 ) -> Option<FixedLayout> {
     let sources = holders(ir, base, true);
-    let mut offsets = HashMap::from([(Base::Register(base), 0i64), (Base::Slot, 0)]);
+    let mut offsets = FxHashMap::from_iter([(Base::Register(base), 0i64), (Base::Slot, 0)]);
     loop {
         let mut changed = false;
         for (register, definitions) in &sources.definitions {
@@ -493,7 +494,7 @@ fn layout_aliases(
     let mut indirect = false;
     for touch in touches {
         if !uses_address(&touch.addr, aliases) {
-            let mut reads = HashSet::new();
+            let mut reads = FxHashSet::default();
             vlk_ir::ir::visit::collect_reads(&touch.addr, &mut reads);
             indirect |= aliases.iter().any(|base| reads.contains(base));
             continue;
@@ -662,7 +663,7 @@ fn array(
     let Some(whole) = arrange(step, param, direct, &holders, &touched, minimum) else {
         return None;
     };
-    let fields: HashMap<u64, &CType> = whole
+    let fields: FxHashMap<u64, &CType> = whole
         .fields
         .iter()
         .map(|(offset, ty)| (*offset, ty))
@@ -689,7 +690,7 @@ fn arrange(
 ) -> Option<Array> {
     // Where in an element each pointer points; a register stepped by whole
     // elements keeps its place.
-    let mut phases: HashMap<Base, u64> = HashMap::from([(Base::Slot, 0)]);
+    let mut phases: FxHashMap<Base, u64> = FxHashMap::from_iter([(Base::Slot, 0)]);
     if direct {
         phases.insert(Base::Register(param), 0);
     }
@@ -815,13 +816,13 @@ struct AddressParts {
 
 struct PointerSources<'ir> {
     direct: Option<u16>,
-    slots: HashSet<&'ir Expr>,
+    slots: FxHashSet<&'ir Expr>,
     definitions: BTreeMap<u16, Vec<AddressParts>>,
 }
 
 fn holders(ir: &FunctionIr, param: u16, direct: bool) -> PointerSources<'_> {
     let stmts = || ir.blocks.iter().flat_map(|block| &block.stmts);
-    let mut stored: HashMap<&Expr, bool> = HashMap::new();
+    let mut stored: FxHashMap<&Expr, bool> = FxHashMap::default();
     let mut values: BTreeMap<u16, Vec<Option<&Expr>>> = BTreeMap::new();
     for stmt in stmts() {
         match stmt {
@@ -864,7 +865,7 @@ fn holders(ir: &FunctionIr, param: u16, direct: bool) -> PointerSources<'_> {
         if !crate::passes::memory::fixed_private_frame(ir, sp) {
             holders.slots.clear();
         } else {
-            let private: HashSet<_> = stmts()
+            let private: FxHashSet<_> = stmts()
                 .filter_map(|stmt| match stmt {
                     Stmt::Store { addr, .. }
                         if crate::passes::memory::private_address(addr, 8, sp) =>
@@ -1004,8 +1005,8 @@ impl PointerSources<'_> {
 /// the addresses computed from `param` where `i` reads the same there.
 fn inline_indexes(ir: &FunctionIr, param: u16, direct: bool) -> Option<Vec<vlk_ir::ir::Block>> {
     let holders = holders(ir, param, direct);
-    let mut writes: HashMap<u16, usize> = HashMap::new();
-    let mut assigns: HashMap<u16, usize> = HashMap::new();
+    let mut writes: FxHashMap<u16, usize> = FxHashMap::default();
+    let mut assigns: FxHashMap<u16, usize> = FxHashMap::default();
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
         for register in vlk_ir::ir::visit::statement_registers(stmt).0 {
             *writes.entry(register).or_default() += 1;
@@ -1014,7 +1015,7 @@ fn inline_indexes(ir: &FunctionIr, param: u16, direct: bool) -> Option<Vec<vlk_i
             *assigns.entry(dest.index).or_default() += 1;
         }
     }
-    let mut indexes: HashMap<u16, (Expr, u64, (usize, usize))> = HashMap::new();
+    let mut indexes: FxHashMap<u16, (Expr, u64, (usize, usize))> = FxHashMap::default();
     for (at, block) in ir.blocks.iter().enumerate() {
         for (position, stmt) in block.stmts.iter().enumerate() {
             if let Stmt::Assign { dest, value, .. } = stmt
@@ -1034,7 +1035,7 @@ fn inline_indexes(ir: &FunctionIr, param: u16, direct: bool) -> Option<Vec<vlk_i
     // the same block when nothing between writes what it reads, elsewhere
     // when it reads no memory and only registers set at most once.
     let same = |index: &Expr, (block, position): (usize, usize), (at, used): (usize, usize)| {
-        let mut reads = HashSet::new();
+        let mut reads = FxHashSet::default();
         vlk_ir::ir::visit::collect_reads(index, &mut reads);
         let memory = vlk_ir::ir::visit::reads_memory(index);
         if at == block && used > position {
@@ -1078,12 +1079,12 @@ fn inline_indexes(ir: &FunctionIr, param: u16, direct: bool) -> Option<Vec<vlk_i
     if !any {
         return None;
     }
-    let read: HashSet<u16> = changed
+    let read: FxHashSet<u16> = changed
         .iter()
         .flat_map(|block| &block.stmts)
         .flat_map(vlk_ir::ir::visit::statement_reads)
         .collect();
-    let unread: HashSet<(usize, usize)> = indexes
+    let unread: FxHashSet<(usize, usize)> = indexes
         .iter()
         .filter(|(register, _)| !read.contains(register))
         .map(|(_, (_, _, set))| *set)

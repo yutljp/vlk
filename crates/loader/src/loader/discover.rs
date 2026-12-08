@@ -94,7 +94,7 @@ pub fn add_entry(image: &mut super::Image, address: u64) {
 /// symbol ranges.
 pub fn direct_calls(image: &mut super::Image, decode: &dyn Decode) {
     let mut pending: Vec<u64> = image.functions.keys().copied().collect();
-    let mut seen = std::collections::HashSet::new();
+    let mut seen = rustc_hash::FxHashSet::default();
     let mut called = std::collections::BTreeSet::new();
     loop {
         while let Some(address) = pending.pop() {

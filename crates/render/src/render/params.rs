@@ -2,7 +2,7 @@
 //! or spills it, and copies it back to pass it on. In the pseudo-C the parameter holds
 //! its value all along, so those copies go.
 
-use std::collections::{HashMap, HashSet};
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use vlk_analysis::passes::copies::left_by_call;
 use vlk_arch::arch::stack_pointer;
@@ -105,7 +105,7 @@ pub(super) fn fold_saved_parameters(ir: &mut FunctionIr) {
 }
 
 fn drop_unused_parameter_outputs(ir: &mut FunctionIr) {
-    let params: HashSet<u16> = ir
+    let params: FxHashSet<u16> = ir
         .params
         .iter()
         .filter(|param| param.ty.is_pointer() || param.ty.integer().is_some())
@@ -258,7 +258,7 @@ pub(super) fn mutable_copy_candidate(ir: &FunctionIr) -> Option<FunctionIr> {
         }
         let mut candidate = ir.clone();
         candidate.blocks[0].stmts.remove(position);
-        let renamed = HashMap::from([(dest.index, *source)]);
+        let renamed = FxHashMap::from_iter([(dest.index, *source)]);
         for stmt in candidate
             .blocks
             .iter_mut()
@@ -384,10 +384,10 @@ fn fold_parameter_copies(ir: &mut FunctionIr, param: u16, integer_types: Integer
             Source::Slot(_) => true,
         })
     };
-    let mut defined: HashMap<Source, Vec<Option<Source>>> = HashMap::new();
-    let mut given_wide: HashSet<u16> = HashSet::new();
+    let mut defined: FxHashMap<Source, Vec<Option<Source>>> = FxHashMap::default();
+    let mut given_wide: FxHashSet<u16> = FxHashSet::default();
     // The narrowest store to each slot: a wider load reads bytes it left.
-    let mut stored: HashMap<u64, u8> = HashMap::new();
+    let mut stored: FxHashMap<u64, u8> = FxHashMap::default();
     for block in &ir.blocks {
         for (position, stmt) in block.stmts.iter().enumerate() {
             let earlier = &block.stmts[..position];
@@ -532,7 +532,7 @@ fn fold_parameter_copies(ir: &mut FunctionIr, param: u16, integer_types: Integer
         .iter()
         .find(|held| held.index == param)
         .and_then(|held| held.ty.integer());
-    let mut aliases: HashSet<Source> = HashSet::new();
+    let mut aliases: FxHashSet<Source> = FxHashSet::default();
     loop {
         let before = aliases.len();
         for (place, sources) in &defined {

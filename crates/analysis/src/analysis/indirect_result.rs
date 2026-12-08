@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use rustc_hash::FxHashSet;
 
 use vlk_ir::ir::{FunctionIr, Stmt};
 use vlk_program::program::Program;
@@ -52,7 +52,7 @@ pub(super) fn drop_unread_indirect_result(ir: &mut FunctionIr, program: &Program
         return;
     }
     let reads = |expr: &vlk_ir::ir::Expr| {
-        let mut read = HashSet::new();
+        let mut read = FxHashSet::default();
         vlk_ir::ir::visit::collect_reads(expr, &mut read);
         read.contains(&INDIRECT)
     };

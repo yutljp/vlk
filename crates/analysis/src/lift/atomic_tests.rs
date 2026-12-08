@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use rustc_hash::FxHashSet;
 use std::process::Command;
 
 use vlk_base::target::Isa;
@@ -10,7 +10,7 @@ use vlk_types::types::{CType, Param};
 fn lifted(isa: Isa, bytes: &[u8], result: Expr) -> FunctionIr {
     let program = vlk_program::program::Program::new(Image::from_code(isa, 0, bytes.to_vec()));
     let mut ir = FunctionIr::single_block(isa, vec![]);
-    ir.blocks = super::lift(&program, 0, bytes.len() as u64, &HashSet::new()).unwrap();
+    ir.blocks = super::lift(&program, 0, bytes.len() as u64, &FxHashSet::default()).unwrap();
     for stmt in ir.blocks.iter_mut().flat_map(|block| &mut block.stmts) {
         assert!(!matches!(stmt, Stmt::Unsupported { .. }), "{stmt:?}");
         if let Stmt::Ret { value, .. } = stmt {

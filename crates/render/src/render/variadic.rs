@@ -1,4 +1,5 @@
-use std::collections::{BTreeMap, HashSet};
+use rustc_hash::FxHashSet;
+use std::collections::BTreeMap;
 
 use vlk_base::target::{Format, Isa};
 use vlk_ir::ir::{BinOp, Expr, FunctionIr, Stmt};
@@ -159,8 +160,8 @@ fn add(lhs: Expr, rhs: Expr) -> Expr {
 struct State {
     regs: BTreeMap<u16, Expr>,
     memory: BTreeMap<(i64, u8), Expr>,
-    writes: HashSet<(i64, u8)>,
-    registers: HashSet<u16>,
+    writes: FxHashSet<(i64, u8)>,
+    registers: FxHashSet<u16>,
     argument: Option<Expr>,
 }
 
@@ -347,7 +348,7 @@ pub(super) fn prepare(ir: &mut FunctionIr, symbols: &Symbols) -> Option<Plan> {
     let mut candidate = ir.clone();
     candidate.variadic = true;
     let sp = vlk_arch::arch::stack_pointer(ir.isa);
-    let mut used = HashSet::new();
+    let mut used = FxHashSet::default();
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
         let (writes, reads) = vlk_ir::ir::visit::statement_registers(stmt);
         used.extend(writes);
@@ -702,7 +703,7 @@ fn initial_state(
     Some(initial)
 }
 
-fn list_names(ir: &FunctionIr, symbols: &Symbols, used: &HashSet<u16>) -> (String, String) {
+fn list_names(ir: &FunctionIr, symbols: &Symbols, used: &FxHashSet<u16>) -> (String, String) {
     let mut reserved = super::names::Names::over(
         [
             &symbols.reserved_names,
@@ -810,11 +811,11 @@ fn mentions_list(expr: &Expr, list: &List) -> bool {
 }
 
 struct Access {
-    positions: HashSet<(usize, usize)>,
+    positions: FxHashSet<(usize, usize)>,
     stop: (usize, usize),
     replacement: Stmt,
-    writes: HashSet<(i64, u8)>,
-    registers: HashSet<u16>,
+    writes: FxHashSet<(i64, u8)>,
+    registers: FxHashSet<u16>,
 }
 
 fn trace(ir: &FunctionIr, list: &List, start: usize, offset: i64, register: u16) -> Option<Access> {
@@ -839,7 +840,7 @@ fn trace(ir: &FunctionIr, list: &List, start: usize, offset: i64, register: u16)
     } else {
         Expr::reg(STACK, 64)
     };
-    let mut positions = HashSet::new();
+    let mut positions = FxHashSet::default();
     let mut block = start;
     for _ in 0..32 {
         let mut next = block.checked_add(1);
@@ -963,9 +964,9 @@ fn add_empty_paths(
     ir: &FunctionIr,
     start: usize,
     stop: (usize, usize),
-    positions: &mut HashSet<(usize, usize)>,
+    positions: &mut FxHashSet<(usize, usize)>,
 ) {
-    let mut targets: HashSet<u64> = positions
+    let mut targets: FxHashSet<u64> = positions
         .iter()
         .filter(|(block, _)| *block != start)
         .map(|(block, _)| ir.blocks[*block].start)
@@ -1048,7 +1049,7 @@ fn entered_from_outside(
     ir: &FunctionIr,
     start: usize,
     stop: usize,
-    removed: &HashSet<usize>,
+    removed: &FxHashSet<usize>,
 ) -> bool {
     let predecessors = vlk_ir::ir::cfg::predecessor_counts(ir);
     let removed_and_stop = removed.iter().copied().chain(std::iter::once(stop));
@@ -1093,18 +1094,18 @@ fn recover_access(ir: &mut FunctionIr, list: &List, start: usize, register: u16)
     }) {
         return false;
     }
-    let mut positions: HashSet<_> = accesses
+    let mut positions: FxHashSet<_> = accesses
         .iter()
         .flat_map(|access| access.positions.iter().copied())
         .collect();
     if positions.is_empty() {
         return false;
     }
-    let registers: HashSet<_> = accesses
+    let registers: FxHashSet<_> = accesses
         .iter()
         .flat_map(|access| access.registers.iter().copied())
         .collect();
-    let writes: HashSet<_> = accesses
+    let writes: FxHashSet<_> = accesses
         .iter()
         .flat_map(|access| access.writes.iter().copied())
         .collect();
@@ -1126,7 +1127,7 @@ fn recover_access(ir: &mut FunctionIr, list: &List, start: usize, register: u16)
         replacement,
         ..
     } = expansion;
-    let removed: HashSet<_> = positions
+    let removed: FxHashSet<_> = positions
         .iter()
         .map(|(block, _)| *block)
         .filter(|block| *block != start && *block != stop.0)
@@ -1167,7 +1168,7 @@ fn recover_access(ir: &mut FunctionIr, list: &List, start: usize, register: u16)
     true
 }
 
-fn reads_slots(expr: &Expr, sp: u16, writes: &HashSet<(i64, u8)>) -> bool {
+fn reads_slots(expr: &Expr, sp: u16, writes: &FxHashSet<(i64, u8)>) -> bool {
     if let Expr::Load { addr, width, .. } = expr
         && slot(addr, sp).is_some_and(|offset| {
             writes.iter().any(|(start, size)| {
@@ -1279,7 +1280,7 @@ fn references_ranges(expr: &Expr, sp: u16, ranges: &[(i64, u8)]) -> bool {
 
 fn drop_unused_addresses(ir: &mut FunctionIr, sp: u16, saved: &[(i64, u8)]) {
     let mut omitted = ir.clone();
-    let mut slots = HashSet::new();
+    let mut slots = FxHashSet::default();
     for block in &mut omitted.blocks {
         block.stmts.retain(|stmt| {
             let Stmt::Store {

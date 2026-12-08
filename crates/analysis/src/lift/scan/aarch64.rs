@@ -6,7 +6,7 @@ use vlk_loader::loader::discover::read_word;
 pub(super) fn function_starts(
     bytes: &[u8],
     base: u64,
-    relocated: &std::collections::HashSet<u64>,
+    relocated: &rustc_hash::FxHashSet<u64>,
 ) -> Vec<u64> {
     let targets = branch_targets(bytes, base);
     let mut starts = Vec::new();
@@ -72,11 +72,11 @@ fn tail_jump(word: u32, pc: u64) -> Option<u64> {
     Some(pc.wrapping_add((signed * 4) as u64))
 }
 
-fn branch_targets(bytes: &[u8], base: u64) -> std::collections::HashSet<u64> {
+fn branch_targets(bytes: &[u8], base: u64) -> rustc_hash::FxHashSet<u64> {
     use yaxpeax_arch::Decoder;
     use yaxpeax_arm::armv8::a64::{self, Opcode, Operand};
     let decoder = a64::InstDecoder::default();
-    let mut targets = std::collections::HashSet::new();
+    let mut targets = rustc_hash::FxHashSet::default();
     let mut offset = 0usize;
     while offset + 4 <= bytes.len() {
         let mut reader = yaxpeax_arch::U8Reader::new(&bytes[offset..]);

@@ -74,7 +74,7 @@ fn only_vector_count(rest: &[Node]) -> bool {
         match stmt {
             Stmt::Call { args: Some(_), .. } => {
                 return !stmt.operands().into_iter().any(|operand| {
-                    let mut read = std::collections::HashSet::new();
+                    let mut read = rustc_hash::FxHashSet::default();
                     vlk_ir::ir::visit::collect_reads(operand, &mut read);
                     read.contains(&vlk_arch::arch::RETURN)
                 });

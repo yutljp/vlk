@@ -1,5 +1,5 @@
 use super::{
-    CType, FunctionIr, FunctionSymbols, HashMap, Locals, SegmentBase, Stmt, abi, declared, expr,
+    CType, FunctionIr, FunctionSymbols, FxHashMap, Locals, SegmentBase, Stmt, abi, declared, expr,
     naming, sanitize, stack_bytes,
 };
 use crate::render::names::{vacant_name, variable_name};
@@ -12,8 +12,8 @@ pub(super) fn resolve_logical_names(
     locals: &Locals,
     variable_types: &std::collections::BTreeMap<u16, CType>,
 ) {
-    let params: std::collections::HashSet<_> = ir.params.iter().map(|param| param.index).collect();
-    let mut reserved: std::collections::HashSet<String> = locals
+    let params: rustc_hash::FxHashSet<_> = ir.params.iter().map(|param| param.index).collect();
+    let mut reserved: rustc_hash::FxHashSet<String> = locals
         .declarations
         .iter()
         .flat_map(|local| local.named())
@@ -149,7 +149,7 @@ pub(super) fn project_names(
     ir: &FunctionIr,
     symbols: &FunctionSymbols<'_>,
     variable_types: &std::collections::BTreeMap<u16, CType>,
-    names: &HashMap<u16, &str>,
+    names: &FxHashMap<u16, &str>,
     reserved: &mut impl super::super::names::Taken,
 ) -> Vec<(u16, String)> {
     symbols
@@ -165,7 +165,7 @@ pub(super) fn project_names(
 pub(super) fn role_names(
     roles: &naming::roles::Roles,
     variable_types: &std::collections::BTreeMap<u16, CType>,
-    names: &HashMap<u16, &str>,
+    names: &FxHashMap<u16, &str>,
     reserved: &mut impl super::super::names::Taken,
 ) -> Vec<(u16, String)> {
     variable_types
@@ -184,7 +184,7 @@ pub(super) fn role_names(
 /// slot, under the conventions whose bodies may address that slot.
 pub(super) fn return_slot_provider(
     ir: &FunctionIr,
-    shared: [&std::collections::HashSet<String>; 4],
+    shared: [&rustc_hash::FxHashSet<String>; 4],
     reserved: &mut Vec<String>,
 ) -> Option<String> {
     if ir.isa != vlk_base::target::Isa::X86_64
@@ -224,8 +224,8 @@ pub(super) fn entry_names<'a>(
     ir: &'a FunctionIr,
     incoming: Option<&'a stack_bytes::Plan>,
     logical: Option<&'a abi::Plan>,
-) -> HashMap<u16, &'a str> {
-    let mut names: HashMap<u16, &str> = ir
+) -> FxHashMap<u16, &'a str> {
+    let mut names: FxHashMap<u16, &str> = ir
         .params
         .iter()
         .filter(|param| {
@@ -251,7 +251,7 @@ pub(super) fn entry_names<'a>(
 pub(super) fn variable_reservations<'a>(
     ir: &FunctionIr,
     symbols: &'a FunctionSymbols<'_>,
-    names: &HashMap<u16, &str>,
+    names: &FxHashMap<u16, &str>,
     locals: &Locals,
     variable_types: &std::collections::BTreeMap<u16, CType>,
     logical: Option<&abi::Plan>,
@@ -301,7 +301,7 @@ pub(super) fn variable_reservations<'a>(
 pub(super) fn debug_register_names(
     ir: &FunctionIr,
     variable_types: &std::collections::BTreeMap<u16, CType>,
-    names: &HashMap<u16, &str>,
+    names: &FxHashMap<u16, &str>,
     machine_reserved: &mut super::super::names::Names<'_>,
 ) -> Vec<(u16, String)> {
     let mut debug_names = Vec::new();
@@ -342,7 +342,7 @@ pub(super) fn machine_names(
     symbols: &FunctionSymbols<'_>,
     roles: &naming::roles::Roles,
     used_registers: std::collections::BTreeSet<u16>,
-    names: &HashMap<u16, &str>,
+    names: &FxHashMap<u16, &str>,
     machine_reserved: &mut super::super::names::Names<'_>,
 ) -> Vec<(u16, String)> {
     used_registers
@@ -371,7 +371,7 @@ pub(super) fn machine_names(
 pub(super) fn function_reservations(
     ir: &FunctionIr,
     symbols: &FunctionSymbols<'_>,
-    names: &HashMap<u16, &str>,
+    names: &FxHashMap<u16, &str>,
     locals: &Locals,
     variable_types: &std::collections::BTreeMap<u16, CType>,
     logical: Option<&abi::Plan>,
@@ -422,12 +422,12 @@ pub(super) fn function_reservations(
 /// reads, and declares the register that holds it.
 pub(super) fn name_segment_bases(
     ir: &FunctionIr,
-    names: &HashMap<u16, &str>,
-    shared: [&std::collections::HashSet<String>; 4],
+    names: &FxHashMap<u16, &str>,
+    shared: [&rustc_hash::FxHashSet<String>; 4],
     reserved: &mut Vec<String>,
-    declared_registers: &mut HashMap<u16, expr::Declared>,
+    declared_registers: &mut FxHashMap<u16, expr::Declared>,
 ) -> Vec<(SegmentBase, u16, String, String)> {
-    let mut reads = std::collections::HashSet::new();
+    let mut reads = rustc_hash::FxHashSet::default();
     if matches!(
         ir.isa,
         vlk_base::target::Isa::X86_64 | vlk_base::target::Isa::I386

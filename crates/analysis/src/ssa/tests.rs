@@ -1048,7 +1048,7 @@ fn a_register_the_callee_keeps_holds_its_earlier_value() {
     let Stmt::Assign { value, .. } = &ir.blocks[0].stmts[1] else {
         panic!("an assignment");
     };
-    let mut read = std::collections::HashSet::new();
+    let mut read = rustc_hash::FxHashSet::default();
     vlk_ir::ir::visit::collect_reads(value, &mut read);
     assert!(read.contains(&1));
 }
@@ -1888,7 +1888,7 @@ fn a_partial_write_of_a_second_result_that_is_no_parameter_is_the_new_bits() {
         let Stmt::Assign { value, .. } = &ir.blocks[0].stmts[0] else {
             panic!("an assignment");
         };
-        let mut read = std::collections::HashSet::new();
+        let mut read = rustc_hash::FxHashSet::default();
         vlk_ir::ir::visit::collect_reads(value, &mut read);
         assert!(read.contains(&2));
     }

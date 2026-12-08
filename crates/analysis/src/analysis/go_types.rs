@@ -1,4 +1,5 @@
-use std::collections::{BTreeMap, HashMap};
+use rustc_hash::FxHashMap;
+use std::collections::BTreeMap;
 
 use vlk_ir::ir::{Expr, FunctionIr, Stmt};
 use vlk_loader::loader::Image;
@@ -85,7 +86,7 @@ pub(super) fn apply(ir: &mut FunctionIr, image: &Image) {
         .get_or_init(|| vlk_loader::loader::go::types::read(image));
     // Only a variable with exactly one definition can keep an allocation's type
     // throughout the function, including across branches and loops.
-    let mut writes = HashMap::<u16, usize>::new();
+    let mut writes = FxHashMap::<u16, usize>::default();
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
         for index in vlk_ir::ir::visit::statement_registers(stmt).0 {
             *writes.entry(index).or_default() += 1;
@@ -196,7 +197,7 @@ pub(super) fn apply(ir: &mut FunctionIr, image: &Image) {
         ir.pointer_values.push(output.dest.index);
         layouts.insert(*descriptor, layout);
     }
-    let mut added = std::collections::HashSet::new();
+    let mut added = rustc_hash::FxHashSet::default();
     for layout in layouts.into_values() {
         if !added.insert(layout.definition.name.clone()) {
             continue;

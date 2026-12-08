@@ -103,7 +103,7 @@ fn folded_calls_keep_the_temporary_integer_conversion() {
             );
             ir.value_types.insert(VARIABLE_BASE, ty.clone());
             let mut symbols = vlk::render::Symbols {
-                functions: [(0x1000, "small_result".into())].into(),
+                functions: [(0x1000, "small_result".into())].into_iter().collect(),
                 ..Default::default()
             };
             if op == BinOp::Sar {

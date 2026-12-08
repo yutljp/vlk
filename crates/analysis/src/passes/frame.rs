@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use rustc_hash::FxHashMap;
 use vlk_arch::arch::{stack_pointer, x86};
 
 use vlk_ir::ir::visit::statement_registers;
@@ -131,7 +131,7 @@ fn drop_dead_frame_stores_unchecked(ir: &mut FunctionIr) {
             start < other_end && other_start < end
         })
     };
-    let dead: std::collections::HashSet<(usize, usize)> = stores
+    let dead: rustc_hash::FxHashSet<(usize, usize)> = stores
         .into_iter()
         .filter(|(position, index, slot, width)| {
             !overlaps(*slot, *width)
@@ -353,11 +353,11 @@ fn elide_callee_saves_unchecked(ir: &mut FunctionIr) {
     // Each slot must be written once and only read back into the same
     // register, once per return path, with that register untouched between
     // the save and each restore.
-    let mut by_slot: HashMap<i64, Vec<usize>> = HashMap::new();
+    let mut by_slot: FxHashMap<i64, Vec<usize>> = FxHashMap::default();
     for (index, access) in accesses.iter().enumerate() {
         by_slot.entry(access.slot).or_default().push(index);
     }
-    let mut drop: std::collections::HashSet<(usize, usize)> = std::collections::HashSet::new();
+    let mut drop: rustc_hash::FxHashSet<(usize, usize)> = rustc_hash::FxHashSet::default();
     let mut saved: Vec<i64> = Vec::new();
     for list in by_slot.values() {
         let [save, restores @ ..] = list.as_slice() else {
@@ -525,7 +525,7 @@ fn drop_alignment_pushes_unchecked(ir: &mut FunctionIr) {
     let Some(entry) = ir.blocks.first_mut() else {
         return;
     };
-    let mut written = std::collections::HashSet::new();
+    let mut written = rustc_hash::FxHashSet::default();
     let mut keep = Vec::with_capacity(entry.stmts.len());
     for stmt in entry.stmts.drain(..) {
         let pushed = matches!(&stmt, Stmt::Store {
@@ -571,7 +571,7 @@ fn saves_entry_value(ir: &FunctionIr, save: &Access) -> bool {
     let successors: Vec<Vec<usize>> = (0..ir.blocks.len())
         .map(|index| vlk_ir::ir::cfg::block_successors(&ir.blocks, index))
         .collect();
-    let mut before = std::collections::HashSet::new();
+    let mut before = rustc_hash::FxHashSet::default();
     let mut work = vec![save.block];
     while let Some(block) = work.pop() {
         for (from, next) in successors.iter().enumerate() {
@@ -835,7 +835,7 @@ fn address_uses_stack(expr: &Expr, sp: u16) -> bool {
 /// Whether a register set to the stack pointer is read through as an
 /// address: right after a push it addresses the value pushed.
 fn reads_through_stack_pointer_copy(ir: &FunctionIr, sp: u16) -> bool {
-    let pointers: std::collections::HashSet<u16> = ir
+    let pointers: rustc_hash::FxHashSet<u16> = ir
         .blocks
         .iter()
         .flat_map(|block| &block.stmts)
@@ -846,7 +846,7 @@ fn reads_through_stack_pointer_copy(ir: &FunctionIr, sp: u16) -> bool {
             _ => None,
         })
         .collect();
-    fn loads_at(expr: &Expr, pointers: &std::collections::HashSet<u16>) -> bool {
+    fn loads_at(expr: &Expr, pointers: &rustc_hash::FxHashSet<u16>) -> bool {
         match expr {
             Expr::Load { addr, .. } if matches!(addr.as_ref(), Expr::Reg { index, .. } if pointers.contains(index)) => {
                 true

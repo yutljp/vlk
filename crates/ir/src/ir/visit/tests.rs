@@ -1,6 +1,6 @@
 use super::*;
 use crate::ir::{BinOp, Cond, Operation};
-use std::collections::HashSet;
+use rustc_hash::FxHashSet;
 use vlk_types::types::Precision;
 
 #[test]
@@ -169,11 +169,11 @@ fn register_collectors_cover_every_expression_and_keep_existing_reads() {
             }],
         )),
     };
-    let expected = HashSet::from([1, 2, 3, 9]);
-    let mut collected = HashSet::from([9]);
+    let expected = FxHashSet::from_iter([1, 2, 3, 9]);
+    let mut collected = FxHashSet::from_iter([9]);
     collect_reads(&expression, &mut collected);
     assert_eq!(collected, expected);
-    let mut reads = HashSet::from([9]);
+    let mut reads = FxHashSet::from_iter([9]);
     expr_reads(&expression, &mut reads);
     assert_eq!(reads, expected);
     let mut narrow = Expr::Bin {
@@ -183,7 +183,7 @@ fn register_collectors_cover_every_expression_and_keep_existing_reads() {
     };
     rename_registers(
         &mut narrow,
-        &std::collections::HashMap::from([(1, 2), (2, 3)]),
+        &rustc_hash::FxHashMap::from_iter([(1, 2), (2, 3)]),
     );
     assert_eq!(
         narrow,

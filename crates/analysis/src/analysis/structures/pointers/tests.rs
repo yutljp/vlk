@@ -69,7 +69,7 @@ fn smt_normalized_pointers_preserve_assignments_and_addresses() {
                             Stmt::Store { addr, .. } => addr.clone(),
                             _ => unreachable!(),
                         };
-                        let renamed = std::collections::HashMap::from([(register, 0), (7, 1)]);
+                        let renamed = rustc_hash::FxHashMap::from_iter([(register, 0), (7, 1)]);
                         vlk_ir::ir::visit::rename_registers(&mut original, &renamed);
                         vlk_ir::ir::visit::rename_registers(&mut restored, &renamed);
                         proofs.expression(

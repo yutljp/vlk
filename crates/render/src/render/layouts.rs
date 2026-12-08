@@ -1,10 +1,10 @@
-use std::collections::HashMap;
+use rustc_hash::FxHashMap;
 
 use vlk_ir::ir::FunctionIr;
 
 use super::naming::Layout;
 
-pub(super) fn add_debug(ir: &FunctionIr, arrays: &mut HashMap<String, Layout>) {
+pub(super) fn add_debug(ir: &FunctionIr, arrays: &mut FxHashMap<String, Layout>) {
     for definition in &ir.definitions {
         let Some(name) = definition.name.strip_prefix("struct ") else {
             continue;

@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use rustc_hash::FxHashSet;
 
 use iced_x86::{Decoder, DecoderOptions, FlowControl, InstructionInfoFactory, Mnemonic, OpAccess};
 use yaxpeax_arm::armv8::a64;
@@ -12,7 +12,7 @@ pub(super) fn normalize(
     isa: Isa,
     bytes: &[u8],
     addr: u64,
-    relocated: &HashSet<usize>,
+    relocated: &FxHashSet<usize>,
 ) -> Option<Body> {
     normalize_checked(isa, bytes, addr, relocated).ok()
 }
@@ -21,7 +21,7 @@ pub(super) fn normalize_checked(
     isa: Isa,
     bytes: &[u8],
     addr: u64,
-    relocated: &HashSet<usize>,
+    relocated: &FxHashSet<usize>,
 ) -> Result<Body, &'static str> {
     if bytes.len() < MIN_BYTES || bytes.len() as u64 > MAX_BYTES {
         return Err("function size outside limits");
@@ -90,7 +90,7 @@ fn x86(
     isa: Isa,
     bytes: &[u8],
     addr: u64,
-    relocated: &HashSet<usize>,
+    relocated: &FxHashSet<usize>,
     body: &mut Body,
     informative_bytes: &mut usize,
 ) -> Result<(), &'static str> {
@@ -105,7 +105,7 @@ fn x86(
     let mut last_code_end = 0;
     let mut last_flow = FlowControl::Next;
     let mut local_targets = Vec::new();
-    let mut starts = HashSet::new();
+    let mut starts = FxHashSet::default();
     while decoder.can_decode() {
         let offset = decoder.position();
         starts.insert(addr + offset as u64);
@@ -210,7 +210,7 @@ fn x86(
 fn aarch64(
     bytes: &[u8],
     addr: u64,
-    relocated: &HashSet<usize>,
+    relocated: &FxHashSet<usize>,
     body: &mut Body,
     informative_bytes: &mut usize,
 ) -> Result<(), &'static str> {

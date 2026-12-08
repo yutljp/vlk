@@ -18,7 +18,7 @@ fn image(isa: Isa) -> Image {
 
 fn mips() -> Rules {
     Rules {
-        at_entry: Known::from([(T9, START)]),
+        at_entry: Known::from_iter([(T9, START)]),
         fixed: &[GP],
         frame: &[SP, FP],
         saved: &[16],

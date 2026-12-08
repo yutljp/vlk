@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use rustc_hash::FxHashMap;
 
 use iced_x86::{Decoder, DecoderOptions, FlowControl, InstructionInfoFactory, OpAccess, Register};
 
@@ -72,7 +72,7 @@ fn scan(bytes: &[u8], addr: u64) -> (u8, Option<u16>) {
     let instructions: Vec<_> = Decoder::with_ip(32, bytes, addr, DecoderOptions::NONE)
         .into_iter()
         .collect();
-    let indices: HashMap<_, _> = instructions
+    let indices: FxHashMap<_, _> = instructions
         .iter()
         .enumerate()
         .map(|(index, instruction)| (instruction.ip(), index))

@@ -280,8 +280,8 @@ pub(crate) fn signed_chain(
     magic: u64,
     domain_bits: u64,
 ) -> Option<(usize, Vec<usize>, u64)> {
-    let mut aliases: std::collections::HashSet<u16> = {
-        let mut set = std::collections::HashSet::new();
+    let mut aliases: rustc_hash::FxHashSet<u16> = {
+        let mut set = rustc_hash::FxHashSet::default();
         set.insert(dest_index);
         set
     };

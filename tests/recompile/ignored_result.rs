@@ -55,8 +55,8 @@ fn check_result(debug: bool) {
         .clone();
     ir.name = Some("returned_byte".into());
     let symbols = vlk::render::Symbols {
-        functions: [(effect, "effect".into())].into(),
-        function_returns: [(effect, CType::Void)].into(),
+        functions: [(effect, "effect".into())].into_iter().collect(),
+        function_returns: [(effect, CType::Void)].into_iter().collect(),
         ..Default::default()
     };
     let code = vlk::render::render(&ir, &[], &symbols, &[]);

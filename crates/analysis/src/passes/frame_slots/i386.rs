@@ -1,7 +1,7 @@
 use super::{
     block_entry_frame_offsets, canonical_frame, frame_slot, rewrite_frame, substitute_frame_pointer,
 };
-use std::collections::HashMap;
+use rustc_hash::FxHashMap;
 use vlk_arch::arch::stack_pointer;
 use vlk_ir::ir::{BinOp, Expr, FunctionIr, Stmt};
 
@@ -98,7 +98,7 @@ fn settle_unchecked(ir: &mut FunctionIr) {
     let frames = block_entry_frame_offsets(&candidate, sp);
     for (block, frame) in candidate.blocks.iter_mut().zip(&frames) {
         let Some(mut frame) = *frame else { continue };
-        let mut aliases = HashMap::<u16, i64>::new();
+        let mut aliases = FxHashMap::<u16, i64>::default();
         for stmt in &mut block.stmts {
             let mut replacements = Vec::new();
             for (register, offset) in &aliases {

@@ -1,6 +1,6 @@
 use super::globals::View;
 use super::{CType, Ctx, Expr, Node, Stmt, expr, naming};
-use std::collections::{HashMap, HashSet};
+use rustc_hash::{FxHashMap, FxHashSet};
 use vlk_ir::ir::{BinOp, VARIABLE_BASE};
 
 #[cfg(test)]
@@ -19,7 +19,7 @@ fn memory_function(function: &str, bytes: u64) -> super::InlineFunction {
     }
 }
 
-pub(super) fn single_use_loads(ir: &vlk_ir::ir::FunctionIr) -> HashSet<(u16, Expr)> {
+pub(super) fn single_use_loads(ir: &vlk_ir::ir::FunctionIr) -> FxHashSet<(u16, Expr)> {
     if !ir.blocks.iter().any(|block| {
         block.stmts.windows(2).any(|pair| {
             pair.iter().all(|stmt| {
@@ -30,13 +30,13 @@ pub(super) fn single_use_loads(ir: &vlk_ir::ir::FunctionIr) -> HashSet<(u16, Exp
             })
         })
     }) {
-        return HashSet::new();
+        return FxHashSet::default();
     }
     let live_in = vlk_ir::ir::cfg::live_in(ir);
-    let mut eligible = HashMap::new();
+    let mut eligible = FxHashMap::default();
     let live_outs = vlk_ir::ir::cfg::live_outs(ir, &live_in);
     for (block, live_out) in ir.blocks.iter().zip(live_outs) {
-        let mut counts: HashMap<_, usize> =
+        let mut counts: FxHashMap<_, usize> =
             live_out.into_iter().map(|register| (register, 2)).collect();
         for stmt in block.stmts.iter().rev() {
             if let Stmt::Assign {
@@ -524,7 +524,7 @@ fn ordered_copy(nodes: &[Node], ctx: &Ctx<'_>) -> Option<Transfer> {
         let Node::Stmt(stmt @ Stmt::Assign { dest, value, .. }) = node else {
             break;
         };
-        let mut reads = HashSet::new();
+        let mut reads = FxHashSet::default();
         vlk_ir::ir::visit::collect_reads(value, &mut reads);
         if loads
             .iter()
@@ -566,9 +566,9 @@ fn ordered_copy(nodes: &[Node], ctx: &Ctx<'_>) -> Option<Transfer> {
     {
         return None;
     }
-    let mut reads = std::collections::HashSet::new();
+    let mut reads = rustc_hash::FxHashSet::default();
     vlk_ir::ir::visit::collect_reads(destination, &mut reads);
-    let mut source_reads = HashSet::new();
+    let mut source_reads = FxHashSet::default();
     for (_, source) in &loads {
         vlk_ir::ir::visit::collect_reads(source, &mut source_reads);
     }
@@ -619,7 +619,7 @@ fn print_copy(
             .collect::<Vec<_>>()
             .join("\n    ");
         let expressions = format!("{source} {destination} {statements}");
-        let mut reserved: std::collections::HashSet<String> = expressions
+        let mut reserved: rustc_hash::FxHashSet<String> = expressions
             .split(|c: char| !c.is_ascii_alphanumeric() && c != '_')
             .map(str::to_owned)
             .collect();
@@ -757,7 +757,7 @@ fn reordered_copy(nodes: &[Node], ctx: &Ctx<'_>) -> Option<Transfer> {
         }
     }
     let bytes = sources.len() as u64 * 8;
-    let mut reads = HashSet::new();
+    let mut reads = FxHashSet::default();
     for addr in sources
         .iter()
         .copied()

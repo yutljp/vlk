@@ -896,7 +896,7 @@ mod tests {
     }
     #[test]
     fn vmrs_requires_a_comparison_since_the_last_call() {
-        use std::collections::HashSet;
+        use rustc_hash::FxHashSet;
         use vlk_base::target::Isa;
         use vlk_loader::loader::Image;
 
@@ -918,7 +918,7 @@ mod tests {
                 &program,
                 0,
                 program.image.read_vaddr(0, size).unwrap(),
-                &HashSet::new(),
+                &FxHashSet::default(),
                 &|_| Default::default(),
             )
             .unwrap();

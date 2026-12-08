@@ -6,13 +6,13 @@ pub fn normalize_layout(ir: &mut FunctionIr) {
     if ir.blocks.len() < 2 {
         return;
     }
-    let position: std::collections::HashMap<u64, usize> = ir
+    let position: rustc_hash::FxHashMap<u64, usize> = ir
         .blocks
         .iter()
         .enumerate()
         .map(|(index, block)| (block.start, index))
         .collect();
-    let fallthrough: std::collections::HashMap<u64, Option<u64>> = ir
+    let fallthrough: rustc_hash::FxHashMap<u64, Option<u64>> = ir
         .blocks
         .iter()
         .enumerate()

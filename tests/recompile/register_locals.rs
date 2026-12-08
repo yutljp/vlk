@@ -33,9 +33,9 @@ fn printed_byte_loop_uses_named_narrow_locals() {
     let mut ir = binary.analysis(address, None).unwrap().ir.clone();
     ir.name = Some("decrement_byte".into());
     let symbols = vlk::render::Symbols {
-        functions: [(effect, "effect".into())].into(),
-        function_returns: [(effect, CType::Void)].into(),
-        data: [(global, "state_ptr".into())].into(),
+        functions: [(effect, "effect".into())].into_iter().collect(),
+        function_returns: [(effect, CType::Void)].into_iter().collect(),
+        data: [(global, "state_ptr".into())].into_iter().collect(),
         ..Default::default()
     };
     let code = vlk::render::render(&ir, &[], &symbols, &[(global, 1)]);
@@ -144,8 +144,8 @@ fn printed_implicit_call_output_keeps_its_high_bits() {
         ],
     );
     let symbols = vlk::render::Symbols {
-        functions: [(0x1000, "effect".into())].into(),
-        function_returns: [(0x1000, CType::Void)].into(),
+        functions: [(0x1000, "effect".into())].into_iter().collect(),
+        function_returns: [(0x1000, CType::Void)].into_iter().collect(),
         ..Default::default()
     };
     let code = vlk::render::render(&ir, &[], &symbols, &[]);

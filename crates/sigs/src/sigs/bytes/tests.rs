@@ -52,7 +52,7 @@ fn call_entries_need_independent_naming_evidence() {
             bytes
         };
         let size = code.len() as u64;
-        let body = normalize(isa, &code, 0x1000, &HashSet::new()).unwrap();
+        let body = normalize(isa, &code, 0x1000, &FxHashSet::default()).unwrap();
         let database = Database::new(vec![make_entry(
             "leaf".to_owned(),
             isa,
@@ -110,8 +110,8 @@ fn call_entries_need_independent_naming_evidence() {
 
 #[test]
 fn short_functions_are_not_signatures() {
-    assert!(normalize(Isa::X86_64, &[0x90; 31], 0, &HashSet::new()).is_none());
-    assert!(normalize(Isa::AArch64, &[0; 28], 0, &HashSet::new()).is_none());
+    assert!(normalize(Isa::X86_64, &[0x90; 31], 0, &FxHashSet::default()).is_none());
+    assert!(normalize(Isa::AArch64, &[0; 28], 0, &FxHashSet::default()).is_none());
 }
 
 #[test]
@@ -150,7 +150,7 @@ fn aarch64_big_endian_objects_do_not_use_little_endian_sets() {
     std::fs::write(&path, object_bytes).unwrap();
     let image = vlk_analysis::lift::load(&path).unwrap();
     assert!(image_entries(&image, None).unwrap().is_empty());
-    let body = normalize(Isa::AArch64, &bytes, 0, &HashSet::new()).unwrap();
+    let body = normalize(Isa::AArch64, &bytes, 0, &FxHashSet::default()).unwrap();
     let database = Database::new(vec![make_entry(
         "leaf".to_owned(),
         Isa::AArch64,
@@ -171,7 +171,7 @@ fn relocation_preserves_opcodes_and_constants() {
     bytes[..5].copy_from_slice(&[0xe8, 0x40, 0, 0, 0]);
     bytes[5..10].copy_from_slice(&[0xb8, 7, 0, 0, 0]);
     bytes[10..].copy_from_slice(&[0x83, 0xc0, 1].repeat(10));
-    let body = normalize(Isa::X86_64, &bytes, 0x1000, &HashSet::new()).unwrap();
+    let body = normalize(Isa::X86_64, &bytes, 0x1000, &FxHashSet::default()).unwrap();
     assert_eq!(&body.bytes[..10], &[0xe8, 0, 0, 0, 0, 0xb8, 7, 0, 0, 0]);
     assert_eq!(
         body.calls,
@@ -184,14 +184,14 @@ fn relocation_preserves_opcodes_and_constants() {
     bytes[1] = 0x50;
     assert_eq!(
         body.bytes,
-        normalize(Isa::X86_64, &bytes, 0x2000, &HashSet::new())
+        normalize(Isa::X86_64, &bytes, 0x2000, &FxHashSet::default())
             .unwrap()
             .bytes
     );
     bytes[6] = 8;
     assert_ne!(
         body.bytes,
-        normalize(Isa::X86_64, &bytes, 0x2000, &HashSet::new())
+        normalize(Isa::X86_64, &bytes, 0x2000, &FxHashSet::default())
             .unwrap()
             .bytes
     );
@@ -202,7 +202,7 @@ fn arm_branch_relocation_keeps_link_bit() {
     let mut bytes = 0x91000400u32.to_le_bytes().repeat(10);
     bytes[..4].copy_from_slice(&0x94000010u32.to_le_bytes());
     bytes[36..40].copy_from_slice(&0xd65f03c0u32.to_le_bytes());
-    let body = normalize(Isa::AArch64, &bytes, 0x1000, &HashSet::new()).unwrap();
+    let body = normalize(Isa::AArch64, &bytes, 0x1000, &FxHashSet::default()).unwrap();
     assert_eq!(&body.bytes[..4], &0x94000000u32.to_le_bytes());
     assert_eq!(
         body.calls,
@@ -215,7 +215,7 @@ fn arm_branch_relocation_keeps_link_bit() {
     bytes[..4].copy_from_slice(&0x14000010u32.to_le_bytes());
     assert_ne!(
         body.bytes,
-        normalize(Isa::AArch64, &bytes, 0x1000, &HashSet::new())
+        normalize(Isa::AArch64, &bytes, 0x1000, &FxHashSet::default())
             .unwrap()
             .bytes
     );
@@ -225,11 +225,11 @@ fn arm_branch_relocation_keeps_link_bit() {
 fn indirect_register_operands_are_preserved_and_overflow_is_rejected() {
     let mut bytes = vec![0xff, 0xd0];
     bytes.extend_from_slice(&[0x83, 0xc0, 1].repeat(14));
-    let body = normalize(Isa::X86_64, &bytes, 0, &HashSet::new()).unwrap();
+    let body = normalize(Isa::X86_64, &bytes, 0, &FxHashSet::default()).unwrap();
     bytes[1] = 0xd1;
-    let other = normalize(Isa::X86_64, &bytes, 0, &HashSet::new()).unwrap();
+    let other = normalize(Isa::X86_64, &bytes, 0, &FxHashSet::default()).unwrap();
     assert_ne!(body.bytes, other.bytes);
-    assert!(normalize(Isa::X86_64, &[0x90; 40], u64::MAX, &HashSet::new()).is_none());
+    assert!(normalize(Isa::X86_64, &[0x90; 40], u64::MAX, &FxHashSet::default()).is_none());
 }
 
 #[test]
@@ -240,11 +240,11 @@ fn fixed_width_indirect_register_operands_are_preserved() {
     ] {
         let mut bytes = first.to_le_bytes().to_vec();
         bytes.extend(rest.to_le_bytes().repeat(10));
-        let body = normalize(isa, &bytes, 0x1000, &HashSet::new()).unwrap();
+        let body = normalize(isa, &bytes, 0x1000, &FxHashSet::default()).unwrap();
         bytes[..4].copy_from_slice(&other.to_le_bytes());
         assert_ne!(
             body.bytes,
-            normalize(isa, &bytes, 0x1000, &HashSet::new())
+            normalize(isa, &bytes, 0x1000, &FxHashSet::default())
                 .unwrap()
                 .bytes
         );
@@ -258,7 +258,7 @@ fn short_callees_confirm_callers_without_receiving_names() {
     let mut entries = Vec::new();
     object_entries(&file, &mut entries, None).unwrap();
     let mut bytes = vec![0xb8, 7, 0, 0, 0, 0xc3];
-    let leaf = normalize(Isa::X86_64, &bytes, 0, &HashSet::new()).unwrap();
+    let leaf = normalize(Isa::X86_64, &bytes, 0, &FxHashSet::default()).unwrap();
     assert!(!leaf.name_eligible);
     let caller = entries
         .iter_mut()
@@ -317,12 +317,12 @@ fn aarch64_literal_loads_preserve_width_and_check_values() {
         let mut bytes = (opcode | (16 << 5)).to_le_bytes().to_vec();
         bytes.extend(0x91000400u32.to_le_bytes().repeat(8));
         bytes.extend(0xd65f03c0u32.to_le_bytes());
-        let body = normalize(Isa::AArch64, &bytes, 0x1000, &HashSet::new()).unwrap();
+        let body = normalize(Isa::AArch64, &bytes, 0x1000, &FxHashSet::default()).unwrap();
         assert_eq!(body.references.len(), 1);
         assert_eq!(body.references[0].target, 0x1040);
         assert_eq!(body.references[0].size, size);
         bytes[..4].copy_from_slice(&(opcode | (32 << 5)).to_le_bytes());
-        let moved = normalize(Isa::AArch64, &bytes, 0x2000, &HashSet::new()).unwrap();
+        let moved = normalize(Isa::AArch64, &bytes, 0x2000, &FxHashSet::default()).unwrap();
         assert_eq!(body.bytes, moved.bytes);
         assert_eq!(moved.references[0].target, 0x2080);
     }
@@ -375,7 +375,7 @@ fn aarch64_literal_values_must_agree_in_read_only_data() {
 fn arm_exception_index_seeds_require_a_complete_signature() {
     let mut leaf = 0xe2800001u32.to_le_bytes().repeat(9);
     leaf.extend(0xe12fff1eu32.to_le_bytes());
-    let body = normalize(Isa::Arm32, &leaf, 0x1020, &HashSet::new()).unwrap();
+    let body = normalize(Isa::Arm32, &leaf, 0x1020, &FxHashSet::default()).unwrap();
     let database = Database::new(vec![make_entry(
         "leaf".to_owned(),
         Isa::Arm32,
@@ -494,10 +494,10 @@ fn object_branch_relocations_preserve_destination_names() {
 fn pc_relative_data_is_not_wildcarded() {
     let mut bytes = vec![0x90; 40];
     bytes[..7].copy_from_slice(&[0x48, 0x8d, 0x05, 0, 0, 0, 0]);
-    assert!(normalize(Isa::X86_64, &bytes, 0, &HashSet::new()).is_none());
+    assert!(normalize(Isa::X86_64, &bytes, 0, &FxHashSet::default()).is_none());
     let mut bytes = 0xd503201fu32.to_le_bytes().repeat(10);
     bytes[..4].copy_from_slice(&0x90000000u32.to_le_bytes());
-    assert!(normalize(Isa::AArch64, &bytes, 0, &HashSet::new()).is_none());
+    assert!(normalize(Isa::AArch64, &bytes, 0, &FxHashSet::default()).is_none());
 }
 
 #[test]
@@ -550,13 +550,13 @@ fn alignment_padding_does_not_make_short_functions_matchable() {
     let mut bytes = vec![0x90; 40];
     bytes[34..40].copy_from_slice(&[0xb8, 7, 0, 0, 0, 0xc3]);
     assert!(
-        !normalize(Isa::X86_64, &bytes, 0, &HashSet::new())
+        !normalize(Isa::X86_64, &bytes, 0, &FxHashSet::default())
             .unwrap()
             .name_eligible
     );
     bytes[0] = 0xc3;
     assert!(
-        !normalize(Isa::X86_64, &bytes, 0, &HashSet::new())
+        !normalize(Isa::X86_64, &bytes, 0, &FxHashSet::default())
             .unwrap()
             .name_eligible
     );
@@ -564,13 +564,13 @@ fn alignment_padding_does_not_make_short_functions_matchable() {
     bytes[32..36].copy_from_slice(&0x52800000u32.to_le_bytes());
     bytes[36..40].copy_from_slice(&0xd65f03c0u32.to_le_bytes());
     assert!(
-        !normalize(Isa::AArch64, &bytes, 0, &HashSet::new())
+        !normalize(Isa::AArch64, &bytes, 0, &FxHashSet::default())
             .unwrap()
             .name_eligible
     );
     bytes[..4].copy_from_slice(&0xd65f03c0u32.to_le_bytes());
     assert!(
-        !normalize(Isa::AArch64, &bytes, 0, &HashSet::new())
+        !normalize(Isa::AArch64, &bytes, 0, &FxHashSet::default())
             .unwrap()
             .name_eligible
     );
@@ -720,7 +720,7 @@ fn call_destinations_distinguish_identical_normalized_callers() {
 fn branches_into_an_instruction_are_rejected() {
     let mut bytes = [0x83, 0xc0, 1].repeat(12);
     bytes.extend_from_slice(&[0xeb, 0xdb]);
-    assert!(normalize(Isa::X86_64, &bytes, 0, &HashSet::new()).is_none());
+    assert!(normalize(Isa::X86_64, &bytes, 0, &FxHashSet::default()).is_none());
 }
 
 #[test]
@@ -796,7 +796,7 @@ fn unreachable_arm_call_bytes_do_not_create_function_starts() {
     let leaf = [0x00, 0x00, 0x80, 0xe2].repeat(9);
     let mut leaf = leaf;
     leaf.extend_from_slice(&0xe12fff1eu32.to_le_bytes());
-    let body = normalize(Isa::Arm32, &leaf, 32, &HashSet::new()).unwrap();
+    let body = normalize(Isa::Arm32, &leaf, 32, &FxHashSet::default()).unwrap();
     let database = Database::new(vec![make_entry(
         "leaf".into(),
         Isa::Arm32,
@@ -834,8 +834,8 @@ fn unaligned_arm_function_addresses_are_rejected() {
     let arm = 0xe2800001u32.to_le_bytes().repeat(10);
     let aarch64 = 0x91000400u32.to_le_bytes().repeat(10);
     for addr in [1, 2, 3] {
-        assert!(normalize(Isa::Arm32, &arm, addr, &HashSet::new()).is_none());
-        assert!(normalize(Isa::AArch64, &aarch64, addr, &HashSet::new()).is_none());
+        assert!(normalize(Isa::Arm32, &arm, addr, &FxHashSet::default()).is_none());
+        assert!(normalize(Isa::AArch64, &aarch64, addr, &FxHashSet::default()).is_none());
     }
 }
 

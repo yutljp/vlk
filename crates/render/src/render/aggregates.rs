@@ -1,6 +1,6 @@
 use super::locals::Local;
 use super::{BinOp, CType, Ctx, Expr, Node, Stmt};
-use std::collections::HashMap;
+use rustc_hash::FxHashMap;
 
 pub(super) struct Aggregate {
     name: String,
@@ -16,8 +16,8 @@ struct Field {
     slot: i64,
 }
 
-pub(super) fn layouts(locals: &[Local]) -> HashMap<String, Aggregate> {
-    let mut layouts = HashMap::new();
+pub(super) fn layouts(locals: &[Local]) -> FxHashMap<String, Aggregate> {
+    let mut layouts = FxHashMap::default();
     for local in locals {
         if local.ty.is_some() || local.fields.len() < 2 || local.size <= 0 {
             continue;

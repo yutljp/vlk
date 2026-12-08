@@ -1,6 +1,6 @@
 //! Bypass decision blocks only when every incoming state is constant.
 
-use std::collections::{HashMap, HashSet};
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use vlk_ir::ir::{Block, Expr, FunctionIr, Stmt};
 
@@ -17,7 +17,7 @@ pub(super) fn remove(ir: &mut FunctionIr) -> usize {
     if !ir.landing_pads.is_empty() || ir.blocks.iter().any(vlk_ir::ir::cfg::opaque) {
         return 0;
     }
-    let starts: HashSet<u64> = ir.blocks.iter().map(|block| block.start).collect();
+    let starts: FxHashSet<u64> = ir.blocks.iter().map(|block| block.start).collect();
     for block in &ir.blocks {
         let valid = match block.stmts.last() {
             Some(
@@ -62,7 +62,7 @@ fn state_register(block: &Block) -> Option<u16> {
     if block.stmts.len() != 1 {
         return None;
     }
-    let mut reads = HashSet::new();
+    let mut reads = FxHashSet::default();
     match &block.stmts[0] {
         Stmt::Brif { lhs, rhs, .. } => {
             if !super::total(lhs) || !super::total(rhs) {
@@ -99,13 +99,13 @@ fn dispatcher_block(block: &Block, state: u16) -> bool {
 
 fn resolve(
     ir: &FunctionIr,
-    region: &HashSet<usize>,
+    region: &FxHashSet<usize>,
     header: usize,
     state: u16,
     value: u64,
 ) -> Option<u64> {
     let mut at = header;
-    let mut seen = HashSet::new();
+    let mut seen = FxHashSet::default();
     while region.contains(&at) {
         if !seen.insert(at) {
             return None;
@@ -195,16 +195,16 @@ fn constants(expr: &Expr) -> Option<Vec<u64>> {
 
 struct Transition {
     value: Expr,
-    targets: HashMap<u64, Vec<u64>>,
+    targets: FxHashMap<u64, Vec<u64>>,
 }
 
 struct Transitions {
-    edits: HashMap<usize, Transition>,
+    edits: FxHashMap<usize, Transition>,
     state_count: usize,
 }
 
-fn region(ir: &FunctionIr, header: usize, state: u16) -> HashSet<usize> {
-    let mut region = HashSet::new();
+fn region(ir: &FunctionIr, header: usize, state: u16) -> FxHashSet<usize> {
+    let mut region = FxHashSet::default();
     let mut pending = vec![header];
     while let Some(at) = pending.pop() {
         if dispatcher_block(&ir.blocks[at], state) && region.insert(at) {
@@ -239,7 +239,11 @@ fn region(ir: &FunctionIr, header: usize, state: u16) -> HashSet<usize> {
     region
 }
 
-fn prove_transitions(ir: &FunctionIr, region: &HashSet<usize>, state: u16) -> Option<Transitions> {
+fn prove_transitions(
+    ir: &FunctionIr,
+    region: &FxHashSet<usize>,
+    state: u16,
+) -> Option<Transitions> {
     // Unknown state definitions anywhere in the function require the original CFG.
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
         let (written, _) = vlk_ir::ir::visit::statement_registers(stmt);
@@ -262,8 +266,8 @@ fn prove_transitions(ir: &FunctionIr, region: &HashSet<usize>, state: u16) -> Op
             predecessors[next].push(at);
         }
     }
-    let mut edits = HashMap::new();
-    let mut states = HashSet::new();
+    let mut edits = FxHashMap::default();
+    let mut states = FxHashSet::default();
     for at in 0..ir.blocks.len() {
         if region.contains(&at) {
             continue;
@@ -279,7 +283,7 @@ fn prove_transitions(ir: &FunctionIr, region: &HashSet<usize>, state: u16) -> Op
         }
         // The state must be fixed before this edge; do not speculate through joins.
         let mut from = at;
-        let mut seen = HashSet::new();
+        let mut seen = FxHashSet::default();
         let value = loop {
             if !seen.insert(from) {
                 return None;
@@ -309,7 +313,7 @@ fn prove_transitions(ir: &FunctionIr, region: &HashSet<usize>, state: u16) -> Op
                     } => {
                         // Reusing the condition is valid only while its operands
                         // still have the values read by the state assignment.
-                        let mut reads = HashSet::new();
+                        let mut reads = FxHashSet::default();
                         vlk_ir::ir::visit::collect_reads(lhs, &mut reads);
                         vlk_ir::ir::visit::collect_reads(rhs, &mut reads);
                         if reads.contains(&state)
@@ -352,7 +356,7 @@ fn prove_transitions(ir: &FunctionIr, region: &HashSet<usize>, state: u16) -> Op
             return None;
         };
         states.extend(values.iter().copied());
-        let mut targets = HashMap::new();
+        let mut targets = FxHashMap::default();
         for entry in entries {
             let mut resolved = Vec::new();
             for value in &values {
@@ -377,7 +381,7 @@ fn prove_transitions(ir: &FunctionIr, region: &HashSet<usize>, state: u16) -> Op
     })
 }
 
-fn edit_blocks(ir: &FunctionIr, edits: &HashMap<usize, Transition>) -> Option<FunctionIr> {
+fn edit_blocks(ir: &FunctionIr, edits: &FxHashMap<usize, Transition>) -> Option<FunctionIr> {
     let mut blocks = Vec::new();
     // Branches use addresses for identity only; reserve an unused address for a
     // conditional transition's explicit false edge.

@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use rustc_hash::FxHashMap;
 
 use super::patch_aarch64;
 use object::elf;
@@ -51,7 +51,7 @@ fn a_call_relocation_encodes_the_displacement() {
 /// The displacement the instruction at the start of `bytes` holds
 /// after a RISC-V relocation of `r_type` to `value`.
 fn riscv_patched(bytes: &mut [u8], pc: u64, value: u64, r_type: elf::RelocationType) -> i64 {
-    super::patch_riscv(bytes, 0, pc, value, r_type, &HashMap::new());
+    super::patch_riscv(bytes, 0, pc, value, r_type, &FxHashMap::default());
     vlk_analysis::lift::riscv64::decode::decode(bytes)
         .unwrap()
         .imm
@@ -120,13 +120,13 @@ fn riscv_address_pairs_reach_the_target() {
             pc,
             target,
             elf::R_RISCV_CALL_PLT,
-            &HashMap::new(),
+            &FxHashMap::default(),
         );
         let reached = decode(&call).unwrap().imm + decode(&call[4..]).unwrap().imm;
         assert_eq!(reached, displacement);
         // auipc a0, 0; addi a0, a0, 0; sd a1, 0(a0), the last two
         // completing the address of the first.
-        let high_parts = HashMap::from([(pc, target)]);
+        let high_parts = FxHashMap::from_iter([(pc, target)]);
         let mut pair = [
             0x0000_0517u32.to_le_bytes(),
             0x0005_0513u32.to_le_bytes(),
@@ -164,14 +164,21 @@ fn riscv_address_pairs_reach_the_target() {
     // lui a0, 0; addi a0, a0, 0 with an absolute address.
     for address in [0u64, 0x7ff, 0x800, 0x1234_5678, 0x7fff_f7ff] {
         let mut pair = [0x0000_0537u32.to_le_bytes(), 0x0005_0513u32.to_le_bytes()].concat();
-        super::patch_riscv(&mut pair, 0, 0, address, elf::R_RISCV_HI20, &HashMap::new());
+        super::patch_riscv(
+            &mut pair,
+            0,
+            0,
+            address,
+            elf::R_RISCV_HI20,
+            &FxHashMap::default(),
+        );
         super::patch_riscv(
             &mut pair,
             4,
             4,
             address,
             elf::R_RISCV_LO12_I,
-            &HashMap::new(),
+            &FxHashMap::default(),
         );
         assert_eq!(
             (decode(&pair).unwrap().imm + decode(&pair[4..]).unwrap().imm) as u64,
@@ -183,15 +190,43 @@ fn riscv_address_pairs_reach_the_target() {
 #[test]
 fn riscv_sums_and_differences_change_the_stored_value() {
     let mut data = 0x1000u32.to_le_bytes();
-    super::patch_riscv(&mut data, 0, 0, 0x234, elf::R_RISCV_ADD32, &HashMap::new());
-    super::patch_riscv(&mut data, 0, 0, 0x34, elf::R_RISCV_SUB32, &HashMap::new());
+    super::patch_riscv(
+        &mut data,
+        0,
+        0,
+        0x234,
+        elf::R_RISCV_ADD32,
+        &FxHashMap::default(),
+    );
+    super::patch_riscv(
+        &mut data,
+        0,
+        0,
+        0x34,
+        elf::R_RISCV_SUB32,
+        &FxHashMap::default(),
+    );
     assert_eq!(u32::from_le_bytes(data), 0x1200);
     let mut byte = [0xc5u8];
-    super::patch_riscv(&mut byte, 0, 0, 0x2a, elf::R_RISCV_SET6, &HashMap::new());
+    super::patch_riscv(
+        &mut byte,
+        0,
+        0,
+        0x2a,
+        elf::R_RISCV_SET6,
+        &FxHashMap::default(),
+    );
     assert_eq!(byte, [0xea]);
-    super::patch_riscv(&mut byte, 0, 0, 0x0a, elf::R_RISCV_SUB6, &HashMap::new());
+    super::patch_riscv(
+        &mut byte,
+        0,
+        0,
+        0x0a,
+        elf::R_RISCV_SUB6,
+        &FxHashMap::default(),
+    );
     assert_eq!(byte, [0xe0]);
     let mut short = [0u8; 2];
-    super::patch_riscv(&mut short, 0, 0, 8, elf::R_RISCV_JAL, &HashMap::new());
+    super::patch_riscv(&mut short, 0, 0, 8, elf::R_RISCV_JAL, &FxHashMap::default());
     assert_eq!(short, [0, 0]);
 }

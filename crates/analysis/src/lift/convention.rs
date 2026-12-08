@@ -35,11 +35,11 @@ pub fn callee_cleanup(image: &Image, addr: u64) -> Option<u16> {
 /// zeroes xmm15 again after calling into the assembly ABI, which uses it.
 /// On `AArch64`, the functions written in assembly that reach their
 /// caller's frame.
-fn assembly_callees(image: &Image) -> std::collections::HashSet<u64> {
+fn assembly_callees(image: &Image) -> rustc_hash::FxHashSet<u64> {
     if image.isa == Isa::AArch64 {
         return arm64_assembly_callees(image);
     }
-    let mut callees = std::collections::HashSet::new();
+    let mut callees = rustc_hash::FxHashSet::default();
     // ABI0-to-register wrappers initialize the fixed registers before
     // their call, rather than restoring them after an assembly call.
     for function in image.functions.values() {
@@ -99,11 +99,11 @@ fn assembly_callees(image: &Image) -> std::collections::HashSet<u64> {
 /// Go assembly functions, per the pclntab, that access past the entry stack pointer:
 /// they take arguments and results on the stack. Others, such as `memmove`, take Go's
 /// register ABI or nothing.
-fn arm64_assembly_callees(image: &Image) -> std::collections::HashSet<u64> {
+fn arm64_assembly_callees(image: &Image) -> rustc_hash::FxHashSet<u64> {
     use yaxpeax_arch::Decoder;
     use yaxpeax_arm::armv8::a64::{InstDecoder, Opcode, Operand};
     let Some(assembly) = vlk_loader::loader::go::assembly_functions(image) else {
-        return std::collections::HashSet::new();
+        return rustc_hash::FxHashSet::default();
     };
     let decoder = InstDecoder::default();
     assembly

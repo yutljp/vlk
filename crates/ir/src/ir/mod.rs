@@ -1103,7 +1103,7 @@ pub struct FunctionIr {
     pub definitions: Vec<Definition>,
     /// Structures recovered from the accesses through pointer parameters.
     pub structures: Vec<Structure>,
-    pub signed_params: std::collections::HashSet<u16>,
+    pub signed_params: rustc_hash::FxHashSet<u16>,
     /// The blocks exceptions unwind into, each with the code ranges whose
     /// calls throw them there.
     pub landing_pads: Vec<(u64, Vec<(u64, u64)>)>,
@@ -1166,7 +1166,7 @@ impl FunctionIr {
             members: Vec::new(),
             definitions: Vec::new(),
             structures: Vec::new(),
-            signed_params: std::collections::HashSet::new(),
+            signed_params: rustc_hash::FxHashSet::default(),
             landing_pads: Vec::new(),
             pointer_values: Vec::new(),
             saved_slots: Vec::new(),

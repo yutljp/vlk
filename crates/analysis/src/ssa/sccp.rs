@@ -2,7 +2,7 @@
 //! can run, so a branch a constant decides keeps its other side, and what
 //! flows only from there, out of the joins.
 
-use std::collections::{HashMap, HashSet};
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::Ssa;
 use vlk_ir::ir::semantics::{evaluate, holds, mask, operand_width};
@@ -28,10 +28,10 @@ impl Lattice {
 
 struct Solver<'a> {
     ssa: &'a Ssa,
-    values: HashMap<u16, Lattice>,
+    values: FxHashMap<u16, Lattice>,
     executable: Vec<bool>,
-    edges: HashSet<(usize, usize)>,
-    starts: HashMap<u64, usize>,
+    edges: FxHashSet<(usize, usize)>,
+    starts: FxHashMap<u64, usize>,
 }
 
 impl Solver<'_> {
@@ -49,7 +49,7 @@ impl Solver<'_> {
         ) {
             return Lattice::Varying;
         }
-        let mut reads = HashSet::new();
+        let mut reads = FxHashSet::default();
         vlk_ir::ir::visit::expr_reads(expr, &mut reads);
         if reads
             .iter()
@@ -197,7 +197,7 @@ impl Solver<'_> {
 
 /// Under a comparison or a signed operation a register's width decides the operation's
 /// and a constant has none, so a read is replaced only where the width stays.
-fn substitute(expr: &mut Expr, constants: &HashMap<u16, u64>, sensitive: bool) {
+fn substitute(expr: &mut Expr, constants: &FxHashMap<u16, u64>, sensitive: bool) {
     match expr {
         Expr::Reg { index, width } => {
             if !sensitive && let Some(value) = constants.get(index) {
@@ -241,7 +241,7 @@ fn substitute(expr: &mut Expr, constants: &HashMap<u16, u64>, sensitive: bool) {
     }
 }
 
-fn replace(expr: &mut Expr, constants: &HashMap<u16, u64>) {
+fn replace(expr: &mut Expr, constants: &FxHashMap<u16, u64>) {
     if let Expr::Apply {
         op: Operation::Results,
         args,
@@ -264,9 +264,9 @@ fn replace(expr: &mut Expr, constants: &HashMap<u16, u64>) {
 fn solve(ssa: &Ssa) -> Solver<'_> {
     let mut solver = Solver {
         ssa,
-        values: HashMap::new(),
+        values: FxHashMap::default(),
         executable: vec![false; ssa.ir.blocks.len()],
-        edges: HashSet::new(),
+        edges: FxHashSet::default(),
         starts: ssa
             .ir
             .blocks
@@ -284,7 +284,7 @@ fn solve(ssa: &Ssa) -> Solver<'_> {
     solver
 }
 
-fn constant_values(solver: &Solver<'_>) -> HashMap<u16, u64> {
+fn constant_values(solver: &Solver<'_>) -> FxHashMap<u16, u64> {
     solver
         .values
         .iter()
@@ -296,9 +296,9 @@ fn constant_values(solver: &Solver<'_>) -> HashMap<u16, u64> {
 }
 
 #[must_use]
-pub fn constants(ssa: &Ssa) -> HashMap<u16, u64> {
+pub fn constants(ssa: &Ssa) -> FxHashMap<u16, u64> {
     if ssa.ir.blocks.is_empty() {
-        return HashMap::new();
+        return FxHashMap::default();
     }
     let solver = solve(ssa);
     constant_values(&solver)
@@ -312,7 +312,7 @@ pub fn propagate(ssa: &mut Ssa) -> bool {
     let solver = solve(ssa);
     let constants = constant_values(&solver);
     let executable = solver.executable;
-    let decided: HashMap<usize, Option<u64>> = (0..count)
+    let decided: FxHashMap<usize, Option<u64>> = (0..count)
         .filter(|block| executable[*block])
         .filter_map(|block| {
             let edges = &ssa.successors[block];

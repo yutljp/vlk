@@ -25,7 +25,7 @@ use operation::operation;
 use operation::unmasked_float;
 use vlk_types::types::type_of;
 
-use std::collections::HashMap;
+use rustc_hash::FxHashMap;
 
 use crate::render::int::{
     ALL, Int, Printed, Range, ValueKind, converted, fit, value_width, wrapped,

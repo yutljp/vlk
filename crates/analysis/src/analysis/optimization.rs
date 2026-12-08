@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use rustc_hash::FxHashSet;
 use std::time::Instant;
 use vlk_program::program::Program;
 use vlk_prototypes::prototypes;
@@ -99,7 +99,7 @@ fn simplify_registers(
     program: &Program,
     has_jump_tables: bool,
     deadline: Option<Instant>,
-) -> Result<(HashSet<u16>, passes::deobfuscation::Simplification), Error> {
+) -> Result<(FxHashSet<u16>, passes::deobfuscation::Simplification), Error> {
     let image = &program.image;
     let narrow_return = |target| summary::summary(program, target).narrow_return;
     let called = callees(ir, program);
@@ -243,7 +243,7 @@ fn registers_to_split(ir: &FunctionIr) -> Vec<u16> {
         .flat_map(|block| &block.stmts)
         .any(|stmt| match stmt {
             Stmt::Assign { dest, value, .. } if dest.index == fp => {
-                let mut read = HashSet::new();
+                let mut read = FxHashSet::default();
                 vlk_ir::ir::visit::collect_reads(value, &mut read);
                 read.contains(&sp)
             }
@@ -288,7 +288,7 @@ fn apply_types(
     ir: &mut FunctionIr,
     program: &Program,
     types: Option<vlk_loader::loader::dwarf::FunctionTypes>,
-    uniform_32: &HashSet<u16>,
+    uniform_32: &FxHashSet<u16>,
     deadline: Option<Instant>,
 ) -> Result<(), Error> {
     let image = &program.image;
@@ -595,7 +595,7 @@ fn cleanup_before_split(
     ir: &mut FunctionIr,
     program: &Program,
     has_jump_tables: bool,
-    reached: &HashSet<u64>,
+    reached: &FxHashSet<u64>,
     deadline: Option<Instant>,
 ) -> Result<passes::deobfuscation::Simplification, Error> {
     if let Err(error) = passed(deadline) {

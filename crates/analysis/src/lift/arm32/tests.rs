@@ -14,7 +14,7 @@ fn run(code: Vec<u8>, thumb: bool, registers: &[(u16, u64)], memory: &[(u64, u64
         &program,
         0,
         program.image.read_vaddr(0, size).unwrap(),
-        &HashSet::new(),
+        &FxHashSet::default(),
         &|_| Default::default(),
     )
     .unwrap();
@@ -88,8 +88,10 @@ fn adr_uses_the_aligned_pc_and_encoded_direction() {
             .arm_modes
             .insert(0, if thumb { ArmMode::Thumb } else { ArmMode::Arm });
         let mut ir = FunctionIr::single_block(Isa::Arm32, Vec::new());
-        ir.blocks =
-            super::lift(&program, 0, &code, &HashSet::new(), &|_| Default::default()).unwrap();
+        ir.blocks = super::lift(&program, 0, &code, &FxHashSet::default(), &|_| {
+            Default::default()
+        })
+        .unwrap();
         crate::passes::simplify::simplify(&mut ir);
         ir.name = Some("address_value".into());
         let printed =
@@ -122,8 +124,10 @@ fn carry_arithmetic_sets_all_condition_flags() {
             let program =
                 vlk_program::program::Program::new(Image::from_code(Isa::Arm32, 0, code.clone()));
             let mut ir = FunctionIr::single_block(Isa::Arm32, Vec::new());
-            ir.blocks =
-                super::lift(&program, 0, &code, &HashSet::new(), &|_| Default::default()).unwrap();
+            ir.blocks = super::lift(&program, 0, &code, &FxHashSet::default(), &|_| {
+                Default::default()
+            })
+            .unwrap();
             ir.name = Some(name.clone());
             ir.params = [(0, "a"), (1, "b"), (3, "carry")]
                 .iter()
@@ -296,7 +300,7 @@ fn immediate_flag_results_test_bit_31() {
             &program,
             0,
             program.image.read_vaddr(0, 16).unwrap(),
-            &HashSet::new(),
+            &FxHashSet::default(),
             &|_| Default::default(),
         )
         .unwrap();
@@ -455,7 +459,7 @@ fn calls_define_the_link_and_use_word_stack_slots() {
             .image
             .read_vaddr(0, if thumb { 6 } else { 8 })
             .unwrap();
-        let blocks = super::lift(&program, 0, bytes, &HashSet::new(), &summary).unwrap();
+        let blocks = super::lift(&program, 0, bytes, &FxHashSet::default(), &summary).unwrap();
         let statements: Vec<_> = blocks.iter().flat_map(|block| &block.stmts).collect();
         assert!(statements.iter().any(|stmt| matches!(stmt, Stmt::Assign { dest, value: Expr::Const(value), .. } if dest.index == 14 && *value == if thumb { 5 } else { 4 })));
         let args = statements
@@ -505,7 +509,7 @@ fn blx_reads_the_old_link_register_before_defining_the_return_address() {
             &program,
             0,
             program.image.read_vaddr(0, size).unwrap(),
-            &HashSet::new(),
+            &FxHashSet::default(),
             &|_| Default::default(),
         )
         .unwrap();
@@ -547,7 +551,10 @@ fn register_exchange_reaches_thumb_code_in_the_same_function() {
         .extend([(0, ArmMode::Arm), (8, ArmMode::Thumb)]);
     let bytes = program.image.read_vaddr(0, 12).unwrap();
     let mut ir = FunctionIr::single_block(Isa::Arm32, Vec::new());
-    ir.blocks = super::lift(&program, 0, bytes, &HashSet::new(), &|_| Default::default()).unwrap();
+    ir.blocks = super::lift(&program, 0, bytes, &FxHashSet::default(), &|_| {
+        Default::default()
+    })
+    .unwrap();
     let setup = eval::Setup {
         seed: 0,
         convention: eval::Convention {

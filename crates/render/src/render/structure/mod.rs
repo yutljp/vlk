@@ -11,8 +11,8 @@ pub(super) mod merge_exits;
 mod motion;
 mod short_circuit;
 
+use rustc_hash::FxHashMap;
 use std::borrow::Cow;
-use std::collections::HashMap;
 
 use crate::render::structure::build::{Structurer, branch_targets};
 use crate::render::structure::cleanup::collect_targets;
@@ -213,7 +213,7 @@ fn structure_chosen(ir: Cow<'_, FunctionIr>) -> (Vec<Node>, Cow<'_, FunctionIr>)
 /// Drops labels nothing jumps to but the `kept` ones, code after a jump,
 /// and jumps to where the code goes next anyway; hoisting an `else` after
 /// a branch that leaves can bring a jump right before its label.
-fn cleanup_structure(nodes: &mut Vec<Node>, kept: std::collections::HashSet<u64>, ir: &FunctionIr) {
+fn cleanup_structure(nodes: &mut Vec<Node>, kept: rustc_hash::FxHashSet<u64>, ir: &FunctionIr) {
     let prune = |nodes: &mut Vec<Node>| {
         let mut used = kept.clone();
         collect_targets(nodes, &mut used);
@@ -269,7 +269,7 @@ fn by_dominance(ir: &FunctionIr) -> Option<Vec<Node>> {
         return None;
     };
     // Code the entry does not reach keeps its label, which names where it starts.
-    let entries: std::collections::HashSet<u64> = graph.entries().into_iter().collect();
+    let entries: rustc_hash::FxHashSet<u64> = graph.entries().into_iter().collect();
     // Two settings often structure the function the same way, and the
     // second of them can never win. A hash stands for each structuring, so
     // that a large function is not kept once per setting.
@@ -391,7 +391,7 @@ fn labels_resolve(ir: &FunctionIr, nodes: &[Node]) -> bool {
     }
     let mut found = Vec::new();
     labels(nodes, &mut found);
-    let mut targets = std::collections::HashSet::new();
+    let mut targets = rustc_hash::FxHashSet::default();
     collect_targets(nodes, &mut targets);
     targets
         .iter()
@@ -449,13 +449,13 @@ pub fn structure(ir: &FunctionIr) -> Vec<Node> {
 /// The blocks only an indirect jump can enter: nothing branches or falls
 /// through into them, so they keep a label instead of being pruned. Padding
 /// that only traps is left out.
-fn indirect_entries(ir: &FunctionIr) -> std::collections::HashSet<u64> {
+fn indirect_entries(ir: &FunctionIr) -> rustc_hash::FxHashSet<u64> {
     let indirect = ir
         .blocks
         .iter()
         .any(|block| matches!(block.stmts.last(), Some(Stmt::BrIndirect { .. })));
     if !indirect {
-        return std::collections::HashSet::new();
+        return rustc_hash::FxHashSet::default();
     }
     let mut seen = vec![false; ir.blocks.len()];
     let mut pending = vec![0];
@@ -481,7 +481,7 @@ fn indirect_entries(ir: &FunctionIr) -> std::collections::HashSet<u64> {
 }
 
 fn structure_with(ir: &FunctionIr, reordered: bool) -> Vec<Node> {
-    let index: HashMap<u64, usize> = ir
+    let index: FxHashMap<u64, usize> = ir
         .blocks
         .iter()
         .enumerate()

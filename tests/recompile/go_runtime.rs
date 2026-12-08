@@ -45,9 +45,14 @@ fn integer_runtime_results_used_as_pointers_are_typed_once() {
             (0x1000, "runtime_word".into()),
             (0x2000, "runtime_consume_pointer".into()),
         ]
-        .into(),
-        function_parameters: [(0x2000, vec![CType::pointer_to(CType::Void)])].into(),
-        function_returns: [(0x1000, CType::U64), (0x2000, CType::Void)].into(),
+        .into_iter()
+        .collect(),
+        function_parameters: [(0x2000, vec![CType::pointer_to(CType::Void)])]
+            .into_iter()
+            .collect(),
+        function_returns: [(0x1000, CType::U64), (0x2000, CType::Void)]
+            .into_iter()
+            .collect(),
         ..Default::default()
     };
     let code = vlk::render::render(&ir, &[], &symbols, &[]);
@@ -115,8 +120,10 @@ fn runtime_pointer_return_variables_keep_their_pointer_type() {
             }],
         });
         let symbols = vlk::render::Symbols {
-            functions: [(0x1000, "runtime_allocate".into())].into(),
-            function_returns: [(0x1000, CType::pointer_to(CType::Void))].into(),
+            functions: [(0x1000, "runtime_allocate".into())].into_iter().collect(),
+            function_returns: [(0x1000, CType::pointer_to(CType::Void))]
+                .into_iter()
+                .collect(),
             ..Default::default()
         };
         let code = vlk::render::render(&ir, &[], &symbols, &[]);
@@ -198,10 +205,11 @@ fn go_spilled_pointer_arguments_preserve_full_and_partial_writes() {
                 Convention::Aapcs64
             };
             let symbols = vlk::render::Symbols {
-                functions: [(0x1000, "consume_pointer".into())].into(),
+                functions: [(0x1000, "consume_pointer".into())].into_iter().collect(),
                 function_parameters: [(0x1000, vec![CType::pointer_to(CType::Void), CType::I64])]
-                    .into(),
-                function_returns: [(0x1000, CType::Void)].into(),
+                    .into_iter()
+                    .collect(),
+                function_returns: [(0x1000, CType::Void)].into_iter().collect(),
                 ..Default::default()
             };
             let code = vlk::render::render(&ir, &[], &symbols, &[]);

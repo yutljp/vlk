@@ -791,8 +791,8 @@ fn printed_promoted_slots_survive_recursive_calls() {
     vlk::passes::copies::copy_propagate_guarded(&mut ir);
     vlk::passes::dce::dce(&mut ir);
     let symbols = vlk::render::Symbols {
-        functions: [(0x1000, "frame_helper".into())].into(),
-        function_returns: [(0x1000, CType::U64)].into(),
+        functions: [(0x1000, "frame_helper".into())].into_iter().collect(),
+        function_returns: [(0x1000, CType::U64)].into_iter().collect(),
         ..Default::default()
     };
     let code = vlk::render::render(&ir, &[], &symbols, &[]);
@@ -951,8 +951,9 @@ fn printed_call_slots_execute_stack_arguments_and_address_writes() {
                     "frame_seven".into()
                 },
             )]
-            .into(),
-            function_returns: [(0x1000, CType::U64)].into(),
+            .into_iter()
+            .collect(),
+            function_returns: [(0x1000, CType::U64)].into_iter().collect(),
             ..Default::default()
         };
         let code = vlk::render::render(&ir, &[], &symbols, &[]);

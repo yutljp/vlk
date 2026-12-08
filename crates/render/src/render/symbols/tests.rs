@@ -6,13 +6,13 @@ fn reserving_a_name_reserves_its_short_and_sanitized_forms() {
     symbols.reserve_name("plain_name");
     assert_eq!(
         symbols.reserved_names,
-        HashSet::from(["plain_name".to_owned()])
+        FxHashSet::from_iter(["plain_name".to_owned()])
     );
     let mut symbols = Symbols::default();
     symbols.reserve_name("<a::Kind as b::Show>::fmt");
     assert_eq!(
         symbols.reserved_names,
-        HashSet::from([
+        FxHashSet::from_iter([
             "<a::Kind as b::Show>::fmt".to_owned(),
             "_a__Kind_as_b__Show___fmt".to_owned(),
             "Kind::fmt".to_owned(),
@@ -24,21 +24,21 @@ fn reserving_a_name_reserves_its_short_and_sanitized_forms() {
 #[test]
 fn macho_names_strip_one_prefix_only_when_safe() {
     let mut symbols = Symbols {
-        functions: HashMap::from([
+        functions: FxHashMap::from_iter([
             (1, "_plain".into()),
             (2, "__double".into()),
             (3, "_int".into()),
             (4, "_1digit".into()),
             (5, "_taken".into()),
         ]),
-        import_slots: HashMap::from([(6, "_memcpy".into())]),
-        library_prototypes: HashMap::from([(
+        import_slots: FxHashMap::from_iter([(6, "_memcpy".into())]),
+        library_prototypes: FxHashMap::from_iter([(
             "_memcpy".into(),
             vlk_prototypes::prototypes::of("memcpy", false)
                 .unwrap()
                 .clone(),
         )]),
-        data: HashMap::from([(7, "taken".into()), (8, "_object".into())]),
+        data: FxHashMap::from_iter([(7, "taken".into()), (8, "_object".into())]),
         ..Default::default()
     };
     symbols.use_macho_c_names();
@@ -89,37 +89,40 @@ fn macho_names_strip_one_prefix_only_when_safe() {
 #[test]
 fn shared_names_follow_the_tables_once_told_of_a_change() {
     let mut symbols = Symbols {
-        functions: HashMap::from([(0x40, "ns::run".to_owned())]),
-        import_slots: HashMap::from([(0x50, "puts".to_owned())]),
-        data: HashMap::from([(0x60, "table.1".to_owned())]),
+        functions: FxHashMap::from_iter([(0x40, "ns::run".to_owned())]),
+        import_slots: FxHashMap::from_iter([(0x50, "puts".to_owned())]),
+        data: FxHashMap::from_iter([(0x60, "table.1".to_owned())]),
         ..Default::default()
     };
     assert_eq!(
         symbols.shared().functions,
-        HashSet::from(["ns__run".to_owned()])
+        FxHashSet::from_iter(["ns__run".to_owned()])
     );
     assert_eq!(
         symbols.written().functions,
-        HashSet::from(["ns::run".to_owned()])
+        FxHashSet::from_iter(["ns::run".to_owned()])
     );
     assert_eq!(
         symbols.shared().import_slots,
-        HashSet::from(["puts".to_owned()])
+        FxHashSet::from_iter(["puts".to_owned()])
     );
-    assert_eq!(symbols.shared().data, HashSet::from(["table_1".to_owned()]));
+    assert_eq!(
+        symbols.shared().data,
+        FxHashSet::from_iter(["table_1".to_owned()])
+    );
     assert_eq!(
         symbols.written().data,
-        HashSet::from(["table.1".to_owned()])
+        FxHashSet::from_iter(["table.1".to_owned()])
     );
     symbols.functions.insert(0x40, "renamed".to_owned());
     symbols.renamed();
     assert_eq!(
         symbols.shared().functions,
-        HashSet::from(["renamed".to_owned()])
+        FxHashSet::from_iter(["renamed".to_owned()])
     );
     assert_eq!(
         symbols.written().functions,
-        HashSet::from(["renamed".to_owned()])
+        FxHashSet::from_iter(["renamed".to_owned()])
     );
 }
 
@@ -129,7 +132,7 @@ fn source_names_reserve_their_emitted_forms() {
     symbols.reserve_name("root::module::Type::method(int)");
     assert_eq!(
         symbols.reserved_names,
-        HashSet::from([
+        FxHashSet::from_iter([
             "root::module::Type::method(int)".to_owned(),
             "root__module__Type__method_int_".to_owned(),
             "Type::method".to_owned(),
@@ -141,16 +144,16 @@ fn source_names_reserve_their_emitted_forms() {
 #[test]
 fn reserving_aliases_preserves_symbol_bindings() {
     let mut symbols = Symbols {
-        functions: HashMap::from([(0x40, "original".to_owned())]),
-        import_slots: HashMap::from([(0x40, "imported".to_owned())]),
-        data: HashMap::from([(0x40, "object".to_owned())]),
+        functions: FxHashMap::from_iter([(0x40, "original".to_owned())]),
+        import_slots: FxHashMap::from_iter([(0x40, "imported".to_owned())]),
+        data: FxHashMap::from_iter([(0x40, "object".to_owned())]),
         ..Default::default()
     };
     symbols.reserve_name("vlk_x86_fs_base");
     symbols.reserve_name("vlk_x86_fs_base");
     assert_eq!(
         symbols.reserved_names,
-        HashSet::from(["vlk_x86_fs_base".to_owned()])
+        FxHashSet::from_iter(["vlk_x86_fs_base".to_owned()])
     );
     assert_eq!(symbols.functions[&0x40], "original");
     assert_eq!(symbols.import_slots[&0x40], "imported");

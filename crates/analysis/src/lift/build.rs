@@ -1,4 +1,4 @@
-use std::collections::{HashMap, HashSet};
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use vlk_base::error::LiftError;
 use vlk_base::target::Isa;
@@ -63,7 +63,7 @@ fn end<M: Machine>(
     start: u64,
     stmts: Vec<Stmt>,
     carried: &Carried,
-    exits: &mut HashMap<u64, Exit>,
+    exits: &mut FxHashMap<u64, Exit>,
 ) -> Block {
     let state = &machine.out().flags;
     let (pending, touched) = (state.pending.clone(), state.touched);
@@ -81,7 +81,7 @@ pub(super) fn lift_continuing<M: Machine>(
     addr: u64,
     bytes: &[u8],
     decode: Decoder<'_, M::Instruction>,
-    extra_targets: &HashSet<u64>,
+    extra_targets: &FxHashSet<u64>,
 ) -> Result<Vec<Block>, LiftError> {
     let image = &program.image;
     let mut pulled = exits::ContinuedCode::new();
@@ -127,7 +127,7 @@ fn decode_with_fragments<M: Machine>(
             decoded.extend(decode(bytes, *start).0);
         }
     }
-    let mut included = HashSet::new();
+    let mut included = FxHashSet::default();
     let mut scanned = 0;
     while scanned < decoded.len() {
         let reached: Vec<(u64, u64)> = decoded[scanned..]
@@ -156,7 +156,7 @@ fn build_carrying<M: Machine>(
     start: u64,
     decoded: &[Decoded<M::Instruction>],
     stop: Option<String>,
-    extra_targets: &HashSet<u64>,
+    extra_targets: &FxHashSet<u64>,
 ) -> Result<(Vec<Block>, exits::ContinuedCode), LiftError> {
     let image = &program.image;
     let none = Carried::default();
@@ -209,7 +209,7 @@ fn build_carrying<M: Machine>(
     Ok((blocks, pulled))
 }
 
-type BuiltBlocks = (Vec<Block>, HashMap<u64, Exit>, exits::ContinuedCode);
+type BuiltBlocks = (Vec<Block>, FxHashMap<u64, Exit>, exits::ContinuedCode);
 
 #[expect(
     clippy::too_many_arguments,
@@ -222,17 +222,17 @@ fn build<M: Machine>(
     start: u64,
     decoded: &[Decoded<M::Instruction>],
     stop: Option<String>,
-    extra_targets: &HashSet<u64>,
+    extra_targets: &FxHashSet<u64>,
     carried: &Carried,
 ) -> Result<BuiltBlocks, LiftError> {
     let image = &program.image;
-    let mut exits = HashMap::new();
-    let mut ends = HashMap::new();
-    let mut passed: HashMap<u64, u64> = HashMap::new();
+    let mut exits = FxHashMap::default();
+    let mut ends = FxHashMap::default();
+    let mut passed: FxHashMap<u64, u64> = FxHashMap::default();
     if decoded.is_empty() {
         return Err(LiftError::NoInstructions);
     }
-    let mut targets: HashSet<u64> = decoded
+    let mut targets: FxHashSet<u64> = decoded
         .iter()
         .filter_map(|d| machine.branch_target(&d.instruction, d.pc))
         .collect();

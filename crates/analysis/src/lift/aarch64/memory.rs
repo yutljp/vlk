@@ -284,7 +284,7 @@ pub(super) fn lift_pair(lifter: &mut Lifter, ops: [Operand; 4], store: MemoryAcc
         let b = match destination(ops[0]) {
             Some(first)
                 if {
-                    let mut read = std::collections::HashSet::new();
+                    let mut read = rustc_hash::FxHashSet::default();
                     vlk_ir::ir::visit::collect_reads(&b, &mut read);
                     read.contains(&first.index)
                 } =>

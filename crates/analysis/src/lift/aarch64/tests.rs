@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use rustc_hash::FxHashSet;
 
 #[test]
 fn the_undefined_word_of_go_decodes_as_a_trap_and_other_unknown_words_do_not() {
@@ -27,7 +27,7 @@ fn lifted(words: &[u32]) -> FunctionIr {
     let size = code.len() as u64;
     let program = vlk_program::program::Program::new(Image::from_code(Isa::AArch64, 0, code));
     let mut ir = FunctionIr::single_block(Isa::AArch64, Vec::new());
-    ir.blocks = crate::lift::lift(&program, 0, size, &HashSet::new()).expect("decoded lift");
+    ir.blocks = crate::lift::lift(&program, 0, size, &FxHashSet::default()).expect("decoded lift");
     ir
 }
 
@@ -54,7 +54,7 @@ fn calling_a_sequence(name: Option<&str>, words: &[u32]) -> FunctionIr {
         },
     );
     let mut ir = FunctionIr::single_block(Isa::AArch64, Vec::new());
-    ir.blocks = crate::lift::lift(&program, 0, 12, &HashSet::new()).expect("decoded lift");
+    ir.blocks = crate::lift::lift(&program, 0, 12, &FxHashSet::default()).expect("decoded lift");
     ir
 }
 

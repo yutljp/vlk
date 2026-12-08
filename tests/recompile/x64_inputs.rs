@@ -65,7 +65,8 @@ fn printed_x64_inputs_exclude_dead_reads_and_unused_call_positions() {
             (last, "last_input".into()),
             (partial, "partial_input".into()),
         ]
-        .into(),
+        .into_iter()
+        .collect(),
         ..Default::default()
     };
     let mut text = String::from(HEADER);

@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use rustc_hash::FxHashSet;
 
 use super::{decode, function_starts, text};
 use vlk_base::target::Isa;
@@ -41,7 +41,7 @@ fn lifted(bytes: Vec<u8>) -> FunctionIr {
     let size = bytes.len() as u64;
     let program = vlk_program::program::Program::new(Image::from_code(Isa::RiscV64, 0x1000, bytes));
     let mut ir = FunctionIr::single_block(Isa::RiscV64, Vec::new());
-    ir.blocks = crate::lift::lift(&program, 0x1000, size, &HashSet::new()).unwrap();
+    ir.blocks = crate::lift::lift(&program, 0x1000, size, &FxHashSet::default()).unwrap();
     ir
 }
 
@@ -227,7 +227,7 @@ fn the_global_pointer_is_read_from_the_startup_code() {
         &vlk_program::program::Program::new(later),
         0x1000,
         8,
-        &HashSet::new(),
+        &FxHashSet::default(),
     )
     .unwrap();
     assert!(ir.render().contains("#0x2810"), "{}", ir.render());

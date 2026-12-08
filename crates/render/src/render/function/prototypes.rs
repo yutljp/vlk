@@ -1,4 +1,5 @@
-use std::collections::{BTreeSet, HashMap};
+use rustc_hash::FxHashMap;
+use std::collections::BTreeSet;
 
 use super::{CType, FunctionIr, declaration, unused_signature, variables};
 use crate::render::symbols::FunctionSymbols;
@@ -13,7 +14,7 @@ pub(super) struct Input<'a> {
     pub(super) mentions: &'a variables::Mentions<'a>,
     pub(super) code_names: &'a rustc_hash::FxHashSet<&'a str>,
     pub(super) taken: &'a BTreeSet<String>,
-    pub(super) call_returns_used: &'a HashMap<String, bool>,
+    pub(super) call_returns_used: &'a FxHashMap<String, bool>,
 }
 
 pub(super) fn callees(input: &Input<'_>) -> String {
@@ -57,7 +58,7 @@ pub(super) fn callees(input: &Input<'_>) -> String {
     }
     // The callees whose calls are printed with their declarations are
     // declared as their debug information declares them.
-    let mut declared_callees: HashMap<String, String> = ir
+    let mut declared_callees: FxHashMap<String, String> = ir
         .callee_signatures
         .iter()
         .filter_map(|(target, signature)| {
@@ -179,7 +180,7 @@ pub(super) fn callees(input: &Input<'_>) -> String {
                     &types.ret
                 };
                 let parameters = if types.params.iter().any(vlk_types::types::promoted_parameter) {
-                    unused_signature(&types.params, &mut std::collections::HashSet::<String>::new())
+                    unused_signature(&types.params, &mut rustc_hash::FxHashSet::<String>::default())
                 } else {
                     String::new()
                 };
@@ -212,7 +213,7 @@ pub(super) fn callees(input: &Input<'_>) -> String {
                         }
                     })
                     .collect();
-                let params = unused_signature(&ordered, &mut std::collections::HashSet::<String>::new());
+                let params = unused_signature(&ordered, &mut rustc_hash::FxHashSet::<String>::default());
                 return format!("{};\n", declaration(ret, &format!("{taken}({params})")));
             }
             if body.contains(&format!("{taken}(")) {

@@ -44,7 +44,7 @@ pub(super) struct Interfaces {
     /// The fixtures, functions and option names the command line,
     /// JavaScript and MCP server were compared on: they reach the library's
     /// emulation, so another input of the same shape shows nothing new.
-    compared: std::collections::HashSet<(PathBuf, String, Vec<String>)>,
+    compared: rustc_hash::FxHashSet<(PathBuf, String, Vec<String>)>,
     engine: vlk::script::Engine,
     child: Child,
     input: Option<ChildStdin>,
@@ -62,7 +62,7 @@ impl Interfaces {
         let input = child.stdin.take().expect("MCP input");
         let output = BufReader::new(child.stdout.take().expect("MCP output"));
         Self {
-            compared: std::collections::HashSet::new(),
+            compared: rustc_hash::FxHashSet::default(),
             engine: vlk::script::Engine::new().expect("JavaScript engine"),
             child,
             input: Some(input),

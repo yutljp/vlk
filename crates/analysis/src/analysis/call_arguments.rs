@@ -1,4 +1,4 @@
-use std::collections::{HashMap, HashSet};
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use vlk_ir::ir::{BinOp, Block, Expr, FunctionIr, Stmt};
 use vlk_types::types::abi::LayoutKind;
@@ -33,7 +33,7 @@ pub(crate) fn system_call_arguments(
     registers.get(1..(arity + 1).min(registers.len()))
 }
 
-fn collect_used(expr: &Expr, out: &mut HashSet<u16>) {
+fn collect_used(expr: &Expr, out: &mut FxHashSet<u16>) {
     match expr {
         Expr::Load { addr, .. } => match addr.as_ref() {
             Expr::Reg { .. } => {}
@@ -62,8 +62,8 @@ fn collect_used(expr: &Expr, out: &mut HashSet<u16>) {
 fn incoming_arguments(
     ir: &FunctionIr,
     types: Option<&vlk_loader::loader::dwarf::FunctionTypes>,
-) -> HashSet<u16> {
-    let mut incoming: HashSet<u16> = ir.params.iter().map(|param| param.index).collect();
+) -> FxHashSet<u16> {
+    let mut incoming: FxHashSet<u16> = ir.params.iter().map(|param| param.index).collect();
     if ir.convention == Convention::Win64
         && let Some(types) = types.filter(|types| !abi::has_aggregate(types))
     {
@@ -82,13 +82,13 @@ fn incoming_arguments(
     incoming
 }
 
-type Constants = HashMap<u16, u64>;
+type Constants = FxHashMap<u16, u64>;
 
 fn constants_left(blocks: &[Block]) -> Vec<Constants> {
     blocks
         .iter()
         .map(|block| {
-            let mut constants = Constants::new();
+            let mut constants = Constants::default();
             for stmt in &block.stmts {
                 for register in vlk_ir::ir::visit::statement_registers(stmt).0 {
                     constants.remove(&register);
@@ -145,7 +145,7 @@ pub(super) fn set_up_arguments(
     }
     // What each block leaves written, for the blocks it jumps to: a call
     // can follow, as in an epilogue shared by tail calls.
-    let mut exits: Vec<HashSet<u16>> = vec![HashSet::new(); ir.blocks.len()];
+    let mut exits: Vec<FxHashSet<u16>> = vec![FxHashSet::default(); ir.blocks.len()];
     for (position, block) in ir.blocks.iter_mut().enumerate() {
         let mut written = if position == 0 && ir.convention == Convention::Win64 {
             incoming.clone()
@@ -161,10 +161,10 @@ pub(super) fn set_up_arguments(
                 .copied()
                 .collect()
         } else {
-            HashSet::new()
+            FxHashSet::default()
         };
-        let mut constants = Constants::new();
-        let mut touched: HashSet<u16> = HashSet::new();
+        let mut constants = Constants::default();
+        let mut touched: FxHashSet<u16> = FxHashSet::default();
         for stmt in &mut block.stmts {
             touched.extend(vlk_ir::ir::visit::statement_registers(stmt).0);
             let assigned = match stmt {
@@ -195,7 +195,7 @@ pub(super) fn set_up_arguments(
                 ..
             } = stmt
             else {
-                let mut reads = HashSet::new();
+                let mut reads = FxHashSet::default();
                 for operand in stmt.operands() {
                     collect_used(operand, &mut reads);
                 }
@@ -206,7 +206,7 @@ pub(super) fn set_up_arguments(
                 continue;
             };
             if let Some(through) = through {
-                let mut read = HashSet::new();
+                let mut read = FxHashSet::default();
                 vlk_ir::ir::visit::collect_reads(through, &mut read);
                 written.retain(|register| !read.contains(register));
             }

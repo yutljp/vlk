@@ -1,13 +1,13 @@
 //! The names a function may not give a variable: its own, over the sets
 //! every function of the binary shares.
 
-use std::collections::HashSet;
+use rustc_hash::FxHashSet;
 
 pub(crate) trait Taken {
     fn take(&mut self, name: String) -> bool;
 }
 
-impl Taken for HashSet<String> {
+impl Taken for FxHashSet<String> {
     fn take(&mut self, name: String) -> bool {
         self.insert(name)
     }
@@ -17,13 +17,13 @@ impl Taken for HashSet<String> {
 /// for each function costs more than the function.
 #[derive(Clone, Default)]
 pub(crate) struct Names<'shared> {
-    shared: Vec<&'shared HashSet<String>>,
-    own: HashSet<String>,
+    shared: Vec<&'shared FxHashSet<String>>,
+    own: FxHashSet<String>,
 }
 
 impl<'shared> Names<'shared> {
     pub(crate) fn over(
-        shared: impl IntoIterator<Item = &'shared HashSet<String>>,
+        shared: impl IntoIterator<Item = &'shared FxHashSet<String>>,
         own: impl IntoIterator<Item = String>,
     ) -> Self {
         Self {
@@ -85,10 +85,10 @@ mod tests {
 
     #[test]
     fn names_behave_as_one_set_of_their_own_and_shared_names() {
-        let first = HashSet::from(["main".to_owned(), "puts".to_owned()]);
-        let second = HashSet::from(["table".to_owned()]);
+        let first = FxHashSet::from_iter(["main".to_owned(), "puts".to_owned()]);
+        let second = FxHashSet::from_iter(["table".to_owned()]);
         let mut names = Names::over([&first, &second], ["v1".to_owned()]);
-        let mut plain: HashSet<String> = first
+        let mut plain: FxHashSet<String> = first
             .iter()
             .chain(&second)
             .cloned()

@@ -10,9 +10,10 @@ pub use cache::Location as CacheLocation;
 #[cfg(test)]
 use indicators::ioc_api_kind;
 
+use rustc_hash::FxHashMap;
 use std::borrow::Cow;
+use std::collections::BTreeMap;
 use std::collections::hash_map::Entry;
-use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 use std::time::{Instant, SystemTime};
@@ -81,7 +82,7 @@ impl Default for SignatureOptions {
 /// Loaded binaries, kept across calls so repeated queries reuse the analysis.
 #[derive(Default)]
 pub struct Session {
-    binaries: HashMap<(PathBuf, OpenOptions, SignatureOptions), Binary>,
+    binaries: FxHashMap<(PathBuf, OpenOptions, SignatureOptions), Binary>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
@@ -104,7 +105,7 @@ pub struct Binary {
     stamp: std::sync::Mutex<cache::Stamp>,
     string_decoding: bool,
     instruction_addresses: bool,
-    decoded_strings: HashMap<u64, Vec<crate::eval::emulation::DecodedString>>,
+    decoded_strings: FxHashMap<u64, Vec<crate::eval::emulation::DecodedString>>,
     navigation: Option<crate::xrefs::Index>,
     similarity: Option<crate::similar::Index>,
     path: PathBuf,
@@ -120,8 +121,8 @@ pub struct Binary {
     symbolic_identifications: OnceLock<BTreeMap<u64, crate::loader::library::Evidence>>,
     symbols: render::Symbols,
     data_ranges: Vec<(u64, u64)>,
-    analyses: HashMap<u64, Result<Analysis, LiftError>>,
-    shared_analyses: HashMap<u64, Result<Analysis, LiftError>>,
+    analyses: FxHashMap<u64, Result<Analysis, LiftError>>,
+    shared_analyses: FxHashMap<u64, Result<Analysis, LiftError>>,
 }
 
 pub struct Failure {
@@ -732,7 +733,7 @@ fn call_records(ir: &crate::ir::FunctionIr) -> (Vec<serde_json::Value>, Vec<(usi
 }
 
 fn cached<'a>(
-    analyses: &'a mut HashMap<u64, Result<Analysis, LiftError>>,
+    analyses: &'a mut FxHashMap<u64, Result<Analysis, LiftError>>,
     program: &Program,
     function: &Function,
     deadline: Option<Instant>,

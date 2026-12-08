@@ -277,7 +277,7 @@ fn reciprocal_matchers_keep_their_certified_expression_shapes() {
 
 #[test]
 fn multiply_back_remainder_matchers_preserve_symbolic_dividends() {
-    use std::collections::HashSet;
+    use rustc_hash::FxHashSet;
 
     if !Proofs::available() {
         return;
@@ -359,12 +359,12 @@ fn multiply_back_remainder_matchers_preserve_symbolic_dividends() {
                         ),
                     ));
                     let mut replacements = vec![(0, quotient.clone())];
-                    let mut consumed = HashSet::new();
+                    let mut consumed = FxHashSet::default();
                     apply_remainder_follows(
                         &statements,
                         &mut consumed,
                         &mut replacements,
-                        &mut HashSet::new(),
+                        &mut FxHashSet::default(),
                         &mut Vec::new(),
                         &mut Vec::new(),
                     );

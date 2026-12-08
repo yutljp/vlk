@@ -225,7 +225,7 @@ pub(crate) fn fold_header(
     lhs: &Expr,
     rhs: &Expr,
     body: &[Node],
-    elsewhere: &std::collections::HashSet<u16>,
+    elsewhere: &rustc_hash::FxHashSet<u16>,
 ) -> (Vec<Node>, Expr, Expr) {
     if prefix.is_empty() {
         return (prefix, lhs.clone(), rhs.clone());
@@ -238,7 +238,7 @@ pub(crate) fn fold_header(
         if !moves_value(value) {
             return (prefix, lhs.clone(), rhs.clone());
         }
-        let mut reads = std::collections::HashSet::new();
+        let mut reads = rustc_hash::FxHashSet::default();
         vlk_ir::ir::visit::collect_reads(value, &mut reads);
         if reads.contains(&dest.index) {
             return (prefix, lhs.clone(), rhs.clone());
@@ -248,11 +248,11 @@ pub(crate) fn fold_header(
         values.push((dest.index, value));
     }
     // The body must not read a temporary before it overwrites it.
-    let mut reads = std::collections::HashSet::new();
+    let mut reads = rustc_hash::FxHashSet::default();
     collect_node_reads(body, &mut reads);
     let killed: Option<u16> = body.first().and_then(|node| match node {
         Node::Stmt(Stmt::Assign { dest, value, .. }) => {
-            let mut own = std::collections::HashSet::new();
+            let mut own = rustc_hash::FxHashSet::default();
             vlk_ir::ir::visit::collect_reads(value, &mut own);
             (!own.contains(&dest.index)).then_some(dest.index)
         }
@@ -279,7 +279,7 @@ fn moves_value(value: &Expr) -> bool {
     }
 }
 
-fn collect_node_reads(nodes: &[Node], reads: &mut std::collections::HashSet<u16>) {
+fn collect_node_reads(nodes: &[Node], reads: &mut rustc_hash::FxHashSet<u16>) {
     for node in nodes {
         match node {
             Node::Stmt(stmt) => {
@@ -631,7 +631,7 @@ pub(super) fn ends(nodes: &[Node], break_leaves: bool) -> bool {
     }
 }
 
-pub(crate) fn collect_targets(nodes: &[Node], used: &mut std::collections::HashSet<u64>) {
+pub(crate) fn collect_targets(nodes: &[Node], used: &mut rustc_hash::FxHashSet<u64>) {
     for node in nodes {
         match node {
             Node::Stmt(Stmt::Brif { target, .. }) | Node::Stmt(Stmt::BrifFlags { target, .. }) => {
@@ -673,7 +673,7 @@ pub(crate) fn collect_targets(nodes: &[Node], used: &mut std::collections::HashS
     }
 }
 
-pub(crate) fn prune_labels(nodes: &mut Vec<Node>, used: &std::collections::HashSet<u64>) {
+pub(crate) fn prune_labels(nodes: &mut Vec<Node>, used: &rustc_hash::FxHashSet<u64>) {
     nodes.retain(|node| match node {
         Node::Label(address) => used.contains(address),
         _ => true,
@@ -716,12 +716,12 @@ pub(in crate::render) fn children_mut(node: &mut Node) -> Vec<&mut Vec<Node>> {
 /// After a test that leaves unless `n >= 1`, `i = 0; do { ...; i += 1; } while (i != n);`
 /// runs as `while (i < n)`. The body may change neither `i` nor `n` but at its last step.
 pub(crate) fn undo_loop_inversion(nodes: &mut Vec<Node>) {
-    invert_loops(nodes, &std::collections::HashSet::new());
+    invert_loops(nodes, &rustc_hash::FxHashSet::default());
 }
 
 /// The same, with `known` the registers an enclosing test leaves at least
 /// one.
-fn invert_loops(nodes: &mut Vec<Node>, known: &std::collections::HashSet<u16>) {
+fn invert_loops(nodes: &mut Vec<Node>, known: &rustc_hash::FxHashSet<u16>) {
     use vlk_ir::ir::{BinOp, Cond, Expr};
     let register = |expr: &Expr| match expr {
         Expr::Reg { index, .. } => Some(*index),
@@ -758,7 +758,7 @@ fn invert_loops(nodes: &mut Vec<Node>, known: &std::collections::HashSet<u16>) {
             known.insert(limit);
         }
         for child in children_mut(&mut nodes[index]) {
-            let mut inner = std::collections::HashSet::new();
+            let mut inner = rustc_hash::FxHashSet::default();
             if !known.is_empty() {
                 let mut written = rustc_hash::FxHashSet::default();
                 writes_in(child, &mut written);

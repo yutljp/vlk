@@ -52,8 +52,8 @@ fn thunk(isa: Isa, target: &str) -> (FunctionIr, vlk::render::Symbols) {
         }
     }
     let symbols = vlk::render::Symbols {
-        import_slots: [(0x2000, target.into())].into(),
-        library_prototypes: [(target.into(), prototype)].into(),
+        import_slots: [(0x2000, target.into())].into_iter().collect(),
+        library_prototypes: [(target.into(), prototype)].into_iter().collect(),
         ..Default::default()
     };
     (ir, symbols)

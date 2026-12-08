@@ -1,6 +1,6 @@
 use super::{breaks_out, children, children_mut, ends};
 use crate::render::structure::Node;
-use std::collections::HashMap;
+use rustc_hash::FxHashMap;
 use vlk_ir::ir::{Cond, Expr, Stmt};
 
 /// Places a continuation in the case that reaches it, letting the other
@@ -22,7 +22,7 @@ pub(crate) fn fold_switch_exits(nodes: &mut Vec<Node>) {
         if exits == 0 {
             continue;
         }
-        let mut targets = std::collections::HashSet::new();
+        let mut targets = rustc_hash::FxHashSet::default();
         for body in &bodies {
             super::collect_targets(body, &mut targets);
         }
@@ -134,7 +134,7 @@ pub(crate) fn order_switch_cases(nodes: &mut [Node]) {
                 position += 1;
             }
         }
-        let mut first = std::collections::HashMap::new();
+        let mut first = rustc_hash::FxHashMap::default();
         for (position, (_, body)) in arms.iter().enumerate() {
             for node in body {
                 let Node::Label(label) = node else {
@@ -151,7 +151,7 @@ pub(crate) fn order_switch_cases(nodes: &mut [Node]) {
                     ..
                 })) => first.get(target).copied(),
                 _ => {
-                    let mut targets = std::collections::HashSet::new();
+                    let mut targets = rustc_hash::FxHashSet::default();
                     super::collect_targets(body, &mut targets);
                     targets
                         .iter()
@@ -594,12 +594,12 @@ fn share_case_prefixes(node: &Node) -> Option<Node> {
 /// the default; `if (x == c) t` right before the switch is a case when `t` leaves. A `t`
 /// with a `break` for an enclosing loop is never taken.
 pub(crate) fn absorb_switch_tests(nodes: &mut Vec<Node>) {
-    let mut reads = HashMap::new();
+    let mut reads = FxHashMap::default();
     count_reads(nodes, &mut reads);
     absorb_switch_tests_in_nodes(nodes, &reads);
 }
 
-fn absorb_switch_tests_in_nodes(nodes: &mut Vec<Node>, reads: &HashMap<u16, usize>) {
+fn absorb_switch_tests_in_nodes(nodes: &mut Vec<Node>, reads: &FxHashMap<u16, usize>) {
     for node in nodes.iter_mut() {
         for body in children_mut(node) {
             absorb_switch_tests_in_nodes(body, reads);
@@ -620,7 +620,7 @@ fn absorb_switch_tests_in_nodes(nodes: &mut Vec<Node>, reads: &HashMap<u16, usiz
 
 /// `nodes[index]` sets `v = x - k` and `nodes[index + 1]` checks `v`'s
 /// bound around a switch on `x`.
-fn absorb_bounds_check(nodes: &mut Vec<Node>, index: usize, reads: &HashMap<u16, usize>) -> bool {
+fn absorb_bounds_check(nodes: &mut Vec<Node>, index: usize, reads: &FxHashMap<u16, usize>) -> bool {
     let Node::Stmt(Stmt::Assign { dest, value, .. }) = &nodes[index] else {
         return false;
     };
@@ -737,8 +737,8 @@ fn narrowed(expr: &Expr) -> Expr {
     }
 }
 
-fn count_reads(nodes: &[Node], counts: &mut HashMap<u16, usize>) {
-    fn count_expr_reads(value: &Expr, counts: &mut HashMap<u16, usize>) {
+fn count_reads(nodes: &[Node], counts: &mut FxHashMap<u16, usize>) {
+    fn count_expr_reads(value: &Expr, counts: &mut FxHashMap<u16, usize>) {
         if let Expr::Reg { index, .. } = value {
             *counts.entry(*index).or_default() += 1;
         }

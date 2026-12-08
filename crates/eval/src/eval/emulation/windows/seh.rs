@@ -1,6 +1,6 @@
 mod unwind;
 
-use std::collections::{HashMap, HashSet};
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use vlk_analysis::ssa::ranges::Fact;
 use vlk_base::target::Isa;
@@ -17,8 +17,8 @@ pub(in crate::eval::emulation) struct Exception {
 }
 
 pub(super) struct State {
-    registers: HashMap<u16, u64>,
-    facts: HashMap<u16, Fact>,
+    registers: FxHashMap<u16, u64>,
+    facts: FxHashMap<u16, Fact>,
 }
 
 struct Context {
@@ -40,7 +40,7 @@ fn put(bytes: &mut [u8], offset: usize, value: u64, width: u8) {
         .copy_from_slice(&value.to_le_bytes()[..usize::from(width)]);
 }
 
-fn context_word(memory: &HashMap<u64, u8>, address: u64, width: u8) -> u64 {
+fn context_word(memory: &FxHashMap<u64, u8>, address: u64, width: u8) -> u64 {
     let mut bytes = [0; 8];
     for offset in 0..width {
         bytes[usize::from(offset)] = *memory
@@ -303,7 +303,7 @@ impl Runner<'_> {
         if let Err(stop) = self.memory_error() {
             return Err(stop);
         }
-        let mut visited = HashSet::new();
+        let mut visited = FxHashSet::default();
         let stack_end = self.machine.load(teb + 4, 4);
         let stack_start = self.machine.load(teb + 8, 4);
         while frame != u64::from(u32::MAX) {

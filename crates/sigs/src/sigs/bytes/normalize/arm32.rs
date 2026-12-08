@@ -1,6 +1,6 @@
 //! Conservative A32 normalization; Thumb and PC-relative data are not accepted.
 
-use std::collections::HashSet;
+use rustc_hash::FxHashSet;
 
 use yaxpeax_arch::{Decoder as _, ReaderBuilder};
 use yaxpeax_arm::armv7::{InstDecoder, Opcode, Operand, RegShift, RegShiftStyle};
@@ -11,7 +11,7 @@ pub(super) fn normalize(
     body: &mut Body,
     addr: u64,
     end: u64,
-    relocated: &HashSet<usize>,
+    relocated: &FxHashSet<usize>,
     information: &mut usize,
 ) -> bool {
     if !body.bytes.len().is_multiple_of(4) || end > u64::from(u32::MAX) {

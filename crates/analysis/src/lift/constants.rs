@@ -1,20 +1,20 @@
-use std::collections::{HashMap, HashSet};
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use vlk_ir::ir::{Block, Expr, Stmt};
 use vlk_loader::loader::Image;
 
-pub(super) type Known = HashMap<u16, u64>;
+pub(super) type Known = FxHashMap<u16, u64>;
 
 type Slot = (u16, u64);
 
 #[derive(Clone, Default, PartialEq)]
 pub(super) struct Facts {
     pub registers: Known,
-    slots: HashMap<Slot, u64>,
+    slots: FxHashMap<Slot, u64>,
     /// For each frame register, the lowest offset from it whose address
     /// the code has taken: what lies from there on may be written through
     /// the address.
-    taken: HashMap<u16, u64>,
+    taken: FxHashMap<u16, u64>,
 }
 
 impl Facts {
@@ -222,7 +222,7 @@ type Reached = Vec<Option<Facts>>;
 fn solve(
     image: &Image,
     blocks: &[Block],
-    extra_targets: &HashSet<u64>,
+    extra_targets: &FxHashSet<u64>,
     rules: &Rules,
     kept: &Facts,
 ) -> (Reached, Reached) {
@@ -278,9 +278,9 @@ fn solve(
 pub(super) fn entries(
     image: &Image,
     blocks: &[Block],
-    extra_targets: &HashSet<u64>,
+    extra_targets: &FxHashSet<u64>,
     rules: &Rules,
-) -> HashMap<u64, Facts> {
+) -> FxHashMap<u64, Facts> {
     let (begins, ends) = solve(image, blocks, extra_targets, rules, &Facts::default());
     let mut kept = Facts::default();
     for register in rules.fixed {

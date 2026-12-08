@@ -2,7 +2,7 @@
 //! only where its width and sign agree between Linux on x86-64 and `AArch64` and macOS
 //! on arm64.
 
-use std::collections::HashMap;
+use rustc_hash::FxHashMap;
 use std::sync::OnceLock;
 
 use vlk_ir::ir::Stmt;
@@ -159,7 +159,7 @@ pub fn va_list_counterpart(name: &str) -> Option<(&'static str, &'static str)> {
     None
 }
 
-type Table = HashMap<&'static str, Prototype>;
+type Table = FxHashMap<&'static str, Prototype>;
 
 fn table(declarations: &'static [&'static str]) -> Table {
     declarations
@@ -169,7 +169,7 @@ fn table(declarations: &'static [&'static str]) -> Table {
 }
 
 fn library(name: &str) -> Option<&'static Prototype> {
-    static TABLE: OnceLock<HashMap<&'static str, (Prototype, OnceLock<Prototype>)>> =
+    static TABLE: OnceLock<FxHashMap<&'static str, (Prototype, OnceLock<Prototype>)>> =
         OnceLock::new();
     let functions = TABLE.get_or_init(|| {
         table(LIBRARY)

@@ -89,7 +89,7 @@ pub struct InlineFunction {
 }
 
 use expr::condition;
-use std::collections::HashMap;
+use rustc_hash::FxHashMap;
 use vlk_arch::arch::stack_pointer;
 
 use crate::render::expr::Ctx;
@@ -134,7 +134,7 @@ pub fn project_locals(
     let roles = naming::roles::infer(ir, &Symbols::default());
     let locals =
         locals::stack_locals_with_roles(ir, &frames, &types, &Symbols::default(), &roles, &[]);
-    let mut seen = std::collections::HashSet::new();
+    let mut seen = rustc_hash::FxHashSet::default();
     locals
         .declarations
         .iter()

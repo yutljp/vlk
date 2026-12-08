@@ -1,4 +1,4 @@
-use std::collections::{HashMap, HashSet};
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use gimli::{Dwarf, EndianSlice, RunTimeEndian, SectionId};
 
@@ -6,9 +6,9 @@ use crate::loader::Image;
 
 /// Mach-O uses native section names for the declaration that distinguishes a
 /// variadic stack cursor from a named stack argument's address.
-pub fn functions(image: &Image) -> HashMap<u64, usize> {
-    let mut found = HashMap::new();
-    let mut conflicts = HashSet::new();
+pub fn functions(image: &Image) -> FxHashMap<u64, usize> {
+    let mut found = FxHashMap::default();
+    let mut conflicts = FxHashSet::default();
     if !vlk_base::target::apple_arm64(image.isa, image.format)
         || image.byte_order() != Some(object::Endianness::Little)
     {

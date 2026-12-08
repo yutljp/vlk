@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use rustc_hash::FxHashSet;
 
 use vlk_base::error::LiftError;
 use vlk_base::target::Isa;
@@ -39,11 +39,11 @@ pub fn absorb_jump_table_cases(program: &mut Program) {
             })
             .collect();
         let found = vlk_base::parallel::map(&functions, |function| {
-            let mut cases = HashSet::new();
+            let mut cases = FxHashSet::default();
             let size = function.size.unwrap_or(UNKNOWN_SIZE);
             // Function extents are still settling, so no callee is summarized yet.
             let Ok(blocks) =
-                lift::lift_with(program, function.addr, size, &HashSet::new(), &|_| {
+                lift::lift_with(program, function.addr, size, &FxHashSet::default(), &|_| {
                     vlk_loader::loader::Summary::default()
                 })
             else {
@@ -60,7 +60,7 @@ pub fn absorb_jump_table_cases(program: &mut Program) {
             }
             cases
         });
-        let mut cases = HashSet::new();
+        let mut cases = FxHashSet::default();
         for found in found {
             cases.extend(found);
         }
@@ -100,7 +100,7 @@ pub(super) fn stack_results(program: &Program, addr: u64) -> Vec<vlk_ir::ir::Exp
 /// a tail call; one to a computed address or with the stack off its entry height stays.
 pub(super) fn tail_calls_through_pointers(
     blocks: &mut [vlk_ir::ir::Block],
-    switched: &HashSet<u64>,
+    switched: &FxHashSet<u64>,
     image: &Image,
 ) {
     let heights = crate::lift::stack_heights(blocks, image.isa);
@@ -185,7 +185,7 @@ pub(super) fn recover_tables(
                 .iter()
                 .map(|table| (table.block_start, table.targets()))
                 .collect();
-            if !lift::mips32::fold_table_slots(image, blocks, &HashSet::new(), &known) {
+            if !lift::mips32::fold_table_slots(image, blocks, &FxHashSet::default(), &known) {
                 break;
             }
             tables = jump_table::recover(blocks, program, extent.clone());
@@ -198,7 +198,7 @@ fn lift_with_tables(
     program: &Program,
     function: &Function,
     size: u64,
-    starts: HashSet<u64>,
+    starts: FxHashSet<u64>,
 ) -> Result<(Vec<Block>, Vec<jump_table::Recovered>), LiftError> {
     let extent = function.addr..function.addr.saturating_add(size);
     let mut blocks = match lift::lift(program, function.addr, size, &starts) {
@@ -208,7 +208,7 @@ fn lift_with_tables(
     let mut tables = recover_tables(program, &mut blocks, extent.clone());
     let mut targets = starts;
     for _ in 0..4 {
-        let found: HashSet<u64> = tables
+        let found: FxHashSet<u64> = tables
             .iter()
             .flat_map(jump_table::Recovered::targets)
             .collect();
@@ -474,7 +474,7 @@ pub(super) fn lift_function(program: &Program, function: &Function) -> Result<Li
     let size = function.size.unwrap_or(UNKNOWN_SIZE);
     let extent = function.addr..function.addr.saturating_add(size);
     let landing_pads = image.landing_pads_of(extent.clone());
-    let pads: HashSet<u64> = landing_pads.iter().map(|(pad, _)| *pad).collect();
+    let pads: FxHashSet<u64> = landing_pads.iter().map(|(pad, _)| *pad).collect();
     let starts = exception_starts(&landing_pads, extent);
     let (mut blocks, tables) = match lift_with_tables(program, function, size, starts) {
         Ok(lifted) => lifted,
@@ -485,7 +485,7 @@ pub(super) fn lift_function(program: &Program, function: &Function) -> Result<Li
         initialize_go_registers(&mut blocks, image.isa);
     }
     receive_exceptions(&mut blocks, &pads, image.isa);
-    let switched: HashSet<u64> = tables.iter().map(|table| table.block_start).collect();
+    let switched: FxHashSet<u64> = tables.iter().map(|table| table.block_start).collect();
     tail_calls_through_pointers(&mut blocks, &switched, image);
     indirect::resolve(&mut blocks, &landing_pads, program);
     if image.isa == Isa::Mips32 {

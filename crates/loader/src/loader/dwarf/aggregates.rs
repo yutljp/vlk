@@ -247,7 +247,7 @@ fn aggregate_members(
     })
 }
 
-type StructureFields = std::collections::HashMap<
+type StructureFields = rustc_hash::FxHashMap<
     gimli::UnitOffset,
     (Option<String>, Vec<(u64, String, gimli::UnitOffset)>),
 >;
@@ -278,7 +278,7 @@ pub(super) fn structure_members(
         let mut flat = Vec::new();
         flatten(*offset, 0, "", 0, &fields, &resolve, &mut flat);
         // Fields sharing an offset, as in a union, keep the first.
-        let mut seen = std::collections::HashSet::new();
+        let mut seen = rustc_hash::FxHashSet::default();
         for (field_offset, path, ty_offset) in flat {
             let Some(ty) = type_name(dwarf, unit, ty_offset, 8).filter(plausible_type) else {
                 continue;
@@ -313,12 +313,12 @@ fn direct_fields(
     definitions: &[Definition],
 ) -> (
     StructureFields,
-    std::collections::HashMap<gimli::UnitOffset, gimli::UnitOffset>,
+    rustc_hash::FxHashMap<gimli::UnitOffset, gimli::UnitOffset>,
 ) {
-    use std::collections::HashMap;
-    let mut fields: StructureFields = HashMap::new();
-    let mut aliases: HashMap<gimli::UnitOffset, gimli::UnitOffset> = HashMap::new();
-    let mut declared = HashMap::new();
+    use rustc_hash::FxHashMap;
+    let mut fields: StructureFields = FxHashMap::default();
+    let mut aliases: FxHashMap<gimli::UnitOffset, gimli::UnitOffset> = FxHashMap::default();
+    let mut declared = FxHashMap::default();
     let mut entries = unit.entries();
     let mut ancestors = Vec::new();
     let type_of =

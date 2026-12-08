@@ -1,4 +1,5 @@
-use std::collections::{BTreeMap, HashMap, HashSet};
+use rustc_hash::{FxHashMap, FxHashSet};
+use std::collections::BTreeMap;
 
 use crate::analysis::typing::SignEvidence;
 use crate::analysis::widths::Narrow;
@@ -25,13 +26,13 @@ pub fn types(ir: &FunctionIr) -> BTreeMap<u16, CType> {
 /// memory and is only offset, and otherwise an integer as wide as its reads.
 pub fn variable_types(
     ir: &FunctionIr,
-    narrow: &HashSet<u16>,
+    narrow: &FxHashSet<u16>,
     float_return: Option<Precision>,
     mixed: MixedAccess,
 ) -> BTreeMap<u16, CType> {
     let mut uses = Uses::default();
     let mut pointer_copies = Vec::new();
-    let mut integer_copies = HashSet::new();
+    let mut integer_copies = FxHashSet::default();
     let literal_offsets = literal_offsets(ir);
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
         match stmt {
@@ -92,7 +93,7 @@ pub fn variable_types(
         match stmt {
             Stmt::Assign { dest, value, .. } => {
                 uses.seen.insert(dest.index);
-                let mut dependencies = HashSet::new();
+                let mut dependencies = FxHashSet::default();
                 vlk_ir::ir::visit::expr_reads(value, &mut dependencies);
                 uses.dependencies
                     .entry(dest.index)
@@ -221,7 +222,7 @@ pub fn variable_types(
         }
     }
     let mut types = BTreeMap::new();
-    let mut ints = HashSet::new();
+    let mut ints = FxHashSet::default();
     for &index in &uses.seen {
         if !vlk_ir::ir::is_temp(index) {
             continue;
@@ -278,7 +279,7 @@ pub fn variable_types(
         };
         types.insert(index, ty);
     }
-    let pointers: HashSet<u16> = types
+    let pointers: FxHashSet<u16> = types
         .iter()
         .filter(|(_, ty)| ty.is_pointer())
         .map(|(index, _)| *index)
@@ -422,10 +423,10 @@ fn is_multiple_of_size(expr: &Expr, size: u64) -> bool {
     }
 }
 
-pub fn literal_offsets(ir: &FunctionIr) -> HashSet<u16> {
+pub fn literal_offsets(ir: &FunctionIr) -> FxHashSet<u16> {
     let sp = vlk_arch::arch::stack_pointer(ir.isa);
     let statements = || ir.blocks.iter().flat_map(|block| &block.stmts);
-    let mut known: HashSet<u16> = statements()
+    let mut known: FxHashSet<u16> = statements()
         .filter_map(|stmt| match stmt {
             Stmt::Assign {
                 dest,
@@ -443,7 +444,7 @@ pub fn literal_offsets(ir: &FunctionIr) -> HashSet<u16> {
     let frame = |addr: &Expr| {
         crate::passes::frame_slots::frame_slot(addr, 0, sp).is_some_and(|offset| offset < 0)
     };
-    let mut slots = HashSet::new();
+    let mut slots = FxHashSet::default();
     loop {
         let before = known.len() + slots.len();
         for stmt in statements() {
@@ -508,7 +509,7 @@ pub fn pointer_fields(ir: &mut FunctionIr, types: &BTreeMap<u16, CType>) {
         };
         ty.pointee_struct().map(|name| (name.to_owned(), offset))
     };
-    let mut held: HashMap<(String, u64), Option<Vec<CType>>> = HashMap::new();
+    let mut held: FxHashMap<(String, u64), Option<Vec<CType>>> = FxHashMap::default();
     let mut note = |key: (String, u64), ty: Option<CType>| {
         let entry = held.entry(key).or_insert_with(|| Some(Vec::new()));
         match (entry.as_mut(), ty) {
@@ -516,12 +517,12 @@ pub fn pointer_fields(ir: &mut FunctionIr, types: &BTreeMap<u16, CType>) {
             _ => *entry = None,
         }
     };
-    let mut loads: HashMap<(String, u64), usize> = HashMap::new();
-    let mut whole: HashMap<(String, u64), usize> = HashMap::new();
+    let mut loads: FxHashMap<(String, u64), usize> = FxHashMap::default();
+    let mut whole: FxHashMap<(String, u64), usize> = FxHashMap::default();
     fn count_loads(
         expr: &Expr,
         field: &dyn Fn(&Expr) -> Option<(String, u64)>,
-        loads: &mut HashMap<(String, u64), usize>,
+        loads: &mut FxHashMap<(String, u64), usize>,
     ) {
         if let Expr::Load { addr, .. } = expr
             && let Some(key) = field(addr)
@@ -573,7 +574,7 @@ pub fn pointer_fields(ir: &mut FunctionIr, types: &BTreeMap<u16, CType>) {
     }
     for structure in &mut ir.structures {
         // A field sharing its cell with others is a member of a union.
-        let shared: HashSet<u64> = vlk_types::types::unions::cells(&structure.fields)
+        let shared: FxHashSet<u64> = vlk_types::types::unions::cells(&structure.fields)
             .into_iter()
             .filter(|(_, _, fields)| fields.len() > 1)
             .flat_map(|(_, _, fields)| fields.into_iter().map(|(offset, _)| offset))
@@ -597,7 +598,7 @@ pub fn pointer_fields(ir: &mut FunctionIr, types: &BTreeMap<u16, CType>) {
     }
 }
 
-fn integer_reads(expr: &Expr, reads: &mut HashSet<u16>) {
+fn integer_reads(expr: &Expr, reads: &mut FxHashSet<u16>) {
     match expr {
         Expr::Load { .. } => {}
         Expr::Reg { index, .. } => {
@@ -679,28 +680,28 @@ fn element(ir: &FunctionIr, uses: &Uses, index: u16, widths: &[u8], mixed: Mixed
 
 #[derive(Default)]
 struct Uses {
-    seen: HashSet<u16>,
-    floats: HashMap<u16, Option<Precision>>,
-    addresses: HashMap<u16, Vec<u8>>,
-    arithmetic: HashSet<u16>,
+    seen: FxHashSet<u16>,
+    floats: FxHashMap<u16, Option<Precision>>,
+    addresses: FxHashMap<u16, Vec<u8>>,
+    arithmetic: FxHashSet<u16>,
     /// Registers holding lanes or bit counts, which have no sign.
-    bits: HashSet<u16>,
-    wrapping: HashSet<u16>,
-    address_values: HashSet<u16>,
-    dependencies: HashMap<u16, HashSet<u16>>,
+    bits: FxHashSet<u16>,
+    wrapping: FxHashSet<u16>,
+    address_values: FxHashSet<u16>,
+    dependencies: FxHashMap<u16, FxHashSet<u16>>,
     /// Registers whose signed values must reach an output unchanged.
-    signed_context: HashSet<u16>,
-    upper_reads: HashSet<u16>,
+    signed_context: FxHashSet<u16>,
+    upper_reads: FxHashSet<u16>,
     copies: Vec<(u16, u16)>,
     loaded: Vec<(u16, u16)>,
-    float_elements: HashMap<u16, Precision>,
+    float_elements: FxHashMap<u16, Precision>,
     /// The pointer each assignment offsets, `u16::MAX` for any other value.
-    derived: HashMap<u16, Vec<u16>>,
-    extended: HashMap<u16, Vec<bool>>,
+    derived: FxHashMap<u16, Vec<u16>>,
+    extended: FxHashMap<u16, Vec<bool>>,
 }
 
 impl Uses {
-    fn spread_accesses(&mut self, copies: &[(u16, u16)], integer_copies: &HashSet<u16>) {
+    fn spread_accesses(&mut self, copies: &[(u16, u16)], integer_copies: &FxHashSet<u16>) {
         loop {
             let mut changed = false;
             for &(dest, source) in copies {

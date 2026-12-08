@@ -1,6 +1,6 @@
 use super::{
-    BUFFER_REACH, BinOp, Expr, FunctionIr, HashMap, Local, Stack, Step, Stmt, frame_slot, indexed,
-    region_field, stack_offset,
+    BUFFER_REACH, BinOp, Expr, FunctionIr, FxHashMap, Local, Stack, Step, Stmt, frame_slot,
+    indexed, region_field, stack_offset,
 };
 
 pub(super) fn frame_after(stmt: &Stmt, frame: Option<i64>, sp: u16) -> Option<i64> {
@@ -157,8 +157,8 @@ pub(super) fn frame_loads(expr: &Expr, frame: i64, sp: u16, out: &mut Vec<(Expr,
 }
 
 pub(super) fn build_regions(
-    slot_names: &mut HashMap<i64, Local>,
-    within: &HashMap<i64, i64>,
+    slot_names: &mut FxHashMap<i64, Local>,
+    within: &FxHashMap<i64, i64>,
     accesses: &[FrameAccess],
 ) {
     // Overlapping accesses become one union's members when they fill an aligned
@@ -235,9 +235,9 @@ pub(super) fn frame_accesses(
     ir: &FunctionIr,
     sp: u16,
     frames: &[Option<i64>],
-) -> (Vec<FrameAccess>, HashMap<i64, Option<u8>>) {
+) -> (Vec<FrameAccess>, FxHashMap<i64, Option<u8>>) {
     let mut accesses = Vec::new();
-    let mut elements: HashMap<i64, Option<u8>> = HashMap::new();
+    let mut elements: FxHashMap<i64, Option<u8>> = FxHashMap::default();
     // The bytes above the return address the callee may use as its own.
     let home = match ir.convention {
         vlk_types::types::Convention::Win64 | vlk_types::types::Convention::O32 => {

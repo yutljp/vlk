@@ -132,7 +132,7 @@ fn is_straight_line_statement(stmt: &Stmt) -> bool {
 pub(super) fn merged_checks(ir: &FunctionIr) -> Option<FunctionIr> {
     use vlk_ir::ir::{Cond, Expr};
     let original = ir;
-    let starts: std::collections::HashMap<u64, usize> = ir
+    let starts: rustc_hash::FxHashMap<u64, usize> = ir
         .blocks
         .iter()
         .enumerate()
@@ -273,7 +273,7 @@ pub(super) fn threaded(ir: &FunctionIr) -> Option<FunctionIr> {
         ] => Some(*target),
         _ => None,
     };
-    let jumps: std::collections::HashMap<u64, u64> = ir
+    let jumps: rustc_hash::FxHashMap<u64, u64> = ir
         .blocks
         .iter()
         .skip(1)
@@ -330,7 +330,7 @@ pub(super) fn threaded(ir: &FunctionIr) -> Option<FunctionIr> {
         return None;
     }
     // A jump-only block stays while anything still falls or branches to it.
-    let reached: std::collections::HashSet<usize> = (0..ir.blocks.len())
+    let reached: rustc_hash::FxHashSet<usize> = (0..ir.blocks.len())
         .flat_map(|from| crate::render::structure::compare_chain::successors(&ir, from))
         .collect();
     let mut position = 0;
@@ -373,7 +373,7 @@ pub(super) fn unthreaded(ir: &FunctionIr) -> Option<FunctionIr> {
     if tests.is_empty() {
         return None;
     }
-    let starts: std::collections::HashMap<u64, usize> = ir
+    let starts: rustc_hash::FxHashMap<u64, usize> = ir
         .blocks
         .iter()
         .enumerate()
@@ -448,7 +448,7 @@ pub(super) fn unthreaded(ir: &FunctionIr) -> Option<FunctionIr> {
         next_copy += 1;
     }
     // A block only the old branches went to is left behind.
-    let before: std::collections::HashMap<u64, bool> = original
+    let before: rustc_hash::FxHashMap<u64, bool> = original
         .blocks
         .iter()
         .zip(reached(original))

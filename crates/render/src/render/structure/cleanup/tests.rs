@@ -62,7 +62,7 @@ fn nested_forward_exits_preserve_return_values_and_memory_smt() {
                 ]);
                 let mut after = before.clone();
                 super::fold_forward_exits(&mut after);
-                let mut targets = std::collections::HashSet::new();
+                let mut targets = rustc_hash::FxHashSet::default();
                 super::collect_targets(&after, &mut targets);
                 assert!(targets.is_empty(), "{after:?}");
                 if available {
@@ -203,9 +203,9 @@ fn a_nested_exit_with_a_fallthrough_path_keeps_its_jump() {
     ];
     super::fold_forward_exits(&mut nodes);
     assert_eq!(nodes.len(), 3);
-    let mut targets = std::collections::HashSet::new();
+    let mut targets = rustc_hash::FxHashSet::default();
     super::collect_targets(&nodes, &mut targets);
-    assert_eq!(targets, [20].into());
+    assert_eq!(targets, [20].into_iter().collect());
 }
 
 fn branch(target: u64) -> Node {

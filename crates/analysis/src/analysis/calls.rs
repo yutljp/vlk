@@ -1,6 +1,7 @@
 //! Binding a declaration to a call's registers runs in the tests only and lives there.
 
-use std::collections::{BTreeSet, HashSet};
+use rustc_hash::FxHashSet;
+use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use vlk_loader::loader::Image;
@@ -35,7 +36,7 @@ pub(crate) fn printable_signatures(
     if image.go {
         return found;
     }
-    let mut refused = HashSet::new();
+    let mut refused = FxHashSet::default();
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
         let vlk_ir::ir::Stmt::Call {
             target: Some(target),
@@ -412,7 +413,7 @@ fn same_types(left: &CallSource, right: &CallSource) -> bool {
     if let (Some(left), Some(right)) = (left.source.result, right.source.result) {
         pending.push((left, right));
     }
-    let mut seen = HashSet::new();
+    let mut seen = FxHashSet::default();
     while let Some((left_id, right_id)) = pending.pop() {
         if !seen.insert((left_id, right_id)) {
             continue;

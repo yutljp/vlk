@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use rustc_hash::FxHashMap;
 
 use vlk_ir::ir::{Block, Expr, FunctionIr, RegRef, Stmt};
 
@@ -81,7 +81,7 @@ pub(in crate::render) fn merged(ir: &FunctionIr) -> Option<FunctionIr> {
     let shared = super::motion::share_assignments(ir);
     let ir = shared.as_ref().unwrap_or(ir);
     // Intern suffixes from the end, so each statement is visited once.
-    let mut suffixes = HashMap::new();
+    let mut suffixes = FxHashMap::default();
     let mut occurrences: Vec<Vec<(usize, usize)>> = Vec::new();
     for (block_index, block) in ir.blocks.iter().enumerate() {
         if !matches!(

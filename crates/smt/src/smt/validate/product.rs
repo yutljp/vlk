@@ -34,7 +34,8 @@ use run::{Run, left_on_entry, run, start, starting};
 use solver::Stats;
 pub(super) use solver::{Reply, Solver};
 
-use std::collections::{BTreeMap, BTreeSet, HashSet};
+use rustc_hash::FxHashSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
 use super::{Script, Strategy};
@@ -626,7 +627,7 @@ impl Product {
 
         // Edges a sample left every candidate standing on, which are not
         // sampled again.
-        let mut barren: HashSet<(Option<usize>, usize)> = HashSet::new();
+        let mut barren: FxHashSet<(Option<usize>, usize)> = FxHashSet::default();
         loop {
             solver.stats.rounds += 1;
             let mut weakened = false;

@@ -51,9 +51,9 @@ pub(super) fn function_starts(bytes: &[u8], base: u64, bitness: u32) -> Vec<u64>
     use iced_x86::{Decoder, DecoderOptions, FlowControl};
     // Every conditional branch target, wherever the branch: a later loop
     // may jump back into code an earlier return seemed to end.
-    let mut targets = std::collections::HashSet::new();
+    let mut targets = rustc_hash::FxHashSet::default();
     // Call targets are function starts, so a jump to one is a tail call.
-    let mut called = std::collections::HashSet::new();
+    let mut called = rustc_hash::FxHashSet::default();
     let mut decoder = Decoder::with_ip(bitness, bytes, base, DecoderOptions::NONE);
     while decoder.can_decode() {
         let instruction = decoder.decode();

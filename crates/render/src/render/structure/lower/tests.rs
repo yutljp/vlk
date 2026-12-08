@@ -2,7 +2,8 @@
 #[path = "../../../../../../tests/common/mod.rs"]
 mod common;
 
-use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use rustc_hash::{FxHashMap, FxHashSet};
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
 use vlk::ir::{BinOp, Expr, FunctionIr, RegRef, Stmt, VALUE_BASE, VARIABLE_BASE};
@@ -112,7 +113,7 @@ fn webs(ir: &FunctionIr) -> Webs {
     let printed_types = vlk_analysis::analysis::variables::types(ir);
     let ssa = vlk::ssa::build(ir).expect("fixture fits SSA value indices");
     let mut parent: Vec<usize> = (0..ssa.origin.len()).collect();
-    let mut needed = HashSet::new();
+    let mut needed = FxHashSet::default();
     for stmt in ssa.ir.blocks.iter().flat_map(|block| &block.stmts) {
         for operand in stmt.operands() {
             vlk::ir::visit::collect_reads(operand, &mut needed);
@@ -143,10 +144,10 @@ fn webs(ir: &FunctionIr) -> Webs {
             phi_joins += 1;
         }
     }
-    let mut reads_by_definition = HashMap::new();
+    let mut reads_by_definition = FxHashMap::default();
     for stmt in ssa.ir.blocks.iter().flat_map(|block| &block.stmts) {
         if let Stmt::Assign { dest, .. } = stmt {
-            let mut reads = HashSet::new();
+            let mut reads = FxHashSet::default();
             for operand in stmt.operands() {
                 vlk::ir::visit::collect_reads(operand, &mut reads);
             }
@@ -164,7 +165,7 @@ fn webs(ir: &FunctionIr) -> Webs {
             continue;
         }
         let mut pending = vec![phi.value];
-        let mut visited = HashSet::new();
+        let mut visited = FxHashSet::default();
         while let Some(value) = pending.pop() {
             if !visited.insert(value) || ssa.register_of(value) != origin {
                 continue;
@@ -191,7 +192,7 @@ fn webs(ir: &FunctionIr) -> Webs {
                     .any(|param| param.index == origin && !param.ty.is_pointer())
             {
                 for operand in stmt.operands() {
-                    let mut reads = HashSet::new();
+                    let mut reads = FxHashSet::default();
                     vlk::ir::visit::collect_reads(operand, &mut reads);
                     for value in reads {
                         if ssa.register_of(value) == origin {
@@ -237,7 +238,7 @@ fn webs(ir: &FunctionIr) -> Webs {
                 continue;
             }
             for operand in stmt.operands() {
-                let mut reads = HashSet::new();
+                let mut reads = FxHashSet::default();
                 vlk::ir::visit::collect_reads(operand, &mut reads);
                 for value in reads {
                     if ssa.register_of(value) == origin {
@@ -320,7 +321,7 @@ fn webs(ir: &FunctionIr) -> Webs {
                 .flat_map(Stmt::call_outputs)
                 .map(|output| output.dest.index),
         );
-    let mut bound: BTreeMap<u16, HashSet<usize>> = BTreeMap::new();
+    let mut bound: BTreeMap<u16, FxHashSet<usize>> = BTreeMap::new();
     for value in bound_values {
         bound
             .entry(ssa.register_of(value))
@@ -334,7 +335,7 @@ fn webs(ir: &FunctionIr) -> Webs {
         )
     });
     let mut unrelated = BTreeMap::new();
-    let fixed: HashSet<u16> = ir
+    let fixed: FxHashSet<u16> = ir
         .blocks
         .iter()
         .flat_map(|block| &block.stmts)
@@ -720,7 +721,7 @@ fn disconnected_exception_returns_read_the_assigned_local() {
     let mut binary = Binary::open(&common::fixtures_dir().join("seh.O2.dll")).unwrap();
     let address = binary.find("seh_nested").unwrap().addr;
     let code = binary.decompile(address, None, None).unwrap();
-    let returns: HashSet<_> = code
+    let returns: FxHashSet<_> = code
         .lines()
         .map(str::trim)
         .filter(|line| line.starts_with("return "))

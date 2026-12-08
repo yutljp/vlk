@@ -470,13 +470,17 @@ fn printed_return_continuations_execute_the_shared_stores_once() {
                 (0x1000, "record_cleanup".into()),
                 (0x2000, "_Unwind_Resume".into()),
             ]
-            .into(),
-            function_returns: [(0x1000, CType::Void), (0x2000, CType::Void)].into(),
+            .into_iter()
+            .collect(),
+            function_returns: [(0x1000, CType::Void), (0x2000, CType::Void)]
+                .into_iter()
+                .collect(),
             function_parameters: [
                 (0x1000, vec![CType::pointer_to(CType::U64), CType::U64]),
                 (0x2000, vec![CType::pointer_to(CType::Void)]),
             ]
-            .into(),
+            .into_iter()
+            .collect(),
             ..Default::default()
         };
         let code = crate::render::render(&lower::lower(&ir, &unwind), &[], &symbols, &[]);

@@ -131,7 +131,7 @@ impl<'a> Msf<'a> {
         };
         let mut reader = Reader(modules);
         let mut out = Vec::new();
-        let mut seen = std::collections::HashSet::new();
+        let mut seen = rustc_hash::FxHashSet::default();
         let mut budget = self.bytes.len();
         while reader.0.len() >= 64 {
             let Some(header) = reader.take(64) else { break };

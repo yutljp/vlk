@@ -16,7 +16,7 @@ pub(super) struct Input<'a> {
     pub(super) caller_argument: Option<&'a super::super::locals::CallerArgument>,
     pub(super) segment_bases: &'a [&'a (SegmentBase, u16, String, String)],
     pub(super) machine: &'a [(u16, String)],
-    pub(super) float_entries: &'a std::collections::HashSet<u16>,
+    pub(super) float_entries: &'a rustc_hash::FxHashSet<u16>,
     pub(super) shared_call_values: Option<&'a str>,
     pub(super) go_groups: &'a [super::super::go_values::Group],
     pub(super) vector_groups: &'a [super::super::vector_values::Group],
@@ -89,8 +89,8 @@ pub(super) fn emit(input: Input<'_>) -> Declarations {
 
 /// The registers a 32-bit body uses as addresses: those a frame address
 /// starts from and the base of each address it reads or writes.
-fn address_registers(ir: &FunctionIr, ctx: &Ctx<'_>) -> std::collections::HashSet<u16> {
-    let mut addresses = std::collections::HashSet::new();
+fn address_registers(ir: &FunctionIr, ctx: &Ctx<'_>) -> rustc_hash::FxHashSet<u16> {
+    let mut addresses = rustc_hash::FxHashSet::default();
     if vlk_arch::arch::pointer_bytes(ir.isa) == 4 {
         addresses.extend(ctx.frame_origins.keys().copied());
         fn base(expr: &vlk_ir::ir::Expr) -> Option<u16> {

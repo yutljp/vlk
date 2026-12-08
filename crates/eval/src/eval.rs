@@ -2,7 +2,8 @@
 //! same seed see the same inputs. Signed operations act at their operands' width, as a
 //! 32-bit instruction does.
 
-use std::collections::{BTreeMap, HashMap};
+use rustc_hash::FxHashMap;
+use std::collections::BTreeMap;
 
 mod cxx;
 pub mod emulation;
@@ -75,11 +76,11 @@ struct Machine<'a> {
     big_endian: bool,
     convention: &'a Convention<'a>,
     seed: u64,
-    registers: HashMap<u16, u64>,
-    memory: HashMap<u64, u8>,
+    registers: FxHashMap<u16, u64>,
+    memory: FxHashMap<u64, u8>,
     calls: Vec<Call>,
     blocks: &'a [Block],
-    block_indices_by_address: HashMap<u64, usize>,
+    block_indices_by_address: FxHashMap<u64, usize>,
 }
 
 /// Supplies raw instruction outputs in their declared order. For `WriteFlags`,
@@ -114,7 +115,7 @@ pub fn run_with_machine(ir: &FunctionIr, setup: &Setup<'_>, source: &MachineSour
 pub fn registers_after(
     ir: &FunctionIr,
     setup: &Setup<'_>,
-) -> Result<HashMap<u16, u64>, &'static str> {
+) -> Result<FxHashMap<u16, u64>, &'static str> {
     let state = match state_after(ir, setup) {
         Ok(value) => value,
         Err(error) => return Err(error),
@@ -122,7 +123,7 @@ pub fn registers_after(
     Ok(state.0)
 }
 
-pub type State = (HashMap<u16, u64>, HashMap<u64, u8>);
+pub type State = (FxHashMap<u16, u64>, FxHashMap<u64, u8>);
 
 /// The registers and every byte of memory the run wrote, or that the setup
 /// gave, after running `ir`.
@@ -153,7 +154,7 @@ impl<'a> Machine<'a> {
             convention: &setup.convention,
             seed: setup.seed,
             registers: setup.registers.iter().copied().collect(),
-            memory: HashMap::new(),
+            memory: FxHashMap::default(),
             calls: Vec::new(),
             blocks: &ir.blocks,
             block_indices_by_address: ir
@@ -187,7 +188,7 @@ impl<'a> Machine<'a> {
 }
 
 fn memory_outside_stack(
-    memory: &HashMap<u64, u8>,
+    memory: &FxHashMap<u64, u8>,
     isa: vlk_base::target::Isa,
 ) -> BTreeMap<u64, u8> {
     let top = stack_top(isa);
@@ -466,10 +467,10 @@ impl Machine<'_> {
     /// Executes from the entry block; `Ok(None)` is a trap.
     fn execute(&mut self, step_limit: usize) -> Result<Option<u64>, &'static str> {
         let mut block = 0;
-        let mut visits: HashMap<u64, u64> = HashMap::new();
+        let mut visits: FxHashMap<u64, u64> = FxHashMap::default();
         // How often each flag-only branch, by its target, has been decided:
         // the decision depends on that, not on where the branch sits.
-        let mut branch_decisions_by_target: HashMap<u64, u64> = HashMap::new();
+        let mut branch_decisions_by_target: FxHashMap<u64, u64> = FxHashMap::default();
         let mut steps = 0;
         let mut last_was_call = false;
         while let Some(current) = self.blocks.get(block) {

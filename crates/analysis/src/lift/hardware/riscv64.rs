@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use rustc_hash::FxHashSet;
 use std::fmt::Write as _;
 use std::fs;
 use std::path::Path;
@@ -353,7 +353,7 @@ fn instructions_match_riscv_linux() {
             &program,
             function.addr,
             function.size.unwrap(),
-            &HashSet::new(),
+            &FxHashSet::default(),
         ) {
             Ok(blocks) => blocks,
             Err(error) => panic!("{code}: not lifted: {error}"),

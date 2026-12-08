@@ -12,7 +12,7 @@ pub(in crate::lift) fn recover_atomic_loops(
     blocks: &mut [vlk_ir::ir::Block],
 ) {
     use a64::Opcode as O;
-    let starts: std::collections::HashSet<_> = blocks.iter().map(|block| block.start).collect();
+    let starts: rustc_hash::FxHashSet<_> = blocks.iter().map(|block| block.start).collect();
     for block in blocks {
         if !matches!(
             block.stmts.first(),
@@ -104,7 +104,7 @@ pub(in crate::lift) fn recover_atomic_loops(
             continue;
         };
         let changed = [old.index, new.index, status.index];
-        let mut reads = std::collections::HashSet::new();
+        let mut reads = rustc_hash::FxHashSet::default();
         vlk_ir::ir::visit::collect_reads(&mem.address, &mut reads);
         vlk_ir::ir::visit::collect_reads(&argument, &mut reads);
         if changed.iter().any(|reg| reads.contains(reg)) {

@@ -59,7 +59,7 @@ fn word_buffer_arguments_compile_with_separately_printed_byte_parameters() {
         let argument = convention.arguments()[0];
         for known in 0..2 {
             let symbols = vlk::render::Symbols {
-                functions: [(0x1000, "read_byte".into())].into(),
+                functions: [(0x1000, "read_byte".into())].into_iter().collect(),
                 ..Default::default()
             };
             let mut ir = synthetic_ir(
@@ -171,7 +171,7 @@ fn compatible_pointer_arguments_keep_their_types() {
             };
             let pointer = CType::pointer_to(target);
             let symbols = vlk::render::Symbols {
-                functions: [(0x1000, "read_value".into())].into(),
+                functions: [(0x1000, "read_value".into())].into_iter().collect(),
                 ..Default::default()
             };
             let mut ir = synthetic_ir(
@@ -242,7 +242,7 @@ fn integer_addresses_passed_to_recovered_structures_keep_their_values() {
         let convention = Convention::of(isa, vlk::target::Format::Elf, false);
         let argument = convention.arguments().first().copied().unwrap_or(7);
         let symbols = vlk::render::Symbols {
-            functions: [(0x1000, "read_value".into())].into(),
+            functions: [(0x1000, "read_value".into())].into_iter().collect(),
             ..Default::default()
         };
         let mut ir = synthetic_ir(
@@ -295,7 +295,9 @@ fn pointer_arguments_to_recovered_integer_parameters_keep_their_values() {
         let convention = Convention::of(isa, vlk::target::Format::Elf, false);
         let argument = convention.arguments().first().copied().unwrap_or(7);
         let symbols = vlk::render::Symbols {
-            functions: [(0x1000, "read_address_value".into())].into(),
+            functions: [(0x1000, "read_address_value".into())]
+                .into_iter()
+                .collect(),
             ..Default::default()
         };
         let mut ir = synthetic_ir(

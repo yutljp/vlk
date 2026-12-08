@@ -1,4 +1,5 @@
-use std::collections::{BTreeMap, HashSet};
+use rustc_hash::FxHashSet;
+use std::collections::BTreeMap;
 
 use vlk_ir::ir::{BinOp, Expr, FunctionIr, Operation, Stmt};
 use vlk_types::types::CType;
@@ -27,7 +28,7 @@ pub(super) fn groups(
     {
         return Vec::new();
     }
-    let mut separate = HashSet::new();
+    let mut separate = FxHashSet::default();
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
         match stmt {
             Stmt::Assign { value, .. } | Stmt::Ret { value, .. } => {
@@ -48,7 +49,7 @@ pub(super) fn groups(
             }
         }
     }
-    let mut used = HashSet::new();
+    let mut used = FxHashSet::default();
     let mut groups = Vec::new();
     for block in &ir.blocks {
         for pair in block.stmts.windows(2) {
@@ -108,7 +109,7 @@ fn member(ty: &CType) -> Option<&'static str> {
     }
 }
 
-fn separate_uses(expr: &Expr, usage: Use, separate: &mut HashSet<u16>) {
+fn separate_uses(expr: &Expr, usage: Use, separate: &mut FxHashSet<u16>) {
     if let Expr::Reg { index, width } = expr {
         if matches!(usage, Use::Address) || (matches!(usage, Use::Scalar) && *width == 64) {
             separate.insert(*index);

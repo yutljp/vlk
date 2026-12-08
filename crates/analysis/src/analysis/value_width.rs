@@ -1,10 +1,10 @@
-use std::collections::HashMap;
+use rustc_hash::FxHashMap;
 
 use vlk_ir::ir::{BinOp, Expr, FunctionIr, Operation, Stmt};
 
-pub fn value_bits(ir: &FunctionIr) -> HashMap<u16, u32> {
+pub fn value_bits(ir: &FunctionIr) -> FxHashMap<u16, u32> {
     let variable = |index: u16| (vlk_ir::ir::TEMP_BASE..vlk_ir::ir::VALUE_BASE).contains(&index);
-    let mut known: HashMap<u16, u32> = HashMap::new();
+    let mut known: FxHashMap<u16, u32> = FxHashMap::default();
     let mut assigned = Vec::new();
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
         match stmt {
@@ -24,7 +24,7 @@ pub fn value_bits(ir: &FunctionIr) -> HashMap<u16, u32> {
     // Each round widens what an assignment shows to be wider, until none
     // does. A value that keeps growing, as a counter does a bit a round,
     // grows to the next width of an integer type at once.
-    let mut grown: HashMap<u16, u32> = HashMap::new();
+    let mut grown: FxHashMap<u16, u32> = FxHashMap::default();
     for _ in 0..=64 {
         let mut changed = false;
         for (index, value) in &assigned {
@@ -53,7 +53,7 @@ pub fn value_bits(ir: &FunctionIr) -> HashMap<u16, u32> {
     known
 }
 
-fn range_bits(expr: &Expr, known: &HashMap<u16, u32>) -> u32 {
+fn range_bits(expr: &Expr, known: &FxHashMap<u16, u32>) -> u32 {
     let read = |index: u16, width: u32| {
         Some(crate::ssa::ranges::Fact::width(
             width.min(known.get(&index).copied().unwrap_or(64)),
@@ -62,7 +62,7 @@ fn range_bits(expr: &Expr, known: &HashMap<u16, u32>) -> u32 {
     crate::ssa::ranges::expression(expr, &read).map_or(64, |fact| 64 - fact.hi.leading_zeros())
 }
 
-pub fn value_width_in(expr: &Expr, known: &HashMap<u16, u32>) -> u32 {
+pub fn value_width_in(expr: &Expr, known: &FxHashMap<u16, u32>) -> u32 {
     let bits = |expr| value_width_in(expr, known);
     match expr {
         Expr::Reg { index, width } => {

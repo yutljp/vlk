@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use rustc_hash::FxHashSet;
 
 use super::Summaries;
 use vlk_ir::ir::{Block, Expr, Stmt};
@@ -268,7 +268,7 @@ fn read_later(
             .into_iter()
             .any(|child| reads(child, sp, delta, field))
     }
-    let mut seen = HashSet::new();
+    let mut seen = FxHashSet::default();
     let mut work: Vec<(usize, u64)> = starts.iter().map(|index| (*index, delta)).collect();
     'blocks: while let Some((index, mut delta)) = work.pop() {
         if !seen.insert((index, delta)) {

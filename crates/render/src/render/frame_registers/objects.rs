@@ -1,4 +1,5 @@
-use std::collections::{BTreeMap, HashMap};
+use rustc_hash::FxHashMap;
+use std::collections::BTreeMap;
 
 use super::{Origins, base_register, origin, transfer};
 use vlk_ir::ir::{Expr, FunctionIr, Stmt};
@@ -17,13 +18,13 @@ pub(super) fn ranges(ir: &FunctionIr, entries: &[Option<Origins>], sp: u16) -> V
     }) {
         return Vec::new();
     }
-    let mut definitions: HashMap<u16, usize> = HashMap::new();
+    let mut definitions: FxHashMap<u16, usize> = FxHashMap::default();
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
         for register in vlk_ir::ir::visit::statement_registers(stmt).0 {
             *definitions.entry(register).or_default() += 1;
         }
     }
-    let mut roots = HashMap::new();
+    let mut roots = FxHashMap::default();
     let mut copies = Vec::new();
     let mut accesses = Vec::new();
     for (block, entry) in ir.blocks.iter().zip(entries) {

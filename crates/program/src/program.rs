@@ -1,6 +1,6 @@
 pub mod pairs32;
 
-use std::collections::{HashMap, HashSet};
+use rustc_hash::{FxHashMap, FxHashSet};
 use std::sync::{Arc, Mutex};
 
 use vlk_base::error::LiftError;
@@ -10,31 +10,31 @@ use vlk_loader::loader::{Image, Summary};
 #[derive(Debug)]
 pub struct Program {
     pub image: Image,
-    pub summaries: std::sync::RwLock<HashMap<u64, Summary>>,
+    pub summaries: std::sync::RwLock<FxHashMap<u64, Summary>>,
     /// The direct calls and jumps the code makes, by target: the address of
     /// each instruction. Built on first use.
-    pub branches_to: std::sync::OnceLock<HashMap<u64, Vec<u64>>>,
+    pub branches_to: std::sync::OnceLock<FxHashMap<u64, Vec<u64>>>,
     /// The addresses the code computes relative to the program counter, as
     /// where a table begins. Built on first use.
-    pub addressed: std::sync::OnceLock<std::collections::HashSet<u64>>,
+    pub addressed: std::sync::OnceLock<rustc_hash::FxHashSet<u64>>,
     /// The functions some caller reads the float return register after,
     /// before anything else writes it. Built on first use.
-    pub float_readers: std::sync::OnceLock<std::collections::HashSet<u64>>,
+    pub float_readers: std::sync::OnceLock<rustc_hash::FxHashSet<u64>>,
     /// Whether some caller reads what the function returns, filled on
     /// demand.
-    pub result_reads: std::sync::Mutex<HashMap<u64, bool>>,
+    pub result_reads: std::sync::Mutex<FxHashMap<u64, bool>>,
     /// How many integer results past the first the callers of each Go
     /// function read, for each number of callers in a row that may pass
     /// the results on by returning them; filled on demand.
-    pub further_results: std::sync::Mutex<HashMap<(u64, u8), usize>>,
+    pub further_results: std::sync::Mutex<FxHashMap<(u64, u8), usize>>,
     /// What each function returns as its own analysis decides, for the
     /// callers that return its result; filled on demand.
-    pub returned_types: std::sync::Mutex<HashMap<u64, Option<vlk_types::types::CType>>>,
+    pub returned_types: std::sync::Mutex<FxHashMap<u64, Option<vlk_types::types::CType>>>,
     pub lifts: Lifts,
     pub word_pairs: pairs32::Cache,
     /// The table each function leaves at the start of the object its first
     /// argument points to, as a constructor does, filled on demand.
-    pub installs: std::sync::Mutex<HashMap<u64, Option<u64>>>,
+    pub installs: std::sync::Mutex<FxHashMap<u64, Option<u64>>>,
 }
 
 impl Program {
@@ -61,7 +61,7 @@ type Lifted = Result<Arc<Vec<Block>>, LiftError>;
 /// Lifting reads nothing else that changes, so a lift whose callees all still answer
 /// the same is the lift made again.
 #[derive(Debug, Default)]
-pub struct Lifts(Mutex<HashMap<LiftKey, Vec<Arc<CachedLift>>>>);
+pub struct Lifts(Mutex<FxHashMap<LiftKey, Vec<Arc<CachedLift>>>>);
 
 type LiftKey = (u64, u64, Vec<u64>);
 
@@ -76,7 +76,7 @@ struct CachedLift {
 /// with them.
 pub const KEPT_LIFTS: usize = 3;
 
-fn key(addr: u64, size: u64, targets: &HashSet<u64>) -> LiftKey {
+fn key(addr: u64, size: u64, targets: &FxHashSet<u64>) -> LiftKey {
     let mut targets: Vec<_> = targets.iter().copied().collect();
     targets.sort_unstable();
     (addr, size, targets)
@@ -90,7 +90,7 @@ impl Lifts {
         &self,
         addr: u64,
         size: u64,
-        targets: &HashSet<u64>,
+        targets: &FxHashSet<u64>,
         same: impl Fn(u64, Summary) -> bool,
     ) -> Option<Lifted> {
         let kept = self
@@ -115,7 +115,7 @@ impl Lifts {
         &self,
         addr: u64,
         size: u64,
-        targets: &HashSet<u64>,
+        targets: &FxHashSet<u64>,
         answers: Vec<(u64, Summary)>,
         without_summaries: bool,
         blocks: Lifted,
@@ -142,14 +142,14 @@ impl Lifts {
 
     /// Drops the lifts of one function made with callee summaries. What
     /// asks for one again lifts again.
-    pub fn forget_summarized(&self, addr: u64, size: u64, targets: &HashSet<u64>) {
+    pub fn forget_summarized(&self, addr: u64, size: u64, targets: &FxHashSet<u64>) {
         let mut lifts = self.0.lock().expect("lifts lock");
         if let Some(kept) = lifts.get_mut(&key(addr, size, targets)) {
             kept.retain(|lift| lift.without_summaries);
         }
     }
 
-    pub fn forget(&self, addr: u64, size: u64, targets: &HashSet<u64>) {
+    pub fn forget(&self, addr: u64, size: u64, targets: &FxHashSet<u64>) {
         self.0
             .lock()
             .expect("lifts lock")

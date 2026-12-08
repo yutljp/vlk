@@ -32,7 +32,7 @@ struct Path {
 }
 
 fn used(value: &Expr, state: &mut State) {
-    let mut reads = std::collections::HashSet::new();
+    let mut reads = rustc_hash::FxHashSet::default();
     vlk_ir::ir::visit::collect_reads(value, &mut reads);
     for read in reads {
         if !state.written.contains(&read) {

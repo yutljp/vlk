@@ -11,8 +11,8 @@ use inputs::type_stream;
 
 use crate::loader::{Image, dwarf::FunctionTypes};
 use object::{Object, ObjectSection, SectionIndex};
+use rustc_hash::FxHashMap;
 use std::collections::BTreeMap;
-use std::collections::HashMap;
 use std::path::Path;
 
 pub(super) const SOURCE: u64 = u64::MAX;
@@ -95,7 +95,7 @@ impl CodeViewData {
 pub fn read(
     path: &Path,
     file: &object::File<'_>,
-    bases: &HashMap<SectionIndex, u64>,
+    bases: &FxHashMap<SectionIndex, u64>,
 ) -> CodeViewData {
     if file.format() != object::BinaryFormat::Coff && file.format() != object::BinaryFormat::Pe {
         return CodeViewData::default();

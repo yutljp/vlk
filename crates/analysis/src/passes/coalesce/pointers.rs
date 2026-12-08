@@ -1,4 +1,5 @@
-use std::collections::{BTreeMap, HashMap, HashSet};
+use rustc_hash::{FxHashMap, FxHashSet};
+use std::collections::BTreeMap;
 
 use vlk_ir::ir::cfg::opaque;
 use vlk_ir::ir::visit::{children, statement_registers};
@@ -15,8 +16,8 @@ pub(crate) fn reuse_pointers(ir: &mut FunctionIr) {
         return;
     }
     let types = crate::analysis::variables::types(ir);
-    let mut excluded = HashSet::new();
-    let mut defined = HashSet::new();
+    let mut excluded = FxHashSet::default();
+    let mut defined = FxHashSet::default();
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
         match stmt {
             Stmt::Assign { dest, value, .. } => {
@@ -82,7 +83,7 @@ pub(crate) fn reuse_pointers(ir: &mut FunctionIr) {
     if groups.leader.is_empty() {
         return;
     }
-    let renamed: HashMap<u16, u16> = groups
+    let renamed: FxHashMap<u16, u16> = groups
         .leader
         .keys()
         .map(|variable| (*variable, groups.find(*variable)))
@@ -133,7 +134,7 @@ pub(crate) fn reuse_pointers(ir: &mut FunctionIr) {
     }
 }
 
-fn narrow_reads(expr: &Expr, excluded: &mut HashSet<u16>) {
+fn narrow_reads(expr: &Expr, excluded: &mut FxHashSet<u16>) {
     if let Expr::Reg { index, width } = expr
         && *width != 64
     {

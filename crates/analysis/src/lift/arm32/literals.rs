@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use rustc_hash::FxHashSet;
 
 use yaxpeax_arm::armv7::{self, Instruction, Opcode, Operand};
 
@@ -11,17 +11,17 @@ use vlk_program::program::Program;
 pub(in crate::lift) fn resolve_internal_pc_loads(
     program: &Program,
     blocks: &mut [Block],
-    starts: &HashSet<u64>,
-) -> HashSet<u64> {
+    starts: &FxHashSet<u64>,
+) -> FxHashSet<u64> {
     let image = &program.image;
     if !blocks.iter().any(|block| {
         matches!(block.stmts.last(),
         Some(Stmt::BrIndirect { target, .. }) if *target == Expr::reg(vlk_ir::ir::EXCHANGE, 64))
     }) {
-        return HashSet::new();
+        return FxHashSet::default();
     }
     let proven = crate::analysis::constant_branch_targets(blocks, program);
-    let mut targets = HashSet::new();
+    let mut targets = FxHashSet::default();
     for block in blocks {
         if !matches!(block.stmts.last(), Some(Stmt::BrIndirect { target, .. })
             if *target == Expr::reg(vlk_ir::ir::EXCHANGE, 64))

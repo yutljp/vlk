@@ -133,7 +133,7 @@ pub(super) fn render(
             )
         }
         _ if pointers.len() == 1 => {
-            let mut reads = std::collections::HashSet::new();
+            let mut reads = rustc_hash::FxHashSet::default();
             vlk_ir::ir::visit::collect_reads(value, &mut reads);
             if vlk_ir::ir::visit::reads_memory(value)
                 || reads.contains(&count.index)

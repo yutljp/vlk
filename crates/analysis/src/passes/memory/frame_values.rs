@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use rustc_hash::FxHashSet;
 
 use crate::passes::frame_slots::{block_entry_frame_offsets, frame_slot};
 use vlk_ir::ir::{Expr, FunctionIr, Stmt};
@@ -59,10 +59,10 @@ pub(super) fn promote(ir: &mut FunctionIr) {
 
 struct FrameAccesses {
     sp: u16,
-    reached: HashSet<u64>,
+    reached: FxHashSet<u64>,
     incoming: Vec<Vec<usize>>,
     positions: Vec<Vec<i64>>,
-    slots: HashSet<(i64, u8)>,
+    slots: FxHashSet<(i64, u8)>,
 }
 
 fn validated_accesses(ir: &FunctionIr) -> Option<FrameAccesses> {
@@ -167,7 +167,7 @@ fn validated_accesses(ir: &FunctionIr) -> Option<FrameAccesses> {
     }
     accesses.sort_unstable();
     accesses.dedup();
-    let slots: HashSet<_> = accesses
+    let slots: FxHashSet<_> = accesses
         .iter()
         .filter(|(offset, end, width)| {
             matches!(width, 1 | 2 | 4 | 8)
@@ -308,8 +308,8 @@ fn promote_slots(
     ir: &mut FunctionIr,
     positions: &[Vec<i64>],
     incoming: &[Vec<usize>],
-    reached: &HashSet<u64>,
-    slots: &HashSet<(i64, u8)>,
+    reached: &FxHashSet<u64>,
+    slots: &FxHashSet<(i64, u8)>,
     call_frames: &[Vec<Option<i64>>],
 ) -> bool {
     let sp = vlk_arch::arch::stack_pointer(ir.isa);
@@ -327,7 +327,7 @@ fn promote_slots(
     }) {
         return false;
     }
-    let mut used = HashSet::new();
+    let mut used = FxHashSet::default();
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
         let (writes, reads) = vlk_ir::ir::visit::statement_registers(stmt);
         used.extend(writes);
@@ -602,7 +602,7 @@ pub(super) fn full_frame_register(expr: &Expr, sp: u16) -> bool {
     }
 }
 
-fn transfer(stmt: &Stmt, frame: i64, sp: u16, slots: &HashSet<(i64, u8)>, values: &mut Values) {
+fn transfer(stmt: &Stmt, frame: i64, sp: u16, slots: &FxHashSet<(i64, u8)>, values: &mut Values) {
     invalidate(stmt, frame, sp, values);
     let Stmt::Store {
         addr, value, width, ..
@@ -613,7 +613,7 @@ fn transfer(stmt: &Stmt, frame: i64, sp: u16, slots: &HashSet<(i64, u8)>, values
     let Some(offset) = frame_slot(addr, frame, sp) else {
         return;
     };
-    let mut reads = HashSet::new();
+    let mut reads = FxHashSet::default();
     vlk_ir::ir::visit::collect_reads(value, &mut reads);
     if slots.contains(&(offset, *width))
         && !vlk_ir::ir::visit::reads_memory(value)
@@ -650,7 +650,7 @@ fn invalidate(stmt: &Stmt, frame: i64, sp: u16, values: &mut Values) {
             }
             let writes = vlk_ir::ir::visit::statement_registers(stmt).0;
             values.retain(|(_, _, value)| {
-                let mut reads = HashSet::new();
+                let mut reads = FxHashSet::default();
                 vlk_ir::ir::visit::collect_reads(value, &mut reads);
                 writes.iter().all(|register| !reads.contains(register))
             });

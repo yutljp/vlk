@@ -1203,7 +1203,7 @@ impl Machine for Lifter<'_> {
     fn rules(&self) -> Rules {
         // The caller of position-independent code leaves the function's
         // address in t9, and a file may give the gp its code runs with.
-        let mut at_entry = Known::new();
+        let mut at_entry = Known::default();
         if let Some(t9) = slot(25) {
             at_entry.insert(t9, self.start & WORD);
         }

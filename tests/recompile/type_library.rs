@@ -256,8 +256,8 @@ fn windows_pointer_arguments_preserve_bytes_after_a_string_terminator() {
             pointer: None,
         }];
         let symbols = vlk::render::Symbols {
-            functions: [(0x1000, name.into())].into(),
-            library_prototypes: [(name.into(), prototype.clone())].into(),
+            functions: [(0x1000, name.into())].into_iter().collect(),
+            library_prototypes: [(name.into(), prototype.clone())].into_iter().collect(),
             target_format: Some(vlk::target::Format::Pe),
             ..Default::default()
         };

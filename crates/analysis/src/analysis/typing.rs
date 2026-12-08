@@ -2,7 +2,7 @@ use vlk_arch::arch;
 use vlk_ir::ir::FunctionIr;
 use vlk_types::types::{CType, Param};
 
-pub(crate) fn apply_width_types(ir: &mut FunctionIr, uniform_32: &std::collections::HashSet<u16>) {
+pub(crate) fn apply_width_types(ir: &mut FunctionIr, uniform_32: &rustc_hash::FxHashSet<u16>) {
     let outputs = live_call_outputs(ir);
     let entry = call_output_entry_demands(ir, &outputs);
     let demands = std::cell::OnceCell::new();
@@ -90,11 +90,11 @@ pub(crate) fn apply_width_types(ir: &mut FunctionIr, uniform_32: &std::collectio
 
 #[derive(Default)]
 pub(crate) struct SignEvidence {
-    pub(crate) signed: std::collections::HashSet<u16>,
-    pub(crate) unsigned: std::collections::HashSet<u16>,
+    pub(crate) signed: rustc_hash::FxHashSet<u16>,
+    pub(crate) unsigned: rustc_hash::FxHashSet<u16>,
     /// Registers read by operations whose exact bits require unsigned C arithmetic.
-    pub(crate) wrapping: std::collections::HashSet<u16>,
-    pub(crate) counts: std::collections::HashMap<u16, (usize, usize)>,
+    pub(crate) wrapping: rustc_hash::FxHashSet<u16>,
+    pub(crate) counts: rustc_hash::FxHashMap<u16, (usize, usize)>,
     any_unsigned: bool,
     /// Local C declarations also account for left shifts.
     variables: bool,
@@ -140,7 +140,7 @@ impl SignEvidence {
     }
 
     fn note(&mut self, signed: bool, operands: &[&vlk_ir::ir::Expr]) {
-        let mut read = std::collections::HashSet::new();
+        let mut read = rustc_hash::FxHashSet::default();
         for operand in operands {
             vlk_ir::ir::visit::expr_reads(operand, &mut read);
         }
@@ -248,8 +248,8 @@ fn carries(expr: &vlk_ir::ir::Expr) -> bool {
 fn returns_wide(
     ir: &FunctionIr,
     outputs: &LiveCallOutputs,
-    entry: Option<&std::collections::HashMap<u16, u64>>,
-    demands: &std::cell::OnceCell<Option<std::collections::HashMap<u16, u64>>>,
+    entry: Option<&rustc_hash::FxHashMap<u16, u64>>,
+    demands: &std::cell::OnceCell<Option<rustc_hash::FxHashMap<u16, u64>>>,
 ) -> bool {
     use vlk_ir::ir::{BinOp, Expr};
     // Any return of the function's own is enough: one returning a constant
@@ -380,12 +380,12 @@ fn collect_wide_registers(
     }
 }
 
-type LiveCallOutputs = Option<std::collections::HashSet<(usize, usize, u16)>>;
+type LiveCallOutputs = Option<rustc_hash::FxHashSet<(usize, usize, u16)>>;
 
 fn call_output_entry_demands(
     ir: &FunctionIr,
     outputs: &LiveCallOutputs,
-) -> Option<std::collections::HashMap<u16, u64>> {
+) -> Option<rustc_hash::FxHashMap<u16, u64>> {
     let Some(outputs) = outputs.as_ref() else {
         return None;
     };
@@ -404,10 +404,10 @@ fn call_output_entry_demands(
 }
 
 fn live_call_outputs(ir: &FunctionIr) -> LiveCallOutputs {
-    use std::collections::HashSet;
+    use rustc_hash::FxHashSet;
     use vlk_ir::ir::visit::statement_registers;
     use vlk_ir::ir::{Stmt, cfg};
-    let mut outputs = HashSet::new();
+    let mut outputs = FxHashSet::default();
     if !ir
         .blocks
         .iter()
@@ -416,7 +416,7 @@ fn live_call_outputs(ir: &FunctionIr) -> LiveCallOutputs {
     {
         return Some(outputs);
     }
-    let starts: HashSet<_> = ir.blocks.iter().map(|block| block.start).collect();
+    let starts: FxHashSet<_> = ir.blocks.iter().map(|block| block.start).collect();
     for (at, block) in ir.blocks.iter().enumerate() {
         let edges = cfg::block_successors_with_exceptions(&ir.blocks, at, &ir.landing_pads);
         if cfg::opaque(block)
@@ -487,8 +487,8 @@ fn narrow_only(
     ir: &FunctionIr,
     register: u16,
     outputs: &LiveCallOutputs,
-    entry: Option<&std::collections::HashMap<u16, u64>>,
-    demands: &std::cell::OnceCell<Option<std::collections::HashMap<u16, u64>>>,
+    entry: Option<&rustc_hash::FxHashMap<u16, u64>>,
+    demands: &std::cell::OnceCell<Option<rustc_hash::FxHashMap<u16, u64>>>,
 ) -> bool {
     let mut uses = WidthUses {
         reads_narrow: true,
@@ -759,10 +759,10 @@ pub(crate) fn apply_pointer_return_with(
     ir: &mut FunctionIr,
     callees: super::signature::CalleePrototypeLookup<'_>,
 ) {
-    use std::collections::{HashMap, HashSet};
+    use rustc_hash::{FxHashMap, FxHashSet};
     use vlk_ir::ir::{Expr, Stmt};
 
-    fn known(value: &Expr, types: &HashMap<u16, CType>) -> Option<CType> {
+    fn known(value: &Expr, types: &FxHashMap<u16, CType>) -> Option<CType> {
         match value {
             Expr::Reg { index, width: 64 } => types.get(index).cloned(),
             Expr::Select { then, els, .. } => {
@@ -784,7 +784,7 @@ pub(crate) fn apply_pointer_return_with(
     {
         return;
     }
-    let starts: HashSet<u64> = ir.blocks.iter().map(|block| block.start).collect();
+    let starts: FxHashSet<u64> = ir.blocks.iter().map(|block| block.start).collect();
     for (at, block) in ir.blocks.iter().enumerate() {
         let edges =
             vlk_ir::ir::cfg::block_successors_with_exceptions(&ir.blocks, at, &ir.landing_pads);
@@ -839,7 +839,7 @@ pub(crate) fn apply_pointer_return_with(
     let Some(ssa) = crate::ssa::build(ir) else {
         return;
     };
-    let mut types = HashMap::new();
+    let mut types = FxHashMap::default();
     for param in &ir.params {
         if param.ty.is_pointer()
             && let Some(value) = ssa.entry.get(&param.index)
@@ -1036,7 +1036,7 @@ pub(crate) fn apply_partial_return(ir: &mut FunctionIr) {
     let Some(ssa) = crate::ssa::build(ir) else {
         return;
     };
-    let definitions: std::collections::HashMap<u16, &Expr> = ssa
+    let definitions: rustc_hash::FxHashMap<u16, &Expr> = ssa
         .ir
         .blocks
         .iter()
@@ -1046,7 +1046,7 @@ pub(crate) fn apply_partial_return(ir: &mut FunctionIr) {
             _ => None,
         })
         .collect();
-    let phis: std::collections::HashMap<u16, &[u16]> = ssa
+    let phis: rustc_hash::FxHashMap<u16, &[u16]> = ssa
         .phis
         .iter()
         .flatten()
@@ -1064,7 +1064,7 @@ pub(crate) fn apply_partial_return(ir: &mut FunctionIr) {
         match returned(value) {
             Some((register, mask)) if crate::ssa::Ssa::is_value(register) && mask >= 0xffff => {
                 let mut pending = vec![register];
-                let mut seen = std::collections::HashSet::new();
+                let mut seen = rustc_hash::FxHashSet::default();
                 while let Some(value) = pending.pop() {
                     if !seen.insert(value) {
                         continue;
@@ -1154,7 +1154,7 @@ fn place_parameters(types: &vlk_loader::loader::dwarf::FunctionTypes, ir: &mut F
     }
     let integers = convention.arguments();
     let floats = convention.float_arguments();
-    let recovered: std::collections::HashMap<u16, Param> = ir
+    let recovered: rustc_hash::FxHashMap<u16, Param> = ir
         .params
         .iter()
         .map(|param| (param.index, param.clone()))
@@ -1374,7 +1374,7 @@ pub(crate) fn apply_prototypes(ir: &mut FunctionIr, image: &vlk_loader::loader::
             offer(&mut values, output.dest.index, &prototype.ret);
         }
     }
-    let mut written_through = std::collections::HashSet::new();
+    let mut written_through = rustc_hash::FxHashSet::default();
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
         if let Stmt::Store { addr, .. } = stmt {
             vlk_ir::ir::visit::collect_reads(addr, &mut written_through);

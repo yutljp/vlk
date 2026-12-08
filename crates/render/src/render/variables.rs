@@ -1,15 +1,15 @@
-use std::collections::{HashMap, HashSet};
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use vlk_ir::ir::{Expr, FunctionIr, Stmt};
 use vlk_types::types::CType;
 
 /// Types values used exclusively as matching pointer arguments.
 pub(super) fn call_pointer_types(ir: &mut FunctionIr, symbols: &super::Symbols) {
-    let mut types = HashMap::<u16, CType>::new();
-    let mut rejected = HashSet::new();
+    let mut types = FxHashMap::<u16, CType>::default();
+    let mut rejected = FxHashSet::default();
     let mut copies = Vec::new();
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
-        let mut accepted = HashSet::new();
+        let mut accepted = FxHashSet::default();
         if let Stmt::Assign {
             dest,
             value: Expr::Reg { index, width: 64 },
@@ -172,8 +172,8 @@ pub(super) fn call_pointer_types(ir: &mut FunctionIr, symbols: &super::Symbols) 
 }
 
 fn pointer_constraint(
-    types: &mut HashMap<u16, CType>,
-    rejected: &mut HashSet<u16>,
+    types: &mut FxHashMap<u16, CType>,
+    rejected: &mut FxHashSet<u16>,
     index: u16,
     ty: &CType,
 ) -> bool {

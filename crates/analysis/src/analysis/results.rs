@@ -1,7 +1,7 @@
 //! Whether callers read what a function returns: its own body cannot tell a `void`
 //! function from one that returns the register's value.
 
-use std::collections::{HashMap, HashSet};
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use vlk_arch::arch::RETURN;
 use vlk_base::target::Isa;
@@ -16,7 +16,7 @@ pub(crate) fn ignored_by_callers(program: &Program, addr: u64) -> bool {
     if returns_value(&blocks) || callers(program, addr).is_empty() {
         return false;
     }
-    !reads(program, addr, &mut HashSet::new()).0
+    !reads(program, addr, &mut FxHashSet::default()).0
 }
 
 /// Go only: its functions return several values in registers. The furthest result
@@ -253,7 +253,7 @@ impl ResultReads<'_> {
         // Go keeps no value in a register over a call, so what a
         // path from this one reads before anything writes it is
         // what the callee left there.
-        let mut reached: HashMap<usize, u32> = HashMap::new();
+        let mut reached: FxHashMap<usize, u32> = FxHashMap::default();
         let mut work = vec![(first, from, all)];
         while let Some((index, from, mut pending)) = work.pop() {
             for stmt in &blocks[index].stmts[from..] {
@@ -310,7 +310,7 @@ impl ResultReads<'_> {
                     pending = 0;
                     break;
                 }
-                let mut read = HashSet::new();
+                let mut read = FxHashSet::default();
                 if !barrier {
                     for operand in stmt.operands() {
                         value_reads(operand, &mut read);
@@ -431,7 +431,7 @@ fn read_further_results(program: &Program, addr: u64, passes: u8) -> (usize, boo
 /// The registers whose values `expr` depends on: a register compared with
 /// or subtracted from itself, as `sbb` of a register and itself does to
 /// spread the carry, is none.
-fn value_reads(expr: &Expr, into: &mut HashSet<u16>) {
+fn value_reads(expr: &Expr, into: &mut FxHashSet<u16>) {
     match expr {
         Expr::Reg { index, .. } => {
             into.insert(*index);
@@ -474,7 +474,7 @@ fn partial_write_of(value: &Expr, register: u16) -> bool {
         rhs: mask,
     } if matches!(inner.as_ref(), Expr::Reg { index, .. } if *index == register)
         && matches!(mask.as_ref(), Expr::Const(_)));
-    let mut rest = HashSet::new();
+    let mut rest = FxHashSet::default();
     vlk_ir::ir::visit::collect_reads(rhs, &mut rest);
     kept && !rest.contains(&register)
 }
@@ -486,7 +486,7 @@ pub(crate) fn returns_unset(blocks: &[Block], convention: vlk_types::types::Conv
     if convention.arguments().contains(&RETURN) || blocks.is_empty() {
         return false;
     }
-    let index: HashMap<u64, usize> = blocks
+    let index: FxHashMap<u64, usize> = blocks
         .iter()
         .enumerate()
         .map(|(position, block)| (block.start, position))
@@ -570,7 +570,7 @@ fn body(program: &Program, addr: u64) -> Option<std::sync::Arc<Vec<Block>>> {
 /// Whether some caller of `addr` reads its result, and whether the answer
 /// leaned on a function still being decided, which `active` holds; such an
 /// answer is not kept.
-fn reads(program: &Program, addr: u64, active: &mut HashSet<u64>) -> (bool, bool) {
+fn reads(program: &Program, addr: u64, active: &mut FxHashSet<u64>) -> (bool, bool) {
     if let Some(known) = program.result_reads.lock().expect("result lock").get(&addr) {
         return (*known, false);
     }
@@ -595,7 +595,7 @@ fn reads(program: &Program, addr: u64, active: &mut HashSet<u64>) -> (bool, bool
                 } = stmt
                     && *target == addr
                 {
-                    match fate(&blocks, index, position + 1, &mut HashMap::new()) {
+                    match fate(&blocks, index, position + 1, &mut FxHashMap::default()) {
                         Fate::Read => read = true,
                         Fate::Returned => returned = true,
                         Fate::Unused => {}
@@ -657,8 +657,8 @@ pub fn callers(program: &Program, addr: u64) -> Vec<u64> {
     out
 }
 
-fn branches(image: &Image) -> HashMap<u64, Vec<u64>> {
-    let mut out: HashMap<u64, Vec<u64>> = HashMap::new();
+fn branches(image: &Image) -> FxHashMap<u64, Vec<u64>> {
+    let mut out: FxHashMap<u64, Vec<u64>> = FxHashMap::default();
     for section in image.sections.iter().filter(|section| section.executable) {
         let Some(bytes) = image.read_vaddr(section.vaddr, section.size) else {
             continue;
@@ -756,7 +756,7 @@ fn returns_value(blocks: &[Block]) -> bool {
             predecessors[next].push(index);
         }
     }
-    let mut seen = HashSet::new();
+    let mut seen = FxHashSet::default();
     while let Some((index, mut used)) = pending.pop() {
         if !seen.insert((index, used)) {
             continue;
@@ -787,7 +787,12 @@ fn returns_value(blocks: &[Block]) -> bool {
     false
 }
 
-fn fate(blocks: &[Block], index: usize, position: usize, memo: &mut HashMap<usize, Fate>) -> Fate {
+fn fate(
+    blocks: &[Block],
+    index: usize,
+    position: usize,
+    memo: &mut FxHashMap<usize, Fate>,
+) -> Fate {
     for stmt in &blocks[index].stmts[position..] {
         if let Some(fate) = event(stmt) {
             return fate;
@@ -830,7 +835,7 @@ fn first_argument(stmt: &Stmt) -> u16 {
 
 fn event(stmt: &Stmt) -> Option<Fate> {
     let reads = |expr: &Expr| {
-        let mut read = std::collections::HashSet::new();
+        let mut read = rustc_hash::FxHashSet::default();
         vlk_ir::ir::visit::collect_reads(expr, &mut read);
         read.contains(&RETURN)
     };

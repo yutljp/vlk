@@ -53,7 +53,7 @@ pub fn count_register(expr: &Expr, register: u16) -> usize {
 }
 
 /// Renames register indices without changing read widths or simplifying expressions.
-pub fn rename_registers(expr: &mut Expr, renamed: &std::collections::HashMap<u16, u16>) {
+pub fn rename_registers(expr: &mut Expr, renamed: &rustc_hash::FxHashMap<u16, u16>) {
     if let Expr::Reg { index, .. } = expr
         && let Some(joined) = renamed.get(index)
     {
@@ -108,10 +108,7 @@ pub fn expr_width(expr: &Expr) -> Option<u8> {
     }
 }
 
-pub fn collect_reads<S: std::hash::BuildHasher>(
-    expr: &Expr,
-    out: &mut std::collections::HashSet<u16, S>,
-) {
+pub fn collect_reads(expr: &Expr, out: &mut rustc_hash::FxHashSet<u16>) {
     match expr {
         Expr::Reg { index, .. } => {
             out.insert(*index);
@@ -352,10 +349,7 @@ pub fn named_wide_x86_registers<'a>(
     named
 }
 
-pub fn collect_statement_reads<S: std::hash::BuildHasher>(
-    stmt: &Stmt,
-    reads: &mut std::collections::HashSet<u16, S>,
-) {
+pub fn collect_statement_reads(stmt: &Stmt, reads: &mut rustc_hash::FxHashSet<u16>) {
     match stmt {
         Stmt::Machine { inputs, .. } => {
             for input in inputs {
@@ -428,10 +422,7 @@ pub fn unused_temporaries(ir: &super::FunctionIr) -> Vec<u16> {
         .collect()
 }
 
-pub fn expr_reads<S: std::hash::BuildHasher>(
-    expr: &Expr,
-    reads: &mut std::collections::HashSet<u16, S>,
-) {
+pub fn expr_reads(expr: &Expr, reads: &mut rustc_hash::FxHashSet<u16>) {
     collect_reads(expr, reads);
 }
 

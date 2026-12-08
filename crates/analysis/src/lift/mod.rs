@@ -41,7 +41,7 @@ use machine::{Decoded, Emitter, Machine, Write};
 pub(crate) use stack_results::stack_results;
 use stack_results::take_stack_results;
 
-use std::collections::{HashMap, HashSet};
+use rustc_hash::{FxHashMap, FxHashSet};
 use std::sync::Arc;
 
 use vlk_base::error::LiftError;
@@ -95,7 +95,7 @@ pub fn lift(
     program: &Program,
     addr: u64,
     size: u64,
-    extra_targets: &HashSet<u64>,
+    extra_targets: &FxHashSet<u64>,
 ) -> Result<Vec<Block>, LiftError> {
     let summaries = |target| crate::analysis::summary(program, target);
     if extra_targets.is_empty() {
@@ -112,7 +112,7 @@ pub fn lift_shared(
     size: u64,
     summaries: Summaries<'_>,
 ) -> Result<Arc<Vec<Block>>, LiftError> {
-    lift_shared_with_targets(program, addr, size, &HashSet::new(), summaries)
+    lift_shared_with_targets(program, addr, size, &FxHashSet::default(), summaries)
 }
 
 #[expect(
@@ -123,7 +123,7 @@ pub(crate) fn lift_shared_with_targets(
     program: &Program,
     addr: u64,
     size: u64,
-    extra_targets: &HashSet<u64>,
+    extra_targets: &FxHashSet<u64>,
     summaries: Summaries<'_>,
 ) -> Result<Arc<Vec<Block>>, LiftError> {
     if let Some(found) = program
@@ -178,7 +178,7 @@ pub fn lift_with(
     program: &Program,
     addr: u64,
     size: u64,
-    extra_targets: &HashSet<u64>,
+    extra_targets: &FxHashSet<u64>,
     summaries: Summaries<'_>,
 ) -> Result<Vec<Block>, LiftError> {
     let image = &program.image;
@@ -270,7 +270,7 @@ pub fn lift_for_execution(
     program: &Program,
     addr: u64,
     size: u64,
-    targets: &HashSet<u64>,
+    targets: &FxHashSet<u64>,
 ) -> Result<Vec<Block>, LiftError> {
     lift_in_mode(
         program,
@@ -286,7 +286,7 @@ pub(super) fn lift_unpaired(
     program: &Program,
     addr: u64,
     size: u64,
-    extra_targets: &HashSet<u64>,
+    extra_targets: &FxHashSet<u64>,
     summaries: Summaries<'_>,
 ) -> Result<Vec<Block>, LiftError> {
     lift_in_mode(
@@ -303,7 +303,7 @@ fn lift_in_mode(
     program: &Program,
     addr: u64,
     size: u64,
-    extra_targets: &HashSet<u64>,
+    extra_targets: &FxHashSet<u64>,
     summaries: Summaries<'_>,
     mode: execution::Mode,
 ) -> Result<Vec<Block>, LiftError> {
@@ -326,7 +326,7 @@ pub fn lift_written_for_execution(
         program,
         addr,
         bytes,
-        &HashSet::new(),
+        &FxHashSet::default(),
         &|_| Summary::default(),
         execution::Mode::Execution,
     )
@@ -336,7 +336,7 @@ fn lift_bytes(
     program: &Program,
     addr: u64,
     bytes: &[u8],
-    extra_targets: &HashSet<u64>,
+    extra_targets: &FxHashSet<u64>,
     summaries: Summaries<'_>,
     mode: execution::Mode,
 ) -> Result<Vec<Block>, LiftError> {
@@ -463,8 +463,8 @@ fn drop_stack_probes(blocks: &mut [Block], image: &Image) {
     }
     let sp = vlk_arch::arch::stack_pointer(image.isa);
     for block in blocks {
-        let mut slots: HashMap<u16, u64> = HashMap::new();
-        let mut addresses: HashMap<u16, u64> = HashMap::new();
+        let mut slots: FxHashMap<u16, u64> = FxHashMap::default();
+        let mut addresses: FxHashMap<u16, u64> = FxHashMap::default();
         let mut probes = Vec::new();
         for (position, stmt) in block.stmts.iter().enumerate() {
             let name = match stmt {
@@ -611,7 +611,7 @@ fn link_save(stmts: &[Stmt], call: usize, sp: u16) -> Option<usize> {
     from_sp.then_some(position)
 }
 
-fn known_address(expr: &Expr, addresses: &HashMap<u16, u64>) -> Option<u64> {
+fn known_address(expr: &Expr, addresses: &FxHashMap<u16, u64>) -> Option<u64> {
     match expr {
         Expr::Const(value) => Some(*value),
         Expr::Reg { index, width: 64 } => addresses.get(index).copied(),

@@ -1,7 +1,8 @@
 //! Sorts the gotos structuring leaves by cause. The ignored `goto_causes` test checks
 //! every fixture with recorded gotos; `VLK_FIXTURES` selects a comma-separated subset.
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use rustc_hash::{FxHashMap, FxHashSet};
+use std::collections::BTreeMap;
 
 use super::Node;
 use crate::render::structure::compare_chain::successors;
@@ -144,16 +145,16 @@ fn collect_branch_sites(
 
 struct Flow<'a> {
     ir: &'a FunctionIr,
-    index: HashMap<u64, usize>,
+    index: FxHashMap<u64, usize>,
     successors: Vec<Vec<usize>>,
     predecessors: Vec<Vec<usize>>,
     idom: Vec<Option<usize>>,
     /// The strongly connected component of each block that lies on a cycle.
     component: Vec<Option<usize>>,
     /// Components entered at more than one block.
-    irreducible: HashSet<usize>,
+    irreducible: FxHashSet<usize>,
     /// Blocks a back edge leaves from, with the header it goes to.
-    latches: HashMap<usize, usize>,
+    latches: FxHashMap<usize, usize>,
     reached: Vec<bool>,
 }
 
@@ -182,7 +183,7 @@ impl<'a> Flow<'a> {
                 pending.extend(successors[at].iter().copied());
             }
         }
-        let mut entries: HashMap<usize, HashSet<usize>> = HashMap::new();
+        let mut entries: FxHashMap<usize, FxHashSet<usize>> = FxHashMap::default();
         for (block, own) in component.iter().enumerate() {
             let Some(own) = own else { continue };
             if block == 0
@@ -206,7 +207,7 @@ impl<'a> Flow<'a> {
             idom,
             component,
             irreducible,
-            latches: HashMap::new(),
+            latches: FxHashMap::default(),
             reached,
         };
         for (from, next) in flow.successors.iter().enumerate() {
@@ -253,7 +254,7 @@ impl<'a> Flow<'a> {
     /// The statements from `block` on that run without a branch, and how
     /// they end in a return or a trap.
     fn straight_tail(&self, mut block: usize) -> bool {
-        let mut seen = HashSet::new();
+        let mut seen = FxHashSet::default();
         while seen.insert(block) {
             let stmts = &self.ir.blocks[block].stmts;
             match stmts.last() {
@@ -277,7 +278,7 @@ impl<'a> Flow<'a> {
     }
 
     fn is_multiple_loop_exit(&self, target_block: usize) -> bool {
-        let headers: HashSet<usize> = self.latches.values().copied().collect();
+        let headers: FxHashSet<usize> = self.latches.values().copied().collect();
         headers.into_iter().any(|header| {
             let mut body = vec![false; self.ir.blocks.len()];
             body[header] = true;
@@ -292,7 +293,7 @@ impl<'a> Flow<'a> {
                     work.extend(self.predecessors[block].iter().copied());
                 }
             }
-            let exits: HashSet<usize> = (0..body.len())
+            let exits: FxHashSet<usize> = (0..body.len())
                 .filter(|block| body[*block])
                 .flat_map(|block| self.successors[block].iter().copied())
                 .filter(|exit| !body[*exit])
@@ -637,7 +638,7 @@ fn goto_causes() {
                 heaviest.push((gotos, format!("{name} ({} lines)", text.lines().count())));
             }
             let text = std::rc::Rc::new(text);
-            let mut seen = HashSet::new();
+            let mut seen = FxHashSet::default();
             for (cause, target) in classified {
                 writeln!(
                     every,

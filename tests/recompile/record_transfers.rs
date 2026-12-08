@@ -691,7 +691,7 @@ fn raw_memory_calls_preserve_bytes_past_a_string_terminator() {
         pointer: None,
     }];
     let symbols = vlk::render::Symbols {
-        functions: [(0x1000, "memcpy".into())].into(),
+        functions: [(0x1000, "memcpy".into())].into_iter().collect(),
         ..Default::default()
     };
     let code = vlk::render::render(&ir, &references, &symbols, &[]);
@@ -802,7 +802,9 @@ fn printed_byte_fills_keep_named_global_objects_separate() {
                 .push((0x1fff, CType::Array(Box::new(CType::int(1, false))), 4));
         }
         let mut symbols = vlk::render::Symbols {
-            data: [(0x2000, "left".into()), (0x2001, "right".into())].into(),
+            data: [(0x2000, "left".into()), (0x2001, "right".into())]
+                .into_iter()
+                .collect(),
             ..Default::default()
         };
         if overlapping {
@@ -850,7 +852,7 @@ fn printed_global_fills_reuse_the_stored_words_address() {
         ],
     );
     let symbols = vlk::render::Symbols {
-        data: [(REGION, "counter".into())].into(),
+        data: [(REGION, "counter".into())].into_iter().collect(),
         ..Default::default()
     };
     let mut candidate = printed_candidate(ir.clone(), vec![vec![]]);
@@ -927,7 +929,9 @@ fn printed_global_copies_read_the_named_objects() {
     );
     ir.debug_globals = vec![(0x2000, CType::U64, 8), (0x2008, CType::U64, 8)];
     let symbols = vlk::render::Symbols {
-        data: [(0x2000, "first".into()), (0x2008, "second".into())].into(),
+        data: [(0x2000, "first".into()), (0x2008, "second".into())]
+            .into_iter()
+            .collect(),
         ..Default::default()
     };
     let code = vlk::render::render(&ir, &[], &symbols, &[(0x2000, 16)]);

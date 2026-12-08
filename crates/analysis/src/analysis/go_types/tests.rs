@@ -114,8 +114,10 @@ fn allocated_runtime_record_fields_compile_and_preserve_bits() {
         CType::pointer_to(CType::Named(layout.definition.name.clone()))
     );
     let symbols = vlk_render::render::Symbols {
-        functions: [(target, "runtime_newobject".into())].into(),
-        function_returns: [(target, CType::pointer_to(CType::Void))].into(),
+        functions: [(target, "runtime_newobject".into())].into_iter().collect(),
+        function_returns: [(target, CType::pointer_to(CType::Void))]
+            .into_iter()
+            .collect(),
         ..Default::default()
     };
     let code = vlk_render::render::render(&ir, &[], &symbols, &[]);

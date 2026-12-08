@@ -23,7 +23,7 @@ use types::{
 };
 
 use super::{
-    CType, Ctx, Expr, FunctionIr, FunctionSymbols, HashMap, Locals, Node, Reference, Rendered,
+    CType, Ctx, Expr, FunctionIr, FunctionSymbols, FxHashMap, Locals, Node, Reference, Rendered,
     SegmentBase, SegmentBaseRead, Stmt, Symbols, abi, block_entry_frame_offsets, calls, expr,
     globals, indent, naming, narrow_registers, params, render_expr, render_nodes, stack_bytes,
     stack_pointer, type_of, variables,
@@ -247,7 +247,7 @@ fn render_prepared(
     vlk_analysis::analysis::variables::pointer_fields(&mut folded, &types);
     let ir = &folded;
     let (mut nodes, structured_ir) = super::structure::best_structure(ir);
-    let strings: HashMap<u64, &str> = references
+    let strings: FxHashMap<u64, &str> = references
         .iter()
         .filter_map(|reference| Some((reference.addr, reference.text.as_deref()?)))
         .collect();
@@ -343,7 +343,7 @@ struct EntryStorage<'a> {
     variadic: Option<&'a super::variadic::Plan>,
     logical: Option<&'a abi::Plan>,
     incoming: Option<&'a stack_bytes::Plan>,
-    float_entries: std::collections::HashSet<u16>,
+    float_entries: rustc_hash::FxHashSet<u16>,
 }
 
 struct PreparedBody {
@@ -351,7 +351,7 @@ struct PreparedBody {
     trimmed_calls: Vec<(vlk_ir::ir::Stmt, vlk_ir::ir::Stmt)>,
     #[cfg(test)]
     classification: (FunctionIr, Vec<Node>),
-    block_addresses: std::collections::HashSet<u64>,
+    block_addresses: rustc_hash::FxHashSet<u64>,
     landing_pads: Vec<(u64, Vec<(u64, u64)>)>,
     roles: naming::roles::Roles,
     placement: super::initializers::Placement,
@@ -383,7 +383,7 @@ fn render_with(
         float_entries,
     } = entry;
     let mut names = entry_names(ir, incoming, logical);
-    let wide_parameters: std::collections::HashSet<u16> = ir
+    let wide_parameters: rustc_hash::FxHashSet<u16> = ir
         .params
         .iter()
         .filter(|param| !param.ty.is_narrow())
@@ -450,7 +450,7 @@ fn render_with(
                 .iter()
                 .map(|param| (param.index, param.ty.clone())),
         )
-        .collect::<HashMap<_, _>>();
+        .collect::<FxHashMap<_, _>>();
     let go_groups =
         super::go_values::groups(ir, symbols, &mut variable_types, &mut machine_reserved);
     let vector_groups = super::vector_values::groups(ir, &variable_types, &mut machine_reserved);
@@ -808,7 +808,7 @@ fn render_with(
 
 /// The text of each referenced string that is not reached through a
 /// pointer, by address.
-fn referenced_strings(references: &[Reference]) -> HashMap<u64, String> {
+fn referenced_strings(references: &[Reference]) -> FxHashMap<u64, String> {
     references
         .iter()
         .filter(|reference| reference.pointer.is_none())
@@ -1057,8 +1057,8 @@ pub(super) fn code_names(text: &str) -> impl Iterator<Item = &str> {
     })
 }
 
-fn physical_float_parameters(ir: &mut FunctionIr) -> std::collections::HashSet<u16> {
-    let mut captured = std::collections::HashSet::new();
+fn physical_float_parameters(ir: &mut FunctionIr) -> rustc_hash::FxHashSet<u16> {
+    let mut captured = rustc_hash::FxHashSet::default();
     if !ir.params.iter().any(|param| {
         param.ty.is_sse_float() && vlk_arch::arch::vector_half(ir.isa, param.index).is_some()
     }) {

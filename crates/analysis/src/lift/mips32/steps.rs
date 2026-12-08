@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use rustc_hash::FxHashSet;
 
 use super::decode::{self, Alu, Branch, FloatFormat, Instruction, Op};
 use super::{Step, text};
@@ -179,14 +179,14 @@ pub(super) fn decode_ordered(
     let mut decoded = Vec::new();
     let words = bytes.as_chunks::<4>().0;
     let at = |index: usize| words.get(index).and_then(|word| decode::decode(word, big));
-    let targets: HashSet<usize> = (0..words.len())
+    let targets: FxHashSet<usize> = (0..words.len())
         .filter_map(|index| {
             let pc = addr.wrapping_add(index as u64 * 4);
             let target = text::target(&at(index)?, pc)?;
             usize::try_from(target.checked_sub(addr)? / 4).ok()
         })
         .collect();
-    let mut joined: HashSet<usize> = HashSet::new();
+    let mut joined: FxHashSet<usize> = FxHashSet::default();
     let shared_pairs = (0..words.len())
         .filter_map(&at)
         .fold(0, |pairs, instruction| pairs | shared_pairs(&instruction));

@@ -6,7 +6,7 @@ fn after_call(rest: Vec<Stmt>) -> Fate {
         start: 0,
         stmts: rest,
     }];
-    fate(&blocks, 0, 0, &mut std::collections::HashMap::new())
+    fate(&blocks, 0, 0, &mut rustc_hash::FxHashMap::default())
 }
 
 fn assign(index: u16, value: Expr) -> Stmt {
@@ -47,7 +47,7 @@ fn a_go_function_returns_as_many_values_as_its_callers_read() {
 #[test]
 fn a_register_compared_with_itself_is_not_read() {
     let reads = |expr: &Expr| {
-        let mut found = std::collections::HashSet::new();
+        let mut found = rustc_hash::FxHashSet::default();
         super::value_reads(expr, &mut found);
         let mut found: Vec<u16> = found.into_iter().collect();
         found.sort_unstable();

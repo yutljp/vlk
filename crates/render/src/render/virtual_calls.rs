@@ -1,4 +1,5 @@
-use std::collections::{BTreeMap, HashMap, HashSet};
+use rustc_hash::{FxHashMap, FxHashSet};
+use std::collections::BTreeMap;
 
 use vlk_ir::ir::{BinOp, Expr, FunctionIr, Stmt, Table};
 
@@ -111,13 +112,13 @@ fn method(call: &Stmt, symbols: &Symbols, ir: &FunctionIr) -> Option<Method> {
 }
 
 pub(super) fn prepare(ir: &mut FunctionIr, symbols: &Symbols) {
-    let mut reads = HashMap::<u16, usize>::new();
+    let mut reads = FxHashMap::<u16, usize>::default();
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
         for register in vlk_ir::ir::visit::statement_registers(stmt).1 {
             *reads.entry(register).or_default() += 1;
         }
     }
-    let mut named = HashSet::new();
+    let mut named = FxHashSet::default();
     for (block_index, block) in ir.blocks.iter().enumerate() {
         for (position, call) in block.stmts.iter().enumerate() {
             if method(call, symbols, ir).is_some() {
@@ -232,7 +233,7 @@ impl Tables {
             let object = super::vacant_name(&object_base, reserved);
             if let Some(class) = class {
                 let mut bases = Vec::new();
-                let mut fields = HashSet::from(["vtable".to_owned()]);
+                let mut fields = FxHashSet::from_iter(["vtable".to_owned()]);
                 for base in &class.bases {
                     let Some(offset) = base.offset else {
                         continue;

@@ -665,7 +665,7 @@ fn printed_global_views_preserve_addresses_and_memory() {
         ),
     ]);
     let symbols = vlk::render::Symbols {
-        data: [(address, "counter".to_owned())].into(),
+        data: [(address, "counter".to_owned())].into_iter().collect(),
         ..Default::default()
     };
     let candidates = cases
@@ -1592,7 +1592,8 @@ fn printed_segment_bases_preserve_controlled_state() {
                     (0x1110, "vlk_x86_fs_base".to_owned()),
                     (0x1120, "vlk_x86_gs_base".to_owned()),
                 ]
-                .into(),
+                .into_iter()
+                .collect(),
                 ..Default::default()
             };
             let rendered = vlk::render::render_with_dependencies(&candidate.ir, &[], &symbols, &[]);
@@ -4240,8 +4241,8 @@ fn printed_void_calls_keep_existing_values_in_both_output_paths() {
     let mut text = String::from(HEADER);
     text.push_str("static unsigned void_calls;\nstatic void void_callee(void) { ++void_calls; }\n");
     let symbols = vlk::render::Symbols {
-        functions: [(0x1000, "void_callee".to_owned())].into(),
-        function_returns: [(0x1000, CType::Void)].into(),
+        functions: [(0x1000, "void_callee".to_owned())].into_iter().collect(),
+        function_returns: [(0x1000, CType::Void)].into_iter().collect(),
         ..Default::default()
     };
     for (name, dest) in [("void_direct", VARIABLE_BASE), ("void_snapshot", 2)] {
@@ -4328,8 +4329,8 @@ static uint64_t output_callee(uint64_t value) {
 "#,
     );
     let symbols = vlk::render::Symbols {
-        functions: [(0x1000, "output_callee".to_owned())].into(),
-        function_returns: [(0x1000, CType::U64)].into(),
+        functions: [(0x1000, "output_callee".to_owned())].into_iter().collect(),
+        function_returns: [(0x1000, CType::U64)].into_iter().collect(),
         ..Default::default()
     };
     for (name, outputs, argument, direct) in [
@@ -4608,8 +4609,8 @@ fn printed_calls_share_snapshots_across_control_flow_and_recursion() {
             }
         }
         let symbols = vlk::render::Symbols {
-            functions: [(0x1000, "helper".to_owned())].into(),
-            function_returns: [(0x1000, CType::U64)].into(),
+            functions: [(0x1000, "helper".to_owned())].into_iter().collect(),
+            function_returns: [(0x1000, CType::U64)].into_iter().collect(),
             ..Default::default()
         };
         let printed = vlk::render::render(&ir, &[], &symbols, &[]);
@@ -4764,7 +4765,8 @@ static int32_t address_signed(uint64_t value) { ++address_calls; return (int32_t
             (0x4000, "address_unsigned".to_owned()),
             (0x5000, "address_signed".to_owned()),
         ]
-        .into(),
+        .into_iter()
+        .collect(),
         function_returns: [
             (0x1000, CType::U64),
             (0x2000, pointer.clone()),
@@ -4772,7 +4774,8 @@ static int32_t address_signed(uint64_t value) { ++address_calls; return (int32_t
             (0x4000, CType::U32),
             (0x5000, CType::I32),
         ]
-        .into(),
+        .into_iter()
+        .collect(),
         ..Default::default()
     };
     for (name, target, width, stored, returned) in [
@@ -5502,7 +5505,7 @@ fn prepare(fixture: &Path, mode: Mode) -> Fixture {
                         },
                     ..
                 } => args.first().is_some_and(|first| {
-                    let mut reads = std::collections::HashSet::new();
+                    let mut reads = rustc_hash::FxHashSet::default();
                     vlk::ir::visit::expr_reads(first, &mut reads);
                     reads.into_iter().any(foreign)
                 }),
@@ -6186,8 +6189,7 @@ fn project_result(
     if count == 0 || selected >= count || !(1..=8).contains(&bytes) {
         return Err("invalid result projection");
     }
-    let mut used: std::collections::HashSet<u16> =
-        ir.params.iter().map(|param| param.index).collect();
+    let mut used: rustc_hash::FxHashSet<u16> = ir.params.iter().map(|param| param.index).collect();
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
         used.extend(vlk::ir::visit::statement_reads(stmt));
         used.extend(stmt.call_clobbers());

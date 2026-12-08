@@ -1,5 +1,5 @@
+use rustc_hash::FxHashMap;
 use std::borrow::Cow;
-use std::collections::HashMap;
 use std::collections::hash_map::Entry;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
@@ -293,7 +293,7 @@ impl Binary {
             project_digest,
             string_decoding: true,
             instruction_addresses: false,
-            decoded_strings: HashMap::new(),
+            decoded_strings: FxHashMap::default(),
             symbols: render::callee_names(&program),
             data_ranges: render::data_ranges(&program.image),
             program,
@@ -302,8 +302,8 @@ impl Binary {
             signature_options: signatures.clone(),
             signature_database: Cow::Owned(Database::new(Vec::new())),
             symbolic_identifications: OnceLock::new(),
-            analyses: HashMap::new(),
-            shared_analyses: HashMap::new(),
+            analyses: FxHashMap::default(),
+            shared_analyses: FxHashMap::default(),
         };
         if !reused
             && (!signatures.files.is_empty() || needs_defaults)

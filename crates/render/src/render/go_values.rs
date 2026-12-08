@@ -1,4 +1,5 @@
-use std::collections::{BTreeMap, HashSet};
+use rustc_hash::FxHashSet;
+use std::collections::BTreeMap;
 
 use super::Symbols;
 use super::names::vacant_name;
@@ -23,7 +24,7 @@ pub(super) fn type_names(image: &vlk_loader::loader::Image) -> Vec<(u64, String)
     let types = image
         .go_types
         .get_or_init(|| vlk_loader::loader::go::types::read(image));
-    let mut taken = std::collections::HashSet::new();
+    let mut taken = rustc_hash::FxHashSet::default();
     let described = types
         .names
         .iter()
@@ -168,7 +169,7 @@ pub(super) fn groups(
             stack_group = Some(group);
         }
     }
-    let mut used = HashSet::new();
+    let mut used = FxHashSet::default();
     let mut groups = Vec::new();
     for (ty, args) in candidates {
         let fields = vlk_loader::loader::go::types::shape_fields(ty);
@@ -344,9 +345,9 @@ mod tests {
                 })
                 .collect();
             let symbols = Symbols {
-                functions: [(10, "print_words".into())].into(),
+                functions: [(10, "print_words".into())].into_iter().collect(),
                 go_value_shapes: if known {
-                    [(10, "runtime.printstring".into())].into()
+                    [(10, "runtime.printstring".into())].into_iter().collect()
                 } else {
                     Default::default()
                 },
@@ -392,7 +393,7 @@ mod type_name_tests {
             let image = vlk_analysis::lift::load(&path).unwrap();
             let names = super::type_names(&image);
             assert!(names.len() >= 400, "{file}: {}", names.len());
-            let distinct: std::collections::HashSet<&String> =
+            let distinct: rustc_hash::FxHashSet<&String> =
                 names.iter().map(|(_, name)| name).collect();
             assert_eq!(distinct.len(), names.len(), "{file}");
             for wanted in [

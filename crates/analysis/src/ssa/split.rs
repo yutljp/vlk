@@ -1,5 +1,6 @@
 use super::{Phi, Ssa, build, dom, explicit_reads, lower_with, named, rename_reads};
-use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use rustc_hash::{FxHashMap, FxHashSet};
+use std::collections::{BTreeMap, BTreeSet};
 use vlk_ir::ir::{Expr, FunctionIr, Stmt, VALUE_BASE};
 
 #[derive(Clone, Copy)]
@@ -10,7 +11,7 @@ enum UpdateScope {
 
 /// The values joined through φs: each set is one variable of the program.
 /// A φ whose value nothing in `needed` reads joins nothing.
-fn congruence_classes(ssa: &Ssa, needed: &HashSet<u16>, scope: UpdateScope) -> Vec<usize> {
+fn congruence_classes(ssa: &Ssa, needed: &FxHashSet<u16>, scope: UpdateScope) -> Vec<usize> {
     let mut parent: Vec<usize> = (0..ssa.origin.len()).collect();
     fn find(parent: &mut [usize], mut index: usize) -> usize {
         while parent[index] != index {
@@ -41,7 +42,7 @@ fn congruence_classes(ssa: &Ssa, needed: &HashSet<u16>, scope: UpdateScope) -> V
             joined_phi[root] = true;
         }
     }
-    fn note_address(expr: &Expr, values: &mut HashSet<u16>) {
+    fn note_address(expr: &Expr, values: &mut FxHashSet<u16>) {
         match expr {
             Expr::Reg {
                 index,
@@ -57,7 +58,7 @@ fn congruence_classes(ssa: &Ssa, needed: &HashSet<u16>, scope: UpdateScope) -> V
             _ => {}
         }
     }
-    fn memory_addresses(expr: &Expr, values: &mut HashSet<u16>) {
+    fn memory_addresses(expr: &Expr, values: &mut FxHashSet<u16>) {
         if let Expr::Load { addr, .. } = expr {
             note_address(addr, values);
         }
@@ -65,7 +66,7 @@ fn congruence_classes(ssa: &Ssa, needed: &HashSet<u16>, scope: UpdateScope) -> V
             memory_addresses(child, values);
         }
     }
-    let mut addresses = HashSet::new();
+    let mut addresses = FxHashSet::default();
     for stmt in ssa.ir.blocks.iter().flat_map(|block| &block.stmts) {
         match stmt {
             Stmt::Store { addr, .. } => note_address(addr, &mut addresses),
@@ -177,13 +178,13 @@ fn congruence_classes(ssa: &Ssa, needed: &HashSet<u16>, scope: UpdateScope) -> V
 /// Vector register halves holding vector data rather than a scalar float: loaded with
 /// the other half, read or given by an integer lane operation, or computed from those
 /// without floating-point arithmetic.
-fn vector_values(ssa: &Ssa) -> HashSet<u16> {
+fn vector_values(ssa: &Ssa) -> FxHashSet<u16> {
     let isa = ssa.ir.isa;
     let half = |value: u16| {
         Ssa::is_value(value) && vlk_arch::arch::vector_half(isa, ssa.register_of(value)).is_some()
     };
-    let mut vectors = HashSet::new();
-    let mut derived: Vec<(u16, HashSet<u16>)> = Vec::new();
+    let mut vectors = FxHashSet::default();
+    let mut derived: Vec<(u16, FxHashSet<u16>)> = Vec::new();
     for block in &ssa.ir.blocks {
         for (position, stmt) in block.stmts.iter().enumerate() {
             if let Stmt::Assign { dest, value, .. } = stmt
@@ -243,7 +244,7 @@ fn vector_values(ssa: &Ssa) -> HashSet<u16> {
                     vectors.insert(other);
                 }
                 if !float {
-                    let mut reads = HashSet::new();
+                    let mut reads = FxHashSet::default();
                     named(value, &mut reads);
                     derived.push((dest.index, reads));
                 }
@@ -274,7 +275,7 @@ fn lane_operands(
     expr: &Expr,
     lanes: &mut bool,
     float: &mut bool,
-    vectors: &mut HashSet<u16>,
+    vectors: &mut FxHashSet<u16>,
     half: &dyn Fn(u16) -> bool,
 ) {
     use vlk_ir::ir::Operation;
@@ -349,9 +350,9 @@ pub(crate) type ScratchReads<B> = BTreeMap<(B, usize), BTreeSet<u16>>;
 /// A value read unnamed must stay in its register, except vector data a call of unknown
 /// float arguments could only take as a scalar, and a value in a register a call reads
 /// besides its arguments (`AArch64`'s indirect result, `SysV`'s vector count).
-fn unnamed_reads(ssa: &Ssa, needed: &HashSet<u16>) -> (HashSet<u16>, ScratchReads<usize>) {
+fn unnamed_reads(ssa: &Ssa, needed: &FxHashSet<u16>) -> (FxHashSet<u16>, ScratchReads<usize>) {
     let vectors = vector_values(ssa);
-    let mut implicit: HashSet<u16> = HashSet::new();
+    let mut implicit: FxHashSet<u16> = FxHashSet::default();
     let mut scratch: ScratchReads<usize> = BTreeMap::new();
     for (&(block, position), reads) in &ssa.implicit_reads {
         let stmt = &ssa.ir.blocks[block].stmts[position];
@@ -385,7 +386,7 @@ pub fn scratch_call_reads(ir: &FunctionIr) -> ScratchReads<u64> {
     let Some(ssa) = build(ir) else {
         return BTreeMap::new();
     };
-    let mut needed: HashSet<u16> = HashSet::new();
+    let mut needed: FxHashSet<u16> = FxHashSet::default();
     for stmt in ssa.ir.blocks.iter().flat_map(|block| &block.stmts) {
         needed.extend(explicit_reads(stmt));
     }
@@ -419,7 +420,7 @@ fn split(ir: &mut FunctionIr, registers: &[u16], scope: UpdateScope) {
     let Some(ssa) = build(ir) else {
         return;
     };
-    let mut needed: HashSet<u16> = HashSet::new();
+    let mut needed: FxHashSet<u16> = FxHashSet::default();
     for stmt in ssa.ir.blocks.iter().flat_map(|block| &block.stmts) {
         needed.extend(explicit_reads(stmt));
     }
@@ -428,7 +429,7 @@ fn split(ir: &mut FunctionIr, registers: &[u16], scope: UpdateScope) {
     // A φ only such a call reads joins nothing, so the vector data and what
     // the register held before it can be variables apart.
     let mut pending: Vec<u16> = needed.iter().copied().collect();
-    let phi_of: HashMap<u16, &Phi> = ssa
+    let phi_of: FxHashMap<u16, &Phi> = ssa
         .phis
         .iter()
         .flatten()
@@ -447,7 +448,7 @@ fn split(ir: &mut FunctionIr, registers: &[u16], scope: UpdateScope) {
         }
     }
     let class = congruence_classes(&ssa, &needed, scope);
-    let mut kept: HashSet<usize> = ssa
+    let mut kept: FxHashSet<usize> = ssa
         .entry
         .values()
         .chain(&implicit)
@@ -456,7 +457,7 @@ fn split(ir: &mut FunctionIr, registers: &[u16], scope: UpdateScope) {
         .collect();
     // One a call defines, such as its result, moves into its variable
     // right after the call, when anything reads it.
-    let mut read: HashSet<usize> = HashSet::new();
+    let mut read: FxHashSet<usize> = FxHashSet::default();
     for stmt in ssa.ir.blocks.iter().flat_map(|block| &block.stmts) {
         for value in explicit_reads(stmt) {
             if Ssa::is_value(value) {
@@ -504,7 +505,7 @@ fn split(ir: &mut FunctionIr, registers: &[u16], scope: UpdateScope) {
     // Number the new variables in the order their first definitions appear
     // in the code, a φ before the statements of its block and a call's
     // results in the order the convention returns them.
-    let mut first: HashMap<usize, (usize, usize, u16)> = HashMap::new();
+    let mut first: FxHashMap<usize, (usize, usize, u16)> = FxHashMap::default();
     let mut note = |value: u16, at: (usize, usize, u16)| {
         let root = class[usize::from(value - VALUE_BASE)];
         let entry = first.entry(root).or_insert(at);
@@ -535,7 +536,7 @@ fn split(ir: &mut FunctionIr, registers: &[u16], scope: UpdateScope) {
     }
     // An already named local keeps its first defined web. Entry-only reads in
     // disconnected handler blocks must still see the assignment under that name.
-    let mut existing: HashSet<u16> = needed
+    let mut existing: FxHashSet<u16> = needed
         .iter()
         .map(|value| class[usize::from(*value - VALUE_BASE)])
         .filter(|root| kept.contains(root) && first.contains_key(root))
@@ -565,7 +566,7 @@ fn split(ir: &mut FunctionIr, registers: &[u16], scope: UpdateScope) {
     if order.len() > usize::from(VALUE_BASE.saturating_sub(next)) {
         return;
     }
-    let names: HashMap<usize, u16> = order
+    let names: FxHashMap<usize, u16> = order
         .into_iter()
         .enumerate()
         .map(|(index, (root, _))| (root, next + index as u16))
@@ -586,7 +587,7 @@ fn split(ir: &mut FunctionIr, registers: &[u16], scope: UpdateScope) {
             )
         })
         .collect();
-    let renames: HashMap<u16, u16> = (0..ssa.origin.len())
+    let renames: FxHashMap<u16, u16> = (0..ssa.origin.len())
         .filter_map(|index| {
             names
                 .get(&class[index])
@@ -601,7 +602,7 @@ fn split(ir: &mut FunctionIr, registers: &[u16], scope: UpdateScope) {
     for register in registers.iter().filter(|register| {
         vlk_arch::arch::machine_registers().contains(register) && !clobbered.contains(register)
     }) {
-        let held: HashSet<u16> = names
+        let held: FxHashSet<u16> = names
             .iter()
             .filter(|(root, _)| ssa.origin[**root] == *register)
             .map(|(_, name)| *name)
@@ -635,7 +636,7 @@ fn split(ir: &mut FunctionIr, registers: &[u16], scope: UpdateScope) {
 /// call has left the frame, so no landing pad of it can be entered.
 fn held_across_calls(
     ir: &FunctionIr,
-    held: &HashSet<u16>,
+    held: &FxHashSet<u16>,
     dominators: &dom::Dominators,
 ) -> Option<u16> {
     if held.is_empty() {

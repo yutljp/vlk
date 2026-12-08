@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use rustc_hash::FxHashMap;
 
 use super::{Ctx, Node};
 use vlk_ir::ir::{BinOp, Expr, Stmt};
@@ -19,13 +19,13 @@ struct Pointer {
 }
 
 pub(super) struct Facts {
-    values: HashMap<u16, Pointer>,
+    values: FxHashMap<u16, Pointer>,
 }
 
 impl Facts {
     pub(super) fn preceding(nodes: &[Node], ctx: &Ctx<'_>) -> Self {
         let mut facts = Self {
-            values: HashMap::new(),
+            values: FxHashMap::default(),
         };
         for node in nodes {
             if let Node::Stmt(stmt) = node {
@@ -239,21 +239,21 @@ pub(super) fn allocation_is_reallocated(name: &str) -> Option<bool> {
         })
 }
 
-pub(super) fn frame_origins(ir: &vlk_ir::ir::FunctionIr) -> HashMap<u16, i64> {
+pub(super) fn frame_origins(ir: &vlk_ir::ir::FunctionIr) -> FxHashMap<u16, i64> {
     use super::stack_bytes::{origins, transfer};
     if !ir.blocks.iter().flat_map(|block| &block.stmts).any(|stmt| {
         matches!(stmt,
         Stmt::Store { addr: Expr::Reg { .. }, value: Expr::Load { addr, .. }, .. }
             if matches!(addr.as_ref(), Expr::Reg { .. }))
     }) {
-        return HashMap::new();
+        return FxHashMap::default();
     }
     let entry =
         std::collections::BTreeMap::from([(vlk_arch::arch::stack_pointer(ir.isa), Some(0))]);
     let Some(entries) = origins(ir, &entry) else {
-        return HashMap::new();
+        return FxHashMap::default();
     };
-    let mut found = HashMap::<u16, Option<i64>>::new();
+    let mut found = FxHashMap::<u16, Option<i64>>::default();
     for (block, entry) in ir.blocks.iter().zip(entries) {
         let Some(mut state) = entry else {
             continue;
@@ -314,7 +314,7 @@ mod tests {
     #[test]
     fn allocation_effects_preserve_sizes_and_symbol_handling() {
         let facts = Facts {
-            values: HashMap::new(),
+            values: FxHashMap::default(),
         };
         let args = [
             Expr::Const(7),

@@ -165,7 +165,7 @@ fn indirect_jumps(
         return None;
     }
     let size = function.size.unwrap_or(super::UNKNOWN_SIZE);
-    let targets: std::collections::HashSet<u64> =
+    let targets: rustc_hash::FxHashSet<u64> =
         lifted.blocks.iter().map(|block| block.start).collect();
     let Ok(raw) = crate::lift::lift(program, function.addr, size, &targets) else {
         return None;

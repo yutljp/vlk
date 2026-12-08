@@ -1,5 +1,5 @@
+use rustc_hash::FxHashMap;
 use std::cell::{Cell, RefCell};
-use std::collections::HashMap;
 
 use crate::render::int::Printed;
 use crate::render::naming::Place;
@@ -11,9 +11,9 @@ use vlk_types::types::CType;
 #[derive(Default)]
 pub(crate) struct Memo {
     kept: Cell<bool>,
-    printed: RefCell<HashMap<(Expr, u32, u8), Printed>>,
-    targets: RefCell<HashMap<Expr, Option<CType>>>,
-    places: RefCell<HashMap<(Expr, u8), Option<Place>>>,
+    printed: RefCell<FxHashMap<(Expr, u32, u8), Printed>>,
+    targets: RefCell<FxHashMap<Expr, Option<CType>>>,
+    places: RefCell<FxHashMap<(Expr, u8), Option<Place>>>,
 }
 
 /// Keeps results in a [`Memo`] until dropped. It borrows the context, so

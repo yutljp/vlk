@@ -1,6 +1,6 @@
 mod signatures;
 
-use std::collections::HashSet;
+use rustc_hash::FxHashSet;
 
 use crate::error::Result;
 use crate::ir::FunctionIr;
@@ -151,7 +151,7 @@ impl Project {
                 _ => {}
             }
         }
-        let mut parameter_names = HashSet::new();
+        let mut parameter_names = FxHashSet::default();
         if self.annotations.iter().any(|entry| matches!(entry.target, Target::Parameter { function, .. } | Target::Signature { function } if function == ir.addr)) {
             let names = ir.params.iter().map(|parameter| &parameter.name).chain(ir.stack_params.iter().map(|parameter| &parameter.name));
             for name in names {
@@ -254,7 +254,7 @@ fn resolve_local_storage(ir: &FunctionIr, storage: &Storage) -> Result<u16> {
         Storage::Register { register } | Storage::Definition { register, .. } => *register,
         Storage::Stack { .. } => unreachable!(),
     };
-    let used: HashSet<_> = ir
+    let used: FxHashSet<_> = ir
         .blocks
         .iter()
         .flat_map(|block| &block.stmts)
@@ -313,7 +313,7 @@ pub fn origins(ir: &FunctionIr) -> Vec<serde_json::Value> {
     for param in &ir.stack_params {
         result.push(json!({"target": Target::Parameter { function: ir.addr, storage: Storage::Stack { offset: param.offset } }, "name": param.name, "c_type": param.ty.to_string()}));
     }
-    let mut seen = HashSet::new();
+    let mut seen = FxHashSet::default();
     for block in &ir.blocks {
         for (statement, stmt) in block.stmts.iter().enumerate() {
             let mut written: Vec<u16> = crate::ir::visit::statement_registers(stmt)

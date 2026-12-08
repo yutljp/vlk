@@ -1,4 +1,5 @@
-use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
+use rustc_hash::{FxHashMap, FxHashSet};
+use std::collections::{BTreeSet, VecDeque};
 
 use std::time::Instant;
 use yaxpeax_arch::{Decoder as _, ReaderBuilder};
@@ -25,8 +26,8 @@ pub fn arm32(
         Ok(targets) => targets,
         Err(error) => return Err(error),
     };
-    let mut sizes_by_prefix: HashMap<Vec<u32>, BTreeSet<usize>> = HashMap::new();
-    let mut bodies = HashSet::new();
+    let mut sizes_by_prefix: FxHashMap<Vec<u32>, BTreeSet<usize>> = FxHashMap::default();
+    let mut bodies = FxHashSet::default();
     for entry in &database.entries {
         if entry.isa == Isa::Arm32 && entry.bytes.len() >= MIN_BYTES {
             let prefix = prefix(&entry.bytes);
@@ -118,7 +119,7 @@ fn call_targets(image: &Image, deadline: Option<Instant>) -> Result<BTreeSet<u64
         Ok(starts) => pending.extend(starts),
         Err(error) => return Err(error),
     }
-    let mut visited = HashSet::new();
+    let mut visited = FxHashSet::default();
     let mut targets: BTreeSet<_> = pending.iter().copied().collect();
     let decoder = InstDecoder::default().allow_nonconforming(false);
     while let Some(pc) = pending.pop_front() {

@@ -1,10 +1,10 @@
-use std::collections::HashMap;
+use rustc_hash::FxHashMap;
 
 use vlk_ir::ir::{BinOp, Expr, FunctionIr, Stmt, VARIABLE_BASE};
 
-pub(crate) fn register_scales(ir: &FunctionIr) -> HashMap<u16, u64> {
-    let mut scales = HashMap::new();
-    let mut writes = HashMap::<u16, usize>::new();
+pub(crate) fn register_scales(ir: &FunctionIr) -> FxHashMap<u16, u64> {
+    let mut scales = FxHashMap::default();
+    let mut writes = FxHashMap::<u16, usize>::default();
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
         for register in vlk_ir::ir::visit::statement_registers(stmt).0 {
             *writes.entry(register).or_default() += 1;
@@ -54,13 +54,13 @@ pub(crate) fn register_scales(ir: &FunctionIr) -> HashMap<u16, u64> {
         return scales;
     }
     let Some(demanded) = crate::ssa::entry_demands(ir, &[u64::MAX]) else {
-        return HashMap::new();
+        return FxHashMap::default();
     };
     scales.retain(|register, _| demanded.get(register).copied().unwrap_or(0) == 0);
     scales
 }
 
-pub fn address_register_scales(ir: &FunctionIr) -> HashMap<u16, u64> {
+pub fn address_register_scales(ir: &FunctionIr) -> FxHashMap<u16, u64> {
     let mut scales = register_scales(ir);
     if !ir.landing_pads.is_empty() {
         return scales;
@@ -74,8 +74,8 @@ pub fn address_register_scales(ir: &FunctionIr) -> HashMap<u16, u64> {
     scales
 }
 
-fn aligned_registers(ir: &FunctionIr, demanded: &HashMap<u16, u64>) -> HashMap<u16, u64> {
-    let mut zeros = HashMap::new();
+fn aligned_registers(ir: &FunctionIr, demanded: &FxHashMap<u16, u64>) -> FxHashMap<u16, u64> {
+    let mut zeros = FxHashMap::default();
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
         for register in vlk_ir::ir::visit::statement_registers(stmt).0 {
             if register >= VARIABLE_BASE {
@@ -122,5 +122,5 @@ fn aligned_registers(ir: &FunctionIr, demanded: &HashMap<u16, u64>) -> HashMap<u
                 .collect();
         }
     }
-    HashMap::new()
+    FxHashMap::default()
 }

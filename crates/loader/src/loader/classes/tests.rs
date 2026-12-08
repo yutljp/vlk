@@ -165,7 +165,7 @@ fn elf32_type_names_keep_the_high_address_bit() {
 
 #[test]
 fn virtual_targets_follow_the_base_subobject_offset() {
-    use std::collections::HashSet;
+    use rustc_hash::FxHashSet;
 
     let image = fixture("elf");
     let mut classes = image.classes().to_vec();
@@ -181,7 +181,7 @@ fn virtual_targets_follow_the_base_subobject_offset() {
             .methods[0]
             .address
     };
-    let expected = HashSet::from([
+    let expected = FxHashSet::from_iter([
         target("Root", 0),
         target("Single", 0),
         target("Multiple", 0),
@@ -190,7 +190,7 @@ fn virtual_targets_follow_the_base_subobject_offset() {
     assert_eq!(virtual_targets(&classes, "Root", 0), expected);
     assert_eq!(
         virtual_targets(&classes, "Other", 0),
-        HashSet::from([target("Other", 0), target("Multiple", 16),])
+        FxHashSet::from_iter([target("Other", 0), target("Multiple", 16),])
     );
     let virtual_class = classes
         .iter_mut()

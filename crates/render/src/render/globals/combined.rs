@@ -1,4 +1,5 @@
-use std::collections::{BTreeMap, HashMap, HashSet};
+use rustc_hash::{FxHashMap, FxHashSet};
+use std::collections::BTreeMap;
 
 #[derive(Clone, PartialEq)]
 struct Declaration {
@@ -267,11 +268,11 @@ pub(in crate::render) fn resolve(code: &str) -> String {
     bodies.push(body);
     // The words of the bodies stay where they are: there is one for every
     // few bytes of the output. `reserved` holds the rest.
-    let mut reserved = HashSet::new();
+    let mut reserved = FxHashSet::default();
     for word in support.split(|ch: char| !ch.is_ascii_alphanumeric() && ch != '_') {
         reserved.insert(word.to_owned());
     }
-    let mut words = HashSet::new();
+    let mut words = FxHashSet::default();
     for body in &bodies {
         for word in body
             .text
@@ -307,7 +308,7 @@ pub(in crate::render) fn resolve(code: &str) -> String {
     output.push_str(&support);
     drop(support);
     for body in bodies {
-        let mut replacements = HashMap::new();
+        let mut replacements = FxHashMap::default();
         for declaration in body.declarations {
             let (base, offset) = destinations[&declaration.address];
             let global = &globals[&base];

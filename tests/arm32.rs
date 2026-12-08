@@ -1,6 +1,7 @@
 mod common;
 
-use std::collections::{BTreeSet, HashSet};
+use rustc_hash::FxHashSet;
+use std::collections::BTreeSet;
 use std::fmt::Write as _;
 use std::process::Command;
 
@@ -35,7 +36,7 @@ fn every_arm32_fixture_function_has_valid_c_syntax() {
             assert_eq!(function.addr & 1, 0);
             let size = function.size.unwrap();
             let Ok(blocks) =
-                vlk::lift::lift(binary.program(), function.addr, size, &HashSet::new())
+                vlk::lift::lift(binary.program(), function.addr, size, &FxHashSet::default())
             else {
                 continue;
             };
@@ -162,7 +163,7 @@ fn arm32_arithmetic_matches_independent_oracles_and_printed_c() {
                         binary.program(),
                         function.addr,
                         function.size.unwrap(),
-                        &HashSet::new(),
+                        &FxHashSet::default(),
                     )
                     .unwrap();
                     code.push_str(&binary.decompile(function.addr, None, None).unwrap());
@@ -303,7 +304,7 @@ fn arm32_stack_arguments_match_the_interpreter_and_printed_c() {
                 binary.program(),
                 function.addr,
                 function.size.unwrap(),
-                &HashSet::new(),
+                &FxHashSet::default(),
             )
             .unwrap();
             let code = binary.decompile(function.addr, None, None).unwrap();
@@ -470,7 +471,7 @@ fn extend_divide_bitfield_and_vfp_match_printed_c() {
                 binary.program(),
                 function.addr,
                 function.size.unwrap(),
-                &HashSet::new(),
+                &FxHashSet::default(),
             )
             .unwrap();
             assert!(

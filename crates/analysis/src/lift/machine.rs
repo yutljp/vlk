@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use rustc_hash::FxHashSet;
 
 use vlk_base::target::Isa;
 use vlk_ir::ir::visit::{expr_reads, reads_memory};
@@ -115,7 +115,7 @@ impl Emitter {
         };
         let clobbered = |expr: &Expr| match write {
             Write::Register(index, _) => {
-                let mut reads = HashSet::new();
+                let mut reads = FxHashSet::default();
                 expr_reads(expr, &mut reads);
                 reads.contains(&index)
             }
@@ -171,7 +171,7 @@ pub(super) fn recover_operand(operand: &Expr, value: &Expr, index: u16, width: u
         vlk_ir::ir::BinOp::Add => vlk_ir::ir::BinOp::Sub,
         _ => return None,
     };
-    let mut reads = HashSet::new();
+    let mut reads = FxHashSet::default();
     expr_reads(rhs, &mut reads);
     (**lhs == *operand && !reads.contains(&index))
         .then(|| Expr::bin(inverse, Expr::reg(index, width), rhs.as_ref().clone()))

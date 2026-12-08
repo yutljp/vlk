@@ -1,11 +1,11 @@
-use std::collections::HashMap;
+use rustc_hash::FxHashMap;
 
 use super::*;
 use vlk_ir::ir::{BinOp, FunctionIr, Stmt};
 
 #[test]
 fn shift_widths_use_wrapped_counts() {
-    let known = HashMap::from([(7, 8)]);
+    let known = FxHashMap::from_iter([(7, 8)]);
     for (amount, left, right) in [(63, 64, 0), (64, 8, 8), (65, 9, 7), (128, 8, 8)] {
         for (op, expected) in [(BinOp::Shl, left), (BinOp::Shr, right)] {
             let value = Expr::bin(op, Expr::reg(7, 64), Expr::Const(amount));
@@ -17,7 +17,7 @@ fn shift_widths_use_wrapped_counts() {
 #[test]
 fn shift_width_bounds_cover_evaluated_results() {
     for width in [8, 16, 32, 64] {
-        let known = HashMap::from([(7, width)]);
+        let known = FxHashMap::from_iter([(7, width)]);
         let source_mask = vlk_ir::ir::semantics::mask(width);
         for amount in [0, 1, 31, 32, 40, 63, 64, 65, 127, 128, u64::MAX] {
             for op in [BinOp::Shl, BinOp::Shr] {

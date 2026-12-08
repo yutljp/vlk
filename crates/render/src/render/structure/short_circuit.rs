@@ -2,7 +2,7 @@
 //! block after the condition has two entries and needs a goto. Joined, the condition is
 //! one test whose second part runs only when needed, as in C.
 
-use std::collections::HashMap;
+use rustc_hash::FxHashMap;
 
 use super::Node;
 use vlk_ir::ir::cfg::predecessor_counts;
@@ -192,7 +192,7 @@ pub(super) fn short_circuited(ir: &FunctionIr) -> Option<FunctionIr> {
     changed.then_some(ir)
 }
 
-fn block_positions(ir: &FunctionIr) -> HashMap<u64, usize> {
+fn block_positions(ir: &FunctionIr) -> FxHashMap<u64, usize> {
     ir.blocks
         .iter()
         .enumerate()
@@ -223,8 +223,8 @@ fn test(stmt: Option<&Stmt>) -> Option<(Cond, &Expr, &Expr, u64)> {
 /// new test and the position of the block it takes in.
 fn join(
     ir: &FunctionIr,
-    entries: &HashMap<u64, usize>,
-    index: &HashMap<u64, usize>,
+    entries: &FxHashMap<u64, usize>,
+    index: &FxHashMap<u64, usize>,
     block: usize,
 ) -> Option<(Stmt, usize)> {
     let Some((first, lhs, rhs, taken)) = test(ir.blocks[block].stmts.last()) else {
@@ -306,7 +306,7 @@ fn join(
 
 /// Whether going to `one` does what going to `other` does: they lead to
 /// the same block, or to blocks that only return the same value.
-fn same_place(ir: &FunctionIr, index: &HashMap<u64, usize>, one: u64, other: u64) -> bool {
+fn same_place(ir: &FunctionIr, index: &FxHashMap<u64, usize>, one: u64, other: u64) -> bool {
     let (one, other) = (
         follow_branches(ir, index, one),
         follow_branches(ir, index, other),
@@ -329,7 +329,7 @@ fn same_place(ir: &FunctionIr, index: &HashMap<u64, usize>, one: u64, other: u64
 /// Where control goes from a block start, past blocks that only jump.
 pub(super) fn follow_branches(
     ir: &FunctionIr,
-    index: &HashMap<u64, usize>,
+    index: &FxHashMap<u64, usize>,
     mut target: u64,
 ) -> u64 {
     for _ in 0..8 {

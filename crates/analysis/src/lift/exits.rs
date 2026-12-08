@@ -2,7 +2,8 @@
 //! entry height and the target is a function's start; otherwise the code it reaches is
 //! lifted as part of this function.
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use rustc_hash::{FxHashMap, FxHashSet};
+use std::collections::BTreeMap;
 
 use crate::lift::{Summaries, tail_call};
 use vlk_ir::ir::{BinOp, Block, Expr, Stmt};
@@ -24,12 +25,12 @@ pub(super) fn resolve_exits(
     summaries: Summaries<'_>,
     function: u64,
     blocks: &mut Vec<Block>,
-    ends: &HashMap<u64, u64>,
+    ends: &FxHashMap<u64, u64>,
 ) -> ContinuedCode {
     let own = image.functions.get(&function);
     let exact = own.is_some_and(|function| function.size.is_some() && !function.size_estimated);
     let extent = own.and_then(|function| function.size).unwrap_or(0);
-    let starts: HashSet<u64> = blocks.iter().map(|block| block.start).collect();
+    let starts: FxHashSet<u64> = blocks.iter().map(|block| block.start).collect();
     let heights = stack_heights(blocks, image.isa);
     let mut exits: Vec<u64> = Vec::new();
     let mut continued_code = ContinuedCode::new();

@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use rustc_hash::FxHashMap;
 
 use crate::loader::Image;
 use crate::target::Isa;
@@ -59,7 +59,7 @@ fn relocatable_operands_need_a_named_relocation() {
             kind: ReferenceKind::Branch,
         }),
     };
-    let literals = HashMap::from([(0x1005, "placeholder".to_owned())]);
+    let literals = FxHashMap::from_iter([(0x1005, "placeholder".to_owned())]);
     assert_eq!(
         comment(&image, &instruction, &literals, &[]).as_deref(),
         Some("external_call")
@@ -80,7 +80,7 @@ fn resolves_memory_references_to_imports() {
         }),
     };
     assert_eq!(
-        comment(&image, &instruction, &HashMap::new(), &[]).as_deref(),
+        comment(&image, &instruction, &FxHashMap::default(), &[]).as_deref(),
         Some("imported_data")
     );
 }
@@ -103,13 +103,13 @@ fn string_comments_precede_symbols_and_are_escaped_and_truncated() {
     };
     let mut image = image;
     image.data_symbols.insert(0x2000, "g_name".to_owned());
-    let literals = HashMap::from([(0x2000, "a\"bc".to_owned())]);
+    let literals = FxHashMap::from_iter([(0x2000, "a\"bc".to_owned())]);
     assert_eq!(
         comment(&image, &instruction, &literals, &[]).as_deref(),
         Some("\"a\\\"bc\"")
     );
     assert_eq!(quoted(&"x".repeat(50)), format!("\"{}…\"", "x".repeat(48)));
-    let wide = HashMap::from([(0x2000, "wide😀".to_owned())]);
+    let wide = FxHashMap::from_iter([(0x2000, "wide😀".to_owned())]);
     assert_eq!(
         comment(&image, &instruction, &wide, &[]).as_deref(),
         Some("\"wide😀\"")

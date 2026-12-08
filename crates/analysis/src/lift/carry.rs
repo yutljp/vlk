@@ -1,4 +1,4 @@
-use std::collections::{HashMap, HashSet};
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use vlk_base::target::Isa;
 use vlk_ir::ir::{Block, Expr, FLAG_OPERANDS, RegRef, Stmt};
@@ -18,11 +18,11 @@ pub(super) struct Exit {
 /// that pass their flags on, and the constants the registers hold.
 #[derive(Default)]
 pub(super) struct Carried {
-    pub(super) constants: HashMap<u64, constants::Facts>,
-    pub(super) entry: HashMap<u64, flags::Flags>,
-    pub(super) exporters: HashSet<u64>,
-    pub(super) zero_exporters: HashSet<u64>,
-    pub(super) condition_exporters: HashSet<u64>,
+    pub(super) constants: FxHashMap<u64, constants::Facts>,
+    pub(super) entry: FxHashMap<u64, flags::Flags>,
+    pub(super) exporters: FxHashSet<u64>,
+    pub(super) zero_exporters: FxHashSet<u64>,
+    pub(super) condition_exporters: FxHashSet<u64>,
 }
 
 const ZERO_CARRIED: u16 = vlk_ir::ir::TEMP_BASE + 0x4c;
@@ -93,8 +93,8 @@ pub(super) fn condition_values(flags: &flags::Flags, isa: Isa) -> Option<(Expr, 
 pub(super) fn flags(
     isa: Isa,
     blocks: &[Block],
-    exits: &HashMap<u64, Exit>,
-    extra_targets: &HashSet<u64>,
+    exits: &FxHashMap<u64, Exit>,
+    extra_targets: &FxHashSet<u64>,
 ) -> Carried {
     let predecessors = flag_predecessors(blocks);
     let mut carried = carry_flags(blocks, exits, extra_targets, &predecessors);
@@ -120,8 +120,8 @@ pub(super) fn flags(
 fn carry_conditions(
     isa: Isa,
     blocks: &[Block],
-    exits: &HashMap<u64, Exit>,
-    extra_targets: &HashSet<u64>,
+    exits: &FxHashMap<u64, Exit>,
+    extra_targets: &FxHashSet<u64>,
     predecessors: &[Vec<usize>],
     carried: &mut Carried,
 ) {
@@ -196,8 +196,8 @@ fn reads_unknown_flags(block: &Block) -> bool {
 /// takes flags.
 pub(super) fn carry_flags(
     blocks: &[Block],
-    exits: &HashMap<u64, Exit>,
-    extra_targets: &HashSet<u64>,
+    exits: &FxHashMap<u64, Exit>,
+    extra_targets: &FxHashSet<u64>,
     predecessors: &[Vec<usize>],
 ) -> Carried {
     let mut carried = Carried::default();
@@ -254,8 +254,8 @@ pub(super) fn carry_flags(
 pub(super) fn carry_zero(
     isa: Isa,
     blocks: &[Block],
-    exits: &HashMap<u64, Exit>,
-    extra_targets: &HashSet<u64>,
+    exits: &FxHashMap<u64, Exit>,
+    extra_targets: &FxHashSet<u64>,
     predecessors: &[Vec<usize>],
     carried: &mut Carried,
 ) {
@@ -293,8 +293,8 @@ pub(super) fn carry_zero(
 
 fn known_flag_entries(
     blocks: &[Block],
-    exits: &HashMap<u64, Exit>,
-    extra_targets: &HashSet<u64>,
+    exits: &FxHashMap<u64, Exit>,
+    extra_targets: &FxHashSet<u64>,
     predecessors: &[Vec<usize>],
     available: impl Fn(usize, &Exit) -> bool,
 ) -> Vec<bool> {
@@ -350,13 +350,13 @@ fn known_flag_entries(
 /// reached backwards from it through blocks that leave the flags alone.
 fn flag_exporters(
     blocks: &[Block],
-    exits: &HashMap<u64, Exit>,
+    exits: &FxHashMap<u64, Exit>,
     predecessors: &[Vec<usize>],
     index: usize,
-    exporters: &mut HashSet<u64>,
+    exporters: &mut FxHashSet<u64>,
 ) {
     let mut work = predecessors[index].clone();
-    let mut seen = HashSet::new();
+    let mut seen = FxHashSet::default();
     while let Some(pred) = work.pop() {
         if !seen.insert(pred) {
             continue;
@@ -379,7 +379,7 @@ pub(super) fn finish_block(
     start: u64,
     mut stmts: Vec<Stmt>,
     carried: &Carried,
-    exits: &mut HashMap<u64, Exit>,
+    exits: &mut FxHashMap<u64, Exit>,
 ) -> Block {
     if carried.condition_exporters.contains(&start)
         && touched
@@ -482,7 +482,7 @@ pub(super) fn finish_block(
 /// Removes the copies of compare operands no branch went on to read: most
 /// instructions set flags that nothing tests.
 pub(super) fn drop_unread_compare_operands(blocks: &mut [Block]) {
-    let mut read = HashSet::new();
+    let mut read = FxHashSet::default();
     for stmt in blocks.iter().flat_map(|block| &block.stmts) {
         read.extend(
             vlk_ir::ir::visit::statement_registers(stmt)

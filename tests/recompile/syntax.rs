@@ -84,7 +84,7 @@ fn global_accesses_wider_than_debug_objects_keep_neighboring_bytes() {
     );
     ir.debug_globals = vec![(0x2000, CType::I32, 4)];
     let symbols = vlk::render::Symbols {
-        data: [(0x2000, "object".into())].into(),
+        data: [(0x2000, "object".into())].into_iter().collect(),
         ..Default::default()
     };
     let code = vlk::render::render(&ir, &[], &symbols, &[(0x2000, 8)]);
@@ -110,7 +110,7 @@ fn global_address_bindings_preserve_record_members() {
 #[test]
 fn named_globals_are_shared_by_standalone_and_combined_functions() {
     let symbols = vlk::render::Symbols {
-        data: [(0x2000, "counter".into())].into(),
+        data: [(0x2000, "counter".into())].into_iter().collect(),
         ..Default::default()
     };
     let load = Expr::Load {
@@ -363,7 +363,7 @@ fn typed_global_objects_preserve_signed_bits_and_stores() {
         );
         ir.debug_globals = vec![(0x2000, CType::I32, 4)];
         let symbols = vlk::render::Symbols {
-            data: [(0x2000, "object".into())].into(),
+            data: [(0x2000, "object".into())].into_iter().collect(),
             ..Default::default()
         };
         let code = vlk::render::render(&ir, &[], &symbols, &[(0x2000, 4)]);
@@ -449,7 +449,7 @@ fn typed_global_struct_arrays_preserve_field_offsets() {
         72,
     )];
     let symbols = vlk::render::Symbols {
-        data: [(0x2000, "items".into())].into(),
+        data: [(0x2000, "items".into())].into_iter().collect(),
         ..Default::default()
     };
     let code = vlk::render::render(&ir, &[], &symbols, &[(0x2000, 72)]);
@@ -663,7 +663,7 @@ fn pointer_values_used_as_stack_indices_are_integer_offsets() {
         statements,
     );
     let symbols = vlk::render::Symbols {
-        functions: [(0x1000, "check_local".into())].into(),
+        functions: [(0x1000, "check_local".into())].into_iter().collect(),
         ..Default::default()
     };
     let code = vlk::render::render(&ir, &[], &symbols, &[]);
@@ -891,7 +891,9 @@ fn taken_callees_accept_arguments_and_return_values() {
         ],
     );
     let symbols = vlk::render::Symbols {
-        functions: [(0x1234_5678_9abc_def0, "callee".into())].into(),
+        functions: [(0x1234_5678_9abc_def0, "callee".into())]
+            .into_iter()
+            .collect(),
         ..Default::default()
     };
     let code = vlk::render::render(&ir, &[], &symbols, &[]);
@@ -1061,8 +1063,8 @@ fn library_pointer_arguments_preserve_address_bits() {
         ],
     );
     let symbols = vlk::render::Symbols {
-        functions: [(0x1000, "atoi".into())].into(),
-        function_returns: [(0x1000, CType::I32)].into(),
+        functions: [(0x1000, "atoi".into())].into_iter().collect(),
+        function_returns: [(0x1000, CType::I32)].into_iter().collect(),
         ..Default::default()
     };
     let code = vlk::render::render(&ir, &[], &symbols, &[]);
@@ -1485,7 +1487,7 @@ fn declared_calls_convert_arguments_and_zero_extend_integer_results() {
             },
         );
         let symbols = vlk::render::Symbols {
-            functions: [(0x1000, "callee".into())].into(),
+            functions: [(0x1000, "callee".into())].into_iter().collect(),
             ..Default::default()
         };
         let code = vlk::render::render(&ir, &[], &symbols, &[]);
@@ -1724,8 +1726,9 @@ fn standalone_loops_declare_imports_and_boolean_types() {
             (0x1000, "unknown_import".into()),
             (0x2000, "__stack_chk_fail".into()),
         ]
-        .into(),
-        function_returns: [(0x2000, CType::Void)].into(),
+        .into_iter()
+        .collect(),
+        function_returns: [(0x2000, CType::Void)].into_iter().collect(),
         ..Default::default()
     };
     let code = vlk::render::render(&ir, &[], &symbols, &[]);
@@ -1811,7 +1814,7 @@ fn standalone_recursive_calls_convert_pointer_arguments_to_integer_parameters() 
         }],
     });
     let symbols = vlk::render::Symbols {
-        functions: [(0, "recursive_count".into())].into(),
+        functions: [(0, "recursive_count".into())].into_iter().collect(),
         ..Default::default()
     };
     let code = vlk::render::render(&ir, &[], &symbols, &[]);
@@ -1899,7 +1902,7 @@ fn standalone_recursive_narrow_returns_zero_extend_before_wide_uses() {
         }],
     });
     let symbols = vlk::render::Symbols {
-        functions: [(0, "recursive_narrow".into())].into(),
+        functions: [(0, "recursive_narrow".into())].into_iter().collect(),
         ..Default::default()
     };
     let code = vlk::render::render(&ir, &[], &symbols, &[]);
@@ -1960,7 +1963,9 @@ fn unnamed_callees_keep_recorded_floating_returns() {
         ],
     );
     let symbols = vlk::render::Symbols {
-        function_returns: [(0x1000, CType::Named("double".into()))].into(),
+        function_returns: [(0x1000, CType::Named("double".into()))]
+            .into_iter()
+            .collect(),
         ..Default::default()
     };
     let code = vlk::render::render(&ir, &[], &symbols, &[]);

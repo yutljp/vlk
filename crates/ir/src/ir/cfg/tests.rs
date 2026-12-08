@@ -6,7 +6,7 @@ use vlk_types::types::Convention;
 #[test]
 fn cyclic_edges_match_start_map_dispatch() {
     use crate::ir::Cond;
-    use std::collections::{HashMap, HashSet};
+    use rustc_hash::{FxHashMap, FxHashSet};
     let branches = vec![
         Vec::new(),
         vec![Stmt::Br {
@@ -50,7 +50,7 @@ fn cyclic_edges_match_start_map_dispatch() {
         }],
     ];
     for starts in [[0, 8, 16], [0, 0, 8], [8, 0, 8]] {
-        let index: HashMap<u64, usize> = starts
+        let index: FxHashMap<u64, usize> = starts
             .into_iter()
             .enumerate()
             .map(|(position, start)| (start, position))
@@ -128,9 +128,9 @@ fn cyclic_edges_match_start_map_dispatch() {
                         assert_eq!(actual, next);
                         successors.push(next);
                     }
-                    let mut expected = HashSet::new();
+                    let mut expected = FxHashSet::default();
                     for start in 0..blocks.len() {
-                        let mut seen = HashSet::new();
+                        let mut seen = FxHashSet::default();
                         let mut work = successors[start].clone();
                         while let Some(next) = work.pop() {
                             if next == start {

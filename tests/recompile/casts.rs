@@ -461,7 +461,9 @@ fn selected_global_addresses_keep_the_requested_access_width() {
     );
     ir.debug_globals = vec![(0x2000, CType::U64, 8), (0x3000, CType::U64, 8)];
     let symbols = vlk::render::Symbols {
-        data: [(0x2000, "first".into()), (0x3000, "second".into())].into(),
+        data: [(0x2000, "first".into()), (0x3000, "second".into())]
+            .into_iter()
+            .collect(),
         library_variables: [(0x2000, "first"), (0x3000, "second")]
             .map(|(address, name)| {
                 (
@@ -474,7 +476,8 @@ fn selected_global_addresses_keep_the_requested_access_width() {
                     },
                 )
             })
-            .into(),
+            .into_iter()
+            .collect(),
         ..Default::default()
     };
     let code = vlk::render::render(&ir, &[], &symbols, &[(0x2000, 8), (0x3000, 8)]);

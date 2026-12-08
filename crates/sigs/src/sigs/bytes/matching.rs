@@ -1,4 +1,5 @@
-use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use rustc_hash::{FxHashMap, FxHashSet};
+use std::collections::{BTreeMap, BTreeSet};
 use std::time::Instant;
 
 use super::{DirectCall, MAX_BYTES, MIN_BYTES, constants, normalize, registers};
@@ -20,14 +21,14 @@ struct PossibleMatch<'database> {
 }
 
 struct EntryIndex<'database> {
-    by_bytes: HashMap<&'database [u8], Vec<&'database Entry>>,
-    sizes: HashSet<u64>,
+    by_bytes: FxHashMap<&'database [u8], Vec<&'database Entry>>,
+    sizes: FxHashSet<u64>,
 }
 
 impl<'database> EntryIndex<'database> {
     fn new(database: &'database Database, isa: vlk_base::target::Isa) -> Self {
-        let mut by_bytes: HashMap<&[u8], Vec<&Entry>> = HashMap::new();
-        let mut sizes = HashSet::new();
+        let mut by_bytes: FxHashMap<&[u8], Vec<&Entry>> = FxHashMap::default();
+        let mut sizes = FxHashSet::default();
         for entry in &database.entries {
             if entry.isa == isa && entry.bytes.len() >= MIN_BYTES {
                 by_bytes.entry(&entry.bytes).or_default().push(entry);
@@ -73,7 +74,7 @@ pub fn identify(
         return Err(error);
     }
     let addresses = addresses_by_name(image, &possible);
-    let mut confirmed = HashSet::new();
+    let mut confirmed = FxHashSet::default();
     for (addr, body) in &possible {
         if unique_name(&body.entries) && addresses[body.entries[0].name.as_str()].len() == 1 {
             confirmed.insert(*addr);
@@ -137,7 +138,8 @@ fn body_match<'database>(
     let Some(bytes) = image.read_vaddr(function.addr, size) else {
         return None;
     };
-    let Some(body) = normalize::normalize(image.isa, bytes, function.addr, &HashSet::new()) else {
+    let Some(body) = normalize::normalize(image.isa, bytes, function.addr, &FxHashSet::default())
+    else {
         return None;
     };
     let mut entries = index
@@ -223,8 +225,8 @@ fn reject_unmatched_calls(
 fn addresses_by_name<'database>(
     image: &Image,
     possible: &BTreeMap<u64, PossibleMatch<'database>>,
-) -> HashMap<&'database str, HashSet<u64>> {
-    let mut addresses: HashMap<&str, HashSet<u64>> = HashMap::new();
+) -> FxHashMap<&'database str, FxHashSet<u64>> {
+    let mut addresses: FxHashMap<&str, FxHashSet<u64>> = FxHashMap::default();
     for (address, body) in possible {
         for entry in &body.entries {
             addresses
@@ -256,7 +258,7 @@ fn addresses_by_name<'database>(
 fn unconfirm_callers(
     image: &Image,
     possible: &BTreeMap<u64, PossibleMatch<'_>>,
-    confirmed: &mut HashSet<u64>,
+    confirmed: &mut FxHashSet<u64>,
     deadline: Option<Instant>,
 ) -> Result<()> {
     // Ambiguous destinations cannot confirm a caller, even in a cycle.
@@ -288,7 +290,7 @@ fn destinations_confirmed(
     image: &Image,
     body: &PossibleMatch<'_>,
     entry: &Entry,
-    confirmed: &HashSet<u64>,
+    confirmed: &FxHashSet<u64>,
     possible: &BTreeMap<u64, PossibleMatch<'_>>,
 ) -> bool {
     body.calls.iter().zip(&entry.calls).all(|(call, expected)| {

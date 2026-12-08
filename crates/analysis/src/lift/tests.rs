@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use rustc_hash::FxHashSet;
 
 use super::lift;
 use vlk_base::target::Isa;
@@ -9,7 +9,7 @@ use vlk_loader::loader::{Function, Image};
 
 #[test]
 fn flag_predecessors_keep_repeated_edges_and_entry_backedges() {
-    use std::collections::HashMap;
+    use rustc_hash::FxHashMap;
     use vlk_ir::ir::Block;
     let blocks = vec![
         Block {
@@ -41,7 +41,7 @@ fn flag_predecessors_keep_repeated_edges_and_entry_backedges() {
     let predecessors = super::flag_predecessors(&blocks);
     assert_eq!(predecessors, vec![vec![1, 2], vec![0, 0], vec![0, 1]]);
     let flags = super::flags::Flags::logic(Expr::reg(7, 64));
-    let exits: HashMap<_, _> = blocks
+    let exits: FxHashMap<_, _> = blocks
         .iter()
         .map(|block| {
             (
@@ -53,7 +53,7 @@ fn flag_predecessors_keep_repeated_edges_and_entry_backedges() {
             )
         })
         .collect();
-    for extra in [HashSet::new(), HashSet::from([8, 16])] {
+    for extra in [FxHashSet::default(), FxHashSet::from_iter([8, 16])] {
         let mut carried = super::carry_flags(&blocks, &exits, &extra, &predecessors);
         assert!(!carried.entry.contains_key(&0));
         assert_eq!(carried.entry.contains_key(&8), !extra.contains(&8));
@@ -93,7 +93,7 @@ fn returns_with(isa: Isa, code: Vec<u8>, registers: &[(u16, u64)], memory: &[(u6
     let len = code.len() as u64;
     let program = vlk_program::program::Program::new(Image::from_code(isa, 0, code));
     let mut ir = FunctionIr::single_block(isa, Vec::new());
-    ir.blocks = lift(&program, 0, len, &HashSet::new()).expect("lifts");
+    ir.blocks = lift(&program, 0, len, &FxHashSet::default()).expect("lifts");
     let setup = eval::Setup {
         seed: 0,
         convention: eval::Convention {
@@ -343,7 +343,7 @@ fn memory_after(
     let len = code.len() as u64;
     let program = vlk_program::program::Program::new(Image::from_code(Isa::X86_64, 0, code));
     let mut ir = FunctionIr::single_block(Isa::X86_64, Vec::new());
-    ir.blocks = lift(&program, 0, len, &HashSet::new()).expect("lifts");
+    ir.blocks = lift(&program, 0, len, &FxHashSet::default()).expect("lifts");
     let setup = eval::Setup {
         seed: 0,
         convention: eval::Convention {
@@ -425,7 +425,7 @@ fn string_instructions_cover_widths_directions_counts_and_comparisons() {
                             code.clone(),
                         ));
                         let mut ir = FunctionIr::single_block(Isa::X86_64, Vec::new());
-                        ir.blocks = lift(&program, 0, code.len() as u64, &HashSet::new())
+                        ir.blocks = lift(&program, 0, code.len() as u64, &FxHashSet::default())
                             .expect("string lifts");
                         let registers = [(0, u64::MAX), (1, count), (6, first), (7, target)];
                         let setup = eval::Setup {
@@ -507,7 +507,7 @@ fn repeated_comparisons_leave_the_last_flags_and_keep_flags_for_zero_count() {
                         code.clone(),
                     ));
                     let mut ir = FunctionIr::single_block(Isa::X86_64, Vec::new());
-                    ir.blocks = lift(&program, 0, code.len() as u64, &HashSet::new())
+                    ir.blocks = lift(&program, 0, code.len() as u64, &FxHashSet::default())
                         .expect("comparison lifts");
                     let registers = [(0, 1), (1, count), (6, 0x1000), (7, 0x2000)];
                     let memory = [
@@ -545,7 +545,7 @@ fn flags_of_different_kinds_do_not_carry_into_a_join() {
     let code = vec![0x85, 0xff, 0x74, 0x02, 0x39, 0xf7, 0x0f, 0x9c, 0xc0, 0xc3];
     let len = code.len() as u64;
     let program = vlk_program::program::Program::new(Image::from_code(Isa::X86_64, 0, code));
-    let blocks = lift(&program, 0, len, &HashSet::new()).expect("lifts");
+    let blocks = lift(&program, 0, len, &FxHashSet::default()).expect("lifts");
     assert!(
         blocks
             .iter()
@@ -598,7 +598,7 @@ fn a_call_through_a_register_keeps_its_target() {
         0,
         vec![0xff, 0xd0, 0xc3],
     ));
-    let blocks = lift(&program, 0, 3, &HashSet::new()).expect("lifts");
+    let blocks = lift(&program, 0, 3, &FxHashSet::default()).expect("lifts");
     assert!(
         matches!(
             blocks[0].stmts.first(),
@@ -913,7 +913,7 @@ fn a_branch_target_after_padding_starts_a_block() {
         0,
         vec![0xeb, 0x01, 0x90, 0xc3],
     ));
-    let blocks = lift(&program, 0, 4, &HashSet::new()).expect("lifts");
+    let blocks = lift(&program, 0, 4, &FxHashSet::default()).expect("lifts");
     assert!(blocks.iter().any(|block| block.start == 3), "{:?}", blocks);
 }
 
@@ -922,7 +922,7 @@ fn a_store_of_the_zero_register_is_kept() {
     // str wzr, [sp, #8]; ret
     let code = words(&[0xb9000bff, 0xd65f03c0]);
     let program = vlk_program::program::Program::new(Image::from_code(Isa::AArch64, 0, code));
-    let blocks = lift(&program, 0, 8, &HashSet::new()).expect("lifts");
+    let blocks = lift(&program, 0, 8, &FxHashSet::default()).expect("lifts");
     assert!(
         matches!(
             blocks[0].stmts.first(),
@@ -942,7 +942,7 @@ fn a_cbnz_target_starts_a_block() {
     // mov x8, xzr; loop: ldrb w9, [x0, x8]; add x8, x8, #1; cbnz w9, loop; ret
     let code = words(&[0xaa1f03e8, 0x38686809, 0x91000508, 0x35ffffc9, 0xd65f03c0]);
     let program = vlk_program::program::Program::new(Image::from_code(Isa::AArch64, 0, code));
-    let blocks = lift(&program, 0, 20, &HashSet::new()).expect("lifts");
+    let blocks = lift(&program, 0, 20, &FxHashSet::default()).expect("lifts");
     assert!(blocks.iter().any(|block| block.start == 4), "{blocks:?}");
 }
 
@@ -951,7 +951,7 @@ fn cbz_on_a_w_register_tests_the_low_half() {
     // cbz w0, #8; ret; ret
     let code = words(&[0x34000040, 0xd65f03c0, 0xd65f03c0]);
     let program = vlk_program::program::Program::new(Image::from_code(Isa::AArch64, 0, code));
-    let blocks = lift(&program, 0, 12, &HashSet::new()).expect("lifts");
+    let blocks = lift(&program, 0, 12, &FxHashSet::default()).expect("lifts");
     let Some(Stmt::Brif { lhs, .. }) = blocks[0].stmts.last() else {
         panic!("a conditional branch: {:?}", blocks[0]);
     };
@@ -967,16 +967,17 @@ fn shared_lifts_use_the_normalized_extra_target_set() {
     ));
     let summaries = |_| vlk_loader::loader::Summary::default();
     let plain = super::lift_shared(&program, 0, 5, &summaries).expect("plain lift");
-    let empty = super::lift_shared_with_targets(&program, 0, 5, &HashSet::new(), &summaries)
+    let empty = super::lift_shared_with_targets(&program, 0, 5, &FxHashSet::default(), &summaries)
         .expect("empty targets");
     assert!(std::sync::Arc::ptr_eq(&plain, &empty));
-    let first = super::lift_shared_with_targets(&program, 0, 5, &HashSet::from([2, 4]), &summaries)
-        .expect("first targets");
+    let first =
+        super::lift_shared_with_targets(&program, 0, 5, &FxHashSet::from_iter([2, 4]), &summaries)
+            .expect("first targets");
     let reordered =
-        super::lift_shared_with_targets(&program, 0, 5, &HashSet::from([4, 2]), &summaries)
+        super::lift_shared_with_targets(&program, 0, 5, &FxHashSet::from_iter([4, 2]), &summaries)
             .expect("reordered targets");
     let different =
-        super::lift_shared_with_targets(&program, 0, 5, &HashSet::from([4]), &summaries)
+        super::lift_shared_with_targets(&program, 0, 5, &FxHashSet::from_iter([4]), &summaries)
             .expect("different targets");
     assert!(std::sync::Arc::ptr_eq(&first, &reordered));
     assert!(!std::sync::Arc::ptr_eq(&plain, &first));
@@ -1001,7 +1002,7 @@ fn shared_target_lifts_recheck_callees_outside_the_cache_lock() {
         );
         vlk_loader::loader::Summary::default()
     };
-    let targets = HashSet::from([5]);
+    let targets = FxHashSet::from_iter([5]);
     let first = super::lift_shared_with_targets(&program, 0, 6, &targets, &summaries)
         .expect("returning callee");
     let changed = super::lift_shared_with_targets(&program, 0, 6, &targets, &|_| {
@@ -1035,7 +1036,9 @@ fn forgetting_summarized_lifts_keeps_the_one_without_summaries() {
     };
     let plain = super::lift_shared(&program, 0, size, &unknown).unwrap();
     let summarized = super::lift_shared(&program, 0, size, &summaries).unwrap();
-    program.lifts.forget_summarized(0, size, &HashSet::new());
+    program
+        .lifts
+        .forget_summarized(0, size, &FxHashSet::default());
     let plain_again = super::lift_shared(&program, 0, size, &unknown).unwrap();
     assert!(std::sync::Arc::ptr_eq(&plain, &plain_again));
     let summarized_again = super::lift_shared(&program, 0, size, &summaries).unwrap();
@@ -1054,10 +1057,10 @@ fn forgetting_a_function_drops_the_lift_without_summaries_too() {
     let program = vlk_program::program::Program::new(Image::from_code(Isa::X86_64, 0, code));
     let unknown = |_| vlk_loader::loader::Summary::default();
     let plain = super::lift_shared(&program, 0, size, &unknown).unwrap();
-    program.lifts.forget(0, size + 1, &HashSet::new());
+    program.lifts.forget(0, size + 1, &FxHashSet::default());
     let kept = super::lift_shared(&program, 0, size, &unknown).unwrap();
     assert!(std::sync::Arc::ptr_eq(&plain, &kept));
-    program.lifts.forget(0, size, &HashSet::new());
+    program.lifts.forget(0, size, &FxHashSet::default());
     let anew = super::lift_shared(&program, 0, size, &unknown).unwrap();
     assert!(!std::sync::Arc::ptr_eq(&plain, &anew));
     assert_eq!(format!("{plain:?}"), format!("{anew:?}"));
@@ -1089,7 +1092,7 @@ fn caller_analysis_retains_the_lift_without_callee_summaries() {
             let cached = super::lift_shared(&program, 0, size, &summaries).unwrap();
             assert!(!std::sync::Arc::ptr_eq(&first, &cached), "{isa}");
             let uncached =
-                super::lift_with(&program, 0, size, &HashSet::new(), &summaries).unwrap();
+                super::lift_with(&program, 0, size, &FxHashSet::default(), &summaries).unwrap();
             assert_eq!(format!("{cached:?}"), format!("{uncached:?}"));
         }
         let again = super::lift_shared(&program, 0, size, &unknown).unwrap();

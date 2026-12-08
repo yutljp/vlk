@@ -1,4 +1,5 @@
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use rustc_hash::FxHashMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use vlk_ir::ir::{Expr, FunctionIr, Stmt};
 use vlk_types::types::{CType, CallKind, Structure};
@@ -61,15 +62,15 @@ struct Components {
 }
 
 fn components(functions: &[&mut FunctionIr], data_ranges: &[(u64, u64)]) -> Components {
-    let addresses: HashMap<_, _> = functions
+    let addresses: FxHashMap<_, _> = functions
         .iter()
         .enumerate()
         .map(|(i, ir)| (ir.addr, i))
         .collect();
-    let writes: Vec<HashMap<u16, usize>> = functions
+    let writes: Vec<FxHashMap<u16, usize>> = functions
         .iter()
         .map(|ir| {
-            let mut writes = HashMap::new();
+            let mut writes = FxHashMap::default();
             for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
                 // Call clobbers describe machine registers, while the IR's
                 // live results have explicit destinations of their own.
@@ -174,7 +175,7 @@ fn components(functions: &[&mut FunctionIr], data_ranges: &[(u64, u64)]) -> Comp
     let mut edges = Vec::new();
     let mut seeds = BTreeMap::new();
     for (i, ir) in functions.iter().enumerate() {
-        let mut named = HashMap::new();
+        let mut named = FxHashMap::default();
         for (register, ty) in ir
             .params
             .iter()
@@ -331,7 +332,7 @@ fn merge_layouts(
     nodes: &[Node],
     seeds: &BTreeMap<Node, Structure>,
     functions: &[&mut FunctionIr],
-    touches: &mut HashMap<usize, Vec<super::structures::MemoryAccess>>,
+    touches: &mut FxHashMap<usize, Vec<super::structures::MemoryAccess>>,
 ) -> Option<MergedLayout> {
     let layouts: Vec<_> = nodes.iter().filter_map(|node| seeds.get(node)).collect();
     if layouts.is_empty()
@@ -456,7 +457,7 @@ pub fn share(functions: &mut [&mut FunctionIr], data_ranges: &[(u64, u64)]) {
         nodes: components,
         seeds,
     } = components(functions, data_ranges);
-    let mut touches = HashMap::new();
+    let mut touches = FxHashMap::default();
     let mut names: Vec<Structure> = Vec::new();
     let mut serial = 1;
     for nodes in components.values() {

@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use rustc_hash::FxHashSet;
 
 use crate::loader::Image;
 
@@ -293,7 +293,7 @@ const FUNC_FLAG_ASM: u8 = 4;
 /// The functions the table flags as written in assembly; none when its
 /// layout is not Go 1.20's or a later one's, or it flags none, as a table
 /// of a version without the flag would.
-pub fn assembly_functions(image: &Image) -> Option<HashSet<u64>> {
+pub fn assembly_functions(image: &Image) -> Option<FxHashSet<u64>> {
     let Some(tab) = pclntab(image) else {
         return None;
     };
@@ -313,7 +313,7 @@ pub fn assembly_functions(image: &Image) -> Option<HashSet<u64>> {
         return None;
     };
     let count = (entries.len() / 8).saturating_sub(1).min(200_000);
-    let mut functions = HashSet::new();
+    let mut functions = FxHashSet::default();
     for entry in entries.as_chunks::<8>().0.iter().take(count) {
         let entry_off = u32::from_le_bytes(entry[..4].try_into().expect("four bytes"));
         let func_off = i32::from_le_bytes(entry[4..].try_into().expect("four bytes"));

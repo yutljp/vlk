@@ -16,7 +16,7 @@ fn expected_in_output(inputs: &[Expr], outputs: &[RegRef], width: u8, ctx: &Ctx<
     {
         return false;
     }
-    let mut reads = std::collections::HashSet::new();
+    let mut reads = rustc_hash::FxHashSet::default();
     for input in inputs {
         vlk_ir::ir::visit::collect_reads(input, &mut reads);
     }
@@ -46,7 +46,7 @@ fn render_inner(
         _ => super::expr::render_value_at(&inputs[0], ctx, 64, false),
     };
     let output = |index: usize| ctx.register(outputs[index].index, outputs[index].width);
-    let mut reserved = std::collections::HashSet::new();
+    let mut reserved = rustc_hash::FxHashSet::default();
     for text in (0..inputs.len())
         .map(input)
         .chain((0..outputs.len()).map(output))
@@ -402,7 +402,7 @@ fn render_atomic(
     outputs: &[RegRef],
     ctx: &Ctx<'_>,
     tested: bool,
-    reserved: &mut std::collections::HashSet<String>,
+    reserved: &mut rustc_hash::FxHashSet<String>,
 ) -> String {
     let MachineInstruction::Atomic {
         op,

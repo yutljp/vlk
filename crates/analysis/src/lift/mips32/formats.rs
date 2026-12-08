@@ -109,7 +109,7 @@ const COPIED: usize = 24;
 pub(in crate::lift) fn split_shared_calls(
     image: &vlk_loader::loader::Image,
     summaries: Summaries<'_>,
-    kept: &std::collections::HashSet<u64>,
+    kept: &rustc_hash::FxHashSet<u64>,
     blocks: &mut Vec<vlk_ir::ir::Block>,
 ) {
     let mut index = 1;
@@ -208,7 +208,7 @@ pub(in crate::lift) fn split_shared_calls(
 
 #[cfg(test)]
 mod tests {
-    use std::collections::HashSet;
+    use rustc_hash::FxHashSet;
 
     use super::split_shared_calls;
     use vlk_base::target::Isa;
@@ -301,7 +301,7 @@ mod tests {
     fn a_call_two_formats_reach_is_made_once_for_each() {
         let image = image();
         let mut split = blocks(&image, START, START + 5);
-        split_shared_calls(&image, &summaries, &HashSet::new(), &mut split);
+        split_shared_calls(&image, &summaries, &FxHashSet::default(), &mut split);
         assert_eq!(
             split.iter().map(|block| block.start).collect::<Vec<_>>(),
             [0x100, 0x110, 0x120]
@@ -316,19 +316,24 @@ mod tests {
         let image = image();
         let same = blocks(&image, START, START);
         let mut split = same.clone();
-        split_shared_calls(&image, &summaries, &HashSet::new(), &mut split);
+        split_shared_calls(&image, &summaries, &FxHashSet::default(), &mut split);
         assert_eq!(split.len(), same.len());
         // A block reached in a way the statements do not show is kept
         // beside its copies.
         let mut split = blocks(&image, START, START + 5);
-        split_shared_calls(&image, &summaries, &HashSet::from([0x130]), &mut split);
+        split_shared_calls(
+            &image,
+            &summaries,
+            &FxHashSet::from_iter([0x130]),
+            &mut split,
+        );
         assert_eq!(split.len(), 4);
         assert_eq!(arguments(&split[1]), 1);
         // A block that sets the format itself is not shared in that sense.
         let mut own = blocks(&image, START, START + 5);
         own[3].stmts.insert(0, set(START));
         let before = own.len();
-        split_shared_calls(&image, &summaries, &HashSet::new(), &mut own);
+        split_shared_calls(&image, &summaries, &FxHashSet::default(), &mut own);
         assert_eq!(own.len(), before);
     }
 }

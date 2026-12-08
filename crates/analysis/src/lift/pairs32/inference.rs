@@ -1,4 +1,4 @@
-use std::collections::{HashMap, HashSet};
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use vlk_base::target::Isa;
 use vlk_ir::ir::{BinOp, Cond, Expr, Stmt};
@@ -144,8 +144,8 @@ impl Value {
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 struct State {
-    registers: HashMap<u16, Value>,
-    stack: HashMap<i64, Value>,
+    registers: FxHashMap<u16, Value>,
+    stack: FxHashMap<i64, Value>,
     expressions: Vec<(u16, Expr)>,
     unknown_stack: bool,
 }
@@ -637,9 +637,11 @@ impl Evidence {
 
 fn infer(program: &Program, address: u64, size: u64, depth: u8) -> Option<Declaration> {
     let image = &program.image;
-    let Ok(blocks) = crate::lift::lift_unpaired(program, address, size, &HashSet::new(), &|_| {
-        vlk_loader::loader::Summary::default()
-    }) else {
+    let Ok(blocks) =
+        crate::lift::lift_unpaired(program, address, size, &FxHashSet::default(), &|_| {
+            vlk_loader::loader::Summary::default()
+        })
+    else {
         return None;
     };
     if blocks.is_empty()
@@ -680,12 +682,12 @@ fn infer(program: &Program, address: u64, size: u64, depth: u8) -> Option<Declar
             Value::input(u32::from(index)),
         );
     }
-    let mut pending = vec![(0, entry, HashSet::new(), Vec::<Condition>::new())];
+    let mut pending = vec![(0, entry, FxHashSet::default(), Vec::<Condition>::new())];
     let mut returns = Vec::new();
     let mut visited = 0;
     let mut narrow_call = false;
     let mut partial = blocks.len() > 64;
-    let mut seen = HashSet::new();
+    let mut seen = FxHashSet::default();
     while let Some((index, mut state, mut path, mut conditions)) = pending.pop() {
         visited += 1;
         if visited > 4096 {

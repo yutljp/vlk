@@ -536,7 +536,7 @@ fn smt_shared_array_scales_preserve_addresses() {
 
 #[test]
 fn partial_array_layouts_follow_x86_64_and_aarch64_argument_registers() {
-    use std::collections::HashMap;
+    use rustc_hash::FxHashMap;
 
     for (isa, convention) in [
         (Isa::X86_64, Convention::SysV),
@@ -546,7 +546,7 @@ fn partial_array_layouts_follow_x86_64_and_aarch64_argument_registers() {
         let mut first = indexed_function(1, &[(0, 4), (8, 4)], 16);
         let mut second = indexed_function(2, &[(12, 4)], 16);
         first.blocks[0].stmts.push(call(2, Expr::reg(7, 64)));
-        let renamed = HashMap::from([
+        let renamed = FxHashMap::from_iter([
             (7, convention.arguments()[0]),
             (6, convention.arguments()[1]),
         ]);

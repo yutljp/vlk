@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use rustc_hash::FxHashMap;
 
 use vlk_base::target::{Format, Isa};
 use vlk_ir::ir::{BinOp, Expr, FunctionIr, RegRef, Stmt};
@@ -20,8 +20,8 @@ fn unmask(value: &Expr) -> &Expr {
 
 fn value_type(
     value: &Expr,
-    registers: &HashMap<u16, CType>,
-    parameters: &HashMap<i64, CType>,
+    registers: &FxHashMap<u16, CType>,
+    parameters: &FxHashMap<i64, CType>,
     image: &Image,
     depth: usize,
 ) -> Option<CType> {
@@ -107,7 +107,7 @@ pub(super) fn recover_i386(
     }
     let supported_type =
         |ty: &CType| ty.is_pointer() || ty.integer().is_some_and(|(bits, _)| bits <= 32);
-    let mut parameters = HashMap::new();
+    let mut parameters = FxHashMap::default();
     for (position, (_, ty)) in types.params.iter().enumerate() {
         let Some(ty) = ty else { return };
         if !supported_type(ty) {
@@ -158,7 +158,7 @@ pub(super) fn recover_i386(
     {
         return;
     }
-    let mut registers = HashMap::new();
+    let mut registers = FxHashMap::default();
     let mut count = None;
     for stmt in &candidate.blocks[0].stmts {
         match stmt {

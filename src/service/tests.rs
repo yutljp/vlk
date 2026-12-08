@@ -110,7 +110,7 @@ fn exact_names_prefer_definitions_over_linkage_stubs() {
 fn shared_layouts_do_not_depend_on_request_order() {
     let mut forward = fixture("cpp_virtual_x64.elf");
     let addresses: Vec<_> = forward.program.image.functions.keys().copied().collect();
-    let mut expected = HashMap::new();
+    let mut expected = FxHashMap::default();
     for addr in &addresses {
         expected.insert(*addr, forward.decompile(*addr, None, None).unwrap());
     }

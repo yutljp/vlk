@@ -102,7 +102,7 @@ pub(crate) fn bound(block: &Block) -> Option<Bound> {
     else {
         return Option::None;
     };
-    let environment = environment_from(block, std::collections::HashMap::new());
+    let environment = environment_from(block, rustc_hash::FxHashMap::default());
     // The limit is a constant, or a register the block loaded one into;
     // `limit < x` and `limit <= x` are the same checks written from the
     // other side.
@@ -274,7 +274,7 @@ pub fn apply(blocks: &mut [Block], recovered: &[Recovered]) {
         }
         // The index reads the registers as the block receives them; one the
         // block writes first is read into a register of its own up front.
-        let mut read = std::collections::HashSet::new();
+        let mut read = rustc_hash::FxHashSet::default();
         vlk_ir::ir::visit::collect_reads(&entry.index, &mut read);
         let overwritten = block.stmts.iter().any(|stmt| {
             vlk_ir::ir::visit::statement_registers(stmt)
@@ -343,7 +343,7 @@ pub(super) fn drop_data(
 }
 
 fn register_holding_index(block: &Block, index: &Expr) -> Option<u16> {
-    let mut environment = std::collections::HashMap::new();
+    let mut environment = rustc_hash::FxHashMap::default();
     let mut found = None;
     for stmt in &block.stmts {
         let Stmt::Assign { dest, value, .. } = stmt else {
@@ -373,14 +373,14 @@ fn largest(index: &Expr) -> u64 {
 
 struct Limits<'a> {
     extent: std::ops::Range<u64>,
-    tables: &'a std::collections::HashSet<u64>,
-    held: &'a std::collections::HashMap<u16, Expr>,
+    tables: &'a rustc_hash::FxHashSet<u64>,
+    held: &'a rustc_hash::FxHashMap<u16, Expr>,
 }
 
-type Held = std::collections::HashMap<u16, Expr>;
+type Held = rustc_hash::FxHashMap<u16, Expr>;
 
 fn reads(expr: &Expr, register: u16) -> bool {
-    let mut read = std::collections::HashSet::new();
+    let mut read = rustc_hash::FxHashSet::default();
     vlk_ir::ir::visit::collect_reads(expr, &mut read);
     read.contains(&register)
 }
@@ -412,7 +412,7 @@ fn write_out(held: &mut Held, local: &Held, register: u16) {
     let Some(was) = local.get(&register) else {
         return;
     };
-    let one = Held::from([(register, was.clone())]);
+    let one = Held::from_iter([(register, was.clone())]);
     for (other, value) in held.iter_mut() {
         if *other != register && reads(value, register) {
             *value = resolve(value, &one);
@@ -423,7 +423,7 @@ fn write_out(held: &mut Held, local: &Held, register: u16) {
 fn held_after(block: &Block, mut held: Held, table: Option<&dyn Fn(u64) -> bool>) -> Held {
     // What the block itself computed from registers alone, as an index
     // scaled before it is added to a table's address.
-    let mut local = Held::new();
+    let mut local = Held::default();
     for stmt in &block.stmts {
         match stmt {
             Stmt::Assign { dest, value, .. } => {
@@ -474,7 +474,7 @@ fn held_after(block: &Block, mut held: Held, table: Option<&dyn Fn(u64) -> bool>
 
 fn direct_successors(
     blocks: &[Block],
-    index: &std::collections::HashMap<u64, usize>,
+    index: &rustc_hash::FxHashMap<u64, usize>,
     at: usize,
 ) -> Vec<usize> {
     let falls = at + 1 < blocks.len();
@@ -504,12 +504,12 @@ fn held_constants(
     if blocks.is_empty() {
         return Vec::new();
     }
-    let index: std::collections::HashMap<u64, usize> = blocks
+    let index: rustc_hash::FxHashMap<u64, usize> = blocks
         .iter()
         .enumerate()
         .map(|(position, block)| (block.start, position))
         .collect();
-    let tables: std::collections::HashMap<u64, Vec<usize>> = known
+    let tables: rustc_hash::FxHashMap<u64, Vec<usize>> = known
         .iter()
         .map(|table| {
             let targets = table
@@ -521,7 +521,7 @@ fn held_constants(
         })
         .collect();
     let mut entry: Vec<Option<Held>> = vec![None; blocks.len()];
-    entry[0] = Some(Held::new());
+    entry[0] = Some(Held::default());
     let mut pending = vec![0];
     while let Some(at) = pending.pop() {
         let Some(before) = entry[at].clone() else {
@@ -554,8 +554,8 @@ fn held_constants(
 
 /// The addresses `lea r, [rip + d]`, or `adrp` and the `add` right after it,
 /// compute anywhere in the code.
-pub(crate) fn referenced_addresses(image: &Image) -> std::collections::HashSet<u64> {
-    let mut out = std::collections::HashSet::new();
+pub(crate) fn referenced_addresses(image: &Image) -> rustc_hash::FxHashSet<u64> {
+    let mut out = rustc_hash::FxHashSet::default();
     for section in image.sections.iter().filter(|section| section.executable) {
         let Some(bytes) = image.read_vaddr(section.vaddr, section.size) else {
             continue;
@@ -623,8 +623,8 @@ fn adrp_add(adrp: u32, add: u32, site: u64) -> Option<u64> {
 
 fn environment_from(
     block: &Block,
-    mut environment: std::collections::HashMap<u16, Expr>,
-) -> std::collections::HashMap<u16, Expr> {
+    mut environment: rustc_hash::FxHashMap<u16, Expr>,
+) -> rustc_hash::FxHashMap<u16, Expr> {
     for stmt in &block.stmts {
         if let Stmt::Assign { dest, value, .. } = stmt {
             let resolved = resolve(value, &environment);
@@ -808,7 +808,7 @@ fn recognize(
     if count <= 0 || count > 4096 {
         return None;
     }
-    let mut read = std::collections::HashSet::new();
+    let mut read = rustc_hash::FxHashSet::default();
     vlk_ir::ir::visit::collect_reads(&switch_base, &mut read);
     let base_still_held = !checked_block
         .into_iter()
@@ -1010,7 +1010,7 @@ fn cancel(expr: Expr) -> Expr {
     expr
 }
 
-pub(crate) fn resolve(expr: &Expr, environment: &std::collections::HashMap<u16, Expr>) -> Expr {
+pub(crate) fn resolve(expr: &Expr, environment: &rustc_hash::FxHashMap<u16, Expr>) -> Expr {
     match expr {
         Expr::Reg { index, .. } => match environment.get(index) {
             Some(value) => value.clone(),

@@ -1,4 +1,4 @@
-use std::collections::{HashMap, HashSet};
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::render::expr::Ctx;
 use crate::render::structure::Node;
@@ -33,9 +33,9 @@ struct CallKey {
 
 #[derive(Default)]
 pub(super) struct Outputs {
-    live: HashMap<CallKey, HashSet<u16>>,
-    selector_slots: HashMap<u16, u64>,
-    pub(super) sources: HashMap<u16, String>,
+    live: FxHashMap<CallKey, FxHashSet<u16>>,
+    selector_slots: FxHashMap<u16, u64>,
+    pub(super) sources: FxHashMap<u16, String>,
     pub(super) declarations: Vec<String>,
     pub(super) temporary: String,
     /// The variable that holds what a call returns in a structure of each
@@ -43,9 +43,9 @@ pub(super) struct Outputs {
     pub(super) results: std::collections::BTreeMap<usize, String>,
     /// How many values each call through a pointer returns, where what
     /// follows it uses more than one.
-    sites: HashMap<CallKey, usize>,
+    sites: FxHashMap<CallKey, usize>,
     pub(super) dynamic_target: String,
-    snapshot_sizes: std::cell::RefCell<HashSet<usize>>,
+    snapshot_sizes: std::cell::RefCell<FxHashSet<usize>>,
 }
 
 fn key(stmt: &Stmt) -> CallKey {
@@ -179,7 +179,7 @@ impl Outputs {
         for (stmt, read) in read_after_pointer_calls(ir) {
             // The values past the first are taken together: one read
             // past a value nothing reads is no result.
-            let positions: HashSet<usize> = stmt
+            let positions: FxHashSet<usize> = stmt
                 .call_outputs()
                 .iter()
                 .filter(|output| read.contains(&output.dest.index))
@@ -223,7 +223,7 @@ impl Outputs {
     }
 
     pub(super) fn find_selector_slots(&mut self, ir: &FunctionIr) {
-        let mut writes = HashMap::<u16, usize>::new();
+        let mut writes = FxHashMap::<u16, usize>::default();
         for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
             for register in vlk_ir::ir::visit::statement_registers(stmt).0 {
                 *writes.entry(register).or_default() += 1;
@@ -267,7 +267,7 @@ impl Outputs {
 
 /// A later call's arguments count as read only where Go lists the callee's arguments:
 /// elsewhere the number is itself an estimate.
-fn read_after_pointer_calls(ir: &FunctionIr) -> Vec<(&Stmt, HashSet<u16>)> {
+fn read_after_pointer_calls(ir: &FunctionIr) -> Vec<(&Stmt, FxHashSet<u16>)> {
     let through_pointer = |stmt: &Stmt| {
         matches!(stmt, Stmt::Call { target, through, convention, .. }
             if convention.go_registers() && (through.is_some() || target.is_none()))
@@ -281,7 +281,7 @@ fn read_after_pointer_calls(ir: &FunctionIr) -> Vec<(&Stmt, HashSet<u16>)> {
     {
         return found;
     }
-    let step = |stmt: &Stmt, live: &mut HashSet<u16>| {
+    let step = |stmt: &Stmt, live: &mut FxHashSet<u16>| {
         let (writes, mut reads) = vlk_ir::ir::visit::statement_registers(stmt);
         if let Stmt::Call {
             target,
@@ -305,9 +305,9 @@ fn read_after_pointer_calls(ir: &FunctionIr) -> Vec<(&Stmt, HashSet<u16>)> {
         live.extend(reads);
     };
     let edges = vlk_ir::ir::cfg::all_edges(&ir.blocks, &ir.landing_pads);
-    let mut entering = vec![HashSet::new(); ir.blocks.len()];
-    let leaving = |entering: &[HashSet<u16>], index: usize| {
-        let mut live = HashSet::new();
+    let mut entering = vec![FxHashSet::default(); ir.blocks.len()];
+    let leaving = |entering: &[FxHashSet<u16>], index: usize| {
+        let mut live = FxHashSet::default();
         for next in edges[index].normal.iter().chain(&edges[index].exceptional) {
             live.extend(entering[*next].iter().copied());
         }
@@ -484,8 +484,8 @@ fn identity_output(call: &Stmt, output: &CallOutput, ctx: &Ctx<'_>) -> bool {
         })
 }
 
-pub(super) fn read_once(nodes: &[Node]) -> HashSet<u16> {
-    let mut counts = HashMap::new();
+pub(super) fn read_once(nodes: &[Node]) -> FxHashSet<u16> {
+    let mut counts = FxHashMap::default();
     count_nodes(nodes, &mut counts);
     counts
         .into_iter()
@@ -494,7 +494,7 @@ pub(super) fn read_once(nodes: &[Node]) -> HashSet<u16> {
         .collect()
 }
 
-fn count_nodes(nodes: &[Node], counts: &mut HashMap<u16, usize>) {
+fn count_nodes(nodes: &[Node], counts: &mut FxHashMap<u16, usize>) {
     for node in nodes {
         match node {
             Node::Stmt(stmt) => {
@@ -554,7 +554,7 @@ fn count_nodes(nodes: &[Node], counts: &mut HashMap<u16, usize>) {
     }
 }
 
-fn count_expr(expr: &Expr, counts: &mut HashMap<u16, usize>) {
+fn count_expr(expr: &Expr, counts: &mut FxHashMap<u16, usize>) {
     match expr {
         Expr::Reg { index, .. } => *counts.entry(*index).or_default() += 1,
         _ => {
@@ -614,7 +614,7 @@ pub(super) fn call_in_reader(
         }
     }
     let reads_result = |expr: &Expr| {
-        let mut counts = HashMap::new();
+        let mut counts = FxHashMap::default();
         count_expr(expr, &mut counts);
         counts.get(&dest) == Some(&1) && arithmetic(expr)
     };

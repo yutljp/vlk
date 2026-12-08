@@ -15,7 +15,7 @@ impl Locals {
         symbols: &super::super::Symbols,
         ctx: &Ctx<'_>,
     ) -> Option<CallerArgument> {
-        let mut stored = std::collections::HashSet::new();
+        let mut stored = rustc_hash::FxHashSet::default();
         for block in &ir.blocks {
             for stmt in &block.stmts {
                 if let Stmt::Store { addr, .. } = stmt {
@@ -44,7 +44,7 @@ impl Locals {
         }
         let Some(first) = first else { return None };
         let mut reserved = super::super::naming::roles::reserved(ir, symbols);
-        let mut origins = std::collections::HashMap::new();
+        let mut origins = rustc_hash::FxHashMap::default();
         for (address, slot, _) in accesses {
             let key = render_expr(address, ctx);
             let origin = origins.entry(key).or_insert(*slot);

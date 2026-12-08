@@ -1,8 +1,8 @@
 //! Lifts used for navigation, before rendering passes discard machine accesses.
 
-use std::collections::HashSet;
+use rustc_hash::FxHashSet;
 
-use std::collections::HashMap;
+use rustc_hash::FxHashMap;
 use vlk_base::error::LiftError;
 use vlk_ir::ir::{Block, Expr};
 use vlk_loader::loader::{Function, Image, Summary};
@@ -28,7 +28,7 @@ pub fn blocks(program: &Program, function: &Function) -> Result<Vec<Block>, Lift
     };
     let mut tables = super::jump_table::recover(&blocks, program, extent.clone());
     for _ in 0..4 {
-        let found: HashSet<_> = tables
+        let found: FxHashSet<_> = tables
             .iter()
             .flat_map(super::jump_table::Recovered::targets)
             .collect();
@@ -55,7 +55,7 @@ pub fn blocks(program: &Program, function: &Function) -> Result<Vec<Block>, Lift
     Ok(blocks)
 }
 
-pub fn resolve(expr: &Expr, values: &std::collections::HashMap<u16, Expr>) -> Expr {
+pub fn resolve(expr: &Expr, values: &rustc_hash::FxHashMap<u16, Expr>) -> Expr {
     if let Expr::Reg { index, width } = expr {
         if let Some(Expr::Const(value)) = values.get(index) {
             return Expr::Const(if *width >= 64 {
@@ -76,7 +76,7 @@ pub fn resolve(expr: &Expr, values: &std::collections::HashMap<u16, Expr>) -> Ex
     resolved
 }
 
-pub fn advance(stmt: &vlk_ir::ir::Stmt, values: &mut HashMap<u16, Expr>) {
+pub fn advance(stmt: &vlk_ir::ir::Stmt, values: &mut FxHashMap<u16, Expr>) {
     let assigned = match stmt {
         vlk_ir::ir::Stmt::Assign { dest, value, .. } if dest.width >= 32 => {
             let mut value = resolve(value, values);
@@ -98,12 +98,12 @@ pub fn advance(stmt: &vlk_ir::ir::Stmt, values: &mut HashMap<u16, Expr>) {
 
 /// Only constants that agree on every incoming path reach a block. Exception
 /// entries receive unknown registers, independently of their normal predecessors.
-pub fn constants(blocks: &[Block], image: &Image) -> Vec<HashMap<u16, Expr>> {
-    let mut entry = vec![None::<HashMap<u16, Expr>>; blocks.len()];
+pub fn constants(blocks: &[Block], image: &Image) -> Vec<FxHashMap<u16, Expr>> {
+    let mut entry = vec![None::<FxHashMap<u16, Expr>>; blocks.len()];
     let mut pending = Vec::new();
     for (at, block) in blocks.iter().enumerate() {
         if at == 0 || image.landing_pads.contains_key(&block.start) {
-            entry[at] = Some(HashMap::new());
+            entry[at] = Some(FxHashMap::default());
             pending.push(at);
         }
     }

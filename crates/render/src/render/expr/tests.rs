@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use rustc_hash::FxHashMap;
 
 use vlk_base::target::Isa;
 use vlk_ir::ir::{BinOp, Cond, Expr, FunctionIr, Operation, Stmt};
@@ -33,7 +33,7 @@ fn global_returned(value: Expr, ty: CType, params: &[CType]) -> String {
     let mut ir = function(vec![Stmt::Ret { value, at: None }], params);
     ir.ret_type = ty;
     let symbols = crate::render::Symbols {
-        data: HashMap::from([(0x1000, "counter".to_owned())]),
+        data: FxHashMap::from_iter([(0x1000, "counter".to_owned())]),
         ..Default::default()
     };
     crate::render::render(&ir, &[], &symbols, &[(0x1000, 0x100)])

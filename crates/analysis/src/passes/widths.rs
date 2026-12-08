@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use rustc_hash::FxHashMap;
 
 use vlk_ir::ir::{Block, Expr, FunctionIr, Stmt};
 
@@ -8,12 +8,12 @@ pub type NarrowReturn<'a> = &'a dyn Fn(u64) -> bool;
 /// call to a function returning 32 bits; a constant that fits 32 bits is width 0, as
 /// wide as whatever else the register holds. A write of the low byte or two of a
 /// register written narrow before it in the same block is width 8.
-fn register_writes(blocks: &[Block], narrow_return: NarrowReturn<'_>) -> HashMap<u16, Vec<u8>> {
+fn register_writes(blocks: &[Block], narrow_return: NarrowReturn<'_>) -> FxHashMap<u16, Vec<u8>> {
     use vlk_ir::ir::BinOp;
 
-    let mut writes: HashMap<u16, Vec<u8>> = HashMap::new();
+    let mut writes: FxHashMap<u16, Vec<u8>> = FxHashMap::default();
     for block in blocks {
-        let mut narrow = std::collections::HashSet::new();
+        let mut narrow = rustc_hash::FxHashSet::default();
         for stmt in &block.stmts {
             match stmt {
                 Stmt::Assign { dest, value, .. } => {
@@ -68,7 +68,7 @@ fn register_writes(blocks: &[Block], narrow_return: NarrowReturn<'_>) -> HashMap
     writes
 }
 
-fn only_32_bit_writes(writes: &HashMap<u16, Vec<u8>>, register: u16) -> bool {
+fn only_32_bit_writes(writes: &FxHashMap<u16, Vec<u8>>, register: u16) -> bool {
     writes
         .get(&register)
         .is_some_and(|widths| !widths.is_empty() && widths.iter().all(|width| *width == 32))
@@ -103,8 +103,8 @@ pub fn returns_32(blocks: &[Block], narrow_return: NarrowReturn<'_>) -> bool {
 pub fn specialize_widths(
     ir: &mut FunctionIr,
     narrow_return: NarrowReturn<'_>,
-) -> std::collections::HashSet<u16> {
-    use std::collections::HashSet;
+) -> rustc_hash::FxHashSet<u16> {
+    use rustc_hash::FxHashSet;
     use vlk_ir::ir::BinOp;
 
     let writes = register_writes(&ir.blocks, narrow_return);
@@ -130,12 +130,12 @@ pub fn specialize_widths(
 
     // A register under a `& 0xffffffff` mask is a 32-bit read; any other
     // reference reads at its own width.
-    let mut reads: HashMap<u16, Vec<u8>> = HashMap::new();
+    let mut reads: FxHashMap<u16, Vec<u8>> = FxHashMap::default();
     for block in &mut ir.blocks {
         for stmt in &mut block.stmts {
             map_stmt(stmt, &mut |expr| {
                 let expr = expr.clone();
-                fn visit(expr: &Expr, reads: &mut HashMap<u16, Vec<u8>>) {
+                fn visit(expr: &Expr, reads: &mut FxHashMap<u16, Vec<u8>>) {
                     match expr {
                         Expr::Const(_) => {}
                         Expr::Reg { index, width } => {
@@ -184,7 +184,7 @@ pub fn specialize_widths(
         }
     }
 
-    let registers_used_only_at_32_bits: HashSet<u16> = reads
+    let registers_used_only_at_32_bits: FxHashSet<u16> = reads
         .keys()
         .chain(writes.keys())
         .copied()
@@ -228,7 +228,7 @@ pub fn specialize_widths(
 
 /// Whether `value` always is the sign extension of its low 32 bits, given
 /// the variables in `words` are.
-fn extended_word(value: &Expr, words: &std::collections::HashSet<u16>) -> bool {
+fn extended_word(value: &Expr, words: &rustc_hash::FxHashSet<u16>) -> bool {
     use vlk_ir::ir::{BinOp, Operation};
     match value {
         Expr::SignExtend { width, .. } => *width <= 4,
@@ -341,7 +341,7 @@ fn compare_words(cond: vlk_ir::ir::Cond, lhs: &mut Expr, rhs: &mut Expr) {
     }
 }
 
-fn rewrite_words(expr: &Expr, words: &std::collections::HashSet<u16>) -> Expr {
+fn rewrite_words(expr: &Expr, words: &rustc_hash::FxHashSet<u16>) -> Expr {
     let again = |expr: &Expr| rewrite_words(expr, words);
     match expr {
         Expr::Reg { index, width: 64 } if words.contains(index) => Expr::SignExtend {
@@ -400,13 +400,13 @@ fn rewrite_words(expr: &Expr, words: &std::collections::HashSet<u16>) -> Expr {
 /// Where a processor keeps a 32-bit value sign-extended in its 64-bit register, the
 /// variables only ever given such a value become 32-bit: assignments lose the
 /// extension, reads gain it.
-pub fn narrow_extended_words(ir: &mut FunctionIr) -> std::collections::HashSet<u16> {
-    use std::collections::HashSet;
+pub fn narrow_extended_words(ir: &mut FunctionIr) -> rustc_hash::FxHashSet<u16> {
+    use rustc_hash::FxHashSet;
 
     // A variable a statement other than an assignment writes or reads in
     // a way this does not rewrite stays as it is.
-    let mut excluded: HashSet<u16> = HashSet::new();
-    let mut words: HashSet<u16> = HashSet::new();
+    let mut excluded: FxHashSet<u16> = FxHashSet::default();
+    let mut words: FxHashSet<u16> = FxHashSet::default();
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
         match stmt {
             Stmt::Assign { dest, .. } if dest.width == 64 && vlk_ir::ir::is_temp(dest.index) => {
@@ -475,7 +475,7 @@ pub fn narrow_extended_words(ir: &mut FunctionIr) -> std::collections::HashSet<u
 
 fn rewrite_read_masks(
     expr: &Expr,
-    registers_used_only_at_32_bits: &std::collections::HashSet<u16>,
+    registers_used_only_at_32_bits: &rustc_hash::FxHashSet<u16>,
 ) -> Expr {
     use vlk_ir::ir::BinOp;
 

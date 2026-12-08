@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use rustc_hash::FxHashSet;
 
 use vlk_ir::ir::{FunctionIr, Stmt};
 use vlk_types::types::{AbiLocation, AbiPiece, CType, Param, Passing, RegisterClass, ValueAbi};
@@ -122,8 +122,8 @@ struct ValidatedAbi<'ir> {
     signature: &'ir vlk_types::types::DeclaredSignature,
     params: Vec<(String, CType)>,
     ret: CType,
-    demanded: std::collections::HashMap<u16, u64>,
-    captured: HashSet<u16>,
+    demanded: rustc_hash::FxHashMap<u16, u64>,
+    captured: FxHashSet<u16>,
 }
 
 /// Whether the definition is printed with the parameters its declaration
@@ -207,7 +207,7 @@ fn validate(ir: &FunctionIr) -> Option<ValidatedAbi<'_>> {
     let Some(demanded) = vlk_analysis::ssa::entry_demands(ir, &return_masks) else {
         return None;
     };
-    let mut captured = HashSet::new();
+    let mut captured = FxHashSet::default();
     for value in &abi.arguments {
         if let Passing::Direct(pieces) = &value.passing {
             for piece in pieces {
@@ -291,7 +291,7 @@ pub(super) fn prepare(ir: &mut FunctionIr, symbols: &Symbols) -> Option<Plan> {
     }) {
         return None;
     }
-    let pointer_registers: HashSet<_> = pointers.iter().map(|binding| binding.register).collect();
+    let pointer_registers: FxHashSet<_> = pointers.iter().map(|binding| binding.register).collect();
     if rewritten.params.iter().any(|param| {
         !captured.contains(&param.index)
             && !pointer_registers.contains(&param.index)
@@ -469,7 +469,7 @@ fn result_object(
 /// 64-bit value, the body never writes its register, and the parameter is
 /// not volatile.
 fn mark_direct_captures(rewritten: &FunctionIr, plan: &mut Plan) {
-    let writes: HashSet<_> = rewritten
+    let writes: FxHashSet<_> = rewritten
         .blocks
         .iter()
         .flat_map(|block| &block.stmts)
@@ -499,7 +499,7 @@ fn mark_direct_captures(rewritten: &FunctionIr, plan: &mut Plan) {
 impl Plan {
     pub fn resolve_names(
         &mut self,
-        mut reserved: HashSet<String>,
+        mut reserved: FxHashSet<String>,
         types: impl IntoIterator<Item = String>,
     ) {
         reserved.extend(self.captures.iter().map(|capture| capture.name.clone()));

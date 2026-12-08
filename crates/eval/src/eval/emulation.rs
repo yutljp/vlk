@@ -9,7 +9,8 @@ pub use strings::recover_strings;
 mod values;
 mod windows;
 
-use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use rustc_hash::{FxHashMap, FxHashSet};
+use std::collections::{BTreeMap, BTreeSet};
 use std::time::{Duration, Instant};
 
 use crate::emulation::{HEAP_SIZE, Memory, Options, Report, invalid};
@@ -33,7 +34,7 @@ struct Runner<'a> {
     stdout: Vec<u8>,
     stderr: Vec<u8>,
     machine: Machine<'a>,
-    facts: HashMap<u16, Fact>,
+    facts: FxHashMap<u16, Fact>,
     program: &'a Program,
     options: &'a Options,
     deadline: Option<Instant>,
@@ -41,7 +42,7 @@ struct Runner<'a> {
     instructions: u64,
     clock_offset: u64,
     address: u64,
-    ends: HashSet<u64>,
+    ends: FxHashSet<u64>,
     trace: Vec<String>,
     heap_base: u64,
     heap_next: u64,
@@ -52,15 +53,15 @@ struct Runner<'a> {
     random: super::random::Random,
     cxx_locale: Option<super::cxx::Locale>,
     return_cleanup: u64,
-    allocations: HashMap<u64, u64>,
+    allocations: FxHashMap<u64, u64>,
     errno_address: u64,
-    resource_limits: HashMap<u32, (u64, u64)>,
+    resource_limits: FxHashMap<u32, (u64, u64)>,
     locale: Option<u64>,
     socket_peer: Vec<u8>,
     socket_position: usize,
-    sockets: HashMap<u64, SocketState>,
-    code: HashMap<u64, Vec<Block>>,
-    written_code: HashMap<u64, (Vec<u8>, Vec<Block>)>,
+    sockets: FxHashMap<u64, SocketState>,
+    code: FxHashMap<u64, Vec<Block>>,
+    written_code: FxHashMap<u64, (Vec<u8>, Vec<Block>)>,
     recovery: Option<strings::Recovery>,
     windows: Option<windows::Process>,
     api_calls: Vec<crate::emulation::ApiCall>,
@@ -186,11 +187,11 @@ fn run_with_recovery(
         big_endian: false,
         convention: &convention,
         seed: 0,
-        registers: HashMap::new(),
-        memory: HashMap::new(),
+        registers: FxHashMap::default(),
+        memory: FxHashMap::default(),
         calls: Vec::new(),
         blocks: &[],
-        block_indices_by_address: HashMap::new(),
+        block_indices_by_address: FxHashMap::default(),
     };
     let physical = physical_registers(image.isa);
     let stack = match initialize_registers(&mut machine, image, options, &physical) {
@@ -201,7 +202,7 @@ fn run_with_recovery(
     if let Err(error) = initialize_arguments(&mut machine, image, start, options, stack, width) {
         return Err(error);
     }
-    let mut ends = HashSet::new();
+    let mut ends = FxHashSet::default();
     for end in &options.end {
         match end.value() {
             Ok(value) => {
@@ -240,7 +241,7 @@ fn run_with_recovery(
         stdout: Vec::new(),
         stderr: Vec::new(),
         machine,
-        facts: HashMap::new(),
+        facts: FxHashMap::default(),
         program,
         options,
         deadline,
@@ -259,15 +260,15 @@ fn run_with_recovery(
         random: super::random::Random::default(),
         cxx_locale: None,
         return_cleanup: 0,
-        allocations: HashMap::new(),
+        allocations: FxHashMap::default(),
         errno_address,
-        resource_limits: HashMap::new(),
+        resource_limits: FxHashMap::default(),
         locale: None,
         socket_peer,
         socket_position: 0,
-        sockets: HashMap::new(),
-        code: HashMap::new(),
-        written_code: HashMap::new(),
+        sockets: FxHashMap::default(),
+        code: FxHashMap::default(),
+        written_code: FxHashMap::default(),
         recovery,
         windows: None,
         api_calls: Vec::new(),
@@ -599,7 +600,7 @@ impl Runner<'_> {
     fn report(
         mut self,
         stopped: Stop,
-        before: &HashMap<u64, u8>,
+        before: &FxHashMap<u64, u8>,
         stack: u64,
         physical: &[u16],
     ) -> (Report, Option<strings::Recovery>) {
@@ -927,7 +928,7 @@ impl Runner<'_> {
             Ok(blocks) => blocks,
             Err(stop) => return stop,
         };
-        let mut starts = HashMap::new();
+        let mut starts = FxHashMap::default();
         for (index, block) in blocks.iter().enumerate() {
             starts.insert(block.start, index);
         }
@@ -1971,7 +1972,7 @@ impl Runner<'_> {
             Ok(value) => value,
             Err(stop) => return Err(stop),
         };
-        let temporaries: HashMap<u16, u64> = self
+        let temporaries: FxHashMap<u16, u64> = self
             .machine
             .registers
             .iter()
@@ -1984,7 +1985,7 @@ impl Runner<'_> {
         self.machine.registers.retain(|index, _| {
             *index < vlk_ir::ir::TEMP_BASE || *index == vlk_analysis::lift::execution::DIRECTION
         });
-        let mut temporary_facts = HashMap::new();
+        let mut temporary_facts = FxHashMap::default();
         for (&register, &fact) in &self.facts {
             if register >= vlk_ir::ir::TEMP_BASE
                 && register != vlk_analysis::lift::execution::DIRECTION
@@ -1997,10 +1998,10 @@ impl Runner<'_> {
                 || *register == vlk_analysis::lift::execution::DIRECTION
         });
         let caller = self.address;
-        let temporary_origins: HashMap<_, _> =
+        let temporary_origins: FxHashMap<_, _> =
             self.recovery
                 .as_ref()
-                .map_or_else(HashMap::new, |recovery| {
+                .map_or_else(FxHashMap::default, |recovery| {
                     recovery
                         .registers
                         .iter()

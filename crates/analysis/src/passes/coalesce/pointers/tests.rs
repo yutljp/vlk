@@ -279,7 +279,7 @@ fn entry_values_cannot_be_joined_even_through_a_non_entry_leader() {
     assert_separate(ir);
     let mut groups = Groups::default();
     let entry = [SECOND, SECOND + 1].into_iter().collect();
-    let interferes = HashMap::new();
+    let interferes = FxHashMap::default();
     assert!(groups.join(FIRST, SECOND, &interferes, &entry));
     assert!(!groups.join(FIRST, SECOND + 1, &interferes, &entry));
 }

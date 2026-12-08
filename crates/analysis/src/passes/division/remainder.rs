@@ -358,9 +358,9 @@ fn multiplier_step(lhs: &Expr, rhs: &Expr, aliases: &[u16]) -> Option<u64> {
 /// by `x - (q + (q << k))` or `x - q * d` turns the subtract into `x % d`.
 pub(crate) fn apply_remainder_follows(
     statements: &[Stmt],
-    consumed: &mut std::collections::HashSet<usize>,
+    consumed: &mut rustc_hash::FxHashSet<usize>,
     replacements: &mut Vec<(usize, Expr)>,
-    domains: &mut std::collections::HashSet<(u16, bool)>,
+    domains: &mut rustc_hash::FxHashSet<(u16, bool)>,
     narrowed: &mut Vec<(u16, bool)>,
     wide_signed_return_registers: &mut Vec<u16>,
 ) {

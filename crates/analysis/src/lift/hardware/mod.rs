@@ -16,7 +16,8 @@ mod riscv64;
 ))]
 mod x86_64;
 
-use std::collections::{BTreeMap, HashSet};
+use rustc_hash::FxHashSet;
+use std::collections::BTreeMap;
 
 use super::lift;
 use vlk_base::target::Isa;
@@ -100,7 +101,7 @@ fn lifted(isa: Isa, code: Vec<u8>) -> Option<FunctionIr> {
     let len = code.len() as u64;
     let program = vlk_program::program::Program::new(Image::from_code(isa, 0, code));
     let mut ir = FunctionIr::single_block(isa, Vec::new());
-    ir.blocks = match lift(&program, 0, len, &HashSet::new()) {
+    ir.blocks = match lift(&program, 0, len, &FxHashSet::default()) {
         Ok(blocks) => blocks,
         Err(_) => return None,
     };

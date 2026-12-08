@@ -1,7 +1,7 @@
 //! Known bits and unsigned ranges, joined at φs and narrowed on the edge a branch takes.
 //! As with constant propagation, only edges that can run carry values.
 
-use std::collections::{HashMap, HashSet};
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::{ENTRY, Ssa};
 use vlk_ir::ir::semantics::{mask, operand_width, sign_extend, width};
@@ -652,19 +652,19 @@ pub struct Ranges<'a> {
     ssa: &'a Ssa,
     facts: Vec<Option<Fact>>,
     executable: Vec<bool>,
-    edges: HashSet<(usize, usize)>,
-    starts: HashMap<u64, usize>,
-    pads: HashSet<usize>,
-    definitions: HashMap<u16, (&'a Expr, u32)>,
+    edges: FxHashSet<(usize, usize)>,
+    starts: FxHashMap<u64, usize>,
+    pads: FxHashSet<usize>,
+    definitions: FxHashMap<u16, (&'a Expr, u32)>,
     /// The blocks entered by one edge only whose branch narrows each value.
-    guards: HashMap<u16, Vec<usize>>,
+    guards: FxHashMap<u16, Vec<usize>>,
     /// Entry and exit times of each block in a walk of the dominator tree.
     order: Vec<Option<(usize, usize)>>,
-    changes: HashMap<u16, u8>,
+    changes: FxHashMap<u16, u8>,
     /// What each edge tells of each value, from the facts when first asked in this sweep.
     /// The last sweep changes nothing and a narrowing sweep only lowers facts, so a stale
     /// answer is looser, never wrong.
-    told: std::cell::RefCell<HashMap<EdgeConstraintKey, Option<Constraints>>>,
+    told: std::cell::RefCell<FxHashMap<EdgeConstraintKey, Option<Constraints>>>,
 }
 
 type EdgeConstraintKey = (usize, usize, u16, usize);
@@ -1086,7 +1086,7 @@ impl<'a> Ranges<'a> {
             return None;
         }
         let mut facts = vec![Some(Fact::TOP); ssa.origin.len()];
-        let mut definitions = HashMap::new();
+        let mut definitions = FxHashMap::default();
         for stmt in ssa.ir.blocks.iter().flat_map(|block| &block.stmts) {
             if let Stmt::Assign { dest, value, .. } = stmt {
                 definitions.insert(dest.index, (value, u32::from(dest.width)));
@@ -1131,7 +1131,7 @@ impl<'a> Ranges<'a> {
                 stack.pop();
             }
         }
-        let starts: HashMap<u64, usize> = ssa
+        let starts: FxHashMap<u64, usize> = ssa
             .ir
             .blocks
             .iter()
@@ -1148,14 +1148,14 @@ impl<'a> Ranges<'a> {
             ssa,
             facts,
             executable: vec![false; count],
-            edges: HashSet::new(),
+            edges: FxHashSet::default(),
             starts,
             pads,
             definitions,
-            guards: HashMap::new(),
+            guards: FxHashMap::default(),
             order,
-            changes: HashMap::new(),
-            told: std::cell::RefCell::new(HashMap::new()),
+            changes: FxHashMap::default(),
+            told: std::cell::RefCell::new(FxHashMap::default()),
         };
         for block in 0..count {
             let [from] = ssa.predecessors[block][..] else {
@@ -1207,7 +1207,7 @@ fn covered(fact: Fact, cases: &[(i64, u64)]) -> bool {
     if fact.hi - fact.lo >= 4096 {
         return false;
     }
-    let values: HashSet<u64> = cases.iter().map(|(case, _)| *case as u64).collect();
+    let values: FxHashSet<u64> = cases.iter().map(|(case, _)| *case as u64).collect();
     (fact.lo..=fact.hi).all(|value| !fact.contains(value) || values.contains(&value))
 }
 
@@ -1281,7 +1281,7 @@ fn drop_unreachable(ir: &mut FunctionIr) {
     }) {
         return;
     }
-    let pads: HashSet<u64> = ir.landing_pads.iter().map(|(pad, _)| *pad).collect();
+    let pads: FxHashSet<u64> = ir.landing_pads.iter().map(|(pad, _)| *pad).collect();
     let mut seen = vec![false; ir.blocks.len()];
     let mut pending: Vec<usize> = std::iter::once(0)
         .chain(

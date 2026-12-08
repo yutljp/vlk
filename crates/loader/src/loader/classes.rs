@@ -235,8 +235,8 @@ pub(super) fn discover(image: &mut Image) {
     }
 }
 
-fn derived_classes<'a>(classes: &'a [Class], name: &'a str) -> std::collections::HashSet<&'a str> {
-    let mut names = std::collections::HashSet::from([name]);
+fn derived_classes<'a>(classes: &'a [Class], name: &'a str) -> rustc_hash::FxHashSet<&'a str> {
+    let mut names = rustc_hash::FxHashSet::from_iter([name]);
     loop {
         let mut changed = false;
         for class in classes {
@@ -255,16 +255,16 @@ fn derived_classes<'a>(classes: &'a [Class], name: &'a str) -> std::collections:
 }
 
 /// Possible methods at a slot of a pointer to the named base subobject.
-pub fn virtual_targets(classes: &[Class], name: &str, slot: u64) -> std::collections::HashSet<u64> {
+pub fn virtual_targets(classes: &[Class], name: &str, slot: u64) -> rustc_hash::FxHashSet<u64> {
     let names = derived_classes(classes, name);
-    let mut targets = std::collections::HashSet::new();
+    let mut targets = rustc_hash::FxHashSet::default();
     for class in classes {
         if !names.contains(class.name.as_str()) {
             continue;
         }
         let mut pending = vec![(class.name.as_str(), 0i64)];
-        let mut visited = std::collections::HashSet::new();
-        let mut offsets = std::collections::HashSet::new();
+        let mut visited = rustc_hash::FxHashSet::default();
+        let mut offsets = rustc_hash::FxHashSet::default();
         let mut unknown = false;
         while let Some((current, offset)) = pending.pop() {
             if visited.len() >= 4096 {

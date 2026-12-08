@@ -1,7 +1,7 @@
 //! Summaries settle one strongly connected part of the call graph at a time, callees
 //! first, so the result depends neither on query order nor on the thread count.
 
-use std::collections::{HashMap, HashSet};
+use rustc_hash::{FxHashMap, FxHashSet};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, OnceLock};
 
@@ -123,10 +123,15 @@ pub fn summary(program: &Program, addr: u64) -> Summary {
     cache.get(&addr).copied().unwrap_or_default()
 }
 
-fn summarize(program: &Program, roots: &[u64], cache: &mut HashMap<u64, Summary>, bodies: Bodies) {
+fn summarize(
+    program: &Program,
+    roots: &[u64],
+    cache: &mut FxHashMap<u64, Summary>,
+    bodies: Bodies,
+) {
     let image = &program.image;
     let known_runtime = image.go && image.isa == vlk_base::target::Isa::X86_64;
-    let mut runtime = HashMap::new();
+    let mut runtime = FxHashMap::default();
     let (edges, recursive) = call_graph(program, roots, cache, &mut runtime, known_runtime, bodies);
     let parts = strongly_connected_components(roots, &edges);
     let settled = settle_parts(program, &parts, &recursive, &edges, cache, &runtime, bodies);
@@ -370,7 +375,7 @@ pub(super) fn body(
     let mut blocks = blocks.as_ref().clone();
     let mut tables = super::lifted::recover_tables(program, &mut blocks, extent.clone());
     for _ in 0..4 {
-        let found: HashSet<u64> = tables
+        let found: FxHashSet<u64> = tables
             .iter()
             .flat_map(super::jump_table::Recovered::targets)
             .collect();
@@ -388,7 +393,7 @@ pub(super) fn body(
     Some(Arc::new(blocks))
 }
 
-fn lifted_as(image: &Image, addr: u64) -> Option<(u64, HashSet<u64>)> {
+fn lifted_as(image: &Image, addr: u64) -> Option<(u64, FxHashSet<u64>)> {
     let Some(function) = image.functions.get(&addr) else {
         return None;
     };
@@ -404,15 +409,15 @@ fn lifted_as(image: &Image, addr: u64) -> Option<(u64, HashSet<u64>)> {
 fn call_graph(
     program: &Program,
     roots: &[u64],
-    known: &HashMap<u64, Summary>,
-    runtime: &mut HashMap<u64, Summary>,
+    known: &FxHashMap<u64, Summary>,
+    runtime: &mut FxHashMap<u64, Summary>,
     use_runtime: bool,
     bodies: Bodies,
-) -> (HashMap<u64, Vec<u64>>, HashSet<u64>) {
+) -> (FxHashMap<u64, Vec<u64>>, FxHashSet<u64>) {
     let image = &program.image;
     vlk_base::timing::scope!("summary::call_graph");
-    let mut edges = HashMap::new();
-    let mut recursive = HashSet::new();
+    let mut edges = FxHashMap::default();
+    let mut recursive = FxHashSet::default();
     let mut round = roots.to_vec();
     while !round.is_empty() {
         let found = vlk_base::parallel::map(&round, |addr| {
@@ -457,19 +462,19 @@ fn call_graph(
     (edges, recursive)
 }
 
-fn strongly_connected_components(roots: &[u64], edges: &HashMap<u64, Vec<u64>>) -> Vec<Vec<u64>> {
+fn strongly_connected_components(roots: &[u64], edges: &FxHashMap<u64, Vec<u64>>) -> Vec<Vec<u64>> {
     struct Node {
         index: usize,
         low: usize,
         on_stack: bool,
     }
-    let mut nodes: HashMap<u64, Node> = HashMap::new();
+    let mut nodes: FxHashMap<u64, Node> = FxHashMap::default();
     let mut stack: Vec<u64> = Vec::new();
     let mut parts = Vec::new();
     let mut counter = 0;
     let mut walk: Vec<(u64, usize)> = Vec::new();
     let mut enter = |addr: u64,
-                     nodes: &mut HashMap<u64, Node>,
+                     nodes: &mut FxHashMap<u64, Node>,
                      stack: &mut Vec<u64>,
                      walk: &mut Vec<(u64, usize)>| {
         nodes.insert(
@@ -534,15 +539,15 @@ fn strongly_connected_components(roots: &[u64], edges: &HashMap<u64, Vec<u64>>) 
 fn settle_parts(
     program: &Program,
     parts: &[Vec<u64>],
-    recursive: &HashSet<u64>,
-    edges: &HashMap<u64, Vec<u64>>,
-    known: &HashMap<u64, Summary>,
-    runtime: &HashMap<u64, Summary>,
+    recursive: &FxHashSet<u64>,
+    edges: &FxHashMap<u64, Vec<u64>>,
+    known: &FxHashMap<u64, Summary>,
+    runtime: &FxHashMap<u64, Summary>,
     bodies: Bodies,
-) -> HashMap<u64, Summary> {
+) -> FxHashMap<u64, Summary> {
     let image = &program.image;
     vlk_base::timing::scope!("summary::settle_parts");
-    let part_of: HashMap<u64, usize> = parts
+    let part_of: FxHashMap<u64, usize> = parts
         .iter()
         .enumerate()
         .flat_map(|(index, part)| part.iter().map(move |addr| (*addr, index)))
@@ -563,7 +568,7 @@ fn settle_parts(
             dependents[callee].push(index);
         }
     }
-    let settled: HashMap<u64, OnceLock<Summary>> = part_of
+    let settled: FxHashMap<u64, OnceLock<Summary>> = part_of
         .keys()
         .map(|addr| (*addr, OnceLock::new()))
         .collect();
@@ -657,9 +662,9 @@ fn settle(
     program: &Program,
     part: &[u64],
     cyclic: bool,
-    edges: &HashMap<u64, Vec<u64>>,
+    edges: &FxHashMap<u64, Vec<u64>>,
     outside: &(dyn Fn(u64) -> Option<Summary> + Sync),
-) -> HashMap<u64, Summary> {
+) -> FxHashMap<u64, Summary> {
     let image = &program.image;
     if !cyclic {
         let addr = part[0];
@@ -672,10 +677,10 @@ fn settle(
             }
         };
         let (found, _) = compute(program, addr, &lookup, None, /* with_clobbers */ true);
-        return HashMap::from([(addr, merge(initial, found))]);
+        return FxHashMap::from_iter([(addr, merge(initial, found))]);
     }
-    let members: HashSet<u64> = part.iter().copied().collect();
-    let mut callers: HashMap<u64, Vec<u64>> = HashMap::new();
+    let members: FxHashSet<u64> = part.iter().copied().collect();
+    let mut callers: FxHashMap<u64, Vec<u64>> = FxHashMap::default();
     for caller in part {
         for callee in edges.get(caller).into_iter().flatten() {
             if members.contains(callee) {
@@ -687,15 +692,15 @@ fn settle(
     // Settle register changes before recovering arguments across calls in
     // the cycle, which may preserve argument registers.
     let clobbers = settle_clobbers(program, part, &callers, outside);
-    let mut current: HashMap<u64, Summary> = part
+    let mut current: FxHashMap<u64, Summary> = part
         .iter()
         .map(|addr| (*addr, assumed(image, *addr, /* cyclic */ true)))
         .collect();
     // Start from what can only grow: no arguments, and returning unless the name says
     // otherwise; a pass only adds arguments and removes returns, so the work ends.
     let mut pending: Vec<u64> = part.to_vec();
-    let mut passes: HashMap<u64, usize> = HashMap::new();
-    let mut seen: HashMap<u64, CachedSignature> = HashMap::new();
+    let mut passes: FxHashMap<u64, usize> = FxHashMap::default();
+    let mut seen: FxHashMap<u64, CachedSignature> = FxHashMap::default();
     let mut unsettled = false;
     while !pending.is_empty() {
         pending.retain(|addr| {
@@ -775,9 +780,9 @@ fn assumed(image: &Image, addr: u64, cyclic: bool) -> Summary {
 fn settle_clobbers(
     program: &Program,
     part: &[u64],
-    callers: &HashMap<u64, Vec<u64>>,
+    callers: &FxHashMap<u64, Vec<u64>>,
     outside: &(dyn Fn(u64) -> Option<Summary> + Sync),
-) -> HashMap<u64, Option<Registers>> {
+) -> FxHashMap<u64, Option<Registers>> {
     let image = &program.image;
     // Each function is lifted once, with calls into the cycle returning and passing no
     // arguments; what those calls change is looked up each round.
@@ -785,7 +790,7 @@ fn settle_clobbers(
         Ok(_) => assumed(image, target, true),
         Err(_) => outside(target).unwrap_or_default(),
     };
-    let bodies: HashMap<u64, Option<Vec<Block>>> = part
+    let bodies: FxHashMap<u64, Option<Vec<Block>>> = part
         .iter()
         .copied()
         .zip(vlk_base::parallel::map(part, |addr| {
@@ -794,12 +799,12 @@ fn settle_clobbers(
         .collect();
     let convention = |addr: u64| crate::lift::convention_of(image, addr);
     let sp = vlk_arch::arch::stack_pointer(image.isa);
-    let mut current: HashMap<u64, Option<Registers>> = part
+    let mut current: FxHashMap<u64, Option<Registers>> = part
         .iter()
         .map(|addr| (*addr, Some(Registers::default())))
         .collect();
     let mut pending: Vec<u64> = part.to_vec();
-    let mut passes: HashMap<u64, usize> = HashMap::new();
+    let mut passes: FxHashMap<u64, usize> = FxHashMap::default();
     while !pending.is_empty() {
         for addr in &pending {
             let count = passes.entry(*addr).or_default();

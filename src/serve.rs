@@ -1,6 +1,6 @@
 //! Serves the script API as newline-delimited JSON.
 
-use std::collections::HashMap;
+use rustc_hash::FxHashMap;
 use std::io::{BufRead, Write};
 use std::time::Duration;
 
@@ -28,7 +28,7 @@ pub fn serve() -> Result<()> {
             Ok(_) => {}
             Err(error) => return Err(Error::Stdio(error)),
         }
-        let request = serde_json::from_slice::<HashMap<String, Box<RawValue>>>(&line);
+        let request = serde_json::from_slice::<FxHashMap<String, Box<RawValue>>>(&line);
         let (response, id) = match request {
             Ok(mut request) => {
                 let id = request.remove("id");

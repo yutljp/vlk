@@ -2,7 +2,7 @@
 //! edge reaches is inlined at the branch, a join follows its dominator's code, and a back
 //! edge to a dominator makes a loop header.
 
-use std::collections::HashMap;
+use rustc_hash::FxHashMap;
 
 use super::Node;
 use vlk_ir::ir::{Block, FunctionIr, Stmt};
@@ -22,23 +22,23 @@ pub(super) struct Graph<'a> {
     children: Vec<Vec<usize>>,
     /// Reached by more than one forward edge.
     merge: Vec<bool>,
-    loops: HashMap<usize, Vec<bool>>,
+    loops: FxHashMap<usize, Vec<bool>>,
     /// The loop headers containing each block, innermost first.
     enclosing: Vec<Vec<usize>>,
     /// Where each loop's own tests, at its header and latches, leave it to.
-    loop_test_exits: HashMap<usize, Vec<usize>>,
-    index: HashMap<u64, usize>,
+    loop_test_exits: FxHashMap<usize, Vec<usize>>,
+    index: FxHashMap<u64, usize>,
     /// The blocks that leave each loop from their parent, by header, in
     /// block order.
-    leaving: HashMap<usize, Vec<usize>>,
+    leaving: FxHashMap<usize, Vec<usize>>,
     /// Loop exits whose code sits where the loop leaves to them, ahead of a
     /// `break`, rather than after the loop.
-    absorbed: std::collections::HashSet<usize>,
+    absorbed: rustc_hash::FxHashSet<usize>,
     absorb: Absorb,
     switch_cases: bool,
 }
 
-fn successors(blocks: &[Block], index: &HashMap<u64, usize>, block: usize) -> Vec<usize> {
+fn successors(blocks: &[Block], index: &FxHashMap<u64, usize>, block: usize) -> Vec<usize> {
     vlk_ir::ir::cfg::normal_successors(
         blocks[block].stmts.last(),
         (block + 1 < blocks.len()).then_some(block + 1),
@@ -86,7 +86,7 @@ impl<'a> Graph<'a> {
     pub(super) fn new(ir: &'a FunctionIr) -> Graph<'a> {
         let blocks = &ir.blocks;
         let count = blocks.len();
-        let index: HashMap<u64, usize> = blocks
+        let index: FxHashMap<u64, usize> = blocks
             .iter()
             .enumerate()
             .map(|(position, block)| (block.start, position))
@@ -122,14 +122,14 @@ impl<'a> Graph<'a> {
             }
         };
         let mut forward = vec![0usize; count];
-        let mut latches: HashMap<usize, Vec<usize>> = HashMap::new();
+        let mut latches: FxHashMap<usize, Vec<usize>> = FxHashMap::default();
         for (block, next) in successors.iter().enumerate() {
             if order[block] == usize::MAX {
                 continue;
             }
             // Several edges from one block, as switch values sharing a
             // case, enter its target once.
-            let mut seen = std::collections::HashSet::new();
+            let mut seen = rustc_hash::FxHashSet::default();
             for successor in next {
                 if !seen.insert(*successor) {
                     continue;
@@ -157,8 +157,8 @@ impl<'a> Graph<'a> {
                 predecessors[*successor].push(block);
             }
         }
-        let mut loops = HashMap::new();
-        let mut loop_test_exits: HashMap<usize, Vec<usize>> = HashMap::new();
+        let mut loops = FxHashMap::default();
+        let mut loop_test_exits: FxHashMap<usize, Vec<usize>> = FxHashMap::default();
         for (header, sources) in &latches {
             let mut body = vec![false; count];
             body[*header] = true;
@@ -203,12 +203,12 @@ impl<'a> Graph<'a> {
             enclosing,
             loop_test_exits,
             index,
-            leaving: HashMap::new(),
-            absorbed: std::collections::HashSet::new(),
+            leaving: FxHashMap::default(),
+            absorbed: rustc_hash::FxHashSet::default(),
             absorb: Absorb::Nothing,
             switch_cases: false,
         };
-        let mut leaving: HashMap<usize, Vec<usize>> = HashMap::new();
+        let mut leaving: FxHashMap<usize, Vec<usize>> = FxHashMap::default();
         for block in 0..graph.blocks.len() {
             let header =
                 graph.immediate_dominators[block].and_then(|parent| graph.hoisted(parent, block));
@@ -223,8 +223,8 @@ impl<'a> Graph<'a> {
     /// Exits entered by one branch alone and not where the loop's own tests leave keep their
     /// code inside the loop; one stays after it when nothing else does. `Absorb::Every` also
     /// keeps the tests' own exits inside.
-    fn absorbed_exits(&self, absorb: Absorb) -> std::collections::HashSet<usize> {
-        let mut absorbed = std::collections::HashSet::new();
+    fn absorbed_exits(&self, absorb: Absorb) -> rustc_hash::FxHashSet<usize> {
+        let mut absorbed = rustc_hash::FxHashSet::default();
         for header in self.loops.keys() {
             let exits: &[usize] = self.leaving.get(header).map_or(&[], Vec::as_slice);
             if exits.len() < 2 {
@@ -778,7 +778,7 @@ fn leave_by_break(
     after: &Next,
     enclosing: &[Enclosing],
 ) -> Option<Node> {
-    fn count(nodes: &[Node], counts: &mut HashMap<u64, usize>) {
+    fn count(nodes: &[Node], counts: &mut FxHashMap<u64, usize>) {
         for node in nodes {
             match node {
                 Node::Stmt(Stmt::Br {
@@ -808,7 +808,7 @@ fn leave_by_break(
             }
         }
     }
-    let mut counts = HashMap::new();
+    let mut counts = FxHashMap::default();
     let mut inside = Vec::new();
     for body in bodies.iter() {
         count(body, &mut counts);
@@ -1197,7 +1197,7 @@ impl Graph<'_> {
         }
         self.absorb = absorb;
         self.absorbed = if absorb == Absorb::Nothing {
-            std::collections::HashSet::new()
+            rustc_hash::FxHashSet::default()
         } else {
             self.absorbed_exits(absorb)
         };

@@ -1,19 +1,19 @@
 mod program;
 
 pub use program::callee_names;
+use rustc_hash::{FxHashMap, FxHashSet};
 use std::borrow::Cow;
-use std::collections::{HashMap, HashSet};
 
 #[derive(Clone)]
 pub struct FunctionSymbols<'symbols> {
     symbols: &'symbols Symbols,
     pub addresses: bool,
-    pub(super) function_parameters: Cow<'symbols, HashMap<u64, Vec<vlk_types::types::CType>>>,
-    pub(super) function_orders: Cow<'symbols, HashMap<u64, Vec<usize>>>,
-    pub(super) function_returns: Cow<'symbols, HashMap<u64, vlk_types::types::CType>>,
-    pub(super) import_parameters: Cow<'symbols, HashMap<u64, Vec<vlk_types::types::CType>>>,
+    pub(super) function_parameters: Cow<'symbols, FxHashMap<u64, Vec<vlk_types::types::CType>>>,
+    pub(super) function_orders: Cow<'symbols, FxHashMap<u64, Vec<usize>>>,
+    pub(super) function_returns: Cow<'symbols, FxHashMap<u64, vlk_types::types::CType>>,
+    pub(super) import_parameters: Cow<'symbols, FxHashMap<u64, Vec<vlk_types::types::CType>>>,
     pub(super) unused_parameters:
-        Cow<'symbols, HashMap<u64, vlk_prototypes::prototypes::Prototype>>,
+        Cow<'symbols, FxHashMap<u64, vlk_prototypes::prototypes::Prototype>>,
 }
 
 impl<'symbols> FunctionSymbols<'symbols> {
@@ -77,61 +77,61 @@ impl std::ops::Deref for FunctionSymbols<'_> {
 #[derive(Default, Clone)]
 pub struct Symbols {
     /// Value-preserving parameter types recovered for direct calls to imports.
-    pub import_parameters: HashMap<u64, Vec<vlk_types::types::CType>>,
+    pub import_parameters: FxHashMap<u64, Vec<vlk_types::types::CType>>,
     /// Linkage stubs call imports rather than defining another C function.
-    pub import_thunks: HashSet<u64>,
+    pub import_thunks: FxHashSet<u64>,
     /// Parameters unused by the body, including positions omitted by some callers.
-    pub unused_parameters: HashMap<u64, vlk_prototypes::prototypes::Prototype>,
+    pub unused_parameters: FxHashMap<u64, vlk_prototypes::prototypes::Prototype>,
     /// Recovered parameters that require a prototype under default promotions.
-    pub function_parameters: HashMap<u64, Vec<vlk_types::types::CType>>,
+    pub function_parameters: FxHashMap<u64, Vec<vlk_types::types::CType>>,
     /// Where a call passes those in another order than the function
     /// declares them: the argument of each parameter.
-    pub function_orders: HashMap<u64, Vec<usize>>,
+    pub function_orders: FxHashMap<u64, Vec<usize>>,
     /// Go runtime parameter types used to infer pointer values stored on the stack.
-    pub runtime_parameters: HashMap<u64, Vec<vlk_types::types::CType>>,
+    pub runtime_parameters: FxHashMap<u64, Vec<vlk_types::types::CType>>,
     /// Candidate export names attached to an indirect call expression.
-    pub api_hash_comments: HashMap<(u64, vlk_ir::ir::Expr), String>,
-    pub user_definitions: HashSet<String>,
-    pub unnamed_functions: HashSet<u64>,
-    pub original_functions: HashMap<u64, String>,
-    pub variable_names: HashMap<(u64, u16), String>,
-    pub variable_types: HashMap<(u64, u16), vlk_types::types::CType>,
-    pub stack_types: HashMap<(u64, i64), vlk_types::types::CType>,
-    pub stack_names: HashMap<(u64, i64), String>,
+    pub api_hash_comments: FxHashMap<(u64, vlk_ir::ir::Expr), String>,
+    pub user_definitions: FxHashSet<String>,
+    pub unnamed_functions: FxHashSet<u64>,
+    pub original_functions: FxHashMap<u64, String>,
+    pub variable_names: FxHashMap<(u64, u16), String>,
+    pub variable_types: FxHashMap<(u64, u16), vlk_types::types::CType>,
+    pub stack_types: FxHashMap<(u64, i64), vlk_types::types::CType>,
+    pub stack_names: FxHashMap<(u64, i64), String>,
     /// Named parameter counts for functions declared variadic in debug information.
-    pub variadic_functions: HashMap<u64, usize>,
+    pub variadic_functions: FxHashMap<u64, usize>,
     /// The object format of a known little-endian target.
     pub target_format: Option<vlk_base::target::Format>,
     /// Target-specific declarations of imported functions, keyed by printed name.
-    pub library_prototypes: HashMap<String, vlk_prototypes::prototypes::Prototype>,
-    pub functions: HashMap<u64, String>,
+    pub library_prototypes: FxHashMap<String, vlk_prototypes::prototypes::Prototype>,
+    pub functions: FxHashMap<u64, String>,
     /// C++ method signatures without their owning class.
-    pub cpp_methods: HashMap<u64, String>,
+    pub cpp_methods: FxHashMap<u64, String>,
     /// ABI-checked scalar prototypes for recovered virtual methods.
-    pub cpp_signatures: HashMap<u64, vlk_types::types::DeclaredSignature>,
+    pub cpp_signatures: FxHashMap<u64, vlk_types::types::DeclaredSignature>,
     /// Class names and table ownership supplied by runtime descriptors.
     pub cpp_classes: Vec<vlk_loader::loader::classes::Class>,
     /// Original runtime helper names that establish Go value shapes.
-    pub go_value_shapes: HashMap<u64, String>,
+    pub go_value_shapes: FxHashMap<u64, String>,
     /// The addresses of the type descriptors of a Go image, which `data`
     /// names after their types.
-    pub go_types: HashSet<u64>,
+    pub go_types: FxHashSet<u64>,
     /// Original names of known allocators, before conversion to C identifiers.
-    pub allocator_names: HashMap<u64, String>,
-    pub import_slots: HashMap<u64, String>,
+    pub allocator_names: FxHashMap<u64, String>,
+    pub import_slots: FxHashMap<u64, String>,
     /// Byte addends retained from imported pointer relocations.
-    pub import_addends: HashMap<u64, i64>,
-    pub function_returns: HashMap<u64, vlk_types::types::CType>,
-    pub import_returns: HashMap<u64, vlk_types::types::CType>,
-    pub data: HashMap<u64, String>,
+    pub import_addends: FxHashMap<u64, i64>,
+    pub function_returns: FxHashMap<u64, vlk_types::types::CType>,
+    pub import_returns: FxHashMap<u64, vlk_types::types::CType>,
+    pub data: FxHashMap<u64, String>,
     /// Exact constant-table names used only for already identified global accesses.
-    pub constant_names: HashMap<u64, String>,
+    pub constant_names: FxHashMap<u64, String>,
     /// Header declarations for data objects stored at their symbol addresses.
-    pub library_variables: HashMap<u64, vlk_prototypes::prototypes::LibraryVariable>,
-    pub objc_selectors: HashMap<u64, String>,
+    pub library_variables: FxHashMap<u64, vlk_prototypes::prototypes::LibraryVariable>,
+    pub objc_selectors: FxHashMap<u64, String>,
     /// Additional source names to keep generated identifiers distinct from.
     /// Only names supplied by the caller or retained by the loader are known.
-    pub reserved_names: HashSet<String>,
+    pub reserved_names: FxHashSet<String>,
     /// The names of the three tables as sets, built on first use. Whatever
     /// changes a table afterwards must call [`Symbols::renamed`].
     pub shared: SharedNames,
@@ -146,15 +146,15 @@ pub struct SharedNames {
 
 #[derive(Clone, Default)]
 pub(crate) struct Shared {
-    pub(crate) functions: HashSet<String>,
-    pub(crate) import_slots: HashSet<String>,
-    pub(crate) data: HashSet<String>,
+    pub(crate) functions: FxHashSet<String>,
+    pub(crate) import_slots: FxHashSet<String>,
+    pub(crate) data: FxHashSet<String>,
 }
 
 impl Symbols {
     pub(crate) fn shared(&self) -> &Shared {
         self.shared.sanitized.get_or_init(|| {
-            let names = |table: &HashMap<u64, String>| {
+            let names = |table: &FxHashMap<u64, String>| {
                 table
                     .values()
                     .map(|name| vlk_types::types::sanitize(name))
@@ -170,7 +170,7 @@ impl Symbols {
 
     pub(crate) fn written(&self) -> &Shared {
         self.shared.written.get_or_init(|| {
-            let names = |table: &HashMap<u64, String>| table.values().cloned().collect();
+            let names = |table: &FxHashMap<u64, String>| table.values().cloned().collect();
             Shared {
                 functions: names(&self.functions),
                 import_slots: names(&self.import_slots),
@@ -218,7 +218,7 @@ impl Symbols {
     }
 
     pub(super) fn use_macho_c_names(&mut self) {
-        let occupied: HashSet<_> = self
+        let occupied: FxHashSet<_> = self
             .functions
             .values()
             .chain(self.import_slots.values())

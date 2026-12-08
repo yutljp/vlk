@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use rustc_hash::FxHashSet;
 use std::fmt::Write;
 
 use vlk_ir::ir::{Expr, FunctionIr, Stmt};
@@ -7,7 +7,7 @@ use vlk_loader::loader::Image;
 use super::Symbols;
 
 pub(super) fn name_tables(image: &Image, symbols: &mut Symbols) {
-    let mut reserved: HashSet<_> = symbols
+    let mut reserved: FxHashSet<_> = symbols
         .data
         .values()
         .map(|name| vlk_types::types::sanitize(name))
@@ -29,7 +29,7 @@ pub(super) fn name_tables(image: &Image, symbols: &mut Symbols) {
 
 pub fn comments(ir: &FunctionIr, image: &Image) -> String {
     let mut output = String::new();
-    let mut seen = HashSet::new();
+    let mut seen = FxHashSet::default();
     for statement in ir.blocks.iter().flat_map(|block| &block.stmts) {
         let Stmt::Store {
             value: Expr::Const(address),

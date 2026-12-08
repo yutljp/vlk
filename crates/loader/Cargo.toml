@@ -20,13 +20,14 @@ memchr = "2.8.3"
 memmap2 = "0.9.8"
 object = { version = "0.40.0", features = ["all"] }
 rustc-demangle = "0.1.28"
+rustc-hash = "2"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = { version = "1.0.154", features = ["raw_value"] }
 sha2 = "0.11.1"
-yaxpeax-arch = "0.3"
 vlk-arch = { version = "0.3.0", path = "../arch" }
 vlk-base = { version = "0.3.0", path = "../base" }
 vlk-types = { version = "0.3.0", path = "../types" }
+yaxpeax-arch = "0.3"
 
 [dev-dependencies]
 vlk-ir = { path = "../ir" }

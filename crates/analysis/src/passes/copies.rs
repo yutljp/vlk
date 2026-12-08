@@ -51,7 +51,7 @@ fn inline_local_copies_unchecked(ir: &mut FunctionIr) {
             }
             // The registers the value reads must not change before the use,
             // nor the memory it loads.
-            let mut sources = std::collections::HashSet::new();
+            let mut sources = rustc_hash::FxHashSet::default();
             vlk_ir::ir::visit::collect_reads(&value, &mut sources);
             let loads = reads_memory(&value);
             let mut reads = 0usize;
@@ -303,7 +303,7 @@ pub fn integer_expression_candidate(ir: &FunctionIr) -> Option<FunctionIr> {
     (remaining < statements).then_some(folded)
 }
 
-fn block_reads(ir: &FunctionIr) -> Vec<std::collections::HashSet<u16>> {
+fn block_reads(ir: &FunctionIr) -> Vec<rustc_hash::FxHashSet<u16>> {
     ir.blocks
         .iter()
         .map(|block| {
@@ -317,9 +317,9 @@ fn block_reads(ir: &FunctionIr) -> Vec<std::collections::HashSet<u16>> {
 }
 
 fn reads_elsewhere(
-    reads: &[std::collections::HashSet<u16>],
+    reads: &[rustc_hash::FxHashSet<u16>],
     index: usize,
-) -> std::collections::HashSet<u16> {
+) -> rustc_hash::FxHashSet<u16> {
     reads
         .iter()
         .enumerate()
@@ -374,7 +374,7 @@ fn further_result_moves(
     stmts: &[Stmt],
     index: usize,
     consumer: usize,
-    params: &std::collections::HashSet<u16>,
+    params: &rustc_hash::FxHashSet<u16>,
 ) -> bool {
     let Stmt::Assign {
         dest,
@@ -397,7 +397,7 @@ fn further_result_moves(
         )
 }
 
-fn parameter_registers(ir: &FunctionIr) -> std::collections::HashSet<u16> {
+fn parameter_registers(ir: &FunctionIr) -> rustc_hash::FxHashSet<u16> {
     ir.params.iter().map(|param| param.index).collect()
 }
 
@@ -409,8 +409,8 @@ enum Duplication {
 
 fn copy_propagate_block(
     block: &mut vlk_ir::ir::Block,
-    outer_reads: &std::collections::HashSet<u16>,
-    params: &std::collections::HashSet<u16>,
+    outer_reads: &rustc_hash::FxHashSet<u16>,
+    params: &rustc_hash::FxHashSet<u16>,
     duplication: Duplication,
     sp: u16,
     private_frame: bool,
@@ -451,7 +451,7 @@ fn copy_propagate_block(
             continue;
         }
         // A value that reads its own destination cannot move.
-        let mut sources: std::collections::HashSet<u16> = std::collections::HashSet::new();
+        let mut sources: rustc_hash::FxHashSet<u16> = rustc_hash::FxHashSet::default();
         expr_reads(&template, &mut sources);
         if sources.contains(&dest) {
             index += 1;

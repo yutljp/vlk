@@ -98,7 +98,7 @@ fn go_register_and_stack_shapes_compile_and_preserve_all_words() {
                 if stack { "stack" } else { "register" }
             );
             let symbols = vlk::render::Symbols {
-                functions: [(0, name.clone())].into(),
+                functions: [(0, name.clone())].into_iter().collect(),
                 ..Default::default()
             };
             let code = vlk::render::render(&ir, &[], &symbols, &[]);
@@ -163,9 +163,13 @@ fn go_register_and_stack_shapes_compile_and_preserve_all_words() {
         );
         ir.convention = Convention::GoAmd64;
         let symbols = vlk::render::Symbols {
-            functions: [(10, format!("sink_{runtime_function}"))].into(),
-            function_returns: [(10, CType::Void)].into(),
-            go_value_shapes: [(10, format!("runtime.{runtime_function}"))].into(),
+            functions: [(10, format!("sink_{runtime_function}"))]
+                .into_iter()
+                .collect(),
+            function_returns: [(10, CType::Void)].into_iter().collect(),
+            go_value_shapes: [(10, format!("runtime.{runtime_function}"))]
+                .into_iter()
+                .collect(),
             ..Default::default()
         };
         source.push_str(&format!("static uint64_t observed_{runtime_function};\nvoid sink_{runtime_function}(uint64_t a, uint64_t b{}) {{ observed_{runtime_function} = a ^ b{}; }}\n", if count == 3 { ", uint64_t c" } else { "" }, if count == 3 { " ^ c" } else { "" }));

@@ -28,7 +28,9 @@ fn spilled_pointer_evidence_requires_the_native_width() {
             }],
         );
         let symbols = crate::render::Symbols {
-            function_parameters: [(0x1000, vec![CType::pointer_to(CType::Void)])].into(),
+            function_parameters: [(0x1000, vec![CType::pointer_to(CType::Void)])]
+                .into_iter()
+                .collect(),
             ..Default::default()
         };
         let (types, _, _) = super::slot_types(&ir, sp, &[Some(0)], &Default::default(), &symbols);
@@ -94,7 +96,9 @@ fn pointer_parameters_retype_spilled_words_without_integer_uses() {
             ty: CType::U64,
         });
         let symbols = crate::render::Symbols {
-            function_parameters: [(0x1000, vec![CType::pointer_to(CType::Void)])].into(),
+            function_parameters: [(0x1000, vec![CType::pointer_to(CType::Void)])]
+                .into_iter()
+                .collect(),
             ..Default::default()
         };
         let (types, _, _) = super::slot_types(&ir, sp, &[Some(0)], &Default::default(), &symbols);

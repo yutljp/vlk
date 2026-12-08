@@ -1,4 +1,4 @@
-use std::collections::{HashMap, HashSet};
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use vlk_base::target::Format;
 use vlk_ir::ir::{BinOp, Expr, FunctionIr, Stmt};
@@ -147,7 +147,7 @@ pub(super) fn prepare(ir: &mut FunctionIr, symbols: &super::Symbols) {
         return;
     }
     let width = vlk_arch::arch::pointer_bytes(ir.isa);
-    let mut reads = HashMap::<u16, usize>::new();
+    let mut reads = FxHashMap::<u16, usize>::default();
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
         for register in vlk_ir::ir::visit::statement_registers(stmt).1 {
             *reads.entry(register).or_default() += 1;
@@ -181,7 +181,7 @@ pub(super) fn prepare(ir: &mut FunctionIr, symbols: &super::Symbols) {
             let Some((base, offset)) = slot(through, width) else {
                 continue;
             };
-            let mut argument_reads = HashSet::new();
+            let mut argument_reads = FxHashSet::default();
             for arg in args {
                 vlk_ir::ir::visit::collect_reads(arg, &mut argument_reads);
             }

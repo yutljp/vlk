@@ -1,4 +1,4 @@
-use super::{Expr, FrameAccess, FunctionIr, HashMap, Stmt, frame_after};
+use super::{Expr, FrameAccess, FunctionIr, FxHashMap, Stmt, frame_after};
 
 /// Slots below are its own elements as `indexed_end` takes those above, down to a saved
 /// register, a non-element slot or the frame bottom. A buffer below already reaches up
@@ -7,8 +7,8 @@ pub(super) fn indexed_start(
     slot: i64,
     element: Option<u8>,
     accesses: &[FrameAccess],
-    buffers: &std::collections::HashSet<i64>,
-    crossed: &std::collections::HashSet<i64>,
+    buffers: &rustc_hash::FxHashSet<i64>,
+    crossed: &rustc_hash::FxHashSet<i64>,
     saved: &[i64],
     bottom: i64,
 ) -> Option<i64> {
@@ -81,8 +81,8 @@ pub(super) fn indexed_end(
     slot: i64,
     element: Option<u8>,
     accesses: &[FrameAccess],
-    buffers: &std::collections::HashSet<i64>,
-    crossed: &std::collections::HashSet<i64>,
+    buffers: &rustc_hash::FxHashSet<i64>,
+    crossed: &rustc_hash::FxHashSet<i64>,
     saved: &[i64],
 ) -> i64 {
     let mut above: Vec<i64> = accesses
@@ -123,9 +123,9 @@ pub(super) fn buffer_extents(
     sp: u16,
     symbols: &super::super::Symbols,
     accesses: &[FrameAccess],
-) -> HashMap<i64, i64> {
+) -> FxHashMap<i64, i64> {
     use super::super::stack_bytes::{origin, origins, transfer};
-    let mut extents = HashMap::new();
+    let mut extents = FxHashMap::default();
     if ir.blocks.is_empty() {
         return extents;
     }

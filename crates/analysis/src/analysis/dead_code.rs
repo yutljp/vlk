@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use rustc_hash::FxHashSet;
 
 use vlk_ir::ir::{FunctionIr, Stmt};
 use vlk_loader::loader::Image;
@@ -13,7 +13,7 @@ pub(super) fn drop_unreached(blocks: &mut Vec<vlk_ir::ir::Block>) {
     }) {
         return;
     }
-    let index: std::collections::HashMap<u64, usize> = blocks
+    let index: rustc_hash::FxHashMap<u64, usize> = blocks
         .iter()
         .enumerate()
         .map(|(position, block)| (block.start, position))
@@ -39,7 +39,7 @@ pub(super) fn drop_unreached(blocks: &mut Vec<vlk_ir::ir::Block>) {
 }
 
 /// A landing pad no path reached to begin with stays.
-pub(super) fn drop_folded_away(ir: &mut FunctionIr, reached: &HashSet<u64>) {
+pub(super) fn drop_folded_away(ir: &mut FunctionIr, reached: &FxHashSet<u64>) {
     if ir
         .blocks
         .iter()

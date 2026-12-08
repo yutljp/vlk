@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use rustc_hash::FxHashSet;
 use std::fs;
 use std::path::Path;
 use std::process::Command;
@@ -148,7 +148,7 @@ fn integer_instructions_match_arm_linux() {
                 &program,
                 function.addr,
                 function.size.unwrap(),
-                &HashSet::new(),
+                &FxHashSet::default(),
             ) {
                 Ok(blocks) => blocks,
                 Err(error) => panic!("{mode} {instruction}: not lifted: {error}"),
@@ -249,7 +249,7 @@ fn vector_loads_match_arm_linux() {
                 &program,
                 function.addr,
                 function.size.unwrap(),
-                &HashSet::new(),
+                &FxHashSet::default(),
             )
             .unwrap();
             assert_eq!(super::unsupported(&ir), None, "{}", ir.render());

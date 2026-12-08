@@ -1,7 +1,7 @@
 use super::{
     SegmentBase, SegmentBaseRead, Symbols, callee_names, render, render_with_dependencies,
 };
-use std::collections::HashMap;
+use rustc_hash::FxHashMap;
 use vlk_base::target::Isa;
 use vlk_ir::ir::{BinOp, Expr, FunctionIr, Operation, RegRef, Stmt, VARIABLE_BASE};
 use vlk_types::types::{CType, Param, Precision};
@@ -2203,9 +2203,9 @@ fn segment_bindings_keep_real_calls_parameters_and_data_distinct() {
         },
     ];
     let symbols = Symbols {
-        functions: HashMap::from([(0x40, "vlk_x86_fs_base".to_owned())]),
-        import_slots: HashMap::from([(0x80, "vlk_x86_gs_base".to_owned())]),
-        data: HashMap::from([(0x1000, "fs_base_2".to_owned())]),
+        functions: FxHashMap::from_iter([(0x40, "vlk_x86_fs_base".to_owned())]),
+        import_slots: FxHashMap::from_iter([(0x80, "vlk_x86_gs_base".to_owned())]),
+        data: FxHashMap::from_iter([(0x1000, "fs_base_2".to_owned())]),
         ..Symbols::default()
     };
     let rendered = render_with_dependencies(&ir, &[], &symbols, &[(0x1000, 8)]);
@@ -2308,7 +2308,7 @@ fn a_function_whose_address_is_taken_is_declared_and_read_as_a_number() {
     );
     ir.ret_type = CType::I64;
     let symbols = Symbols {
-        functions: HashMap::from([(0x40, "square".to_owned())]),
+        functions: FxHashMap::from_iter([(0x40, "square".to_owned())]),
         ..Symbols::default()
     };
     let text = render(&ir, &[], &symbols, &[]);
@@ -2316,7 +2316,7 @@ fn a_function_whose_address_is_taken_is_declared_and_read_as_a_number() {
     assert!(text.contains("    return (uintptr_t)square;\n"), "{text}");
 
     let main_symbols = Symbols {
-        functions: HashMap::from([(0x40, "main".to_owned())]),
+        functions: FxHashMap::from_iter([(0x40, "main".to_owned())]),
         ..Symbols::default()
     };
     let main_text = render(&ir, &[], &main_symbols, &[]);
@@ -2442,9 +2442,9 @@ fn calls_distinguish_functions_from_import_slots() {
     );
     ir.ret_type = CType::Void;
     let symbols = Symbols {
-        functions: HashMap::from([(0x40, "direct_function".to_owned())]),
-        import_slots: HashMap::from([(0x40, "imported_function".to_owned())]),
-        data: HashMap::from([(0x40, "data_object".to_owned())]),
+        functions: FxHashMap::from_iter([(0x40, "direct_function".to_owned())]),
+        import_slots: FxHashMap::from_iter([(0x40, "imported_function".to_owned())]),
+        data: FxHashMap::from_iter([(0x40, "data_object".to_owned())]),
         ..Symbols::default()
     };
     let text = render(&ir, &[], &symbols, &[]);
@@ -2463,8 +2463,8 @@ fn a_data_address_has_no_function_prototype() {
         }],
     );
     let symbols = Symbols {
-        import_slots: HashMap::from([(0x40, "imported_object".to_owned())]),
-        data: HashMap::from([(0x40, "data_object".to_owned())]),
+        import_slots: FxHashMap::from_iter([(0x40, "imported_object".to_owned())]),
+        data: FxHashMap::from_iter([(0x40, "data_object".to_owned())]),
         ..Symbols::default()
     };
     let text = render(&ir, &[], &symbols, &[(0x40, 8)]);
@@ -2535,7 +2535,7 @@ fn global_views_do_not_shadow_unnamed_functions() {
     ir.addr = 0x80;
     ir.ret_type = CType::U64;
     let symbols = Symbols {
-        data: HashMap::from([(0x1000, "sub_40".to_owned()), (0x1004, "sub_80".to_owned())]),
+        data: FxHashMap::from_iter([(0x1000, "sub_40".to_owned()), (0x1004, "sub_80".to_owned())]),
         ..Symbols::default()
     };
     let text = render(&ir, &[], &symbols, &[(0x1000, 8)]);
@@ -3243,7 +3243,7 @@ fn annotated_local_name_stays_on_its_first_value_after_splitting() {
 #[test]
 fn constant_table_names_only_rename_global_memory_accesses() {
     let symbols = Symbols {
-        constant_names: HashMap::from([(0x1000, "aes_sbox".to_owned())]),
+        constant_names: FxHashMap::from_iter([(0x1000, "aes_sbox".to_owned())]),
         ..Symbols::default()
     };
     let number = FunctionIr::single_block(
@@ -3296,8 +3296,8 @@ fn imported_pointer_addends_do_not_become_calls_to_the_unadjusted_symbol() {
     );
     ir.ret_type = CType::Void;
     let symbols = Symbols {
-        import_slots: HashMap::from([(0x1000, "imported_function".to_owned())]),
-        import_addends: HashMap::from([(0x1000, 4)]),
+        import_slots: FxHashMap::from_iter([(0x1000, "imported_function".to_owned())]),
+        import_addends: FxHashMap::from_iter([(0x1000, 4)]),
         ..Symbols::default()
     };
     let code = render(&ir, &[], &symbols, &[(0x1000, 8)]);

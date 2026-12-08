@@ -19,9 +19,9 @@ fn assign(index: u16, value: Expr) -> Stmt {
     }
 }
 
-fn narrow(ir: &FunctionIr) -> HashMap<u16, Narrow> {
+fn narrow(ir: &FunctionIr) -> FxHashMap<u16, Narrow> {
     let ints = [V1, V2].into_iter().collect();
-    narrow_variables(ir, &ints, &HashSet::new(), &HashSet::new())
+    narrow_variables(ir, &ints, &FxHashSet::default(), &FxHashSet::default())
 }
 
 #[test]
@@ -123,7 +123,7 @@ fn a_copy_read_whole_keeps_its_source_wide() {
 
 #[test]
 fn an_index_added_to_a_pointer_is_read_whole() {
-    let pointers: HashSet<u16> = [7].into_iter().collect();
+    let pointers: FxHashSet<u16> = [7].into_iter().collect();
     let sum = Expr::bin(
         BinOp::And,
         Expr::bin(BinOp::Add, Expr::reg(7, 64), Expr::reg(V1, 64)),
@@ -135,10 +135,10 @@ fn an_index_added_to_a_pointer_is_read_whole() {
     }]);
     let readers = read_bits(
         &ir,
-        &HashMap::new(),
-        &HashSet::new(),
+        &FxHashMap::default(),
+        &FxHashSet::default(),
         &pointers,
-        &HashMap::new(),
+        &FxHashMap::default(),
     );
     assert_eq!(readers.bits.get(&V1), Some(&64));
 }

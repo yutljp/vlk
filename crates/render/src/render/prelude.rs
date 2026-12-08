@@ -1,4 +1,5 @@
-use std::collections::{BTreeSet, HashMap};
+use rustc_hash::FxHashMap;
+use std::collections::BTreeSet;
 
 mod calls;
 mod structures;
@@ -83,7 +84,7 @@ impl Prelude {
                 .rsplit(|c: char| !c.is_ascii_alphanumeric() && c != '_')
                 .next()
         }
-        let mut prototypes = HashMap::<String, Vec<String>>::new();
+        let mut prototypes = FxHashMap::<String, Vec<String>>::default();
         for definition in &self.definitions {
             if let Some(name) = declared(definition) {
                 prototypes

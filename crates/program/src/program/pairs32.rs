@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use rustc_hash::FxHashMap;
 use std::fmt;
 use std::sync::{Mutex, OnceLock};
 
@@ -27,6 +27,6 @@ pub struct CallEvidence {
 #[derive(Debug, Default)]
 pub struct Cache {
     /// By function start, size and depth of inference.
-    pub types: Mutex<HashMap<(u64, u64, u8), Option<Declaration>>>,
-    pub callers: OnceLock<HashMap<u64, CallEvidence>>,
+    pub types: Mutex<FxHashMap<(u64, u64, u8), Option<Declaration>>>,
+    pub callers: OnceLock<FxHashMap<u64, CallEvidence>>,
 }

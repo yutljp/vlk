@@ -77,7 +77,7 @@ fn stores_discard_preserved_register_bits_outside_the_access() {
                 let Stmt::Store { value, .. } = &simplified.blocks[0].stmts[0] else {
                     panic!("the store remains");
                 };
-                let mut reads = std::collections::HashSet::new();
+                let mut reads = rustc_hash::FxHashSet::default();
                 vlk_ir::ir::visit::collect_reads(value, &mut reads);
                 assert_eq!(
                     reads.contains(&3),
@@ -179,7 +179,7 @@ fn a_mask_drops_the_bits_a_partial_write_kept() {
     else {
         panic!("the return stays");
     };
-    let mut reads = std::collections::HashSet::new();
+    let mut reads = rustc_hash::FxHashSet::default();
     vlk_ir::ir::visit::collect_reads(simplified, &mut reads);
     assert!(!reads.contains(&1), "{}", ir.render());
 }

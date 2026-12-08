@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use rustc_hash::FxHashMap;
 
 #[derive(Clone, Copy, PartialEq)]
 enum Type {
@@ -223,8 +223,8 @@ fn declaration<'code>(tokens: &[Token<'code>]) -> Option<(&'code str, Type, Type
     Some((last.text, ty, Type::Pointer(pointer_type(&target))))
 }
 
-fn members(tokens: &[Token<'_>], name: &str) -> HashMap<String, Type> {
-    let mut result = HashMap::new();
+fn members(tokens: &[Token<'_>], name: &str) -> FxHashMap<String, Type> {
+    let mut result = FxHashMap::default();
     let mut start = 0;
     for (at, token) in tokens.iter().enumerate() {
         if token.text == ";" {
@@ -247,8 +247,8 @@ fn members(tokens: &[Token<'_>], name: &str) -> HashMap<String, Type> {
 
 fn expression(
     mut tokens: &[Token<'_>],
-    variables: &HashMap<String, Type>,
-    returns: &HashMap<&str, Type>,
+    variables: &FxHashMap<String, Type>,
+    returns: &FxHashMap<&str, Type>,
 ) -> Option<Type> {
     let mut cast = None;
     while tokens.first().is_some_and(|token| token.text == "(") {
@@ -336,8 +336,8 @@ type Parameters<'code> = Vec<Option<(&'code str, Type, Type)>>;
 /// types go into the two maps.
 fn definitions<'code>(
     tokens: &[Token<'code>],
-    signatures: &mut HashMap<&'code str, Parameters<'code>>,
-    returns: &mut HashMap<&'code str, Type>,
+    signatures: &mut FxHashMap<&'code str, Parameters<'code>>,
+    returns: &mut FxHashMap<&'code str, Type>,
 ) -> (
     Vec<(std::ops::Range<usize>, Parameters<'code>)>,
     usize,
@@ -388,19 +388,19 @@ fn conversions<'code>(
     code: &str,
     tokens: &[Token<'code>],
     functions: Vec<(std::ops::Range<usize>, Parameters<'code>)>,
-    signatures: &HashMap<&'code str, Parameters<'code>>,
-    returns: &HashMap<&'code str, Type>,
+    signatures: &FxHashMap<&'code str, Parameters<'code>>,
+    returns: &FxHashMap<&'code str, Type>,
     edits: &mut Vec<(usize, String)>,
 ) {
     for (body, params) in functions {
         // Keyed by the text of the expression typed: a name, a member such
         // as `local.field`, or either one's address.
-        let mut variables: HashMap<_, _> = params
+        let mut variables: FxHashMap<_, _> = params
             .into_iter()
             .flatten()
             .flat_map(|(name, ty, address)| [(name.to_owned(), ty), (format!("&{name}"), address)])
             .collect();
-        let mut records = HashMap::new();
+        let mut records = FxHashMap::default();
         let mut scopes = Vec::new();
         let mut statement = body.start;
         for at in body.clone() {
@@ -534,8 +534,8 @@ fn conform_parts(before: &str, code: &str) -> Option<String> {
         return None;
     }
     starts.push(code.len());
-    let mut signatures = HashMap::new();
-    let mut returns = HashMap::new();
+    let mut signatures = FxHashMap::default();
+    let mut returns = FxHashMap::default();
     let mut parts = Vec::with_capacity(starts.len());
     let mut begin = 0;
     for stop in starts[1..].iter().copied() {
@@ -563,8 +563,8 @@ fn conform_parts(before: &str, code: &str) -> Option<String> {
 
 fn conform_whole(before: &str, code: &str) -> String {
     let tokens = tokens(code);
-    let mut signatures = HashMap::new();
-    let mut returns = HashMap::new();
+    let mut signatures = FxHashMap::default();
+    let mut returns = FxHashMap::default();
     let mut edits = Vec::new();
     let (functions, _, _) = definitions(&tokens, &mut signatures, &mut returns);
     conversions(code, &tokens, functions, &signatures, &returns, &mut edits);

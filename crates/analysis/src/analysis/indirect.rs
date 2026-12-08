@@ -1,7 +1,8 @@
 //! Indirect calls whose callee the binary fixes, and virtual calls marked with their
 //! table slot and candidates.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use rustc_hash::{FxHashMap, FxHashSet};
+use std::collections::{BTreeMap, BTreeSet};
 
 use vlk_ir::ir::{BinOp, Block, Expr, Stmt, Table, Via};
 use vlk_loader::loader::Image;
@@ -107,9 +108,9 @@ enum Decision {
 struct Tracker<'a> {
     program: &'a Program,
     sp: u16,
-    loads: std::cell::RefCell<HashMap<Base, Value>>,
+    loads: std::cell::RefCell<FxHashMap<Base, Value>>,
     constructors: bool,
-    returns: Option<std::cell::RefCell<HashMap<u64, Option<u64>>>>,
+    returns: Option<std::cell::RefCell<FxHashMap<u64, Option<u64>>>>,
 }
 
 impl Tracker<'_> {
@@ -485,7 +486,7 @@ fn successors(blocks: &[Block], pads: &[(u64, Vec<(u64, u64)>)], index: usize) -
 
 /// Constant indirect destinations proved from statements in the same block.
 /// Unknown entry values prevent assumptions about unresolved incoming edges.
-pub(crate) fn constant_branch_targets(blocks: &[Block], program: &Program) -> HashMap<u64, u64> {
+pub(crate) fn constant_branch_targets(blocks: &[Block], program: &Program) -> FxHashMap<u64, u64> {
     let image = &program.image;
     let tracker = Tracker {
         program,
@@ -494,7 +495,7 @@ pub(crate) fn constant_branch_targets(blocks: &[Block], program: &Program) -> Ha
         constructors: false,
         returns: None,
     };
-    let mut targets = HashMap::new();
+    let mut targets = FxHashMap::default();
     for (index, block) in blocks.iter().enumerate() {
         let mut state = State {
             regs: BTreeMap::new(),
@@ -657,7 +658,7 @@ fn find_installed_table(program: &Program, addr: u64) -> Option<u64> {
     else {
         return None;
     };
-    let Some(blocks) = crate::lift::lift(program, addr, size, &HashSet::new()).ok() else {
+    let Some(blocks) = crate::lift::lift(program, addr, size, &FxHashSet::default()).ok() else {
         return None;
     };
     let Some(value) = crate::lift::convention_of(image, addr).arguments().first() else {
@@ -991,7 +992,7 @@ fn common_arity(program: &Program, candidates: &[u64]) -> Option<usize> {
 /// Drops the assignments that only computed the address of a call now direct, when
 /// nothing reads them before the call.
 fn remove_call_target_assignments(stmts: &mut Vec<Stmt>, mut position: usize, through: &Expr) {
-    let mut pending = HashSet::new();
+    let mut pending = FxHashSet::default();
     vlk_ir::ir::visit::collect_reads(through, &mut pending);
     while let Some(register) = pending.iter().next().copied() {
         pending.remove(&register);

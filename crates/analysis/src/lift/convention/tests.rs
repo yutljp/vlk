@@ -71,7 +71,7 @@ fn arm64_assembly_functions_that_reach_the_callers_frame_take_the_assembly_abi()
             let vlk_ir::ir::Stmt::Store { value, .. } = stmt else {
                 return false;
             };
-            let mut reads = std::collections::HashSet::new();
+            let mut reads = rustc_hash::FxHashSet::default();
             vlk_ir::ir::visit::collect_reads(value, &mut reads);
             results.iter().any(|result| reads.contains(result))
         })

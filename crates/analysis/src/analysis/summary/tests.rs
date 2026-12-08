@@ -176,7 +176,7 @@ fn main_and_summary_keep_metadata_for_an_outside_landing_pad() {
     assert_eq!(pads, vec![(0x100, vec![(0, 4)])]);
     assert_eq!(
         super::super::exceptions::exception_starts(&pads, 0..24),
-        std::collections::HashSet::from([4])
+        rustc_hash::FxHashSet::from_iter([4])
     );
     let (_, seen) = super::compute(&program, 0, &|_| Summary::default(), None, false);
     let signature = seen.expect("summary with missing pad").signature;

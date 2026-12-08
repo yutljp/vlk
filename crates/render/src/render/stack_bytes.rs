@@ -293,7 +293,7 @@ fn restore_frame(expr: &mut Expr, root: &Origins, sp: u16) -> Option<()> {
 }
 
 pub(super) fn protect_parameter_names(ir: &mut FunctionIr) {
-    let mut reserved: std::collections::HashSet<_> = ir
+    let mut reserved: rustc_hash::FxHashSet<_> = ir
         .params
         .iter()
         .map(|param| vlk_types::types::sanitize(&param.name))

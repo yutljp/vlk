@@ -2,7 +2,7 @@
 //! and high words of one 8-byte object. A callee merely leaving the high result register
 //! defined at its return is no evidence of a second result word.
 
-use std::collections::{HashMap, HashSet};
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use vlk_base::target::Isa;
 use vlk_ir::ir::{BinOp, Expr, Stmt};
@@ -42,9 +42,9 @@ pub enum Value {
 
 #[derive(Clone, Default)]
 struct State {
-    registers: HashMap<u16, Value>,
-    stack: HashMap<i64, Value>,
-    objects: HashMap<Address, usize>,
+    registers: FxHashMap<u16, Value>,
+    stack: FxHashMap<i64, Value>,
+    objects: FxHashMap<Address, usize>,
     epoch: usize,
     serial: usize,
     high_first: bool,
@@ -84,7 +84,7 @@ impl State {
         Value::Unknown
     }
 
-    fn eval(&self, expr: &Expr, results: &mut HashSet<u64>) -> Value {
+    fn eval(&self, expr: &Expr, results: &mut FxHashSet<u64>) -> Value {
         match expr {
             Expr::Const(value) => Value::Constant(*value),
             Expr::Reg { index, .. } => self.register(*index),
@@ -209,7 +209,7 @@ impl State {
     }
 }
 
-fn use_result(value: Value, results: &mut HashSet<u64>) {
+fn use_result(value: Value, results: &mut FxHashSet<u64>) {
     if let Value::Word(Object::Result(target, _), true) = value {
         results.insert(target);
     }
@@ -363,12 +363,12 @@ fn argument_pairs(
     (pairs, sources)
 }
 
-fn collect(program: &Program) -> HashMap<u64, CallEvidence> {
+fn collect(program: &Program) -> FxHashMap<u64, CallEvidence> {
     let image = &program.image;
-    let mut calls = HashMap::<u64, CallEvidence>::new();
-    let mut results = HashSet::new();
-    let mut returned = HashMap::<u64, HashSet<u64>>::new();
-    let mut observed = HashSet::new();
+    let mut calls = FxHashMap::<u64, CallEvidence>::default();
+    let mut results = FxHashSet::default();
+    let mut returned = FxHashMap::<u64, FxHashSet<u64>>::default();
+    let mut observed = FxHashSet::default();
     let mut complete_image = true;
     for function in image.functions.values() {
         if function
@@ -381,11 +381,13 @@ fn collect(program: &Program) -> HashMap<u64, CallEvidence> {
             complete_image = false;
             continue;
         };
-        let Ok(blocks) =
-            super::super::lift_unpaired(program, function.addr, size, &HashSet::new(), &|_| {
-                vlk_loader::loader::Summary::default()
-            })
-        else {
+        let Ok(blocks) = super::super::lift_unpaired(
+            program,
+            function.addr,
+            size,
+            &FxHashSet::default(),
+            &|_| vlk_loader::loader::Summary::default(),
+        ) else {
             complete_image = false;
             continue;
         };

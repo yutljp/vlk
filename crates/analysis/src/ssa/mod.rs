@@ -17,7 +17,7 @@ pub mod dom;
 pub mod ranges;
 pub mod sccp;
 
-use std::collections::{HashMap, HashSet};
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use vlk_ir::ir::cfg::live_in;
 use vlk_ir::ir::visit::statement_registers;
@@ -46,9 +46,9 @@ pub struct Ssa {
     pub phis: Vec<Vec<Phi>>,
     /// The register each value stands for, by `value - VALUE_BASE`.
     pub origin: Vec<u16>,
-    pub entry: HashMap<u16, u16>,
-    pub implicit_reads: HashMap<(usize, usize), Vec<(u16, u16)>>,
-    pub implicit_writes: HashMap<(usize, usize), Vec<(u16, u16)>>,
+    pub entry: FxHashMap<u16, u16>,
+    pub implicit_reads: FxHashMap<(usize, usize), Vec<(u16, u16)>>,
+    pub implicit_writes: FxHashMap<(usize, usize), Vec<(u16, u16)>>,
 }
 
 impl Ssa {
@@ -63,12 +63,12 @@ impl Ssa {
     }
 }
 
-fn named(expr: &Expr, out: &mut HashSet<u16>) {
+fn named(expr: &Expr, out: &mut FxHashSet<u16>) {
     vlk_ir::ir::visit::expr_reads(expr, out);
 }
 
-fn explicit_reads(stmt: &Stmt) -> HashSet<u16> {
-    let mut out = HashSet::new();
+fn explicit_reads(stmt: &Stmt) -> FxHashSet<u16> {
+    let mut out = FxHashSet::default();
     for operand in stmt.operands() {
         named(operand, &mut out);
     }
@@ -94,8 +94,8 @@ fn rename_reads(stmt: &mut Stmt, rename: &mut dyn FnMut(u16) -> u16) {
 
 struct Builder {
     origin: Vec<u16>,
-    entry: HashMap<u16, u16>,
-    stacks: HashMap<u16, Vec<u16>>,
+    entry: FxHashMap<u16, u16>,
+    stacks: FxHashMap<u16, Vec<u16>>,
 }
 
 impl Builder {
@@ -127,8 +127,8 @@ impl Builder {
 #[must_use]
 pub fn build(ir: &FunctionIr) -> Option<Ssa> {
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
-        let mut destinations = HashSet::new();
-        let mut output_registers = HashSet::new();
+        let mut destinations = FxHashSet::default();
+        let mut output_registers = FxHashSet::default();
         for output in stmt.call_outputs() {
             if !destinations.insert(output.dest.index) || !output_registers.insert(output.register)
             {
@@ -146,7 +146,7 @@ pub fn build(ir: &FunctionIr) -> Option<Ssa> {
     let frontier = dom::frontiers(&successors, &dominators);
     let live = live_in(ir);
 
-    let mut defining: HashMap<u16, HashSet<usize>> = HashMap::new();
+    let mut defining: FxHashMap<u16, FxHashSet<usize>> = FxHashMap::default();
     for (block, contents) in ir.blocks.iter().enumerate() {
         for stmt in &contents.stmts {
             for register in statement_registers(stmt).0 {
@@ -157,15 +157,15 @@ pub fn build(ir: &FunctionIr) -> Option<Ssa> {
     // A φ wherever two definitions meet and the register is still live.
     let mut builder = Builder {
         origin: Vec::new(),
-        entry: HashMap::new(),
-        stacks: HashMap::new(),
+        entry: FxHashMap::default(),
+        stacks: FxHashMap::default(),
     };
     let mut phi_registers: Vec<Vec<u16>> = vec![Vec::new(); count];
     let mut registers: Vec<u16> = defining.keys().copied().collect();
     registers.sort_unstable();
     for register in &registers {
         let mut work: Vec<usize> = defining[register].iter().copied().collect();
-        let mut placed: HashSet<usize> = HashSet::new();
+        let mut placed: FxHashSet<usize> = FxHashSet::default();
         while let Some(block) = work.pop() {
             for join in &frontier[block] {
                 if live[*join].contains(register) && placed.insert(*join) {
@@ -189,8 +189,8 @@ pub fn build(ir: &FunctionIr) -> Option<Ssa> {
         .collect();
 
     let mut renamed = ir.clone();
-    let mut implicit_reads = HashMap::new();
-    let mut implicit_writes = HashMap::new();
+    let mut implicit_reads = FxHashMap::default();
+    let mut implicit_writes = FxHashMap::default();
     let mut children = vec![Vec::new(); count];
     for (block, parent) in dominators.idom.iter().enumerate() {
         if let Some(parent) = parent {
@@ -241,7 +241,7 @@ pub fn build(ir: &FunctionIr) -> Option<Ssa> {
                         // address it calls through is read too once a variable holds the
                         // address instead.
                         if let Some(through) = through {
-                            let mut addressing = HashSet::new();
+                            let mut addressing = FxHashSet::default();
                             vlk_ir::ir::visit::collect_reads(through, &mut addressing);
                             sources.extend(
                                 convention
@@ -355,7 +355,7 @@ pub fn undefine_clobbered_reads(ir: &mut FunctionIr) {
 fn undefine_clobbered_reads_unchecked(ir: &mut FunctionIr) {
     // The registers of further results that arrive holding nothing. Go
     // returns in the registers of its arguments and is left alone.
-    let mut unset: HashSet<u16> = HashSet::new();
+    let mut unset: FxHashSet<u16> = FxHashSet::default();
     if !ir.convention.go_registers() {
         for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
             if let Stmt::Ret {
@@ -390,7 +390,7 @@ fn undefine_clobbered_reads_unchecked(ir: &mut FunctionIr) {
     let Some(ssa) = build(ir) else {
         return;
     };
-    let mut undefined: HashSet<u16> = unset
+    let mut undefined: FxHashSet<u16> = unset
         .iter()
         .filter_map(|register| ssa.entry.get(register).copied())
         .collect();
@@ -417,7 +417,7 @@ fn undefine_clobbered_reads_unchecked(ir: &mut FunctionIr) {
     if undefined.is_empty() {
         return;
     }
-    fn undefine(original: &mut Expr, renamed: &Expr, undefined: &HashSet<u16>) {
+    fn undefine(original: &mut Expr, renamed: &Expr, undefined: &FxHashSet<u16>) {
         if let Expr::Reg { index, .. } = renamed
             && undefined.contains(index)
         {
@@ -596,7 +596,7 @@ fn propagate_constants_unchecked(ir: &mut FunctionIr) {
 /// after transformations that only rewrite reads into equal expressions.
 #[must_use]
 pub fn lower(ssa: &Ssa) -> FunctionIr {
-    lower_with(ssa, &HashMap::new())
+    lower_with(ssa, &FxHashMap::default())
 }
 
 /// A call's result that only moves on into another variable right after the
@@ -611,8 +611,8 @@ pub fn take_results_directly(ir: &mut FunctionIr) {
 }
 
 fn take_results_directly_unchecked(ir: &mut FunctionIr) {
-    let mut reads: HashMap<u16, usize> = HashMap::new();
-    let mut definitions: HashMap<u16, usize> = HashMap::new();
+    let mut reads: FxHashMap<u16, usize> = FxHashMap::default();
+    let mut definitions: FxHashMap<u16, usize> = FxHashMap::default();
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
         let (written, read) = statement_registers(stmt);
         for register in read {
@@ -669,7 +669,7 @@ fn take_results_directly_unchecked(ir: &mut FunctionIr) {
     }
 }
 
-fn lower_with(ssa: &Ssa, renames: &HashMap<u16, u16>) -> FunctionIr {
+fn lower_with(ssa: &Ssa, renames: &FxHashMap<u16, u16>) -> FunctionIr {
     let mut ir = ssa.ir.clone();
     let mut back = |index: u16| {
         if let Some(name) = renames.get(&index) {
@@ -696,7 +696,7 @@ fn lower_with(ssa: &Ssa, renames: &HashMap<u16, u16>) -> FunctionIr {
 /// one φ argument per predecessor. Returns the first violation.
 pub fn verify(ssa: &Ssa) -> Result<(), String> {
     // Where each value is defined: block, and position (-1 for φ and entry).
-    let mut defined: HashMap<u16, (usize, isize)> = HashMap::new();
+    let mut defined: FxHashMap<u16, (usize, isize)> = FxHashMap::default();
     let mut define = |value: u16, at: (usize, isize)| {
         if defined.insert(value, at).is_some() {
             return Err(format!("s{} is defined twice", value - VALUE_BASE));

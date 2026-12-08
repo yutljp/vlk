@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use rustc_hash::FxHashSet;
 
 use vlk_ir::ir::{Block, Expr, Stmt};
 use vlk_loader::loader::Image;
@@ -49,20 +49,22 @@ pub(super) fn float_result_of(
     float_result_read(blocks, image, callee_float, read)
 }
 
-pub(super) fn float_readers(program: &Program) -> HashSet<u64> {
+pub(super) fn float_readers(program: &Program) -> FxHashSet<u64> {
     let image = &program.image;
     let Some(slot) = float_return_slot(image.isa) else {
-        return HashSet::new();
+        return FxHashSet::default();
     };
-    let mut readers = HashSet::new();
+    let mut readers = FxHashSet::default();
     let mut forwards: Vec<(u64, u64)> = Vec::new();
     for function in image.functions.values() {
         let Some(size) = function.size.filter(|size| *size > 0 && *size <= 0x20000) else {
             continue;
         };
-        let Ok(blocks) = lift::lift_with(program, function.addr, size, &HashSet::new(), &|_| {
-            vlk_loader::loader::Summary::default()
-        }) else {
+        let Ok(blocks) =
+            lift::lift_with(program, function.addr, size, &FxHashSet::default(), &|_| {
+                vlk_loader::loader::Summary::default()
+            })
+        else {
             continue;
         };
         for block in &blocks {
@@ -99,7 +101,7 @@ pub(super) fn float_readers(program: &Program) -> HashSet<u64> {
                     called = None;
                     continue;
                 }
-                let mut read = HashSet::new();
+                let mut read = FxHashSet::default();
                 for operand in stmt.operands() {
                     vlk_ir::ir::visit::collect_reads(operand, &mut read);
                 }

@@ -1,6 +1,6 @@
 //! Estimated extents must include code reached across another call entry.
 
-use std::collections::HashSet;
+use rustc_hash::FxHashSet;
 
 use super::{Decode, Transfer};
 use crate::loader::{Image, NameSource};
@@ -70,7 +70,7 @@ pub fn refine(image: &mut Image, decode: &dyn Decode) {
 
 fn reachable_end(image: &Image, decode: &dyn Decode, start: u64, limit: u64) -> u64 {
     let mut pending = vec![start];
-    let mut seen = HashSet::new();
+    let mut seen = FxHashSet::default();
     let mut end = start;
     while let Some(mut address) = pending.pop() {
         while (start..limit).contains(&address) && seen.insert(address) {

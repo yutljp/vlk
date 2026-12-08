@@ -19,7 +19,7 @@ fn startup_main(image: &mut Image) {
     discover::startup_main(image, scan(image.isa).expect("scan"));
 }
 
-fn drop_scanned_starts(image: &mut Image, starts: &std::collections::HashSet<u64>) -> bool {
+fn drop_scanned_starts(image: &mut Image, starts: &rustc_hash::FxHashSet<u64>) -> bool {
     image.drop_scanned_starts(starts, scan(image.isa))
 }
 
@@ -106,7 +106,7 @@ fn size_estimation_preserves_shared_entries_after_scanned_starts_are_removed() {
     vlk_loader::loader::upsert(&mut image.functions, 24, None, None, NameSource::Prologue);
     assert!(drop_scanned_starts(
         &mut image,
-        &std::collections::HashSet::from([24])
+        &rustc_hash::FxHashSet::from_iter([24])
     ));
     assert_eq!(image.functions[&0].size, Some(32));
     assert_eq!(image.functions[&8].size, Some(24));

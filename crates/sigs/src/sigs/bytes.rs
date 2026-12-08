@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use rustc_hash::FxHashSet;
 use std::path::Path;
 use std::time::Instant;
 
@@ -85,7 +85,7 @@ pub fn has_unnamed_candidates(image: &Image) -> bool {
             let Some(bytes) = image.read_vaddr(function.addr, size) else {
                 continue;
             };
-            if !normalize::normalize(image.isa, bytes, function.addr, &HashSet::new())
+            if !normalize::normalize(image.isa, bytes, function.addr, &FxHashSet::default())
                 .is_some_and(|body| body.name_eligible)
             {
                 continue;
@@ -143,7 +143,8 @@ pub fn image_entries(image: &Image, deadline: Option<Instant>) -> Result<Vec<Ent
         let Some(bytes) = image.read_vaddr(function.addr, size) else {
             return Ok(None);
         };
-        let Some(body) = normalize::normalize(image.isa, bytes, function.addr, &HashSet::new())
+        let Some(body) =
+            normalize::normalize(image.isa, bytes, function.addr, &FxHashSet::default())
         else {
             return Ok(None);
         };
@@ -406,7 +407,7 @@ fn symbol_entry(
         .iter()
         .filter(|(at, _)| (*at as u128) >= offset as u128 && (*at as u128) < end as u128)
         .collect();
-    let relocation_offsets: HashSet<usize> = relocations
+    let relocation_offsets: FxHashSet<usize> = relocations
         .iter()
         .map(|(at, _)| (*at as usize).saturating_sub(offset))
         .collect();

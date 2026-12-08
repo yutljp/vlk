@@ -352,7 +352,7 @@ fn lifted(isa: Isa, code: Vec<u8>) -> Option<vlk_ir::ir::FunctionIr> {
         vlk_program::program::Program::new(vlk_loader::loader::Image::from_code(isa, 0, code));
     let mut ir = vlk_ir::ir::FunctionIr::single_block(isa, Vec::new());
     ir.blocks =
-        crate::lift::lift_for_execution(&program, 0, len, &std::collections::HashSet::new())
+        crate::lift::lift_for_execution(&program, 0, len, &rustc_hash::FxHashSet::default())
             .ok()?;
     Some(ir)
 }
@@ -518,7 +518,7 @@ fn compared_avx512_forms_lift() {
 fn run_lifted(
     instructions: &[Instruction],
     registers: &[(u16, u64)],
-) -> std::collections::HashMap<u16, u64> {
+) -> rustc_hash::FxHashMap<u16, u64> {
     let mut encoder = Encoder::new(64);
     for instruction in instructions {
         encoder
@@ -529,7 +529,7 @@ fn run_lifted(
     code.push(0xc3);
     let ir = lifted(Isa::X86_64, code).expect("lifted");
     assert!(unsupported(&ir).is_none(), "{}", ir.render());
-    let mut after: std::collections::HashMap<u16, u64> = registers.iter().copied().collect();
+    let mut after: rustc_hash::FxHashMap<u16, u64> = registers.iter().copied().collect();
     after.extend(vlk_eval::eval::registers_after(&ir, &super::setup(registers)).expect("runs"));
     after
 }
@@ -545,7 +545,7 @@ fn zmm(number: u16, parts: [u64; 8]) -> Vec<(u16, u64)> {
         .collect()
 }
 
-fn slots(after: &std::collections::HashMap<u16, u64>, number: u16) -> [u64; 8] {
+fn slots(after: &rustc_hash::FxHashMap<u16, u64>, number: u16) -> [u64; 8] {
     std::array::from_fn(|part| after[&vector_slot(number, part as u16).expect("a slot")])
 }
 

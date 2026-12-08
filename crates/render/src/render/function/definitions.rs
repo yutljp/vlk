@@ -1,4 +1,4 @@
-use super::{CType, FunctionIr, HashMap, declaration, naming};
+use super::{CType, FunctionIr, FxHashMap, declaration, naming};
 
 /// Removes each structure definition nothing else in `out` names, and
 /// sets the others apart as sections.
@@ -79,8 +79,8 @@ pub(super) fn defined(name: &str, members: &[String]) -> String {
 pub(super) fn debug_definitions(
     ir: &FunctionIr,
     code: &str,
-    arrays: &HashMap<String, naming::Layout>,
-    user_definitions: &std::collections::HashSet<String>,
+    arrays: &FxHashMap<String, naming::Layout>,
+    user_definitions: &rustc_hash::FxHashSet<String>,
 ) -> String {
     let named = |name: &str| {
         code.match_indices(name).any(|(at, _)| {
@@ -107,7 +107,7 @@ pub(super) fn debug_definitions(
         members: &[vlk_types::types::Member],
         code: &str,
         ordered: &mut Vec<&'a vlk_types::types::Definition>,
-        visited: &mut std::collections::HashSet<String>,
+        visited: &mut rustc_hash::FxHashSet<String>,
         depth: usize,
     ) {
         if depth > 8 || !visited.insert(definition.name.clone()) {
@@ -133,7 +133,7 @@ pub(super) fn debug_definitions(
         }
         ordered.push(definition);
     }
-    let mut visited = std::collections::HashSet::new();
+    let mut visited = rustc_hash::FxHashSet::default();
     for definition in ir
         .definitions
         .iter()

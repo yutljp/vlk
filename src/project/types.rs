@@ -1,4 +1,5 @@
-use std::collections::{BTreeMap, HashSet};
+use rustc_hash::FxHashSet;
+use std::collections::BTreeMap;
 
 use crate::error::Result;
 use crate::types::{AbiIssue, AbiProfile, CType, DeclaredSignature, Definition, Member};
@@ -28,13 +29,13 @@ pub(super) struct Types {
     pub definitions: Vec<Definition>,
     pub members: Vec<Member>,
     pub declarations: Vec<String>,
-    pub ordinary_names: HashSet<String>,
+    pub ordinary_names: FxHashSet<String>,
 }
 
 impl Types {
     pub fn new(project: &Project) -> Result<Self> {
         let mut types = Self::default();
-        let mut tags = HashSet::new();
+        let mut tags = FxHashSet::default();
         for entry in &project.annotations {
             if let Target::Declaration { name } = &entry.target
                 && let Some(tag) = name
@@ -179,7 +180,7 @@ impl Types {
                 "only integer and pointer results are supported",
             ));
         }
-        let mut names = HashSet::new();
+        let mut names = FxHashSet::default();
         let mut parsed = Vec::new();
         if !params.trim().is_empty() && params.trim() != "void" {
             for param in params.split(',') {
@@ -276,7 +277,7 @@ impl Types {
         if !identifier(tag) || body.trim().is_empty() {
             return Err(error("invalid_declaration", "invalid enum"));
         }
-        let mut names = HashSet::new();
+        let mut names = FxHashSet::default();
         let mut next = 0i64;
         for value in body.trim().trim_end_matches(',').split(',') {
             let (key, number) = match value.trim().split_once('=') {

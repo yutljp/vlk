@@ -12,7 +12,8 @@
 
 mod common;
 
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use rustc_hash::FxHashMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -100,8 +101,8 @@ fn saved_at(directory: &std::path::Path, tag: &str, index: usize) -> std::path::
 /// removes what other runs kept.
 struct Kept {
     file: Mutex<std::fs::File>,
-    statements: Mutex<HashMap<String, bool>>,
-    applications: Mutex<HashMap<String, serde_json::Value>>,
+    statements: Mutex<FxHashMap<String, bool>>,
+    applications: Mutex<FxHashMap<String, serde_json::Value>>,
     /// Answers reused in this run: statements, then applications.
     reused: [AtomicUsize; 2],
 }
@@ -147,8 +148,8 @@ impl Kept {
         let shared = common::root()
             .join("target/validate-kept-shared")
             .join(name);
-        let mut statements = HashMap::new();
-        let mut applications = HashMap::new();
+        let mut statements = FxHashMap::default();
+        let mut applications = FxHashMap::default();
         let lines = [&shared, &path].map(|path| std::fs::read_to_string(path).unwrap_or_default());
         // A line a run cut short does not parse and is passed over.
         for line in lines.iter().flat_map(|lines| lines.lines()) {

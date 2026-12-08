@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use rustc_hash::FxHashSet;
 
 use super::decode::{self, Alu, Branch, Instruction, Op};
 use super::steps::always_taken;
@@ -27,7 +27,7 @@ pub(crate) fn function_starts(
     bytes: &[u8],
     base: u64,
     big: bool,
-    tabled: &HashSet<u64>,
+    tabled: &FxHashSet<u64>,
 ) -> Vec<u64> {
     let words = bytes.as_chunks::<4>().0;
     let inside = |address: u64| address >= base && address - base < bytes.len() as u64;
@@ -35,7 +35,7 @@ pub(crate) fn function_starts(
         words.iter().map(|word| decode::decode(word, big)).collect();
     let mut starts = std::collections::BTreeSet::new();
     let mut spans: Vec<(u64, u64)> = Vec::new();
-    let mut jumps: std::collections::HashMap<u64, Vec<u64>> = std::collections::HashMap::new();
+    let mut jumps: rustc_hash::FxHashMap<u64, Vec<u64>> = rustc_hash::FxHashMap::default();
     for (index, instruction) in instructions.iter().enumerate() {
         let Some(instruction) = instruction else {
             continue;
@@ -71,8 +71,8 @@ pub(crate) fn function_starts(
     let mut candidates = Vec::new();
     // The candidates read-only data points at that do not begin as a
     // function does.
-    let mut doubtful = HashSet::new();
-    let mut entries = HashSet::new();
+    let mut doubtful = FxHashSet::default();
+    let mut entries = FxHashSet::default();
     // Counts down the delay slot of what closed the code.
     let mut closing = 0;
     let mut closed = false;
@@ -180,7 +180,7 @@ pub(crate) fn function_starts(
             closed = true;
         }
     }
-    let possible: HashSet<u64> = candidates.iter().copied().collect();
+    let possible: FxHashSet<u64> = candidates.iter().copied().collect();
     let mut leaving: Vec<(u64, u64)> = jumps
         .iter()
         .flat_map(|(target, sources)| sources.iter().map(|source| (*source, *target)))

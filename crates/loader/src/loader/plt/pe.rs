@@ -1,4 +1,4 @@
-use std::collections::{HashMap, HashSet};
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use object::read::pe::Import;
 use object::{LittleEndian, Object, ObjectSection};
@@ -10,7 +10,7 @@ struct NamedImport {
 
 pub(super) fn imports<Pe: object::read::pe::ImageNtHeaders>(
     file: &object::read::pe::PeFile<'_, Pe>,
-) -> HashMap<u64, String> {
+) -> FxHashMap<u64, String> {
     named_imports(file)
         .into_iter()
         .map(|(slot, import)| (slot, import.name))
@@ -19,7 +19,7 @@ pub(super) fn imports<Pe: object::read::pe::ImageNtHeaders>(
 
 pub(super) fn qualified_imports<Pe: object::read::pe::ImageNtHeaders>(
     file: &object::read::pe::PeFile<'_, Pe>,
-) -> HashMap<u64, String> {
+) -> FxHashMap<u64, String> {
     named_imports(file)
         .into_iter()
         .map(|(slot, import)| (slot, format!("{}!{}", import.dll, import.name)))
@@ -28,15 +28,15 @@ pub(super) fn qualified_imports<Pe: object::read::pe::ImageNtHeaders>(
 
 fn named_imports<Pe: object::read::pe::ImageNtHeaders>(
     file: &object::read::pe::PeFile<'_, Pe>,
-) -> HashMap<u64, NamedImport> {
+) -> FxHashMap<u64, NamedImport> {
     let word = if file.is_64() { 8 } else { 4 };
     let Ok(Some(table)) = file.import_table() else {
-        return HashMap::new();
+        return FxHashMap::default();
     };
     let Ok(mut descriptors) = table.descriptors() else {
-        return HashMap::new();
+        return FxHashMap::default();
     };
-    let mut imports = HashMap::new();
+    let mut imports = FxHashMap::default();
     while let Ok(Some(descriptor)) = descriptors.next() {
         let Ok(dll) = table.name(descriptor.name.get(LittleEndian)) else {
             continue;
@@ -102,7 +102,7 @@ pub(super) fn stubs<Pe: object::read::pe::ImageNtHeaders>(
             continue;
         }
         let Ok(bytes) = section.data() else { continue };
-        let returns: HashSet<_> = if file.architecture() == object::Architecture::I386 {
+        let returns: FxHashSet<_> = if file.architecture() == object::Architecture::I386 {
             iced_x86::Decoder::with_ip(32, bytes, section.address(), iced_x86::DecoderOptions::NONE)
                 .into_iter()
                 .filter(|instruction| instruction.flow_control() == iced_x86::FlowControl::Return)

@@ -56,8 +56,8 @@ fn call_results_stay_before_memory_and_conditional_reads() {
             ],
         );
         let symbols = vlk::render::Symbols {
-            functions: [(0x1000, "helper".into())].into(),
-            function_returns: [(0x1000, CType::U64)].into(),
+            functions: [(0x1000, "helper".into())].into_iter().collect(),
+            function_returns: [(0x1000, CType::U64)].into_iter().collect(),
             ..Default::default()
         };
         let code = vlk::render::render(&ir, &[], &symbols, &[]);
@@ -229,8 +229,8 @@ fn printed_single_use_call_arithmetic_keeps_width_and_effects() {
                 ],
             );
             let symbols = vlk::render::Symbols {
-                functions: [(0x1000, "helper".into())].into(),
-                function_returns: [(0x1000, CType::U64)].into(),
+                functions: [(0x1000, "helper".into())].into_iter().collect(),
+                function_returns: [(0x1000, CType::U64)].into_iter().collect(),
                 ..Default::default()
             };
             let code = vlk::render::render(&ir, &[], &symbols, &[]);

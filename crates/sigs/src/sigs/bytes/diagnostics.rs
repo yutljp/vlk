@@ -124,7 +124,8 @@ fn classify(
     let Some(bytes) = image.read_vaddr(address, size) else {
         return "function bytes unavailable";
     };
-    let body = match normalize::normalize_checked(image.isa, bytes, address, &HashSet::new()) {
+    let body = match normalize::normalize_checked(image.isa, bytes, address, &FxHashSet::default())
+    {
         Ok(body) => body,
         Err(reason) => return reason,
     };

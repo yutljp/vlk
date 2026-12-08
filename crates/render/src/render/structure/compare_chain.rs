@@ -86,7 +86,7 @@ fn incoming_comparison(
 /// conditional edge, e.g. `x > 4` guarding a subtree that tests 5..9.
 fn incoming_interval(
     ir: &FunctionIr,
-    predecessors: &std::collections::HashMap<u64, usize>,
+    predecessors: &rustc_hash::FxHashMap<u64, usize>,
     destination: usize,
     value: &Expr,
     lo: i64,
@@ -175,7 +175,7 @@ fn incoming_interval(
 
 struct ChainWalk<'a> {
     ir: &'a FunctionIr,
-    position: &'a std::collections::HashMap<u64, usize>,
+    position: &'a rustc_hash::FxHashMap<u64, usize>,
     value: Expr,
     cases: std::collections::BTreeMap<i64, u64>,
     default: Option<u64>,
@@ -189,7 +189,7 @@ impl ChainWalk<'_> {
         let mut hi = i64::MIN;
         let mut range_compare = false;
         let mut pending = vec![head];
-        let mut visited = std::collections::HashSet::new();
+        let mut visited = rustc_hash::FxHashSet::default();
         while let Some(at) = pending.pop() {
             if !visited.insert(at) {
                 continue;
@@ -464,8 +464,8 @@ fn holds(cond: vlk_ir::ir::Cond, value: i64, k: i64, bits: u32) -> Option<bool> 
 fn equality_chain(
     ir: &FunctionIr,
     head: usize,
-    positions: &std::collections::HashMap<u64, usize>,
-    predecessors: &std::collections::HashMap<u64, usize>,
+    positions: &rustc_hash::FxHashMap<u64, usize>,
+    predecessors: &rustc_hash::FxHashMap<u64, usize>,
 ) -> Option<ChainSwitch> {
     let Some(Stmt::Brif { lhs, .. }) = ir.blocks[head].stmts.last() else {
         return None;
@@ -535,7 +535,7 @@ fn equality_chain(
         || cases
             .values()
             .filter(|target| **target != default)
-            .collect::<std::collections::HashSet<_>>()
+            .collect::<rustc_hash::FxHashSet<_>>()
             .len()
             < 2
     {
@@ -565,7 +565,7 @@ fn chain_is_available(blocks: &[u64], head: u64, entry: u64, accepted: &[ChainSw
 /// Panics if an accepted switch has no cases despite requiring at least two.
 #[must_use]
 pub fn recover_chains(ir: &FunctionIr) -> Vec<ChainSwitch> {
-    let position: std::collections::HashMap<u64, usize> = ir
+    let position: rustc_hash::FxHashMap<u64, usize> = ir
         .blocks
         .iter()
         .enumerate()
@@ -622,7 +622,7 @@ pub fn recover_chains(ir: &FunctionIr) -> Vec<ChainSwitch> {
             continue;
         }
         // A range check sends every case one way: it stays an `if`.
-        let targets: std::collections::HashSet<u64> = walk.cases.values().copied().collect();
+        let targets: rustc_hash::FxHashSet<u64> = walk.cases.values().copied().collect();
         if targets.len() < 2 {
             continue;
         }
@@ -663,7 +663,7 @@ pub fn recover_chains(ir: &FunctionIr) -> Vec<ChainSwitch> {
             .cases
             .values()
             .filter(|target| **target != default)
-            .collect::<std::collections::HashSet<_>>()
+            .collect::<rustc_hash::FxHashSet<_>>()
             .len()
             < 2
         {

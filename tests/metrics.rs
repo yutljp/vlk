@@ -6,7 +6,8 @@ mod common;
 #[path = "metrics/structures.rs"]
 mod structures;
 
-use std::collections::{BTreeMap, HashMap};
+use rustc_hash::FxHashMap;
+use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::path::Path;
 
@@ -129,7 +130,7 @@ fn recovery_metrics_match_the_recorded_scores() {
 }
 
 fn summary_changes(before: &str, after: &str) -> String {
-    let scores = |text: &str| -> HashMap<String, (usize, usize)> {
+    let scores = |text: &str| -> FxHashMap<String, (usize, usize)> {
         text.lines()
             .take_while(|line| !line.is_empty())
             .filter_map(|line| {
@@ -409,7 +410,7 @@ fn truth(path: &Path) -> BTreeMap<u64, Truth> {
     let bytes = std::fs::read(path).unwrap_or_else(|error| panic!("{}: {error}", path.display()));
     let file =
         object::File::parse(&*bytes).unwrap_or_else(|error| panic!("{}: {error}", path.display()));
-    let symbols: HashMap<u64, String> = file
+    let symbols: FxHashMap<u64, String> = file
         .symbols()
         .filter(|symbol| symbol.kind() == object::SymbolKind::Text && symbol.size() > 0)
         .filter_map(|symbol| {

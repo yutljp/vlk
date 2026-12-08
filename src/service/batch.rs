@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use rustc_hash::FxHashMap;
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
@@ -9,7 +9,7 @@ use crate::error::{Error, LiftError, Result};
 use crate::program::Program;
 use crate::sigs::Database;
 
-type Analyses = HashMap<u64, Arc<Result<Analysis, LiftError>>>;
+type Analyses = FxHashMap<u64, Arc<Result<Analysis, LiftError>>>;
 
 /// The analyses a request holds while it renders, and for a large request
 /// how many of its functions still want each of them.
@@ -22,15 +22,16 @@ struct Held {
 }
 
 struct Wanted {
-    counts: HashMap<u64, usize>,
+    counts: FxHashMap<u64, usize>,
     /// The requested functions each requested function may ask for: its
     /// callees and the callers `neighbors` can reach.
-    asked: HashMap<u64, Vec<u64>>,
+    asked: FxHashMap<u64, Vec<u64>>,
 }
 
 impl Wanted {
     fn new(requested: impl Iterator<Item = u64>, callers: impl Fn(u64) -> Vec<u64>) -> Self {
-        let mut asked: HashMap<u64, Vec<u64>> = requested.map(|addr| (addr, Vec::new())).collect();
+        let mut asked: FxHashMap<u64, Vec<u64>> =
+            requested.map(|addr| (addr, Vec::new())).collect();
         let requested: Vec<u64> = asked.keys().copied().collect();
         for &callee in &requested {
             let callers = callers(callee);
@@ -44,7 +45,7 @@ impl Wanted {
                 }
             }
         }
-        let mut counts: HashMap<u64, usize> = requested.iter().map(|&addr| (addr, 1)).collect();
+        let mut counts: FxHashMap<u64, usize> = requested.iter().map(|&addr| (addr, 1)).collect();
         for (addr, others) in &mut asked {
             others.sort_unstable();
             others.dedup();
@@ -132,7 +133,7 @@ pub(super) fn neighbors(program: &Program, analysis: &Analysis) -> Vec<u64> {
         let mut pointer_arguments = false;
         let mut stack_arguments = false;
         for arg in args {
-            let mut reads = std::collections::HashSet::new();
+            let mut reads = rustc_hash::FxHashSet::default();
             crate::ir::visit::collect_reads(arg, &mut reads);
             stack_arguments |= !image.go && reads.contains(&crate::arch::stack_pointer(ir.isa));
             pointer_arguments |= reads.into_iter().any(pointer);
@@ -251,12 +252,12 @@ fn placed_parameters(ir: &crate::ir::FunctionIr) -> Option<Placed> {
 /// The definitions of the functions rendered as one program: the
 /// parameters each declares, and the analyses already made for rendering.
 struct Definitions {
-    parameters: HashMap<u64, Placed>,
-    prepared: Mutex<HashMap<u64, Analysis>>,
+    parameters: FxHashMap<u64, Placed>,
+    prepared: Mutex<FxHashMap<u64, Analysis>>,
 }
 
 /// Types the calls `analysis` makes to the definitions of `parameters`.
-fn apply_parameters(analysis: &mut Analysis, parameters: &HashMap<u64, Placed>) {
+fn apply_parameters(analysis: &mut Analysis, parameters: &FxHashMap<u64, Placed>) {
     for stmt in analysis.ir.blocks.iter().flat_map(|block| &block.stmts) {
         if let crate::ir::Stmt::Call {
             target: Some(target),
@@ -298,7 +299,7 @@ pub(super) fn share_parameters(functions: &mut [Analysis], go: bool, stub: &dyn 
     if go {
         return;
     }
-    let parameters: HashMap<u64, Placed> = functions
+    let parameters: FxHashMap<u64, Placed> = functions
         .iter()
         .filter(|analysis| !stub(analysis.ir.addr))
         .filter_map(|analysis| {
@@ -473,7 +474,7 @@ impl Binary {
             Ok(overrides) => overrides,
             Err(error) => return Err(error),
         };
-        let identified: HashMap<_, _> = match signatures {
+        let identified: FxHashMap<_, _> = match signatures {
             Some(database) => match self.identify(database, deadline) {
                 Ok(result) => result
                     .matches
@@ -482,7 +483,7 @@ impl Binary {
                     .collect(),
                 Err(error) => return Err(error),
             },
-            None => HashMap::new(),
+            None => FxHashMap::default(),
         };
         if crate::parallel::threads() > 1
             && let Err(error) = analysis::summary::prepare(
@@ -578,10 +579,10 @@ impl Binary {
         deadline: Option<Instant>,
     ) -> Result<Definitions> {
         let image = &self.program.image;
-        let prepared = Mutex::new(HashMap::new());
+        let prepared = Mutex::new(FxHashMap::default());
         if image.go {
             return Ok(Definitions {
-                parameters: HashMap::new(),
+                parameters: FxHashMap::default(),
                 prepared,
             });
         }
@@ -608,7 +609,7 @@ impl Binary {
                 }
                 Ok(placed.map(|placed| (addr, placed)))
             });
-        let mut definitions = HashMap::new();
+        let mut definitions = FxHashMap::default();
         for result in placed {
             match result {
                 Ok(Some((addr, placed))) => {
@@ -668,7 +669,7 @@ impl Binary {
         addr: u64,
         originals: &Mutex<Held>,
         overrides: &std::collections::BTreeMap<u64, crate::types::DeclaredSignature>,
-        identified: &HashMap<u64, String>,
+        identified: &FxHashMap<u64, String>,
         program: Option<&Definitions>,
         deadline: Option<Instant>,
     ) -> Result<(String, Option<Analysis>)> {
@@ -805,7 +806,9 @@ mod tests {
     #[test]
     fn a_request_that_keeps_everything_drops_nothing() {
         let mut held = Held {
-            analyses: [(1, Arc::new(Err(LiftError::NoInstructions)))].into(),
+            analyses: [(1, Arc::new(Err(LiftError::NoInstructions)))]
+                .into_iter()
+                .collect(),
             wanted: None,
         };
         held.rendered(1);

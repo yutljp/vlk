@@ -362,7 +362,7 @@ mod tests {
         for name in ["unknown", "_malloc", "__rustc::__rust_alloc"] {
             assert!(lookup(name).is_none());
         }
-        let mut names = std::collections::HashSet::new();
+        let mut names = rustc_hash::FxHashSet::default();
         for (name, _) in EFFECTS {
             assert!(names.insert(name));
         }

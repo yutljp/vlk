@@ -185,8 +185,8 @@ fn printed_tail_call_reads_only_the_callees_parameters() {
     ir.name = Some("forward".into());
     assert_eq!(ir.params.len(), 1, "{ir:?}");
     let symbols = vlk::render::Symbols {
-        functions: [(callee, "next".into())].into(),
-        function_returns: [(callee, CType::U32)].into(),
+        functions: [(callee, "next".into())].into_iter().collect(),
+        function_returns: [(callee, CType::U32)].into_iter().collect(),
         ..Default::default()
     };
     let code = vlk::render::render(&ir, &[], &symbols, &[]);

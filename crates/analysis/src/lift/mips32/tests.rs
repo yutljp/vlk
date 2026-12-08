@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use rustc_hash::FxHashSet;
 
 use super::{HELD, decode, function_starts, text};
 use vlk_base::target::Isa;
@@ -17,7 +17,7 @@ fn lifted(bytes: Vec<u8>) -> FunctionIr {
     let size = bytes.len() as u64;
     let program = vlk_program::program::Program::new(Image::from_code(Isa::Mips32, 0x1000, bytes));
     let mut ir = FunctionIr::single_block(Isa::Mips32, Vec::new());
-    ir.blocks = crate::lift::lift(&program, 0x1000, size, &HashSet::new()).unwrap();
+    ir.blocks = crate::lift::lift(&program, 0x1000, size, &FxHashSet::default()).unwrap();
     ir
 }
 
@@ -275,7 +275,7 @@ fn code_that_read_only_data_points_at_is_a_case_unless_it_begins_a_function() {
         RETURN,
         NOP,
     ]);
-    let tabled = HashSet::from([0x1010]);
+    let tabled = FxHashSet::from_iter([0x1010]);
     assert_eq!(function_starts(&bytes, 0x1000, false, &tabled), [0x101c]);
     // It begins one when it opens a frame: addiu $sp, $sp, -24
     let mut framed = bytes;
@@ -297,7 +297,7 @@ fn code_that_read_only_data_points_at_is_a_case_unless_it_begins_a_function() {
         RETURN,
         NOP,
     ]);
-    let tabled = HashSet::from([0x1014]);
+    let tabled = FxHashSet::from_iter([0x1014]);
     assert_eq!(
         function_starts(&padded, 0x1000, false, &tabled),
         [0x1014, 0x1020]
@@ -570,7 +570,7 @@ fn a_table_address_kept_in_a_frame_slot_is_read_where_the_jump_is() {
                 ],
             },
         ];
-        super::fold_table_slots(&image, &mut blocks, &HashSet::new(), &[]);
+        super::fold_table_slots(&image, &mut blocks, &FxHashSet::default(), &[]);
         blocks[2].stmts[0].clone()
     };
     let folded = |stmt: &Stmt| {
@@ -692,7 +692,7 @@ fn a_table_address_set_across_a_block_start_is_still_one_stored() {
                 ],
             },
         ];
-        super::fold_table_slots(&image, &mut blocks, &HashSet::new(), &[]);
+        super::fold_table_slots(&image, &mut blocks, &FxHashSet::default(), &[]);
         matches!(&blocks[2].stmts[2], Stmt::BrIndirect { target: Expr::Bin { lhs, .. }, .. }
             if **lhs == Expr::Const(0x2010))
     };
@@ -767,7 +767,7 @@ fn another_jump_through_a_register_may_go_round_the_store() {
                 }],
             },
         ];
-        super::fold_table_slots(&image, &mut blocks, &HashSet::new(), tables);
+        super::fold_table_slots(&image, &mut blocks, &FxHashSet::default(), tables);
         !matches!(&blocks[2].stmts[0], Stmt::BrIndirect { target: Expr::Bin { lhs, .. }, .. } if **lhs == read)
     };
     // The loose block is a case of the jump that reads the slot: the
@@ -849,7 +849,7 @@ fn a_frame_closed_before_a_block_that_only_returns_is_closed_there() {
                 stmts: last,
             },
         ];
-        super::fold_table_slots(&image, &mut blocks, &HashSet::new(), &[]);
+        super::fold_table_slots(&image, &mut blocks, &FxHashSet::default(), &[]);
         !matches!(&blocks[0].stmts[2], Stmt::BrIndirect { target: Expr::Bin { lhs, .. }, .. } if **lhs == read)
     };
     assert!(folded(vec![ret.clone()]));
@@ -929,7 +929,7 @@ fn a_store_on_one_path_only_does_not_give_the_slot_its_value() {
             }],
         },
     ];
-    super::fold_table_slots(&image, &mut blocks, &HashSet::new(), &[]);
+    super::fold_table_slots(&image, &mut blocks, &FxHashSet::default(), &[]);
     assert!(
         matches!(&blocks[2].stmts[0], Stmt::BrIndirect { target: Expr::Bin { lhs, .. }, .. } if **lhs == read)
     );
@@ -937,7 +937,7 @@ fn a_store_on_one_path_only_does_not_give_the_slot_its_value() {
 
 #[test]
 fn code_that_sets_gp_after_a_call_or_a_jump_to_it_begins_a_function() {
-    let none = HashSet::new();
+    let none = FxHashSet::default();
     // jal h; nop; g: lui $gp, 0x5a; addiu $gp, $gp, 0x4c90; jr $ra; nop;
     // nop; nop; h: jr $ra; nop
     let after_call = code(&[
@@ -991,7 +991,7 @@ fn a_jump_back_to_the_code_past_a_return_is_that_code_s_own() {
     // jr $ra; nop; g: move $v0, $a0; b g; nop
     let bytes = code(&[RETURN, NOP, 0x0080_1025, 0x1000_fffe, NOP]);
     assert_eq!(
-        function_starts(&bytes, 0x1000, false, &HashSet::new()),
+        function_starts(&bytes, 0x1000, false, &FxHashSet::default()),
         [0x1008]
     );
 }
@@ -1011,7 +1011,7 @@ fn code_the_function_before_it_jumps_into_is_a_part_of_that_function() {
         NOP,
     ]);
     assert_eq!(
-        function_starts(&bytes, 0x1000, false, &HashSet::new()),
+        function_starts(&bytes, 0x1000, false, &FxHashSet::default()),
         [0u64; 0]
     );
     // Without the jump into it, the code past the return is a function:
@@ -1019,7 +1019,7 @@ fn code_the_function_before_it_jumps_into_is_a_part_of_that_function() {
     let mut apart = bytes;
     apart[0..4].copy_from_slice(&RETURN.to_le_bytes());
     assert_eq!(
-        function_starts(&apart, 0x1000, false, &HashSet::new()),
+        function_starts(&apart, 0x1000, false, &FxHashSet::default()),
         [0x1008]
     );
 }
@@ -1234,14 +1234,14 @@ fn a_function_starts_past_the_delay_slot_of_a_return() {
         NOP,
     ]);
     assert_eq!(
-        function_starts(&bytes, 0x1000, false, &HashSet::new()),
+        function_starts(&bytes, 0x1000, false, &FxHashSet::default()),
         [0x1010, 0x101c]
     );
     // A block a branch of the same function goes to is not a start:
     // beqz $a0, +12; nop; jr $ra; nop; addiu; jr $ra; nop
     let bytes = code(&[0x1080_0003, NOP, RETURN, NOP, 0x2484_0001, RETURN, NOP]);
     assert_eq!(
-        function_starts(&bytes, 0x1000, false, &HashSet::new()),
+        function_starts(&bytes, 0x1000, false, &FxHashSet::default()),
         [0u64; 0]
     );
     // The break a division guards itself with ends no function, and
@@ -1256,7 +1256,7 @@ fn a_function_starts_past_the_delay_slot_of_a_return() {
         NOP,
     ]);
     assert_eq!(
-        function_starts(&bytes, 0x1000, false, &HashSet::new()),
+        function_starts(&bytes, 0x1000, false, &FxHashSet::default()),
         [0u64; 0]
     );
     // Code past a return that jumps back into the function is its:
@@ -1274,7 +1274,7 @@ fn a_function_starts_past_the_delay_slot_of_a_return() {
         NOP,
     ]);
     assert_eq!(
-        function_starts(&bytes, 0x1000, false, &HashSet::new()),
+        function_starts(&bytes, 0x1000, false, &FxHashSet::default()),
         [0x101c]
     );
 }

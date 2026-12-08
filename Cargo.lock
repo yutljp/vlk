@@ -812,6 +812,7 @@ dependencies = [
  "iced-x86",
  "libc",
  "object",
+ "rustc-hash",
  "serde",
  "serde_json",
  "vlk",
@@ -850,6 +851,7 @@ dependencies = [
  "memmap2",
  "object",
  "rustc-demangle",
+ "rustc-hash",
  "rustix",
  "serde",
  "serde_json",
@@ -870,6 +872,7 @@ dependencies = [
 name = "vlk-program"
 version = "0.3.0"
 dependencies = [
+ "rustc-hash",
  "vlk-base",
  "vlk-ir",
  "vlk-loader",
@@ -881,6 +884,7 @@ name = "vlk-prototypes"
 version = "0.3.0"
 dependencies = [
  "object",
+ "rustc-hash",
  "serde",
  "serde_json",
  "vlk-analysis",
@@ -922,6 +926,7 @@ dependencies = [
  "flate2",
  "iced-x86",
  "object",
+ "rustc-hash",
  "serde",
  "serde_json",
  "vlk-analysis",
@@ -940,6 +945,7 @@ name = "vlk-smt"
 version = "0.3.0"
 dependencies = [
  "proc-macro2",
+ "rustc-hash",
  "serde_json",
  "sha2",
  "syn",

@@ -1,5 +1,5 @@
 use super::{Ssa, build, lower};
-use std::collections::{HashMap, HashSet};
+use rustc_hash::{FxHashMap, FxHashSet};
 use vlk_ir::ir::{Expr, FunctionIr, Stmt};
 
 /// A store needs its width, a mask its bits, and the low bits of a sum, product or
@@ -8,8 +8,8 @@ use vlk_ir::ir::{Expr, FunctionIr, Stmt};
 pub(super) fn demanded_bits(
     ssa: &Ssa,
     returns: Option<&[u64]>,
-    stores: &HashMap<(usize, usize), u64>,
-) -> HashMap<u16, u64> {
+    stores: &FxHashMap<(usize, usize), u64>,
+) -> FxHashMap<u16, u64> {
     use vlk_ir::ir::BinOp;
     use vlk_ir::ir::semantics::mask;
     fn up_to_highest(bits: u64) -> u64 {
@@ -19,7 +19,7 @@ pub(super) fn demanded_bits(
             mask(64 - bits.leading_zeros())
         }
     }
-    fn walk(expr: &Expr, needed: u64, demand: &mut HashMap<u16, u64>, precise: bool) {
+    fn walk(expr: &Expr, needed: u64, demand: &mut FxHashMap<u16, u64>, precise: bool) {
         match expr {
             Expr::Reg { index, width } => {
                 *demand.entry(*index).or_insert(0) |= needed & mask(u32::from(*width));
@@ -92,9 +92,9 @@ pub(super) fn demanded_bits(
     // What an assignment or a φ needs of its operands is what its own uses
     // need of it, so the needs flow back from the uses until they settle.
     let precise = returns.is_some();
-    let mut demand: HashMap<u16, u64> = HashMap::new();
+    let mut demand: FxHashMap<u16, u64> = FxHashMap::default();
     loop {
-        let mut next: HashMap<u16, u64> = HashMap::new();
+        let mut next: FxHashMap<u16, u64> = FxHashMap::default();
         let positioned_statements = ssa.ir.blocks.iter().enumerate().flat_map(|(block, body)| {
             body.stmts
                 .iter()
@@ -180,7 +180,7 @@ pub(super) fn demanded_bits(
     }
 }
 
-fn private_store_demands(ir: &FunctionIr) -> Option<HashMap<(usize, usize), u64>> {
+fn private_store_demands(ir: &FunctionIr) -> Option<FxHashMap<(usize, usize), u64>> {
     let sp = vlk_arch::arch::stack_pointer(ir.isa);
     if crate::passes::memory::frame_address_escapes(ir, sp)
         || ir
@@ -285,11 +285,11 @@ fn private_store_demands(ir: &FunctionIr) -> Option<HashMap<(usize, usize), u64>
 
 /// The entry-register bits observed by effects and the requested result pieces.
 /// An empty result mask list keeps every returned bit observable.
-pub fn entry_demands(ir: &FunctionIr, returns: &[u64]) -> Option<HashMap<u16, u64>> {
+pub fn entry_demands(ir: &FunctionIr, returns: &[u64]) -> Option<FxHashMap<u16, u64>> {
     if ir.blocks.is_empty() {
         return None;
     }
-    let starts: HashSet<_> = ir.blocks.iter().map(|block| block.start).collect();
+    let starts: FxHashSet<_> = ir.blocks.iter().map(|block| block.start).collect();
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
         match stmt {
             Stmt::Unsupported { .. }
@@ -378,7 +378,7 @@ fn narrow_partial_writes_unchecked(ir: &mut FunctionIr) {
     let Some(mut ssa) = build(ir) else {
         return;
     };
-    let demand = demanded_bits(&ssa, None, &HashMap::new());
+    let demand = demanded_bits(&ssa, None, &FxHashMap::default());
     let mut changed = false;
     for stmt in ssa.ir.blocks.iter_mut().flat_map(|block| &mut block.stmts) {
         let Stmt::Assign { dest, value, .. } = stmt else {

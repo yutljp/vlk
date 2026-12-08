@@ -5,8 +5,9 @@ mod memory;
 mod runtime;
 mod syscalls;
 
+use rustc_hash::FxHashSet;
 use std::cell::RefCell;
-use std::collections::{BTreeMap, HashSet};
+use std::collections::BTreeMap;
 use std::rc::Rc;
 
 use crate::emulation::Memory;
@@ -1091,11 +1092,11 @@ impl State {
                 big_endian: false,
                 convention: &convention,
                 seed: 0,
-                registers: std::collections::HashMap::new(),
-                memory: std::collections::HashMap::new(),
+                registers: rustc_hash::FxHashMap::default(),
+                memory: rustc_hash::FxHashMap::default(),
                 calls: Vec::new(),
                 blocks: &[],
-                block_indices_by_address: std::collections::HashMap::new(),
+                block_indices_by_address: rustc_hash::FxHashMap::default(),
             };
             let concrete: Vec<(&Expr, u64)> = operands
                 .iter()
@@ -2267,7 +2268,7 @@ fn lift(program: &Program, address: u64) -> Result<Vec<Block>> {
     if size > 65536 {
         return Err(invalid("function code range exceeds 64 KiB"));
     }
-    match vlk_analysis::lift::lift_for_execution(program, address, size, &HashSet::new()) {
+    match vlk_analysis::lift::lift_for_execution(program, address, size, &FxHashSet::default()) {
         Ok(blocks) => Ok(blocks),
         Err(error) => Err(invalid(format!("cannot lift 0x{address:x}: {error}"))),
     }

@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use rustc_hash::FxHashMap;
 
 use vlk_ir::ir::{Expr, FunctionIr, Stmt};
 use vlk_types::types::Convention;
@@ -10,7 +10,7 @@ use crate::render::structure::Node;
 pub(in crate::render) fn trim(
     nodes: &mut [Node],
     ir: &FunctionIr,
-    strings: &HashMap<u64, &str>,
+    strings: &FxHashMap<u64, &str>,
 ) -> Vec<(Stmt, Stmt)> {
     let mut changed = Vec::new();
     if !ir.callee_named_arguments.is_empty() {
@@ -22,10 +22,10 @@ pub(in crate::render) fn trim(
 fn trim_sequence(
     nodes: &mut [Node],
     ir: &FunctionIr,
-    strings: &HashMap<u64, &str>,
+    strings: &FxHashMap<u64, &str>,
     changed: &mut Vec<(Stmt, Stmt)>,
 ) {
-    let mut held: HashMap<u16, u64> = HashMap::new();
+    let mut held: FxHashMap<u16, u64> = FxHashMap::default();
     for node in nodes {
         match node {
             Node::Stmt(stmt) => statement(stmt, ir, strings, &mut held, changed),
@@ -42,8 +42,8 @@ fn trim_sequence(
 fn statement(
     stmt: &mut Stmt,
     ir: &FunctionIr,
-    strings: &HashMap<u64, &str>,
-    held: &mut HashMap<u16, u64>,
+    strings: &FxHashMap<u64, &str>,
+    held: &mut FxHashMap<u16, u64>,
     changed: &mut Vec<(Stmt, Stmt)>,
 ) {
     let before = stmt.clone();
@@ -92,7 +92,7 @@ fn statement(
 
 #[cfg(test)]
 mod tests {
-    use std::collections::HashMap;
+    use rustc_hash::FxHashMap;
 
     use super::trim;
     use crate::render::structure::Node;
@@ -139,7 +139,8 @@ mod tests {
     fn a_call_keeps_what_the_format_of_its_own_path_reads() {
         let mut ir = FunctionIr::single_block(Isa::Mips32, Vec::new());
         ir.callee_named_arguments.insert(CALLEE, 1);
-        let strings = HashMap::from([(0x100, "no value"), (0x200, "%d of %s"), (0x300, "%lld")]);
+        let strings =
+            FxHashMap::from_iter([(0x100, "no value"), (0x200, "%d of %s"), (0x300, "%lld")]);
         let four = || {
             vec![
                 Expr::reg(70, 64),

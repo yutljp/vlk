@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use rustc_hash::FxHashSet;
 
 use vlk_ir::ir::cfg::{live_in, live_outs, opaque, successors};
 
@@ -73,8 +73,8 @@ fn fold(ir: &mut FunctionIr, frame_loads: FrameLoads) {
     let live_out = live_outs(ir, &live_in);
     let chained = chained(ir);
     let predecessors = vlk_ir::ir::cfg::predecessor_counts(ir);
-    let mut uses = std::collections::HashMap::<u16, usize>::new();
-    let mut definitions = std::collections::HashMap::<u16, usize>::new();
+    let mut uses = rustc_hash::FxHashMap::<u16, usize>::default();
+    let mut definitions = rustc_hash::FxHashMap::<u16, usize>::default();
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
         let (writes, reads) = statement_registers(stmt);
         for register in writes {
@@ -133,7 +133,7 @@ fn fold(ir: &mut FunctionIr, frame_loads: FrameLoads) {
                     .is_some_and(|ty| unsigned_integer(ty) && integer_value(&value, ir, &types, ty))
                 && !faults(&value)
             {
-                let mut sources = HashSet::new();
+                let mut sources = FxHashSet::default();
                 collect_reads(&value, &mut sources);
                 // Moving a local's read would also change its live range.
                 if sources.iter().all(|source| {
@@ -260,7 +260,7 @@ fn reader(
     def: (usize, usize),
     dest: u16,
     value: &Expr,
-    live_out: &[HashSet<u16>],
+    live_out: &[FxHashSet<u16>],
     frame_loads: FrameLoads,
 ) -> Option<(usize, usize)> {
     let sp = vlk_arch::arch::stack_pointer(ir.isa);
@@ -268,7 +268,7 @@ fn reader(
         return None;
     }
     let (mut block, index) = def;
-    let mut sources = HashSet::new();
+    let mut sources = FxHashSet::default();
     collect_reads(value, &mut sources);
     if expr_width(value).is_none()
         && !(matches!(value, Expr::Select { then, els, .. }

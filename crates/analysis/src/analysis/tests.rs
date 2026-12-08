@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use rustc_hash::FxHashSet;
 
 use vlk_base::target::Isa;
 use vlk_ir::ir::Stmt;
@@ -374,8 +374,8 @@ fn a_mips_function_whose_float_register_a_caller_reads_returns_a_float() {
 fn ends_through_pointer(code: Vec<u8>) -> Option<Stmt> {
     let size = code.len() as u64;
     let program = vlk_program::program::Program::new(Image::from_code(Isa::X86_64, 0, code));
-    let mut blocks = crate::lift::lift(&program, 0, size, &HashSet::new()).expect("lifts");
-    super::lifted::tail_calls_through_pointers(&mut blocks, &HashSet::new(), &program.image);
+    let mut blocks = crate::lift::lift(&program, 0, size, &FxHashSet::default()).expect("lifts");
+    super::lifted::tail_calls_through_pointers(&mut blocks, &FxHashSet::default(), &program.image);
     blocks[0].stmts.iter().rev().nth(1).cloned()
 }
 

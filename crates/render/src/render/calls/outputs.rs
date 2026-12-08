@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use rustc_hash::FxHashSet;
 
 use super::{expression, identity_output, only_word, return_type, scalar_fusion, scalar_output};
 use crate::render::expr::Ctx;
@@ -477,7 +477,7 @@ pub(in crate::render) fn render(call: &Stmt, ctx: &Ctx<'_>) -> String {
             .iter()
             .filter_map(|output| (scalar != Some(output)).then_some(output.register)),
     );
-    let mut destinations = HashSet::new();
+    let mut destinations = FxHashSet::default();
     if used.iter().all(|(_, output)| {
         output.dest.index >= VARIABLE_BASE
             && !ctx

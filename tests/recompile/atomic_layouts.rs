@@ -61,8 +61,8 @@ fn printed_atomic_layouts_preserve_adjacent_and_overlapping_fields() {
         }
     }
     let symbols = vlk::render::Symbols {
-        functions: [(callee, "atomic_callee".into())].into(),
-        function_returns: [(callee, CType::Void)].into(),
+        functions: [(callee, "atomic_callee".into())].into_iter().collect(),
+        function_returns: [(callee, CType::Void)].into_iter().collect(),
         ..Default::default()
     };
     let code = vlk::render::render(&ir, &[], &symbols, &[]);

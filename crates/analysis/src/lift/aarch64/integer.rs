@@ -346,7 +346,7 @@ pub(super) fn lift_conditional_compare(lifter: &mut Lifter, ops: [Operand; 4], s
     let earlier = match earlier {
         Test::Compare(cond, lhs, rhs)
             if {
-                let mut reads = std::collections::HashSet::new();
+                let mut reads = rustc_hash::FxHashSet::default();
                 vlk_ir::ir::visit::collect_reads(&lhs, &mut reads);
                 vlk_ir::ir::visit::collect_reads(&rhs, &mut reads);
                 reads

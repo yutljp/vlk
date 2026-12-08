@@ -344,7 +344,7 @@ fn name(image: &Image, target: u64) -> Option<String> {
 fn add_call_references(
     stmt: &Stmt,
     image: &Image,
-    values: &std::collections::HashMap<u16, Expr>,
+    values: &rustc_hash::FxHashMap<u16, Expr>,
     add: &mut impl FnMut(u64, Kind),
 ) {
     let Stmt::Call {

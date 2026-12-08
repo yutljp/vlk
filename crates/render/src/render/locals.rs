@@ -19,7 +19,7 @@ use storage::{
 };
 pub(super) use values::fold as fold_values;
 
-use std::collections::HashMap;
+use rustc_hash::FxHashMap;
 use vlk_arch::arch::stack_pointer;
 use vlk_types::types::unions::MemberIndex;
 
@@ -86,16 +86,16 @@ impl Local {
 }
 
 pub(crate) struct Locals {
-    pub(super) slots: HashMap<String, String>,
-    pub(super) parts: HashMap<String, String>,
-    pub(super) bounds: HashMap<String, String>,
-    pub(super) transfer_addresses: HashMap<String, (String, u64)>,
-    pub(super) widths: HashMap<String, u8>,
+    pub(super) slots: FxHashMap<String, String>,
+    pub(super) parts: FxHashMap<String, String>,
+    pub(super) bounds: FxHashMap<String, String>,
+    pub(super) transfer_addresses: FxHashMap<String, (String, u64)>,
+    pub(super) widths: FxHashMap<String, u8>,
     /// For a union member named at an address, the other members there,
     /// by width.
-    pub(super) views: HashMap<String, Vec<(u8, String)>>,
-    pub(super) parameter_addresses: HashMap<(String, u8), String>,
-    pub(super) parameter_reads: HashMap<(String, u8), super::expr::ParameterRead>,
+    pub(super) views: FxHashMap<String, Vec<(u8, String)>>,
+    pub(super) parameter_addresses: FxHashMap<(String, u8), String>,
+    pub(super) parameter_reads: FxHashMap<(String, u8), super::expr::ParameterRead>,
     pub(super) declarations: Vec<Local>,
     pub(super) caller_argument: Option<CallerArgument>,
 }
@@ -107,8 +107,8 @@ impl Locals {
         };
         let sp = stack_pointer(ir.isa);
         let frames = vlk_analysis::passes::frame_slots::block_entry_frame_offsets(ir, sp);
-        let mut starts = std::collections::HashSet::new();
-        let mut ends = std::collections::HashSet::new();
+        let mut starts = rustc_hash::FxHashSet::default();
+        let mut ends = rustc_hash::FxHashSet::default();
         for (position, block) in ir.blocks.iter().enumerate() {
             let mut frame = frames.get(position).copied().flatten();
             for (index, stmt) in block.stmts.iter().enumerate() {
@@ -213,45 +213,45 @@ pub(super) fn stack_locals_with_roles(
         results: 0,
         void_return: ir.ret_type == CType::Void,
         float_return: None,
-        names: HashMap::new(),
-        landing_pads: HashMap::new(),
-        strings: HashMap::new(),
-        slots: HashMap::new(),
-        parameter_addresses: HashMap::new(),
-        parameter_reads: HashMap::new(),
-        local_parts: HashMap::new(),
-        frame_bounds: HashMap::new(),
+        names: FxHashMap::default(),
+        landing_pads: FxHashMap::default(),
+        strings: FxHashMap::default(),
+        slots: FxHashMap::default(),
+        parameter_addresses: FxHashMap::default(),
+        parameter_reads: FxHashMap::default(),
+        local_parts: FxHashMap::default(),
+        frame_bounds: FxHashMap::default(),
         call_returns_used: Default::default(),
-        transfer_addresses: HashMap::new(),
-        frame_origins: HashMap::new(),
+        transfer_addresses: FxHashMap::default(),
+        frame_origins: FxHashMap::default(),
         frame_addresses: Vec::new(),
-        local_widths: HashMap::new(),
-        local_aggregates: HashMap::new(),
-        local_views: HashMap::new(),
-        local_element_types: HashMap::new(),
-        local_scaled: std::collections::HashSet::new(),
-        local_floats: HashMap::new(),
-        signed_locals: std::collections::HashSet::new(),
-        wide_parameters: std::collections::HashSet::new(),
+        local_widths: FxHashMap::default(),
+        local_aggregates: FxHashMap::default(),
+        local_views: FxHashMap::default(),
+        local_element_types: FxHashMap::default(),
+        local_scaled: rustc_hash::FxHashSet::default(),
+        local_floats: FxHashMap::default(),
+        signed_locals: rustc_hash::FxHashSet::default(),
+        wide_parameters: rustc_hash::FxHashSet::default(),
         symbols: &empty_symbols,
         globals: Default::default(),
         scaled_offsets: Default::default(),
         data_ranges: &[],
-        members: HashMap::new(),
-        member_views: HashMap::new(),
-        element_types: HashMap::new(),
-        plain_chars: std::collections::HashSet::new(),
-        arrays: HashMap::new(),
-        narrow_registers: std::collections::HashSet::new(),
-        floats: HashMap::new(),
-        readonly_floats: HashMap::new(),
-        scaled: std::collections::HashSet::new(),
+        members: FxHashMap::default(),
+        member_views: FxHashMap::default(),
+        element_types: FxHashMap::default(),
+        plain_chars: rustc_hash::FxHashSet::default(),
+        arrays: FxHashMap::default(),
+        narrow_registers: rustc_hash::FxHashSet::default(),
+        floats: FxHashMap::default(),
+        readonly_floats: FxHashMap::default(),
+        scaled: rustc_hash::FxHashSet::default(),
         returned: None,
-        declared: HashMap::new(),
-        pointer_types: HashMap::new(),
-        local_pointer_types: HashMap::new(),
+        declared: FxHashMap::default(),
+        pointer_types: FxHashMap::default(),
+        local_pointer_types: FxHashMap::default(),
         return_pointer_type: None,
-        value_bits: HashMap::new(),
+        value_bits: FxHashMap::default(),
         read_once: Default::default(),
         transfer_values: Default::default(),
         taken: Default::default(),
@@ -262,12 +262,12 @@ pub(super) fn stack_locals_with_roles(
     let (accesses, elements) = frame_accesses(ir, sp, frames);
     let mut reserved = super::naming::roles::reserved(ir, symbols);
     reserved.extend((0..accesses.len()).map(|index| format!("local_{index}")));
-    let mut slot_names: HashMap<i64, Local> = HashMap::new();
-    let mut rendered: HashMap<String, Option<i64>> = HashMap::new();
+    let mut slot_names: FxHashMap<i64, Local> = FxHashMap::default();
+    let mut rendered: FxHashMap<String, Option<i64>> = FxHashMap::default();
     // The slots some load extends with zeros below 32 bits, or takes as a
     // buffer, and those some load extends with its sign.
-    let mut zero_loads = std::collections::HashSet::new();
-    let mut sign_loads = std::collections::HashSet::new();
+    let mut zero_loads = rustc_hash::FxHashSet::default();
+    let mut sign_loads = rustc_hash::FxHashSet::default();
     for (slot, address, width, signed) in &accesses {
         let Some(slot) = slot else {
             continue;
@@ -321,14 +321,14 @@ pub(super) fn stack_locals_with_roles(
     debug::extend(ir, &mut slot_names);
     let extents = buffer_extents(ir, sp, symbols, &accesses);
     let indexed_extents = indexed::extents(ir, sp);
-    let buffers: std::collections::HashSet<i64> = accesses
+    let buffers: rustc_hash::FxHashSet<i64> = accesses
         .iter()
         .filter(|(_, _, width, _)| *width == 0)
         .filter_map(|(slot, ..)| *slot)
         .collect();
     // Buffers read at an index may reach one another, as the fields of an
     // array of records each indexed from their own address do.
-    let indexed: std::collections::HashSet<i64> = accesses
+    let indexed: rustc_hash::FxHashSet<i64> = accesses
         .iter()
         .filter(|(_, _, width, signed)| *width == 0 && *signed == Some(false))
         .filter_map(|(slot, ..)| *slot)
@@ -475,7 +475,7 @@ pub(super) fn stack_locals_with_roles(
         &mut slot_names,
         &mut reserved,
     );
-    let mut parts: HashMap<String, String> = rendered
+    let mut parts: FxHashMap<String, String> = rendered
         .iter()
         .filter_map(|(key, slot)| {
             let Some(slot) = slot else {
@@ -491,7 +491,7 @@ pub(super) fn stack_locals_with_roles(
             Some((key.clone(), local.byte_address(*slot)))
         })
         .collect();
-    let mut slots: HashMap<String, String> = rendered
+    let mut slots: FxHashMap<String, String> = rendered
         .iter()
         .filter_map(|(key, slot)| {
             let Some(slot) = slot else {
@@ -503,14 +503,14 @@ pub(super) fn stack_locals_with_roles(
                 .map(|local| (key.clone(), local.name.clone()))
         })
         .collect();
-    let mut widths: HashMap<String, u8> = slot_names
+    let mut widths: FxHashMap<String, u8> = slot_names
         .values()
         .map(|local| (local.name.clone(), local.width))
         .collect();
     name_fields(&mut slot_names);
     // An address names the field there, or the widest union member there,
     // whose other members of the same address are its views.
-    let mut views: HashMap<String, Vec<(u8, String)>> = HashMap::new();
+    let mut views: FxHashMap<String, Vec<(u8, String)>> = FxHashMap::default();
     for (key, slot) in &rendered {
         let Some(slot) = slot else { continue };
         let outer = enclosing_slots.get(slot).copied().unwrap_or(*slot);
@@ -568,12 +568,12 @@ pub(super) fn stack_locals_with_roles(
         };
         parts.insert(key.clone(), address);
     }
-    let mut parameter_reads = HashMap::new();
+    let mut parameter_reads = FxHashMap::default();
     let parameter_addresses =
         scalar_parameter_addresses(ir, &argument_accesses, &base, &mut parameter_reads);
-    let mut origins: HashMap<String, Option<i64>> = HashMap::new();
-    let mut part_origins: HashMap<String, Option<i64>> = HashMap::new();
-    let mut access_widths: HashMap<String, Vec<u8>> = HashMap::new();
+    let mut origins: FxHashMap<String, Option<i64>> = FxHashMap::default();
+    let mut part_origins: FxHashMap<String, Option<i64>> = FxHashMap::default();
+    let mut access_widths: FxHashMap<String, Vec<u8>> = FxHashMap::default();
     for (address, slot, width) in &argument_accesses {
         let key = render_expr(address, &base);
         // A register-valued address consults parts, but not whole-slot names.
@@ -601,7 +601,7 @@ pub(super) fn stack_locals_with_roles(
             parts.remove(key);
         }
     }
-    let mut bounds = HashMap::new();
+    let mut bounds = FxHashMap::default();
     // A boundary used only as an address can be one past an existing object.
     for (address, slot, width) in &argument_accesses {
         let Some(slot) = slot else { continue };
@@ -639,7 +639,7 @@ pub(super) fn stack_locals_with_roles(
             parts.insert(key, address);
         }
     }
-    let mut bindings: HashMap<String, Option<(String, u8)>> = HashMap::new();
+    let mut bindings: FxHashMap<String, Option<(String, u8)>> = FxHashMap::default();
     for (address, slot, width) in &argument_accesses {
         if *width == 0 {
             continue;
@@ -774,10 +774,10 @@ fn scalar_parameter_addresses(
     ir: &FunctionIr,
     accesses: &[(Expr, Option<i64>, u8)],
     ctx: &Ctx<'_>,
-    reads: &mut HashMap<(String, u8), super::expr::ParameterRead>,
-) -> HashMap<(String, u8), String> {
+    reads: &mut FxHashMap<(String, u8), super::expr::ParameterRead>,
+) -> FxHashMap<(String, u8), String> {
     type Source = (String, Option<super::expr::ParameterRead>);
-    let mut addresses: HashMap<(String, u8), Option<Source>> = HashMap::new();
+    let mut addresses: FxHashMap<(String, u8), Option<Source>> = FxHashMap::default();
     for (addr, slot, width) in accesses {
         let source = (|| {
             if !matches!(*width, 1 | 2 | 4 | 8) {
@@ -828,7 +828,7 @@ fn scalar_parameter_addresses(
             *entry = None;
         }
     }
-    let mut result = HashMap::new();
+    let mut result = FxHashMap::default();
     for (key, source) in addresses {
         let Some((address, read)) = source else {
             continue;
@@ -869,7 +869,11 @@ fn slot_types(
     frames: &[Option<i64>],
     variables: &std::collections::BTreeMap<u16, CType>,
     symbols: &super::Symbols,
-) -> (HashMap<i64, CType>, HashMap<i64, bool>, HashMap<i64, i64>) {
+) -> (
+    FxHashMap<i64, CType>,
+    FxHashMap<i64, bool>,
+    FxHashMap<i64, i64>,
+) {
     let typed = |index: u16| -> Option<CType> {
         let Some(ty) = variables.get(&index).cloned().or_else(|| {
             ir.params
@@ -888,11 +892,11 @@ fn slot_types(
         strong: Vec::new(),
         weak: Vec::new(),
         signs: Vec::new(),
-        integer_uses: std::collections::HashSet::new(),
-        offsets: std::collections::HashSet::new(),
+        integer_uses: rustc_hash::FxHashSet::default(),
+        offsets: rustc_hash::FxHashSet::default(),
     };
-    let mut points_to: HashMap<i64, Option<i64>> = HashMap::new();
-    let mut constant_slots = std::collections::HashSet::new();
+    let mut points_to: FxHashMap<i64, Option<i64>> = FxHashMap::default();
+    let mut constant_slots = rustc_hash::FxHashSet::default();
     let literal_offsets = vlk_analysis::analysis::variables::literal_offsets(ir);
     for (position, block) in ir.blocks.iter().enumerate() {
         let Some(frame) = frames[position] else {
@@ -1042,7 +1046,7 @@ fn slot_types(
         }
     }
     let settle = |evidence: Vec<(i64, CType)>| {
-        let mut found: HashMap<i64, Option<CType>> = HashMap::new();
+        let mut found: FxHashMap<i64, Option<CType>> = FxHashMap::default();
         for (slot, ty) in evidence {
             match found.get_mut(&slot) {
                 None => {
@@ -1059,7 +1063,7 @@ fn slot_types(
     };
     let strong = settle(std::mem::take(&mut walk.strong));
     let weak = settle(std::mem::take(&mut walk.weak));
-    let mut types: HashMap<i64, CType> = weak
+    let mut types: FxHashMap<i64, CType> = weak
         .into_iter()
         .filter_map(|(slot, ty)| ty.map(|ty| (slot, ty)))
         .collect();
@@ -1081,7 +1085,7 @@ fn slot_types(
     }
     constant_slots.retain(|slot| walk.offsets.contains(slot));
     types.retain(|slot, ty| !constant_slots.contains(slot) || !ty.is_pointer());
-    let mut signs: HashMap<i64, bool> = HashMap::new();
+    let mut signs: FxHashMap<i64, bool> = FxHashMap::default();
     for (slot, signed) in walk.signs {
         *signs.entry(slot).or_insert(signed) |= signed;
     }
@@ -1100,9 +1104,9 @@ struct Walk {
     weak: Vec<(i64, CType)>,
     /// The slots signed (`true`) and unsigned operations read.
     signs: Vec<(i64, bool)>,
-    integer_uses: std::collections::HashSet<i64>,
+    integer_uses: rustc_hash::FxHashSet<i64>,
     /// Offset arithmetic outside a memory address reads a spilled pointer as an integer.
-    offsets: std::collections::HashSet<i64>,
+    offsets: rustc_hash::FxHashSet<i64>,
 }
 
 impl Walk {
@@ -1280,7 +1284,7 @@ pub(super) fn bind_return_slot(ir: &FunctionIr, provider: &str, ctx: &mut Ctx<'_
             (address, key, slot, width)
         })
         .collect();
-    let mut origins = HashMap::new();
+    let mut origins = FxHashMap::default();
     for (_, key, slot, _) in &accesses {
         let origin = origins.entry(key.clone()).or_insert(*slot);
         if *origin != *slot {

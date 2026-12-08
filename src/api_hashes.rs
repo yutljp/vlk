@@ -1,4 +1,4 @@
-use std::collections::{HashMap, HashSet};
+use rustc_hash::{FxHashMap, FxHashSet};
 use std::time::Instant;
 
 use serde::Serialize;
@@ -37,15 +37,15 @@ pub struct ApiHash {
 }
 
 struct Flow<'a> {
-    assignments: HashMap<u16, (&'a Expr, u8)>,
-    calls: HashMap<u16, (u64, &'a [Expr])>,
+    assignments: FxHashMap<u16, (&'a Expr, u8)>,
+    calls: FxHashMap<u16, (u64, &'a [Expr])>,
 }
 
 impl<'a> Flow<'a> {
     fn new(ssa: &'a Ssa) -> Self {
         let mut flow = Self {
-            assignments: HashMap::new(),
-            calls: HashMap::new(),
+            assignments: FxHashMap::default(),
+            calls: FxHashMap::default(),
         };
         for stmt in ssa.ir.blocks.iter().flat_map(|block| &block.stmts) {
             match stmt {
@@ -162,7 +162,7 @@ impl<'a> Flow<'a> {
 
     fn loaded(&self, value: &Expr, node_limit: usize) -> bool {
         let mut pending = vec![value];
-        let mut visited = HashSet::new();
+        let mut visited = FxHashSet::default();
         for _ in 0..node_limit {
             let Some(value) = pending.pop() else {
                 return false;
@@ -586,7 +586,7 @@ fn raw_call_arguments(
         program,
         caller.addr,
         function.size.unwrap_or(caller.size),
-        &HashSet::new(),
+        &FxHashSet::default(),
         &summaries,
     ) else {
         return None;
@@ -608,8 +608,8 @@ fn raw_call_arguments(
             if found.is_some() {
                 return None;
             }
-            let mut assignments = HashMap::new();
-            let mut stores: HashMap<i64, (u8, Option<u64>)> = HashMap::new();
+            let mut assignments = FxHashMap::default();
+            let mut stores: FxHashMap<i64, (u8, Option<u64>)> = FxHashMap::default();
             let sp = crate::arch::stack_pointer(caller.isa);
             for earlier in &block.stmts[..position] {
                 match earlier {
@@ -622,7 +622,7 @@ fn raw_call_arguments(
                         if let Some(offset) = crate::passes::frame_slots::frame_slot(addr, 0, sp) {
                             let flow = Flow {
                                 assignments: assignments.clone(),
-                                calls: HashMap::new(),
+                                calls: FxHashMap::default(),
                             };
                             let constant = flow.constant(value, &mut 128);
                             stores.insert(offset, (*width, constant));
@@ -633,7 +633,7 @@ fn raw_call_arguments(
             }
             let flow = Flow {
                 assignments,
-                calls: HashMap::new(),
+                calls: FxHashMap::default(),
             };
             let mut values = Vec::with_capacity(arguments.len());
             for (argument_index, argument) in arguments.iter().enumerate() {
@@ -661,7 +661,7 @@ fn constant_stack_argument(
     offset: i64,
     position: usize,
     callee: &FunctionIr,
-    stores: &HashMap<i64, (u8, Option<u64>)>,
+    stores: &FxHashMap<i64, (u8, Option<u64>)>,
 ) -> Option<u64> {
     let Some(parameter) = callee
         .stack_params
@@ -1002,8 +1002,8 @@ mod tests {
     fn constant_arguments_keep_read_widths_and_masks() {
         let value = Expr::Const(0x1234_5678_9abc_def0);
         let flow = Flow {
-            assignments: HashMap::from([(1, (&value, 64))]),
-            calls: HashMap::new(),
+            assignments: FxHashMap::from_iter([(1, (&value, 64))]),
+            calls: FxHashMap::default(),
         };
         for (width, expected) in [
             (8, 0xf0),
@@ -1020,16 +1020,16 @@ mod tests {
         assert_eq!(flow.constant(&masked, &mut 128), Some(0xf0));
         assert_eq!(flow.constant(&masked, &mut 0), None);
         let flow = Flow {
-            assignments: HashMap::from([(1, (&value, 32))]),
-            calls: HashMap::new(),
+            assignments: FxHashMap::from_iter([(1, (&value, 32))]),
+            calls: FxHashMap::default(),
         };
         assert_eq!(
             flow.constant(&Expr::reg(1, 64), &mut 128),
             Some(0x9abc_def0)
         );
         let flow = Flow {
-            assignments: HashMap::from([(1, (&value, 16))]),
-            calls: HashMap::new(),
+            assignments: FxHashMap::from_iter([(1, (&value, 16))]),
+            calls: FxHashMap::default(),
         };
         assert_eq!(flow.constant(&Expr::reg(1, 64), &mut 128), None);
         assert_eq!(flow.constant(&Expr::reg(1, 16), &mut 128), Some(0xdef0));
@@ -1039,8 +1039,8 @@ mod tests {
     fn cyclic_assignments_do_not_produce_a_constant_or_load() {
         let value = Expr::reg(1, 64);
         let flow = Flow {
-            assignments: HashMap::from([(1, (&value, 64))]),
-            calls: HashMap::new(),
+            assignments: FxHashMap::from_iter([(1, (&value, 64))]),
+            calls: FxHashMap::default(),
         };
         assert_eq!(flow.constant(&value, &mut 128), None);
         assert!(!flow.loaded(&value, 128));
@@ -1056,20 +1056,20 @@ mod tests {
             ty: CType::U32,
             position: 6,
         });
-        let stores = HashMap::from([(0, (4, Some(0x7c9c_7b11)))]);
+        let stores = FxHashMap::from_iter([(0, (4, Some(0x7c9c_7b11)))]);
         assert_eq!(
             constant_stack_argument(0, 6, &callee, &stores),
             Some(0x7c9c_7b11)
         );
 
         callee.stack_params[0].ty = CType::I32;
-        let stores = HashMap::from([(0, (4, Some(0x8000_0000)))]);
+        let stores = FxHashMap::from_iter([(0, (4, Some(0x8000_0000)))]);
         assert_eq!(
             constant_stack_argument(0, 6, &callee, &stores),
             Some(0xffff_ffff_8000_0000)
         );
 
-        let stores = HashMap::from([(0, (2, Some(0x7b11)))]);
+        let stores = FxHashMap::from_iter([(0, (2, Some(0x7b11)))]);
         assert_eq!(constant_stack_argument(0, 6, &callee, &stores), None);
     }
 }

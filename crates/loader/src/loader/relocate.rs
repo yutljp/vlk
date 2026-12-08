@@ -1,5 +1,5 @@
+use rustc_hash::FxHashMap;
 use std::borrow::Cow;
-use std::collections::HashMap;
 
 use object::read::{File as ObjFile, Object, ObjectSection, ObjectSymbol, ObjectSymbolTable};
 use object::{RelocationFlags, RelocationKind, RelocationTarget, SectionIndex, SectionKind};
@@ -7,8 +7,8 @@ use object::{RelocationFlags, RelocationKind, RelocationTarget, SectionIndex, Se
 /// Base addresses for the sections of an ELF or COFF relocatable object,
 /// whose sections all start at zero: the allocated sections follow one another
 /// in file order, each at its alignment. Other files keep their addresses.
-pub(super) fn layout(file: &ObjFile) -> HashMap<SectionIndex, u64> {
-    let mut bases = HashMap::new();
+pub(super) fn layout(file: &ObjFile) -> FxHashMap<SectionIndex, u64> {
+    let mut bases = FxHashMap::default();
     let relocatable = file.kind() == object::ObjectKind::Relocatable
         && matches!(
             file.format(),
@@ -64,7 +64,7 @@ pub(super) fn allocated<'data>(section: &impl ObjectSection<'data>) -> bool {
 
 pub(super) fn symbol_address<'data>(
     symbol: &impl ObjectSymbol<'data>,
-    bases: &HashMap<SectionIndex, u64>,
+    bases: &FxHashMap<SectionIndex, u64>,
 ) -> u64 {
     let base = symbol
         .section_index()
@@ -77,8 +77,8 @@ pub(super) fn symbol_address<'data>(
 /// Where each RISC-V instruction that holds the high part of a pc-relative
 /// address points, by the instruction's address. A relocation for the low
 /// part names that instruction, not the target.
-fn riscv_high_parts(file: &ObjFile, bases: &HashMap<SectionIndex, u64>) -> HashMap<u64, u64> {
-    let mut high_parts = HashMap::new();
+fn riscv_high_parts(file: &ObjFile, bases: &FxHashMap<SectionIndex, u64>) -> FxHashMap<u64, u64> {
+    let mut high_parts = FxHashMap::default();
     for section in file.sections() {
         let Some(base) = bases.get(&section.index()) else {
             continue;
@@ -110,7 +110,11 @@ fn riscv_high_parts(file: &ObjFile, bases: &HashMap<SectionIndex, u64>) -> HashM
 
 /// A relocation against an undefined symbol, or of a kind this does not model, leaves
 /// its place as the object has it.
-pub(super) fn apply(file: &ObjFile, bases: &HashMap<SectionIndex, u64>, bytes: &mut Cow<'_, [u8]>) {
+pub(super) fn apply(
+    file: &ObjFile,
+    bases: &FxHashMap<SectionIndex, u64>,
+    bytes: &mut Cow<'_, [u8]>,
+) {
     // Debug information is not loaded: it and the offsets into it start at
     // zero.
     let debug = |index: SectionIndex| {
@@ -124,7 +128,7 @@ pub(super) fn apply(file: &ObjFile, bases: &HashMap<SectionIndex, u64>, bytes: &
     let high_parts = if riscv {
         riscv_high_parts(file, bases)
     } else {
-        HashMap::new()
+        FxHashMap::default()
     };
     for section in file.sections() {
         let base = match bases.get(&section.index()) {
@@ -180,7 +184,7 @@ pub(super) fn apply(file: &ObjFile, bases: &HashMap<SectionIndex, u64>, bytes: &
 
 pub(super) fn end_of_sections(
     file: &ObjFile,
-    bases: &HashMap<SectionIndex, u64>,
+    bases: &FxHashMap<SectionIndex, u64>,
     alignment: u64,
 ) -> Option<u64> {
     file.sections()
@@ -211,7 +215,7 @@ pub(super) struct MipsTable {
 /// half's addend with it, from the relocation that follows.
 pub(super) fn apply_mips(
     file: &ObjFile,
-    bases: &HashMap<SectionIndex, u64>,
+    bases: &FxHashMap<SectionIndex, u64>,
     bytes: &mut Cow<'_, [u8]>,
 ) -> Option<MipsTable> {
     use object::elf::{
@@ -228,8 +232,8 @@ pub(super) fn apply_mips(
         return None;
     };
     let mut entries: Vec<u64> = Vec::new();
-    let mut pages: HashMap<u64, usize> = HashMap::new();
-    let mut symbols: HashMap<object::SymbolIndex, usize> = HashMap::new();
+    let mut pages: FxHashMap<u64, usize> = FxHashMap::default();
+    let mut symbols: FxHashMap<object::SymbolIndex, usize> = FxHashMap::default();
     let mut imports = Vec::new();
     let mut outside_calls = Vec::new();
     let displacement = |index: usize| (index as i64 * 4 - 0x7ff0) as u32 & 0xffff;
@@ -564,7 +568,7 @@ fn patch_riscv(
     pc: u64,
     value: u64,
     r_type: object::elf::RelocationType,
-    high_parts: &HashMap<u64, u64>,
+    high_parts: &FxHashMap<u64, u64>,
 ) {
     use object::elf;
     let relative = value.wrapping_sub(pc);

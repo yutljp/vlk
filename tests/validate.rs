@@ -308,7 +308,8 @@ impl Kept {
             Verdict::Proved
                 if !was_proved
                     && (undecided.contains_key(&hex(key))
-                        || seconds.is_some_and(|seconds| elapsed * 2.0 >= seconds as f64)) =>
+                        || seconds
+                            .is_some_and(|seconds| elapsed * SLOWER as f64 >= seconds as f64)) =>
             {
                 Some(proved_mark(&hex(key)))
             }
@@ -354,16 +355,21 @@ fn carried<'a>(
     undecided
 }
 
-/// The time a check gets: twice the run's when an earlier run proved it in much of
-/// that, so that a slower machine proves it too.
+/// How many times longer one machine of the workflow may take for a check than
+/// another. Of 3,630 checks of twenty seconds or more, a second run took between
+/// 0.50 and 1.86 times the first run's time.
+const SLOWER: u64 = 4;
+
+/// The time a check gets: `SLOWER` times the run's when an earlier run proved it
+/// in at least one part in `SLOWER` of that, so that a slower machine proves it too.
 fn allowed(seconds: Option<u64>, marked: bool) -> Option<u64> {
-    seconds.map(|seconds| if marked { 2 * seconds } else { seconds })
+    seconds.map(|seconds| if marked { SLOWER * seconds } else { seconds })
 }
 
 #[test]
-fn a_check_proved_near_the_limit_gets_twice_the_time() {
+fn a_check_proved_near_the_limit_gets_more_time() {
     assert_eq!(allowed(Some(60), false), Some(60));
-    assert_eq!(allowed(Some(60), true), Some(120));
+    assert_eq!(allowed(Some(60), true), Some(240));
     assert_eq!(allowed(None, true), None);
 }
 

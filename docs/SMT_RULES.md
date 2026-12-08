@@ -167,11 +167,18 @@ limit and proved nothing, and such checks were two fifths of the checking time o
 fixture measured without kept answers. `VLK_VALIDATE_RETRY=1` checks them again, as a run of the workflow started by hand
 does; that is the run to make after a change meant to decide more of them.
 
-A check that takes close to the time limit is proved by one run and left undecided by another. A
-check proved in half the time limit or more is therefore marked in the same file, and a marked
-check is always run, with twice the time limit: between two runs of the same checks on the
-workflow's machines, a quarter of those proved in half the limit or more ran out of it. One that ran out of time the first time it was seen stays undecided until a
-run checks the undecided ones again.
+A check that takes close to the time limit is proved by one run and left undecided by another:
+between two runs of the same checks on the workflow's machines, a check of twenty seconds or more
+took between 0.50 and 1.86 times as long the second time. A check proved in a quarter of the time
+limit or more is therefore marked in the same file, and a marked check is always run, with four
+times the time limit. With twice the limit and marks from half of it, no check proved by one run
+was left undecided by the next in two runs, 278 of them passing the unmarked limit in the second;
+the factor of four covers the slowest machine seen against the fastest. One that ran out of time
+the first time it was seen stays undecided until a run checks the undecided ones again.
+
+The limit stays one of elapsed time. z3 counts the work of a query, the same on every machine, but
+a limit on that count does not bound the time: among the checks of thirty seconds or more, a second
+of a check was between 0.03 and 7.5 million units.
 
 The [Validate workflow](../.github/workflows/validate.yml) gathers the answers of all its jobs
 into one store when a run ends, and every job of the next run reads it from

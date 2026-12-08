@@ -46,6 +46,10 @@ BIN=target/release/vlk bash tests/scripts/ladder.sh
 - **Recompilation.** The printed C of each test function is compiled and run, and its register
   results and memory effects are compared with the IR interpreter. Every `differ` count in
   `tests/golden/recompile.txt` and `tests/golden/recompile_memory.txt` must be 0.
+- **Running against the source.** The functions of
+  [functions.c](../tests/cases/source_functions/functions.c), built for x86-64 and AArch64 with
+  and without optimization, are decompiled, compiled again and run beside the source on the same
+  arguments; results and written buffers must match.
 - **Compiling every function.** A check compiles the printed C of every function in every test
   binary together with the standard headers. It is split into four tests,
   `every_fixture_function_compiles_0` to `_3`, so that CI runs the parts on different jobs.

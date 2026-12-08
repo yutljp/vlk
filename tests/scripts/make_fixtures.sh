@@ -200,6 +200,7 @@ PATH="$LLVM21:$PATH" sh tests/scripts/make_string_function_fixtures.sh
 PATH="$LLVM21:$PATH" bash tests/scripts/make_upx_fixtures.sh tests/data/upx
 
 PATH="$LLVM23:$PATH" bash tests/scripts/make_i386_fixtures.sh
+PATH="$LLVM23:$PATH" sh tests/scripts/make_source_function_fixtures.sh
 PATH="$LLVM23:$PATH" bash tests/scripts/make_pe_fixtures.sh
 PATH="$LLVM23:$PATH" sh tests/scripts/make_arm32_fixtures.sh
 PATH="$LLVM23:$PATH" sh tests/scripts/make_mips32_fixtures.sh

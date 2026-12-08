@@ -98,6 +98,8 @@ mod scaled_registers;
     reason = "Test bodies are called by root test entry points to preserve their names."
 )]
 mod short_circuit;
+#[path = "recompile/source_functions.rs"]
+mod source_functions;
 #[path = "recompile/stack_arrays.rs"]
 mod stack_arrays;
 #[path = "recompile/switches.rs"]

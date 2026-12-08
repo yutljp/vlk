@@ -207,11 +207,11 @@ fn labs_value @ 0x112b8 (size 10)
 == 0x112c2 mul_high
 -- decompile
 /* vlk pseudo-C: mul_high @ 0x112c2 */
-int64_t mul_high(int64_t a0, int64_t a1) {
-    return ((unsigned __int128)(uint64_t)a1 * (uint64_t)a0) >> 64;
+uint64_t mul_high(uint64_t a0, uint64_t a1) {
+    return ((unsigned __int128)a1 * a0) >> 64;
 }
 -- signature
-int64_t (int64_t a0, int64_t a1)
+uint64_t (uint64_t a0, uint64_t a1)
 -- references
 
 -- ir

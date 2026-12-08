@@ -264,12 +264,12 @@ fn smod10 @ 0x11470 (size 32)
 == 0x11490 lmod10
 -- decompile
 /* vlk pseudo-C: lmod10 @ 0x11490 */
-int64_t lmod10(uint64_t a0) {
-    int64_t v1 = ((__int128)(int64_t)a0 * 0x6666666666666667) >> 64;
+int64_t lmod10(int64_t a0) {
+    int64_t v1 = ((__int128)a0 * 0x6666666666666667) >> 64;
     return a0 - ((v1 >> 2) + ((uint64_t)v1 >> 63)) * 10;
 }
 -- signature
-int64_t (uint64_t a0)
+int64_t (int64_t a0)
 -- references
 
 -- ir
@@ -421,13 +421,13 @@ fn lnegate @ 0x11504 (size 6)
 == 0x1150a lmod3
 -- decompile
 /* vlk pseudo-C: lmod3 @ 0x1150a */
-int64_t lmod3(uint64_t a0) {
-    uint64_t v1 = ((__int128)(int64_t)a0 * 0x5555555555555556) >> 64;
+int64_t lmod3(int64_t a0) {
+    uint64_t v1 = ((__int128)a0 * 0x5555555555555556) >> 64;
     uint64_t v4 = v1 + (v1 >> 63);
     return a0 - v4 - (v4 << 1);
 }
 -- signature
-int64_t (uint64_t a0)
+int64_t (int64_t a0)
 -- references
 
 -- ir

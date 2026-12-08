@@ -190,8 +190,8 @@ impl SignEvidence {
                     }
                 }
                 match op {
-                    BinOp::DivS | BinOp::ModS => self.note(true, &[lhs, rhs]),
-                    BinOp::DivU | BinOp::ModU => self.note(false, &[lhs, rhs]),
+                    BinOp::DivS | BinOp::ModS | BinOp::MulHighS => self.note(true, &[lhs, rhs]),
+                    BinOp::DivU | BinOp::ModU | BinOp::MulHigh => self.note(false, &[lhs, rhs]),
                     BinOp::Sar => self.note(true, &[lhs]),
                     // Shifting the top bit down tests the sign.
                     BinOp::Shr

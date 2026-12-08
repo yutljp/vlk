@@ -241,7 +241,7 @@ fn labs_value @ 0x210424 (size 64)
 -- decompile
 /* vlk pseudo-C: mul_high @ 0x210464 */
 unsigned long long mul_high(unsigned long long a, unsigned long long b) {
-    return 0 * b + a * 0 + (uint64_t)(((unsigned __int128)a * b) >> 64);
+    return ((unsigned __int128)a * b) >> 64;
 }
 -- signature
 unsigned long long (unsigned long long a, unsigned long long b)
@@ -250,6 +250,6 @@ unsigned long long (unsigned long long a, unsigned long long b)
 -- ir
 fn mul_high @ 0x210464 (size 52)
   blk0 @ 0x210464:
-    ret (((#0x0 * x1) + (x0 * #0x0)) + (x0 hi128 x1))
+    ret (x0 hi128 x1)
 -- card
 {"addr":"0x210464","approxTokens":174,"blocks":1,"hardReasons":[],"name":"mul_high","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":52,"unsupported":0}

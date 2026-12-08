@@ -12,7 +12,7 @@
 #   takes an argument that is no integer: 196
 #   takes arguments on the stack: 231
 # runs left out:
-#   reaches memory no page can map: 1051
+#   reaches memory no page can map: 1048
 #   reads a register that is not a parameter: 2239
 #   step limit: 2649
 #   switch without a matching case: 72
@@ -21,7 +21,7 @@
 # arm32/arith_mixed.arm.O2.elf: 4 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
 # arm32/arith_mixed.thumb.O0.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (22 runs), 0 differ
 # arm32/arith_mixed.thumb.O2.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (22 runs), 0 differ
-# arm32/control.arm.O0.elf: 7 functions, 5 qualify, 5 compile, 0 do not, 5 compared (51 runs), 0 differ
+# arm32/control.arm.O0.elf: 7 functions, 5 qualify, 5 compile, 0 do not, 5 compared (54 runs), 0 differ
 # arm32/control.arm.O2.elf: 7 functions, 3 qualify, 3 compile, 0 do not, 3 compared (31 runs), 0 differ
 # arm32/control.thumb.O0.elf: 7 functions, 6 qualify, 6 compile, 0 do not, 6 compared (66 runs), 0 differ
 # arm32/control.thumb.O2.elf: 7 functions, 4 qualify, 4 compile, 0 do not, 4 compared (44 runs), 0 differ

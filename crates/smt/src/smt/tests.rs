@@ -230,6 +230,20 @@ fn constructors_and_simplification_are_equivalent() {
                 64,
             );
         }
+        for (name, zero_first) in [("zero first", true), ("zero last", false)] {
+            let divided = raw_bin(BinOp::DivU, x.clone(), y.clone());
+            let (a, b) = if zero_first {
+                (c(0), divided)
+            } else {
+                (divided, c(0))
+            };
+            proofs.expression(
+                format!("keep division/{bits}/{name}"),
+                &raw_bin(BinOp::Mul, a.clone(), b.clone()),
+                &Expr::bin(BinOp::Mul, a, b),
+                64,
+            );
+        }
         for op in [
             BinOp::Add,
             BinOp::Sub,

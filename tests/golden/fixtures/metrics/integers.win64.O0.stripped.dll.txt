@@ -234,11 +234,11 @@ fn <unnamed> @ 0x1800011b0 (size 35)
 == 0x1800011e0 -
 -- decompile
 /* vlk pseudo-C: sub_1800011e0 @ 0x1800011e0 */
-int64_t sub_1800011e0(int64_t a0, int64_t a1) {
-    return ((unsigned __int128)(uint64_t)a0 * (uint64_t)a1) >> 64;
+uint64_t sub_1800011e0(uint64_t a0, uint64_t a1) {
+    return ((unsigned __int128)a0 * a1) >> 64;
 }
 -- signature
-int64_t (int64_t a0, int64_t a1)
+uint64_t (uint64_t a0, uint64_t a1)
 -- references
 
 -- ir

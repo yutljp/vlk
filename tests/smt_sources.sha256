@@ -117,7 +117,7 @@ c20fb33f9b497d99de05fcaa000e9512b312bc1c6406ca14e8de9f590224ad53  crates/eval/sr
 13832bb78c79f124ccf50839e050b00c6789f23063a5702ed3d9a63f4d91b0b3  crates/eval/src/eval/symbolic/libc.rs	fn integer_overflow(
 e9159f253635c2a240d81f23f05ab61aa9d0862e46c32879f4c1b667d36c661f  crates/eval/src/eval/symbolic/memory.rs	fn table_value(
 4ba3d38f4a759549bcf90b0ce933e6b27457e63240c5cc4dfb8b054798d314a8  crates/eval/src/eval/symbolic/runtime.rs	fn next_word(
-dbbb366270a2b708d8aa8f4a620b22f73c2a281d94380c5dd587b7b997780611  crates/ir/src/ir/mod.rs	pub fn bin(
+5a63e269315fbc87e77d7a9bae651ad1b575e5da7d1a82b7d4ddd052a5c0661c  crates/ir/src/ir/mod.rs	pub fn bin(
 f3114559f0c892325d77092de0ced3ddc48d204a92a7572cebf81beec25a5750  crates/ir/src/ir/semantics.rs	pub fn fold(
 29dfa59a046d778499a990e755cdfb9178863fd620857a755e5f89084bcddb2b  crates/ir/src/ir/visit.rs	pub fn substitute_values(
 12082a43c6bcc0443a3120923c9416cb9a14b567929f9765fb6ad1a96736d65c  crates/ir/src/ir/visit.rs	pub fn sum_terms

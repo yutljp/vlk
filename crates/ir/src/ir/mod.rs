@@ -501,6 +501,13 @@ impl Expr {
         if op == BinOp::Mul && matches!(rhs, Expr::Const(1)) {
             return lhs;
         }
+        if op == BinOp::Mul
+            && let (Expr::Const(0), other) | (other, Expr::Const(0)) = (&lhs, &rhs)
+            && !crate::ir::visit::reads_memory(other)
+            && !crate::ir::visit::faults(other)
+        {
+            return Expr::Const(0);
+        }
         if op == BinOp::And
             && matches!(rhs, Expr::Const(0xffff_ffff))
             && matches!(
@@ -1264,6 +1271,33 @@ mod tests {
         };
         assert_eq!(Expr::bin(BinOp::And, reg.clone(), reg.clone()), reg);
         assert_eq!(Expr::bin(BinOp::Or, reg.clone(), reg.clone()), reg);
+    }
+
+    #[test]
+    fn a_product_with_zero_is_zero_unless_the_other_factor_may_fault() {
+        let reg = Expr::reg(1, 32);
+        assert_eq!(
+            Expr::bin(BinOp::Mul, Expr::Const(0), reg.clone()),
+            Expr::Const(0)
+        );
+        assert_eq!(
+            Expr::bin(BinOp::Mul, reg.clone(), Expr::Const(0)),
+            Expr::Const(0)
+        );
+        let divided = Expr::bin(BinOp::DivU, reg.clone(), Expr::reg(2, 32));
+        assert!(matches!(
+            Expr::bin(BinOp::Mul, divided, Expr::Const(0)),
+            Expr::Bin { .. }
+        ));
+        let loaded = Expr::Load {
+            addr: Box::new(reg),
+            width: 4,
+            signed: false,
+        };
+        assert!(matches!(
+            Expr::bin(BinOp::Mul, Expr::Const(0), loaded),
+            Expr::Bin { .. }
+        ));
     }
 
     #[test]

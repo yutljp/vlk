@@ -809,7 +809,7 @@ fn sysv_unknown_imports_supply_the_variadic_vector_count() {
     )];
     recover(&crate::program::Program::new(image), &mut functions);
     let symbols = Symbols {
-        functions: [(0x5000, "external_count".into())].into(),
+        functions: [(0x5000, "external_count".into())].into_iter().collect(),
         import_parameters: functions[0].import_parameters.clone().into_iter().collect(),
         ..Default::default()
     };

@@ -892,7 +892,8 @@ mod tests {
                 ("ix".to_owned(), Symbol::Value(Sort::Bits(8), None, 0xff)),
                 ("iy".to_owned(), Symbol::Value(Sort::Bits(8), None, 0xff)),
             ]
-            .into(),
+            .into_iter()
+            .collect(),
         };
         let integer_term = term.replace('X', "ix").replace('Y', "iy");
         let term = term.replace('X', "x").replace('Y', "y");

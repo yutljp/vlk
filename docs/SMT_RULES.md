@@ -169,7 +169,8 @@ does; that is the run to make after a change meant to decide more of them.
 
 A check that takes close to the time limit is proved by one run and left undecided by another. A
 check proved in half the time limit or more is therefore marked in the same file, and a marked
-check is always run. One that ran out of time the first time it was seen stays undecided until a
+check is always run, with twice the time limit: between two runs of the same checks on the
+workflow's machines, a quarter of those proved in half the limit or more ran out of it. One that ran out of time the first time it was seen stays undecided until a
 run checks the undecided ones again.
 
 The [Validate workflow](../.github/workflows/validate.yml) gathers the answers of all its jobs

@@ -61,11 +61,12 @@ pub struct Stats {
     /// Passes of the invariant inference over every edge.
     pub rounds: usize,
     /// Queries, undecided answers and seconds, by strategy: word-level,
-    /// bounded, Horn, integer, and Bitwuzla's answers before word-level
-    /// ones, undecided when not taken.
-    pub queries: [usize; 5],
-    pub undecided: [usize; 5],
-    pub seconds: [f64; 5],
+    /// bounded, Horn, integer, Bitwuzla's answers before word-level
+    /// ones, undecided when not taken, and the states found with guessed
+    /// inputs, undecided when none is.
+    pub queries: [usize; 6],
+    pub undecided: [usize; 6],
+    pub seconds: [f64; 6],
 }
 
 impl Solver {
@@ -416,8 +417,14 @@ impl Solver {
             Some(sampler) => sampler,
             None => Box::new(Self::start_within(self.deadline, self.megabytes)?),
         };
+        let started = Instant::now();
         let values = sampler.sample_here(query, rlimit, names, seed);
         self.sampler = Some(sampler);
+        self.stats.queries[5] += 1;
+        self.stats.seconds[5] += started.elapsed().as_secs_f64();
+        if values.is_none() {
+            self.stats.undecided[5] += 1;
+        }
         values
     }
 

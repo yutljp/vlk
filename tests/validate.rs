@@ -268,6 +268,14 @@ impl Kept {
         Some(verdict)
     }
 
+    /// Whether an earlier run proved the check in much of the time allowed.
+    fn marked(&self, key: &validate::Digest) -> bool {
+        let undecided = self.undecided.lock().expect("undecided checks");
+        undecided
+            .get(&hex(key))
+            .is_some_and(|kept| kept["verdict"] == "proved")
+    }
+
     /// `elapsed` is the time the check took, in seconds.
     fn keep_application(
         &self,
@@ -344,6 +352,19 @@ fn carried<'a>(
         }
     }
     undecided
+}
+
+/// The time a check gets: twice the run's when an earlier run proved it in much of
+/// that, so that a slower machine proves it too.
+fn allowed(seconds: Option<u64>, marked: bool) -> Option<u64> {
+    seconds.map(|seconds| if marked { 2 * seconds } else { seconds })
+}
+
+#[test]
+fn a_check_proved_near_the_limit_gets_twice_the_time() {
+    assert_eq!(allowed(Some(60), false), Some(60));
+    assert_eq!(allowed(Some(60), true), Some(120));
+    assert_eq!(allowed(None, true), None);
 }
 
 #[test]
@@ -425,6 +446,8 @@ fn check_one(
             verdict,
         };
     }
+    let marked = kept.as_ref().is_some_and(|(kept, key)| kept.marked(key));
+    let seconds = allowed(seconds, marked);
     let started = std::time::Instant::now();
     let (verdict, stats) = product::check_measured(application, RLIMIT, BOUNDED_RLIMIT, seconds);
     if let Some((kept, key)) = &kept {

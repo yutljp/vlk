@@ -62,12 +62,43 @@ jobs:
           path: table.tsv
           retention-days: 1
 
-  # Tests run in the reference environment, docker/Dockerfile, whose compiler
-  # versions are pinned, shared among five runners by the seconds each took,
-  # so no runner gets several of the longest.
+  # The tests are built once, in the reference environment, docker/Dockerfile,
+  # whose compiler versions are pinned; each test job runs its share from the
+  # archive instead of building them again.
+  build:
+    if: github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: docker
+          tags: vlk-reference
+          load: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+      - run: >
+          docker run --rm
+          -v "$PWD:/work"
+          -v "$HOME/.cargo/registry:/root/.cargo/registry"
+          -e CARGO_TERM_COLOR -e CARGO_INCREMENTAL vlk-reference
+          sh -c 'cargo nextest archive --workspace --profile ci --archive-file target/tests.tar.zst
+          && cargo test --workspace --doc'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tests
+          path: target/tests.tar.zst
+          retention-days: 1
+          compression-level: 0
+
+  # The tests are shared among five runners by the seconds each took, so no
+  # runner gets several of the longest.
   test:
     if: github.event_name != 'workflow_dispatch'
-    needs: plan
+    needs: [plan, build]
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     strategy:
@@ -85,24 +116,22 @@ jobs:
           tags: vlk-reference
           load: true
           cache-from: type=gha
-          cache-to: ${{ matrix.partition == 1 && 'type=gha,mode=max' || '' }}
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
-        with:
-          save-if: ${{ matrix.partition == 1 }}
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: test-seconds-table
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tests
+          path: ${{ runner.temp }}/tests
       # Without the default seccomp profile, the tests can turn off address
       # randomization for the programs they compile (setarch -R).
       - name: Tests
         run: >
           docker run --rm --security-opt seccomp=unconfined
-          -v "$PWD:/work"
-          -v "$HOME/.cargo/registry:/root/.cargo/registry"
-          -e CARGO_TERM_COLOR -e CARGO_INCREMENTAL -e PARTITIONS -e VLK_REQUIRE_TOOLS=1 vlk-reference
-          sh -c 'cargo nextest run --workspace --profile ci
-          -E "$(uv run --no-project python -I tests/scripts/test_partition.py ${{ matrix.partition }} $PARTITIONS table.tsv)"
-          && if [ "${{ matrix.partition }}" = 1 ]; then cargo test --workspace --doc; fi'
+          -v "$PWD:/work" -v "${{ runner.temp }}/tests:/tests"
+          -e CARGO_TERM_COLOR -e PARTITIONS -e VLK_REQUIRE_TOOLS=1 vlk-reference
+          sh -c 'cargo nextest run --archive-file /tests/tests.tar.zst --extract-to . --extract-overwrite --profile ci
+          -E "$(uv run --no-project python -I tests/scripts/test_partition.py ${{ matrix.partition }} $PARTITIONS table.tsv)"'
       - if: always()
         run: |
           {
@@ -127,11 +156,10 @@ jobs:
       - if: failure()
         run: >
           docker run --rm --security-opt seccomp=unconfined
-          -v "$PWD:/work"
-          -v "$HOME/.cargo/registry:/root/.cargo/registry"
-          -e CARGO_TERM_COLOR -e CARGO_INCREMENTAL -e VLK_BLESS=1 vlk-reference
+          -v "$PWD:/work" -v "${{ runner.temp }}/tests:/tests"
+          -e CARGO_TERM_COLOR -e VLK_BLESS=1 vlk-reference
           sh -c '[ -f target/nextest/ci/junit.xml ] || exit 0; filter=$(uv run --no-project python -I tests/scripts/failed_tests.py target/nextest/ci/junit.xml);
-          [ -z "$filter" ] || cargo nextest run --workspace --profile ci --no-tests=pass -E "$filter" || true';
+          [ -z "$filter" ] || cargo nextest run --archive-file /tests/tests.tar.zst --extract-to . --extract-overwrite --profile ci --no-tests=pass -E "$filter" || true';
           git diff --binary > expected-outputs.diff
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

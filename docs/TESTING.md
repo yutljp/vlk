@@ -69,7 +69,7 @@ The [CI workflow](../.github/workflows/ci.yml) runs the tests on Linux x86-64 fo
 runs them on macOS or on Linux AArch64 only when started by hand (`gh workflow run ci.yml -f
 host=macos`), for a change to host-specific code or before a release.
 
-The Linux run shares the tests among five jobs by the seconds each took in the last run that
+The Linux run builds the tests once and shares them among five jobs by the seconds each took in the last run that
 finished, so that no job gets several of the longest; a test that run did not have runs in the
 last job. [test_seconds.tsv](../tests/test_seconds.tsv) stands in when no run left its seconds,
 as after a week without one. To write it again, download the `test-seconds-N` artifacts of a run:

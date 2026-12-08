@@ -15,14 +15,30 @@ const RUNS: u64 = 16;
 const STEPS: usize = 40_000;
 
 pub(super) fn broken(application: &Application, candidates: &[Candidate]) -> Vec<BTreeSet<usize>> {
-    let mut broken = vec![BTreeSet::new(); application.before.len()];
-    if !runnable(application) {
-        return broken;
-    }
-    for seed in 0..RUNS {
-        sample(application, candidates, seed, &mut broken);
+    let mut broken = vec![Vec::new(); application.before.len()];
+    if runnable(application) {
+        // A run does not follow the masks of undefined bits.
+        let followed: Vec<bool> = candidates
+            .iter()
+            .map(|(old, new)| {
+                !applies_undefined(old)
+                    && !applies_undefined(new)
+                    && !super::poison::reads_mask(old)
+            })
+            .collect();
+        for seed in 0..RUNS {
+            sample(application, candidates, &followed, seed, &mut broken);
+        }
     }
     broken
+        .into_iter()
+        .map(|block: Vec<bool>| {
+            let numbers = block.iter().enumerate();
+            numbers
+                .filter_map(|(number, &broken)| broken.then_some(number))
+                .collect()
+        })
+        .collect()
 }
 
 /// Whether the rewritten side has no undefined value and every call of it
@@ -89,7 +105,7 @@ struct State {
     /// The run, whose two lowest bits say whether registers and memory hold
     /// small values where nothing was written.
     seed: u64,
-    registers: BTreeMap<u16, u64>,
+    registers: FxHashMap<u16, u64>,
     /// The bytes written; any other holds what `chosen` gives its address.
     memory: FxHashMap<u64, u8>,
     big_endian: bool,
@@ -207,8 +223,9 @@ impl State {
 fn sample(
     application: &Application,
     candidates: &[Candidate],
+    followed: &[bool],
     seed: u64,
-    broken: &mut [BTreeSet<usize>],
+    broken: &mut [Vec<bool>],
 ) {
     let Some(start) = starting(application, seed) else {
         return;
@@ -226,11 +243,7 @@ fn sample(
     loop {
         let mut none = || chosen(&[seed, 3]);
         for (number, (old_expr, new_expr)) in candidates.iter().enumerate() {
-            // A run does not follow the masks of undefined bits.
-            if applies_undefined(old_expr)
-                || applies_undefined(new_expr)
-                || super::poison::reads_mask(old_expr)
-            {
+            if !followed[number] || broken[block].get(number) == Some(&true) {
                 continue;
             }
             if let (Some(a), Some(b)) = (
@@ -238,7 +251,8 @@ fn sample(
                 new.evaluate(new_expr, &mut none),
             ) && a != b
             {
-                broken[block].insert(number);
+                broken[block].resize(candidates.len(), false);
+                broken[block][number] = true;
             }
         }
         let visit = visits.entry(block).or_default();
@@ -270,7 +284,7 @@ fn sample(
 fn starting(application: &Application, seed: u64) -> Option<State> {
     let mut state = State {
         seed,
-        registers: BTreeMap::new(),
+        registers: FxHashMap::default(),
         memory: FxHashMap::default(),
         big_endian: application.big_endian,
     };

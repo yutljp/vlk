@@ -2616,6 +2616,19 @@ fn concrete_runs_break_only_equations_some_state_breaks() {
 }
 
 #[test]
+fn a_run_judges_no_equation_that_applies_an_undefined_value() {
+    let blocks = vec![block(0, vec![assign(1, Expr::Const(5)), ret(r(1))])];
+    let undefined = || Expr::apply(vlk_ir::ir::Operation::Undefined, Vec::new());
+    let candidates = [
+        (undefined(), Expr::Const(5)),
+        (r(2), Expr::Const(5)),
+        (Expr::Const(5), undefined()),
+    ];
+    let broken = samples::broken(&application(blocks.clone(), blocks), &candidates);
+    assert_eq!(broken[0], BTreeSet::from([1]));
+}
+
+#[test]
 fn undefined_bits_handed_on_may_be_anything() {
     let undefined = || Expr::apply(vlk_ir::ir::Operation::Undefined, Vec::new());
     // A byte written over a register left undefined on one path, defined

@@ -1,53 +1,53 @@
 fixture	seconds	repeats
-arm32/control.thumb.O2.elf	46
+arm32/control.thumb.O2.elf	68
 arm32/integers.thumb.O2.elf	62
-arm64_div.o	79
-cold_gcc	78
-cold_gcc_stripped	75
-compilers/calls.clang15.elf	65
-compilers/calls.clang23.elf	39
-compilers/go_probe.go1.19	6961
-compilers/go_probe.go1.20	6350
-compilers/go_probe.go1.21	6396
-compilers/go_probe.go1.22	6889
-compilers/go_probe.go1.23	6825
-compilers/go_probe.go1.24	7285
-compilers/go_probe.go1.25	7261
-compilers/go_probe.go1.26	8525
-compilers/go_probe.go1.27	8533
-compilers/rust_probe.rust1.100	4372
-compilers/rust_probe.rust1.66	4069
-compilers/rust_probe.rust1.75	3616
-compilers/rust_probe.rust1.83	4525
-compilers/rust_probe.rust1.92	5230
-go_probe	6917
-go_probe_arm64	5636
-go_probe_arm64_1_27	6227
-go_stripped	168	go_probe
-go_stripped_arm64	124	go_probe_arm64
-metrics/divmod_a64.aarch64.O0.debug.elf	31
-metrics/divmod_a64.aarch64.O0.stripped.elf	31
+arm64_div.o	101
+cold_gcc	24
+cold_gcc_stripped	24
+compilers/calls.clang15.elf	84
+compilers/calls.clang23.elf	36
+compilers/go_probe.go1.19	6840
+compilers/go_probe.go1.20	5226
+compilers/go_probe.go1.21	3851
+compilers/go_probe.go1.22	5290
+compilers/go_probe.go1.23	5997
+compilers/go_probe.go1.24	6270
+compilers/go_probe.go1.25	7545
+compilers/go_probe.go1.26	5612
+compilers/go_probe.go1.27	5824
+compilers/rust_probe.rust1.100	2808
+compilers/rust_probe.rust1.66	3473
+compilers/rust_probe.rust1.75	3689
+compilers/rust_probe.rust1.83	2878
+compilers/rust_probe.rust1.92	3064
+go_probe	4783
+go_probe_arm64	5851
+go_probe_arm64_1_27	6871
+go_stripped	132	go_probe
+go_stripped_arm64	176	go_probe_arm64
+metrics/divmod_a64.aarch64.O0.debug.elf	43
+metrics/divmod_a64.aarch64.O0.stripped.elf	41
 metrics/divmod_a64.aarch64.O2.debug.elf	64
 metrics/divmod_a64.aarch64.O2.stripped.elf	79
-metrics/divmod_a64.x86_64.O2.debug.elf	78
+metrics/divmod_a64.x86_64.O2.debug.elf	99
 metrics/divmod_a64.x86_64.O2.stripped.elf	101
 mips32/frame_bounds.O2.elf	60
-mips32/frame_bounds.O2.nodebug.elf	30
+mips32/frame_bounds.O2.nodebug.elf	29
 mips32be/aggregate_abi.O0.elf	65
-mips32be/frame_bounds.O2.elf	60
-mips32be/frame_bounds.O2.nodebug.elf	60
-mips32be/switch_jumptable.O2.elf	24
+mips32be/frame_bounds.O2.elf	42
+mips32be/frame_bounds.O2.nodebug.elf	27
+mips32be/switch_jumptable.O2.elf	36
 riscv64/calls.O2.elf	60
 riscv64/calls.O2.nodebug.elf	60
 riscv64/calls.O2.o	60
-riscv64/control.O0.elf	36
-riscv64/divmod_a64.O0.elf	83
-riscv64/divmod_x64.O0.elf	60
-rust_demo	149	rust_probe
-rust_demo_arm64	49	rust_probe_arm64
-rust_probe	6599
-rust_probe_arm64	4454
-rust_probe_arm64_stripped	71	rust_probe_arm64
-rust_probe_stripped	1504	rust_probe
+riscv64/control.O0.elf	35
+riscv64/divmod_a64.O0.elf	49
+riscv64/divmod_x64.O0.elf	18
+rust_demo	115	rust_probe
+rust_demo_arm64	66	rust_probe_arm64
+rust_probe	3125
+rust_probe_arm64	3625
+rust_probe_arm64_stripped	95	rust_probe_arm64
+rust_probe_stripped	610	rust_probe
 type_library_linux_x86_64	60
-x64_div_macho.o	49
+x64_div_macho.o	62

@@ -50,15 +50,15 @@ parameter width | win64.O2 | 177/190
 parameter width | x86_64.O0 | 152/157
 parameter width | x86_64.O2 | 152/157
 parameter sign | aarch64.O0 | 108/151
-parameter sign | aarch64.O2 | 96/149
+parameter sign | aarch64.O2 | 98/149
 parameter sign | i386.O0 | 0/15
 parameter sign | i386.O2 | 0/15
 parameter sign | win32.O0 | 0/23
 parameter sign | win32.O2 | 0/23
-parameter sign | win64.O0 | 122/184
-parameter sign | win64.O2 | 116/177
-parameter sign | x86_64.O0 | 108/152
-parameter sign | x86_64.O2 | 98/152
+parameter sign | win64.O0 | 124/184
+parameter sign | win64.O2 | 118/177
+parameter sign | x86_64.O0 | 110/152
+parameter sign | x86_64.O2 | 100/152
 return void | aarch64.O0 | 155/162
 return void | aarch64.O2 | 155/162
 return void | i386.O0 | 10/10
@@ -70,7 +70,7 @@ return void | win64.O2 | 161/165
 return void | x86_64.O0 | 155/162
 return void | x86_64.O2 | 157/162
 return width | aarch64.O0 | 122/126
-return width | aarch64.O2 | 121/126
+return width | aarch64.O2 | 122/126
 return width | i386.O0 | 10/10
 return width | i386.O2 | 10/10
 return width | win32.O0 | 13/13
@@ -621,7 +621,7 @@ integers.aarch64.O2 0x210244 popcount: parameter 0 signedness differs
 integers.aarch64.O2 0x210258 byte_swap: ok
 integers.aarch64.O2 0x210260 min3: ok
 integers.aarch64.O2 0x210274 labs_value: ok
-integers.aarch64.O2 0x210280 mul_high: parameter 0 signedness differs; parameter 1 signedness differs
+integers.aarch64.O2 0x210280 mul_high: ok
 integers.win64.O0 0x180001000 narrow_add: parameter 0 is 4 bytes, expected 1; parameter 1 is 4 bytes, expected 1; returns 4 bytes, expected 1
 integers.win64.O0 0x180001020 widen_mul: parameter 0 is 4 bytes, expected 1; parameter 1 is 4 bytes, expected 1; returns 4 bytes, expected 2
 integers.win64.O0 0x180001040 mixed_sign: ok
@@ -631,7 +631,7 @@ integers.win64.O0 0x1800010d0 popcount: parameter 0 signedness differs
 integers.win64.O0 0x180001110 byte_swap: ok
 integers.win64.O0 0x180001150 min3: ok
 integers.win64.O0 0x1800011b0 labs_value: ok
-integers.win64.O0 0x1800011e0 mul_high: parameter 0 signedness differs; parameter 1 signedness differs
+integers.win64.O0 0x1800011e0 mul_high: ok
 integers.win64.O2 0x180001000 narrow_add: parameter 0 is 4 bytes, expected 1; parameter 1 is 4 bytes, expected 1; returns 4 bytes, expected 1
 integers.win64.O2 0x180001010 widen_mul: parameter 0 is 4 bytes, expected 1; parameter 1 is 4 bytes, expected 1; returns 4 bytes, expected 2
 integers.win64.O2 0x180001020 mixed_sign: ok
@@ -641,7 +641,7 @@ integers.win64.O2 0x180001050 popcount: ok
 integers.win64.O2 0x180001070 byte_swap: ok
 integers.win64.O2 0x180001080 min3: ok
 integers.win64.O2 0x180001090 labs_value: ok
-integers.win64.O2 0x1800010a0 mul_high: parameter 0 signedness differs; parameter 1 signedness differs
+integers.win64.O2 0x1800010a0 mul_high: ok
 integers.x86_64.O0 0x201280 narrow_add: parameter 0 is 4 bytes, expected 1; parameter 1 is 4 bytes, expected 1; returns 4 bytes, expected 1
 integers.x86_64.O0 0x2012a0 widen_mul: parameter 0 is 4 bytes, expected 1; parameter 1 is 4 bytes, expected 1; returns 4 bytes, expected 2
 integers.x86_64.O0 0x2012c0 mixed_sign: ok
@@ -651,7 +651,7 @@ integers.x86_64.O0 0x201350 popcount: parameter 0 signedness differs
 integers.x86_64.O0 0x201390 byte_swap: ok
 integers.x86_64.O0 0x2013d0 min3: ok
 integers.x86_64.O0 0x201430 labs_value: ok
-integers.x86_64.O0 0x201460 mul_high: parameter 0 signedness differs; parameter 1 signedness differs
+integers.x86_64.O0 0x201460 mul_high: ok
 integers.x86_64.O2 0x201210 narrow_add: parameter 0 is 4 bytes, expected 1; parameter 1 is 4 bytes, expected 1; returns 4 bytes, expected 1
 integers.x86_64.O2 0x201220 widen_mul: parameter 0 is 4 bytes, expected 1; parameter 1 is 4 bytes, expected 1; returns 4 bytes, expected 2
 integers.x86_64.O2 0x201230 mixed_sign: ok
@@ -661,7 +661,7 @@ integers.x86_64.O2 0x201260 popcount: ok
 integers.x86_64.O2 0x201280 byte_swap: ok
 integers.x86_64.O2 0x201290 min3: ok
 integers.x86_64.O2 0x2012a0 labs_value: ok
-integers.x86_64.O2 0x2012b0 mul_high: parameter 0 signedness differs; parameter 1 signedness differs
+integers.x86_64.O2 0x2012b0 mul_high: ok
 l0_arith.aarch64.O0 0x21019c add3: parameter 0 signedness differs; parameter 1 signedness differs; parameter 2 signedness differs
 l0_arith.aarch64.O0 0x2101c8 scale: parameter 0 signedness differs
 l0_arith.aarch64.O0 0x2101e8 pick: ok
@@ -1011,7 +1011,7 @@ struct_arrays.aarch64.O0 0x2101bc cell_set: returns struct S1 *, expected void
 struct_arrays.aarch64.O0 0x210208 item_last_key: ok
 struct_arrays.aarch64.O2 0x210174 item_weight: ok
 struct_arrays.aarch64.O2 0x210188 cell_set: parameter 1 signedness differs; parameter 2 signedness differs; returns struct S1 *, expected void
-struct_arrays.aarch64.O2 0x2101a0 item_last_key: returns 4 bytes, expected 8
+struct_arrays.aarch64.O2 0x2101a0 item_last_key: ok
 struct_arrays.win64.O0 0x180001000 item_weight: ok
 struct_arrays.win64.O0 0x180001040 cell_set: returns int64_t, expected void
 struct_arrays.win64.O0 0x180001090 item_last_key: ok

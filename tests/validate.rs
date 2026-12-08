@@ -159,20 +159,16 @@ impl Kept {
         let shared_directory = common::root().join("target/validate-kept-shared");
         let shared = shared_directory.join(name);
         let undecided_path = directory.join(&undecided_name);
-        let mut undecided = FxHashMap::default();
-        if std::env::var("VLK_VALIDATE_RETRY").is_ok_and(|retry| !retry.is_empty()) {
-            let _ = std::fs::remove_file(&undecided_path);
-        } else {
-            let lines = [&shared_directory.join(&undecided_name), &undecided_path]
-                .map(|path| std::fs::read_to_string(path).unwrap_or_default());
-            for line in lines.iter().flat_map(|lines| lines.lines()) {
-                let Ok(mut kept) = serde_json::from_str::<serde_json::Value>(line) else {
-                    continue;
-                };
-                if let Some(key) = kept["application"].take().as_str() {
-                    undecided.insert(key.to_owned(), kept);
-                }
-            }
+        let retry = std::env::var("VLK_VALIDATE_RETRY").is_ok_and(|retry| !retry.is_empty());
+        let lines = [&shared_directory.join(&undecided_name), &undecided_path]
+            .map(|path| std::fs::read_to_string(path).unwrap_or_default());
+        let undecided = carried(lines.iter().flat_map(|lines| lines.lines()), retry);
+        if retry {
+            let marks: String = undecided
+                .keys()
+                .map(|key| format!("{}\n", proved_mark(key)))
+                .collect();
+            std::fs::write(&undecided_path, marks).expect("keep the proved checks");
         }
         let undecided_file = std::fs::OpenOptions::new()
             .create(true)
@@ -272,7 +268,14 @@ impl Kept {
         Some(verdict)
     }
 
-    fn keep_application(&self, key: &validate::Digest, verdict: &Verdict, seconds: Option<u64>) {
+    /// `elapsed` is the time the check took, in seconds.
+    fn keep_application(
+        &self,
+        key: &validate::Digest,
+        verdict: &Verdict,
+        seconds: Option<u64>,
+        elapsed: f64,
+    ) {
         let kept = match (verdict, seconds) {
             (Verdict::Proved, _) => serde_json::json!({ "verdict": "proved" }),
             (Verdict::Unknown { what, reason }, Some(seconds)) => serde_json::json!({
@@ -286,16 +289,98 @@ impl Kept {
         let mut line = kept.clone();
         line["application"] = hex(key).into();
         self.append(&line);
-        if matches!(verdict, Verdict::Unknown { .. }) {
+        let mut undecided = self.undecided.lock().expect("undecided checks");
+        let was_proved = undecided
+            .get(&hex(key))
+            .is_some_and(|kept| kept["verdict"] == "proved");
+        // A check proved in much of the time allowed may run out of it another
+        // time: it is marked, so that it is never left out as undecided.
+        let filed = match verdict {
+            Verdict::Unknown { .. } if !was_proved => Some(line.to_string()),
+            Verdict::Proved
+                if !was_proved
+                    && (undecided.contains_key(&hex(key))
+                        || seconds.is_some_and(|seconds| elapsed * 2.0 >= seconds as f64)) =>
+            {
+                Some(proved_mark(&hex(key)))
+            }
+            _ => None,
+        };
+        if let Some(filed) = filed {
             let mut file = self.undecided_file.lock().expect("undecided checks");
-            std::io::Write::write_all(&mut *file, format!("{line}\n").as_bytes())
+            std::io::Write::write_all(&mut *file, format!("{filed}\n").as_bytes())
                 .expect("keep an undecided check");
+            let mut filed: serde_json::Value = serde_json::from_str(&filed).expect("a kept line");
+            filed["application"].take();
+            undecided.insert(hex(key), filed);
         }
+        drop(undecided);
         self.applications
             .lock()
             .expect("kept answers")
             .insert(hex(key), kept);
     }
+}
+
+/// The whole checks filed apart from the source: those left undecided, and those
+/// marked as proved, which are run whatever else is filed of them. A run that
+/// checks the undecided ones again keeps only the marks.
+fn carried<'a>(
+    lines: impl Iterator<Item = &'a str>,
+    retry: bool,
+) -> FxHashMap<String, serde_json::Value> {
+    let mut undecided: FxHashMap<String, serde_json::Value> = FxHashMap::default();
+    // A line a run cut short does not parse and is passed over.
+    for line in lines {
+        let Ok(mut kept) = serde_json::from_str::<serde_json::Value>(line) else {
+            continue;
+        };
+        let Some(key) = kept["application"].take().as_str().map(str::to_owned) else {
+            continue;
+        };
+        let proved = |kept: &serde_json::Value| kept["verdict"] == "proved";
+        if proved(&kept) || !(retry || undecided.get(&key).is_some_and(proved)) {
+            undecided.insert(key, kept);
+        }
+    }
+    undecided
+}
+
+#[test]
+fn a_check_marked_as_proved_is_not_carried_as_undecided() {
+    let undecided = |key: &str| {
+        serde_json::json!({
+            "application": key, "verdict": "undecided", "seconds": 60, "what": "", "reason": "",
+        })
+        .to_string()
+    };
+    let lines = [
+        undecided("a"),
+        proved_mark("a"),
+        proved_mark("b"),
+        undecided("b"),
+        undecided("c"),
+        "{\"application\": \"d\", \"verd".to_owned(),
+    ];
+    for reversed in [false, true] {
+        let mut lines: Vec<&str> = lines.iter().map(String::as_str).collect();
+        if reversed {
+            lines.reverse();
+        }
+        let kept = carried(lines.iter().copied(), false);
+        assert_eq!(kept.len(), 3);
+        assert_eq!(kept["a"]["verdict"], "proved");
+        assert_eq!(kept["b"]["verdict"], "proved");
+        assert_eq!(kept["c"]["verdict"], "undecided");
+        assert_eq!(kept["c"]["seconds"], 60);
+        let retried = carried(lines.iter().copied(), true);
+        assert_eq!(retried.len(), 2, "{retried:?}");
+        assert!(retried.values().all(|kept| kept["verdict"] == "proved"));
+    }
+}
+
+fn proved_mark(key: &str) -> String {
+    serde_json::json!({ "application": key, "verdict": "proved" }).to_string()
 }
 
 fn hex(digest: &validate::Digest) -> String {
@@ -343,7 +428,7 @@ fn check_one(
     let started = std::time::Instant::now();
     let (verdict, stats) = product::check_measured(application, RLIMIT, BOUNDED_RLIMIT, seconds);
     if let Some((kept, key)) = &kept {
-        kept.keep_application(key, &verdict, seconds);
+        kept.keep_application(key, &verdict, seconds, started.elapsed().as_secs_f64());
     }
     let line = format!(
         "{}\t{}\t{}\t{:.1}\t{}\t{}\t{}\t{:?}\t{:?}\t{:?}\t{}\n",

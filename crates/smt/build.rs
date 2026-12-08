@@ -16,12 +16,14 @@ const SOURCES: [&str; 6] = [
     "../../Cargo.lock",
 ];
 
+/// A `tests.rs` is left out: it is built only for tests, so the check does not
+/// depend on it.
 fn files(path: &Path, found: &mut Vec<PathBuf>) {
     if path.is_dir() {
         for entry in std::fs::read_dir(path).expect("read a source directory") {
             files(&entry.expect("a directory entry").path(), found);
         }
-    } else {
+    } else if path.file_name().is_none_or(|name| name != "tests.rs") {
         found.push(path.to_owned());
     }
 }

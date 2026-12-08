@@ -845,12 +845,34 @@ fn every_applied_rewrite_keeps_what_the_function_does() {
     );
 }
 
+/// The number of jobs the workflow shares the fixtures over, each of which it must start.
+fn workflow_shards() -> usize {
+    let text = std::fs::read_to_string(common::root().join(".github/workflows/validate.yml"))
+        .expect("read the workflow");
+    let after = |key: &str| {
+        let line = text
+            .lines()
+            .find_map(|line| line.trim_start().strip_prefix(key))
+            .expect("the workflow names its shards");
+        line.trim().to_owned()
+    };
+    let count: usize = after("SHARDS:").parse().expect("a number of shards");
+    let started: Vec<usize> = after("shard: ")
+        .trim_matches(['[', ']'])
+        .split(',')
+        .map(|index| index.trim().parse().expect("a shard"))
+        .collect();
+    assert_eq!(started, (0..count).collect::<Vec<_>>());
+    count
+}
+
 #[test]
 fn every_fixture_falls_in_one_shard() {
     let fixtures = common::fixtures();
     let mut seen = BTreeSet::new();
-    for index in 0..12 {
-        for fixture in shard_fixtures(fixtures.clone(), index, 12) {
+    let count = workflow_shards();
+    for index in 0..count {
+        for fixture in shard_fixtures(fixtures.clone(), index, count) {
             assert!(seen.insert(fixture.clone()), "{}", fixture.display());
         }
     }
@@ -883,8 +905,9 @@ fn the_seconds_table_lists_fixtures_and_what_they_repeat() {
 fn a_fixture_runs_right_after_the_one_it_repeats() {
     let fixtures = common::fixtures();
     let table = SecondsTable::read();
-    for index in 0..12 {
-        let shard: Vec<String> = shard_fixtures(fixtures.clone(), index, 12)
+    let count = workflow_shards();
+    for index in 0..count {
+        let shard: Vec<String> = shard_fixtures(fixtures.clone(), index, count)
             .iter()
             .map(|fixture| fixture.to_string_lossy().into_owned())
             .collect();

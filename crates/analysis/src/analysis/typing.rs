@@ -218,18 +218,31 @@ impl SignEvidence {
     }
 }
 
-fn last_definition(ir: &FunctionIr, index: u16) -> Option<&vlk_ir::ir::Expr> {
-    let mut found = None;
-    for block in &ir.blocks {
-        for stmt in &block.stmts {
-            if let vlk_ir::ir::Stmt::Assign { dest, value, .. } = stmt
-                && dest.index == index
-            {
-                found = Some(value);
-            }
+fn definitions(ir: &FunctionIr, index: u16) -> impl Iterator<Item = &vlk_ir::ir::Expr> {
+    ir.blocks
+        .iter()
+        .flat_map(|block| &block.stmts)
+        .filter_map(move |stmt| match stmt {
+            vlk_ir::ir::Stmt::Assign { dest, value, .. } if dest.index == index => Some(value),
+            _ => None,
+        })
+}
+
+/// Whether `expr` is a sum, difference, product or left shift at 64 bits that may
+/// pass bit 31 though its operands fit below it, or chooses such a value.
+fn carries(expr: &vlk_ir::ir::Expr) -> bool {
+    use vlk_ir::ir::{BinOp, Expr};
+    match expr {
+        Expr::Select { then, els, .. } => carries(then) || carries(els),
+        Expr::Bin {
+            op: BinOp::Add | BinOp::Sub | BinOp::Mul | BinOp::Shl,
+            ..
+        } => {
+            vlk_ir::ir::semantics::width(expr) > 32
+                && crate::ssa::ranges::of(expr).possible() >> 32 != 0
         }
+        _ => false,
     }
-    found
 }
 
 fn returns_wide(
@@ -238,22 +251,47 @@ fn returns_wide(
     entry: Option<&std::collections::HashMap<u16, u64>>,
     demands: &std::cell::OnceCell<Option<std::collections::HashMap<u16, u64>>>,
 ) -> bool {
+    use vlk_ir::ir::{BinOp, Expr};
     // Any return of the function's own is enough: one returning a constant
     // that fits says nothing of another returning a pointer.
     vlk_ir::ir::cfg::own_returns(&ir.blocks).any(|value| {
-        // Look through a wide register read to its last definition: a 32-bit
+        // Look through a wide register read to what it is assigned: a 32-bit
         // division is not wide just because it lands in a 64-bit register.
-        let mut resolved = value;
-        if let vlk_ir::ir::Expr::Reg { index, width } = value
-            && *width > 32
-            && let Some(definition) = last_definition(ir, *index)
-        {
-            resolved = definition;
-        }
+        // Which assignment reaches the return is not followed, so any counts.
+        let returned = match value {
+            Expr::Reg { index, width } if *width > 32 => Some(*index),
+            _ => None,
+        };
+        let mut values: Vec<&Expr> = returned
+            .map(|index| definitions(ir, index).collect())
+            .unwrap_or_default();
         let mut wide: Vec<u16> = Vec::new();
-        collect_wide_registers(resolved, false, ir.isa, &mut wide);
-        wide.iter()
-            .any(|index| *index == WIDE_VALUE || !narrow_only(ir, *index, outputs, entry, demands))
+        if values.is_empty() {
+            values.push(value);
+        }
+        // A constant with bit 31 its highest was written as a negative 32-bit value.
+        let negative_word = values
+            .iter()
+            .any(|value| matches!(value, Expr::Const(number) if number >> 31 == 1));
+        for value in values {
+            // A counter stepping by a constant does not carry by that alone:
+            // it is as wide as what it counts from and to.
+            let steps = matches!(
+                value,
+                Expr::Bin { op: BinOp::Add | BinOp::Sub, lhs, rhs }
+                    if matches!(lhs.as_ref(), Expr::Reg { index, .. } if Some(*index) == returned)
+                        && matches!(rhs.as_ref(), Expr::Const(_))
+            );
+            if !steps && carries(value) {
+                wide.push(WIDE_VALUE);
+            }
+            collect_wide_registers(value, false, ir.isa, &mut wide);
+        }
+        wide.contains(&WIDE_VALUE)
+            || (!negative_word
+                && wide
+                    .iter()
+                    .any(|index| !narrow_only(ir, *index, outputs, entry, demands)))
     })
 }
 

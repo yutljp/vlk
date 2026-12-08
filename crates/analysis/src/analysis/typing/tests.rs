@@ -1559,3 +1559,118 @@ fn a_constant_return_does_not_narrow_another_returning_a_wide_load() {
     apply_width_types(&mut ir, &Default::default());
     assert_eq!(ir.ret_type.integer().map(|(bits, _)| bits), Some(64));
 }
+
+fn wide_return(stmts: Vec<Stmt>) -> bool {
+    let ir = FunctionIr::single_block(Isa::AArch64, stmts);
+    let live = super::live_call_outputs(&ir);
+    super::returns_wide(&ir, &live, None, &Default::default())
+}
+
+fn assign(index: u16, value: Expr) -> Stmt {
+    Stmt::Assign {
+        dest: vlk_ir::ir::RegRef { index, width: 64 },
+        value,
+        at: None,
+    }
+}
+
+/// Registers 1 and 2 each hold a 32-bit load, then `value` is returned.
+fn of_words(value: Expr) -> Vec<Stmt> {
+    let word = |address| Expr::Load {
+        addr: Box::new(Expr::Const(address)),
+        width: 4,
+        signed: false,
+    };
+    vec![
+        assign(1, word(0x1000)),
+        assign(2, word(0x1004)),
+        assign(9, value),
+        Stmt::Ret {
+            value: Expr::reg(9, 64),
+            at: None,
+        },
+    ]
+}
+
+#[test]
+fn a_sum_of_two_words_at_64_bits_is_wide_and_a_masked_one_is_not() {
+    let (a, b) = (Expr::reg(1, 64), Expr::reg(2, 64));
+    let sum = Expr::bin(BinOp::Add, a.clone(), b.clone());
+    assert!(wide_return(of_words(sum.clone())));
+    assert!(wide_return(of_words(Expr::bin(BinOp::Sub, a.clone(), b))));
+    assert!(!wide_return(of_words(Expr::bin(
+        BinOp::And,
+        sum,
+        Expr::Const(0xffff_ffff)
+    ))));
+    // What the shift right leaves fits whatever the shift left carried.
+    assert!(!wide_return(of_words(Expr::bin(
+        BinOp::Shr,
+        Expr::bin(BinOp::Shl, a.clone(), Expr::Const(60)),
+        Expr::Const(61)
+    ))));
+    assert!(!wide_return(of_words(Expr::bin(
+        BinOp::Add,
+        Expr::bin(BinOp::And, a, Expr::Const(0xff)),
+        Expr::Const(1)
+    ))));
+}
+
+#[test]
+fn a_wide_assignment_before_a_narrow_one_still_makes_the_return_wide() {
+    let long = Expr::Load {
+        addr: Box::new(Expr::Const(0x1000)),
+        width: 8,
+        signed: false,
+    };
+    let stmts = |first, second| {
+        vec![
+            assign(9, first),
+            assign(9, second),
+            Stmt::Ret {
+                value: Expr::reg(9, 64),
+                at: None,
+            },
+        ]
+    };
+    assert!(wide_return(stmts(
+        Expr::bin(BinOp::Add, long, Expr::reg(9, 64)),
+        Expr::Const(0)
+    )));
+    assert!(!wide_return(stmts(
+        Expr::Load {
+            addr: Box::new(Expr::Const(0x1000)),
+            width: 4,
+            signed: false,
+        },
+        Expr::Const(0)
+    )));
+}
+
+#[test]
+fn a_counter_returned_beside_a_negative_word_is_narrow() {
+    let step = Expr::bin(BinOp::Add, Expr::reg(9, 64), Expr::Const(1));
+    let stmts = |other| {
+        vec![
+            assign(9, Expr::Const(0)),
+            assign(9, step.clone()),
+            assign(9, other),
+            Stmt::Ret {
+                value: Expr::reg(9, 64),
+                at: None,
+            },
+        ]
+    };
+    assert!(!wide_return(stmts(Expr::Const(0xffff_ffff))));
+    // Nothing says the count stays below bit 32.
+    assert!(wide_return(stmts(Expr::Const(0))));
+    // An accumulation of words is no counter.
+    assert!(wide_return(vec![
+        assign(9, Expr::Const(0xffff_ffff)),
+        assign(9, Expr::bin(BinOp::Add, Expr::reg(9, 64), Expr::reg(1, 64))),
+        Stmt::Ret {
+            value: Expr::reg(9, 64),
+            at: None,
+        },
+    ]));
+}

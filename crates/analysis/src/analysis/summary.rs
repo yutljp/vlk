@@ -598,7 +598,7 @@ fn settle_parts(
         vlk_base::parallel::pool()
     };
     match pool {
-        Some(pool) if pool.current_num_threads() > 1 => {
+        Some(pool) => {
             let ready: Vec<usize> = (0..parts.len())
                 .filter(|&index| waiting[index] == 0)
                 .collect();

@@ -11,6 +11,10 @@ pub fn pool() -> Option<&'static ThreadPool> {
             .ok()
             .and_then(|value| value.parse::<std::num::NonZeroUsize>().ok())
             .map_or(cores, |limit| limit.get().min(cores));
+        // One thread does the work itself: a pool would only add a thread that waits.
+        if threads == 1 {
+            return None;
+        }
         ThreadPoolBuilder::new().num_threads(threads).build().ok()
     })
     .as_ref()
@@ -27,10 +31,7 @@ pub fn map<T: Sync, R: Send>(items: &[T], work: impl Fn(&T) -> R + Sync + Send) 
         return items.iter().map(work).collect();
     }
     match pool() {
-        Some(pool) if pool.current_num_threads() > 1 => {
-            pool.install(|| items.par_iter().with_max_len(1).map(work).collect())
-        }
-        Some(_) => items.iter().map(work).collect(),
+        Some(pool) => pool.install(|| items.par_iter().with_max_len(1).map(work).collect()),
         None => items.iter().map(work).collect(),
     }
 }

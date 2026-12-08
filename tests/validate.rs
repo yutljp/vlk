@@ -306,10 +306,7 @@ impl Kept {
         let filed = match verdict {
             Verdict::Unknown { .. } if !was_proved => Some(line.to_string()),
             Verdict::Proved
-                if !was_proved
-                    && (undecided.contains_key(&hex(key))
-                        || seconds
-                            .is_some_and(|seconds| elapsed * SLOWER as f64 >= seconds as f64)) =>
+                if !was_proved && (undecided.contains_key(&hex(key)) || near(elapsed, seconds)) =>
             {
                 Some(proved_mark(&hex(key)))
             }
@@ -366,11 +363,20 @@ fn allowed(seconds: Option<u64>, marked: bool) -> Option<u64> {
     seconds.map(|seconds| if marked { SLOWER * seconds } else { seconds })
 }
 
+/// Whether a check proved in `elapsed` seconds could run out of `seconds` on a
+/// slower machine.
+fn near(elapsed: f64, seconds: Option<u64>) -> bool {
+    seconds.is_some_and(|seconds| elapsed * SLOWER as f64 >= seconds as f64)
+}
+
 #[test]
 fn a_check_proved_near_the_limit_gets_more_time() {
     assert_eq!(allowed(Some(60), false), Some(60));
     assert_eq!(allowed(Some(60), true), Some(240));
     assert_eq!(allowed(None, true), None);
+    assert!(near(15.0, Some(60)));
+    assert!(!near(14.9, Some(60)));
+    assert!(!near(1e9, None));
 }
 
 #[test]

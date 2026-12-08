@@ -208,9 +208,15 @@ fn compare_reference(
             writeln!(bound, "{line}").expect("writing to a String");
             continue;
         };
-        let declaration = declaration
-            .strip_prefix("extern ")
-            .expect("external object declaration");
+        // A table the output defines needs no bytes from the binary.
+        let Some(declaration) = declaration.strip_prefix("extern ") else {
+            assert!(
+                declaration.starts_with("static const ") || declaration == "}",
+                "external object declaration: {line}"
+            );
+            writeln!(bound, "{line}").expect("writing to a String");
+            continue;
+        };
         let address = u64::from_str_radix(
             address
                 .strip_suffix(" */")

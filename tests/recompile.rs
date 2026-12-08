@@ -4054,6 +4054,7 @@ fn synthetic_ir(name: &str, params: Vec<Param>, ret_type: CType, stmts: Vec<Stmt
         debug_locals: Vec::new(),
         debug_registers: Vec::new(),
         debug_globals: Vec::new(),
+        constant_tables: Vec::new(),
         variadic: false,
         ret_type,
         accesses: Vec::new(),
@@ -5954,7 +5955,15 @@ fn check_batch(
     let compiler_args = arguments.as_slice();
     let started = std::time::Instant::now();
     let mut result = Findings::default();
-    let initial_memory = vec![fixture.initial_memory.as_slice(); candidates.len()];
+    let initial_memory: Vec<Vec<(u64, u64)>> = candidates
+        .iter()
+        .map(|candidate| {
+            let mut memory = fixture.initial_memory.clone();
+            memory.extend(table_words(&candidate.ir));
+            memory
+        })
+        .collect();
+    let initial_memory: Vec<&[(u64, u64)]> = initial_memory.iter().map(Vec::as_slice).collect();
     for candidate in candidates {
         for trial in 0..candidate.inputs.len() as u64 {
             segment_state(candidate, trial)
@@ -6665,6 +6674,7 @@ fn interpret(
         }));
     }
     memory.extend_from_slice(&fixture.initial_memory);
+    memory.extend(table_words(&candidate.ir));
     memory.extend(aggregate_memory);
     if let Some(state) = segment_state(candidate, trial)
         .unwrap_or_else(|reason| panic!("{}: {reason}", candidate.label))
@@ -7034,6 +7044,16 @@ fn bound_candidate(
     reserved: &mut BTreeSet<String>,
 ) -> (String, Vec<(String, SegmentBase)>) {
     let mut code = bound_globals(&renamed(&candidate.code, index));
+    // Each candidate defines the tables it reads; two may define the same one.
+    let tables: Vec<String> = code
+        .lines()
+        .filter_map(|line| line.strip_prefix("static const "))
+        .filter_map(|line| line.split_once('[')?.0.rsplit_once(' '))
+        .map(|(_, name)| name.to_owned())
+        .collect();
+    for name in tables {
+        code = replace_c_identifier(&code, &name, &format!("{name}_f{index}"));
+    }
     let mut seen = BTreeMap::new();
     let mut providers = Vec::new();
     for dependency in &candidate.segment_bases {
@@ -7061,7 +7081,12 @@ fn bound_globals(code: &str) -> String {
             continue;
         };
         let Some(declaration) = declaration.strip_prefix("extern ") else {
-            panic!("invalid global declaration: {line}");
+            assert!(
+                declaration.starts_with("static const ") || declaration == "}",
+                "invalid global declaration: {line}"
+            );
+            writeln!(output, "{line}").expect("writing to a String");
+            continue;
         };
         let Some(address) = address.strip_suffix(" */") else {
             panic!("invalid global address: {line}");
@@ -7080,6 +7105,37 @@ fn bound_globals(code: &str) -> String {
         output = replace_c_identifier(&output, name, &value);
     }
     output
+}
+
+/// The tables the printed code defines, as memory words: the IR reads them from
+/// memory, which holds what the image does there.
+fn table_words(ir: &FunctionIr) -> Vec<(u64, u64)> {
+    let mut words = Vec::new();
+    for table in &ir.constant_tables {
+        let width = usize::from(table.width);
+        let bytes: Vec<u8> = table
+            .values
+            .iter()
+            .flat_map(|value| {
+                if ir.big_endian {
+                    value.to_be_bytes()[8 - width..].to_vec()
+                } else {
+                    value.to_le_bytes()[..width].to_vec()
+                }
+            })
+            .collect();
+        for (index, chunk) in bytes.chunks(8).enumerate() {
+            let mut word = [0; 8];
+            word[..chunk.len()].copy_from_slice(chunk);
+            let value = if ir.big_endian {
+                u64::from_be_bytes(word)
+            } else {
+                u64::from_le_bytes(word)
+            };
+            words.push((table.address + index as u64 * 8, value));
+        }
+    }
+    words
 }
 
 fn write_memory_words(text: &mut String, words: &[(u64, u64)]) {

@@ -13,7 +13,7 @@
 /* vlk prelude */
 #include <stdint.h>
 
-extern uint64_t table[]; /* address: 0x180002000 */
+static const uint64_t table[3] = {0x180001000, 0x180001010, 0x180001000}; /* address: 0x180002000 */
 
 int is_even(int);
 int is_odd(int);

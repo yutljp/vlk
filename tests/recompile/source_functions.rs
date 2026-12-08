@@ -50,15 +50,6 @@ const FUNCTIONS: [(&str, u8, &str); 42] = [
     ("checked_add", 4, "IIW"),
 ];
 
-/// Builds whose decompiled function does not yet run as the source does: each reads a
-/// table the printed function only declares.
-const DIFFERING: [(&str, &str); 4] = [
-    ("x86_64.O2", "classify"),
-    ("x86_64.O2", "day_kind"),
-    ("aarch64.O2", "classify"),
-    ("aarch64.O2", "day_kind"),
-];
-
 /// Compiles `printed` beside the source and the driver, and runs them.
 fn compare(
     scratch: &Path,
@@ -118,14 +109,8 @@ fn check(label: &str) {
         let printed = binary
             .decompile(address, None, None)
             .expect("the function decompiles");
-        let result = compare(&scratch, name, returns, kinds, &printed);
-        let expected = !DIFFERING.contains(&(label, name));
-        match result {
-            Err(error) if expected => wrong.push(format!("{name}: {error}\n{printed}")),
-            Ok(()) if !expected => wrong.push(format!(
-                "{name} now runs as the source does; take it out of DIFFERING"
-            )),
-            _ => {}
+        if let Err(error) = compare(&scratch, name, returns, kinds, &printed) {
+            wrong.push(format!("{name}: {error}\n{printed}"));
         }
     }
     assert!(wrong.is_empty(), "{label}:\n{}", wrong.join("\n"));

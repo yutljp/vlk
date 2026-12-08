@@ -3,7 +3,7 @@
 /* vlk prelude */
 #include <stdint.h>
 
-extern uint8_t g_180002000[]; /* address: 0x180002000 */
+static const uint8_t g_180002000[5] = {1, 3, 7, 9, 11}; /* address: 0x180002000 */
 /* end vlk prelude */
 
 == 0x180001000 -

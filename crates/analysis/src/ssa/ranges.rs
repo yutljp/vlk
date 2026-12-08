@@ -401,6 +401,26 @@ pub fn expression(expr: &Expr, read: &dyn Fn(u16, u32) -> Option<Fact>) -> Optio
             }
             applied(*op)
         }
+        // The low part of a register is read as that part, which a branch may
+        // have bounded where it bounds nothing of the whole.
+        Expr::Bin {
+            op: BinOp::And,
+            lhs,
+            rhs,
+        } if matches!(
+            (lhs.as_ref(), rhs.as_ref()),
+            (Expr::Reg { width, .. }, Expr::Const(low @ (0xff | 0xffff | 0xffff_ffff)))
+                if low.count_ones() < u32::from(*width)
+        ) =>
+        {
+            let (Expr::Reg { index, .. }, Expr::Const(low)) = (lhs.as_ref(), rhs.as_ref()) else {
+                return None;
+            };
+            match read(*index, low.count_ones()) {
+                Some(value) => value.and(Fact::constant(*low)),
+                None => return None,
+            }
+        }
         Expr::Bin { op, lhs, rhs } => {
             let Some(a) = expression(lhs, read) else {
                 return None;

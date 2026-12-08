@@ -1,0 +1,288 @@
+//! Read-only data a function reads at an address it computes, such as the table a
+//! `switch` over values is compiled to, as far as that address is known to reach.
+
+use std::collections::{BTreeMap, HashSet};
+
+use vlk_ir::ir::{ConstantTable, Expr, FunctionIr, Stmt};
+use vlk_loader::loader::Image;
+
+use crate::ssa::ranges::Ranges;
+
+/// A table of more bytes is left to its declaration.
+const LIMIT: u64 = 4096;
+const GUARD_DEPTH: usize = 2;
+
+struct Found<'a> {
+    image: &'a Image,
+    /// Elements read from each address at each width.
+    elements: BTreeMap<(u64, u8), u64>,
+    /// Addresses used some way that does not bound what is read from them.
+    unbounded: HashSet<u64>,
+}
+
+impl Found<'_> {
+    fn constant(&self, address: u64) -> bool {
+        self.image
+            .constant_sections
+            .iter()
+            .any(|section| section.contains(&address))
+    }
+
+    fn walk(&mut self, expr: &Expr, ranges: &Ranges, block: usize) {
+        let Expr::Load { addr, width, .. } = expr else {
+            if let Expr::Const(value) = expr
+                && self.constant(*value)
+            {
+                self.unbounded.insert(*value);
+            }
+            for child in vlk_ir::ir::visit::children(expr) {
+                self.walk(child, ranges, block);
+            }
+            return;
+        };
+        let mut terms = Vec::new();
+        vlk_ir::ir::visit::sum_terms(addr, false, &mut terms);
+        let mut base = None;
+        for (term, negative) in terms {
+            match term {
+                Expr::Const(value) if !negative && base.is_none() && self.constant(*value) => {
+                    base = Some(*value);
+                }
+                _ => self.walk(term, ranges, block),
+            }
+        }
+        let Some(base) = base else {
+            return;
+        };
+        if self.reach(addr, base, *width, ranges, block).is_none() {
+            self.unbounded.insert(base);
+        }
+    }
+
+    /// Records the elements a load of `width` bytes at `addr` may read from `base` on.
+    fn reach(
+        &mut self,
+        addr: &Expr,
+        base: u64,
+        width: u8,
+        ranges: &Ranges,
+        block: usize,
+    ) -> Option<()> {
+        let fact = ranges.eval(addr, block, GUARD_DEPTH)?;
+        let step = u64::from(width);
+        let low = step - 1;
+        // Every address is a whole number of elements past the base.
+        if !step.is_power_of_two()
+            || (fact.zeros | fact.ones) & low != low
+            || fact.ones & low != base & low
+            || fact.lo < base
+        {
+            return None;
+        }
+        let bytes = (fact.hi - base).checked_add(step)?;
+        if bytes > LIMIT {
+            return None;
+        }
+        let elements = bytes / step;
+        let known = self.elements.entry((base, width)).or_default();
+        *known = (*known).max(elements);
+        Some(())
+    }
+}
+
+pub(super) fn constant_tables(ir: &FunctionIr, image: &Image) -> Vec<ConstantTable> {
+    if image.constant_sections.is_empty() {
+        return Vec::new();
+    }
+    let Some(ssa) = crate::ssa::build(ir) else {
+        return Vec::new();
+    };
+    let Some(ranges) = Ranges::solve(&ssa) else {
+        return Vec::new();
+    };
+    let mut found = Found {
+        image,
+        elements: BTreeMap::new(),
+        unbounded: HashSet::new(),
+    };
+    for (block, body) in ssa.ir.blocks.iter().enumerate() {
+        if !ranges.executable(block) {
+            continue;
+        }
+        for stmt in &body.stmts {
+            let mut values: Vec<&Expr> = Vec::new();
+            match stmt {
+                Stmt::Assign { value, .. } | Stmt::Ret { value, .. } => values.push(value),
+                Stmt::Store { addr, value, .. } => values.extend([addr, value]),
+                Stmt::Brif { lhs, rhs, .. } => values.extend([lhs, rhs]),
+                Stmt::Switch { index, .. } => values.push(index),
+                Stmt::Call { through, args, .. } => {
+                    values.extend(through.iter());
+                    values.extend(args.iter().flatten());
+                }
+                _ => {}
+            }
+            for value in values {
+                found.walk(value, &ranges, block);
+            }
+        }
+    }
+    let Found {
+        elements,
+        unbounded,
+        ..
+    } = found;
+    elements
+        .into_iter()
+        .filter(|((address, _), _)| !unbounded.contains(address))
+        .filter_map(|((address, width), count)| {
+            let values = (0..count)
+                .map(|index| {
+                    super::constant_data::constant(image, address + index * u64::from(width), width)
+                })
+                .collect::<Option<Vec<_>>>()?;
+            Some(ConstantTable {
+                address,
+                width,
+                values,
+            })
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use vlk_base::target::Isa;
+    use vlk_ir::ir::{BinOp, Block, Cond};
+    use vlk_loader::loader::Section;
+
+    const DATA: u64 = 0x2000;
+
+    fn image() -> Image {
+        let mut bytes = vec![0xc3; 16];
+        bytes.extend(1..=16);
+        let mut image = Image::from_code(Isa::X86_64, 0x1000, bytes);
+        image.sections[0].size = 16;
+        image.sections[0].file_size = 16;
+        image.sections.push(Section {
+            name: ".rodata".to_owned(),
+            vaddr: DATA,
+            size: 16,
+            file_offset: Some(16),
+            file_size: 16,
+            executable: false,
+            loaded: true,
+            read_only: true,
+        });
+        image.constant_sections.push(DATA..DATA + 16);
+        image
+    }
+
+    fn index() -> Expr {
+        Expr::bin(BinOp::And, Expr::reg(7, 64), Expr::Const(0xffff_ffff))
+    }
+
+    fn load(addr: Expr, width: u8) -> Expr {
+        Expr::Load {
+            addr: Box::new(addr),
+            width,
+            signed: false,
+        }
+    }
+
+    /// `if (index > last) return 0; return value;`
+    fn guarded(last: u64, value: Expr) -> FunctionIr {
+        let mut ir = FunctionIr::single_block(Isa::X86_64, Vec::new());
+        let blocks = [
+            vec![Stmt::Brif {
+                cond: Cond::Hi,
+                lhs: index(),
+                rhs: Expr::Const(last),
+                target: 0x20,
+                at: None,
+            }],
+            vec![Stmt::Ret { value, at: None }],
+            vec![Stmt::Ret {
+                value: Expr::Const(0),
+                at: None,
+            }],
+        ];
+        ir.blocks = blocks
+            .into_iter()
+            .enumerate()
+            .map(|(index, stmts)| Block {
+                start: 0x10 * index as u64,
+                stmts,
+            })
+            .collect();
+        ir
+    }
+
+    fn at(offset: Expr) -> Expr {
+        Expr::bin(BinOp::Add, Expr::Const(DATA), offset)
+    }
+
+    #[test]
+    fn a_table_reaches_as_far_as_its_index_is_bounded() {
+        let image = image();
+        let bytes = guarded(6, load(at(index()), 1));
+        assert_eq!(
+            constant_tables(&bytes, &image),
+            [ConstantTable {
+                address: DATA,
+                width: 1,
+                values: vec![1, 2, 3, 4, 5, 6, 7],
+            }]
+        );
+        let scaled = Expr::bin(BinOp::Shl, index(), Expr::Const(2));
+        let words = guarded(2, load(at(scaled), 4));
+        assert_eq!(
+            constant_tables(&words, &image),
+            [ConstantTable {
+                address: DATA,
+                width: 4,
+                values: vec![0x0403_0201, 0x0807_0605, 0x0c0b_0a09],
+            }]
+        );
+    }
+
+    #[test]
+    fn a_table_without_a_known_end_is_not_recorded() {
+        let image = image();
+        let unguarded = FunctionIr::single_block(
+            Isa::X86_64,
+            vec![Stmt::Ret {
+                value: load(at(index()), 1),
+                at: None,
+            }],
+        );
+        let past_the_section = guarded(16, load(at(index()), 1));
+        let unaligned = guarded(2, load(at(index()), 4));
+        let address_kept = guarded(
+            6,
+            Expr::bin(BinOp::Add, load(at(index()), 1), Expr::Const(DATA)),
+        );
+        let read_twice = guarded(
+            6,
+            Expr::bin(
+                BinOp::Add,
+                load(at(index()), 1),
+                load(at(Expr::reg(6, 64)), 1),
+            ),
+        );
+        for (name, ir) in [
+            ("unguarded", unguarded),
+            ("past the section", past_the_section),
+            ("unaligned", unaligned),
+            ("address kept", address_kept),
+            ("read twice", read_twice),
+        ] {
+            assert_eq!(constant_tables(&ir, &image), [], "{name}");
+        }
+        let mut written = self::image();
+        written.constant_sections.clear();
+        let bytes = guarded(6, load(at(index()), 1));
+        assert_eq!(constant_tables(&bytes, &written), []);
+    }
+}

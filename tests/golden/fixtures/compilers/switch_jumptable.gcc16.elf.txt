@@ -11,76 +11,77 @@ extern uint32_t g; /* address: 0x20231c */
 /* vlk pseudo-C: d7 @ 0x2011e0 */
 /* ref: 0x20231c .bss */
 int d7(int x) {
-    if ((uint32_t)x <= 9) {
-        switch (x) {
-        case 0:
-            g = g;
-            return g;
-        case 1:
-            g = g;
-            g += 1;
-            return g;
-        case 2:;
-            uint32_t i = 0;
-            do {
-                g += i;
-                ++i;
-            } while (i != 3);
-            return g;
-        case 3:;
-            uint32_t i_2 = 0;
-            do {
-                g += i_2;
-                ++i_2;
-            } while (i_2 != 4);
-            return g;
-        case 4:;
-            uint32_t i_3 = 0;
-            do {
-                g += i_3;
-                ++i_3;
-            } while (i_3 != 5);
-            return g;
-        case 5:;
-            uint32_t i_4 = 0;
-            do {
-                g += i_4;
-                ++i_4;
-            } while (i_4 != 6);
-            return g;
-        case 6:;
-            uint32_t i_5 = 0;
-            do {
-                g += i_5;
-                ++i_5;
-            } while (i_5 != 7);
-            return g;
-        case 7:;
-            uint32_t i_6 = 0;
-            do {
-                g += i_6;
-                ++i_6;
-            } while (i_6 != 8);
-            return g;
-        case 8:;
-            uint32_t i_7 = 0;
-            do {
-                g += i_7;
-                ++i_7;
-            } while (i_7 != 9);
-            return g;
-        case 9:;
-            uint32_t i_8 = 0;
-            do {
-                g += i_8;
-                ++i_8;
-            } while (i_8 != 10);
-            return g;
-        default:
-            break;
-        }
+    if ((uint32_t)x > 9) {
+        g = 0xffffffff;
+        return g;
     }
-    g = 0xffffffff;
+    switch (x) {
+    case 0:
+        g = g;
+        return g;
+    case 1:
+        g = g;
+        g += 1;
+        return g;
+    case 2:;
+        uint32_t i = 0;
+        do {
+            g += i;
+            ++i;
+        } while (i != 3);
+        return g;
+    case 3:;
+        uint32_t i_2 = 0;
+        do {
+            g += i_2;
+            ++i_2;
+        } while (i_2 != 4);
+        return g;
+    case 4:;
+        uint32_t i_3 = 0;
+        do {
+            g += i_3;
+            ++i_3;
+        } while (i_3 != 5);
+        return g;
+    case 5:;
+        uint32_t i_4 = 0;
+        do {
+            g += i_4;
+            ++i_4;
+        } while (i_4 != 6);
+        return g;
+    case 6:;
+        uint32_t i_5 = 0;
+        do {
+            g += i_5;
+            ++i_5;
+        } while (i_5 != 7);
+        return g;
+    case 7:;
+        uint32_t i_6 = 0;
+        do {
+            g += i_6;
+            ++i_6;
+        } while (i_6 != 8);
+        return g;
+    case 8:;
+        uint32_t i_7 = 0;
+        do {
+            g += i_7;
+            ++i_7;
+        } while (i_7 != 9);
+        return g;
+    case 9:;
+        uint32_t i_8 = 0;
+        do {
+            g += i_8;
+            ++i_8;
+        } while (i_8 != 10);
+        return g;
+    default:
+        __builtin_unreachable();
+    }
     return g;
 }
 -- signature
@@ -92,7 +93,7 @@ fn d7 @ 0x2011e0 (size 313)
   blk0 @ 0x2011e0:
     brif hi (rdi & #0xffffffff), #0x9 -> 0x20130d
   blk1 @ 0x2011e9:
-    switch (rdi & #0xffffffff) [0->0x2012e0, 1->0x2012f8, 2->0x2012b0, 3->0x2012c8, 4->0x201238, 5->0x201250, 6->0x201270, 7->0x201290, 8->0x2011f8, 9->0x201218] default 0x20130d
+    switch (rdi & #0xffffffff) [0->0x2012e0, 1->0x2012f8, 2->0x2012b0, 3->0x2012c8, 4->0x201238, 5->0x201250, 6->0x201270, 7->0x201290, 8->0x2011f8, 9->0x201218] default <none>
   blk2 @ 0x2011f8:
     v2 = #0x0
   blk3 @ 0x201200:

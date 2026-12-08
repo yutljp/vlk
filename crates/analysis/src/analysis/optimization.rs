@@ -63,6 +63,7 @@ pub(super) fn optimize(
     }
     simplification.add(changes);
     record_callees(&mut ir, program);
+    ir.constant_tables = super::constant_tables::constant_tables(&ir, image);
     Ok(Analysis {
         callee_parameters: Default::default(),
         callee_orders: Default::default(),

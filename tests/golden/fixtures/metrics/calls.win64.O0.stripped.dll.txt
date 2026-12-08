@@ -13,7 +13,9 @@
 /* vlk prelude */
 #include <stdint.h>
 
-extern uint64_t g_180002000[]; /* address: 0x180002000 */
+static const uint64_t g_180002000[3] = {
+    0x180001000, 0x180001010, 0x180001000,
+}; /* address: 0x180002000 */
 
 uint64_t *vlk_return_address_slot(void); /* target frame's return-address slot */
 uint64_t sub_1800010f0();

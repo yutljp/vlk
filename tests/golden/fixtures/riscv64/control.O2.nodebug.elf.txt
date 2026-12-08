@@ -9,7 +9,7 @@
 /* vlk prelude */
 #include <stdint.h>
 
-extern uint8_t g_10158[]; /* address: 0x10158 */
+static const uint8_t g_10158[4] = {7, 6, 4, 8}; /* address: 0x10158 */
 /* end vlk prelude */
 
 == 0x11204 matrix_trace

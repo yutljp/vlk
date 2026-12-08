@@ -79,6 +79,7 @@ pub(super) struct Globals<'shared> {
     types: HashMap<u64, CType>,
     sizes: HashMap<u64, u64>,
     names: HashMap<u64, String>,
+    tables: Vec<vlk_ir::ir::ConstantTable>,
     used: RefCell<Used<'shared>>,
 }
 
@@ -262,6 +263,7 @@ impl<'shared> Globals<'shared> {
         ir: &vlk_ir::ir::FunctionIr,
         layouts: &HashMap<String, super::naming::Layout>,
     ) {
+        self.tables.clone_from(&ir.constant_tables);
         for (address, ty, size) in &ir.debug_globals {
             if self.base.headers.contains_key(address) {
                 continue;
@@ -502,6 +504,31 @@ impl<'shared> Globals<'shared> {
                 replacements.insert(format!("{}[", global.name), format!("{view_pointer}["));
             }
             let suffix = if array { "[]" } else { "" };
+            // Read-only data read no further than it is known to reach is defined,
+            // so that the function compiles and runs without the binary.
+            let table = self.tables.iter().find(|table| {
+                table.address == base
+                    && array
+                    && matches!(primary.view, View::Unsigned(width) if width == table.width)
+                    && extent <= u64::from(table.width)
+                    && !self.base.bindings.contains_key(&base)
+            });
+            if let Some(table) = table {
+                let values: Vec<String> = table
+                    .values
+                    .iter()
+                    .map(|value| {
+                        if *value < 256 {
+                            value.to_string()
+                        } else {
+                            format!("0x{value:x}")
+                        }
+                    })
+                    .collect();
+                declarations.push_str(&table_definition(ty, name, &values, base));
+                declarations.push_str("\n\n");
+                continue;
+            }
             declarations.push_str(&format!(
                 "extern {ty} {name}{suffix}; /* address: 0x{base:x} */\n\n"
             ));
@@ -630,6 +657,32 @@ pub(super) fn identifier(name: &str) -> String {
     } else {
         name
     }
+}
+
+/// The elements on one line where they fit, and on lines of their own otherwise.
+fn table_definition(ty: &str, name: &str, values: &[String], address: u64) -> String {
+    const COLUMNS: usize = 100;
+    let start = format!("static const {ty} {name}[{}] = {{", values.len());
+    let end = format!("}}; /* address: 0x{address:x} */");
+    let line = values.join(", ");
+    if start.len() + line.len() + end.len() <= COLUMNS {
+        return format!("{start}{line}{end}");
+    }
+    let mut definition = start;
+    let mut column = COLUMNS;
+    for value in values {
+        if column + value.len() + 2 > COLUMNS {
+            definition.push_str("\n   ");
+            column = 3;
+        }
+        definition.push(' ');
+        definition.push_str(value);
+        definition.push(',');
+        column += value.len() + 2;
+    }
+    definition.push('\n');
+    definition.push_str(&end);
+    definition
 }
 
 fn view_pointer(pointer: &str, storage_type: &str, view_type: &str, offset: u64) -> String {

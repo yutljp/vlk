@@ -3,7 +3,7 @@
 /* vlk prelude */
 #include <stdint.h>
 
-extern uint32_t g_200120[]; /* address: 0x200120 */
+static const uint32_t g_200120[5] = {1, 3, 7, 9, 11}; /* address: 0x200120 */
 /* end vlk prelude */
 
 == 0x210164 -

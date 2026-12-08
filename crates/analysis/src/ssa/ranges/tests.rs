@@ -1,4 +1,4 @@
-use super::{Changes, Fact, decide, expression, refine, simplify};
+use super::{Changes, Fact, Ranges, decide, expression, refine, simplify};
 use vlk_base::target::Isa;
 use vlk_ir::ir::semantics::{evaluate, holds, mask};
 use vlk_ir::ir::{BinOp, Block, Cond, Expr, FunctionIr, RegRef, Stmt};
@@ -480,4 +480,33 @@ fn a_mask_that_gives_a_variable_its_width_stays() {
     ]);
     let changes = simplify(&mut ir);
     assert_eq!(changes.masks, 0, "{}", ir.render());
+}
+
+#[test]
+fn a_bound_on_the_low_half_of_a_register_bounds_that_half_only() {
+    // if ((uint32_t)rdi > 6) return 0; return (uint32_t)rdi + rdi;
+    let low = || Expr::bin(BinOp::And, Expr::reg(RDI, 64), Expr::Const(0xffff_ffff));
+    let ir = function(vec![
+        vec![brif(Cond::Hi, low(), Expr::Const(6), 0x20)],
+        vec![ret(low())],
+        vec![ret(Expr::Const(0))],
+    ]);
+    let ssa = crate::ssa::build(&ir).expect("ssa");
+    let ranges = Ranges::solve(&ssa).expect("ranges");
+    let Stmt::Ret { value, .. } = &ssa.ir.blocks[1].stmts[0] else {
+        panic!("{}", ssa.ir.render());
+    };
+    let fact = ranges.eval(value, 1, 2).expect("a value");
+    assert_eq!((fact.lo, fact.hi), (0, 6));
+    let Expr::Bin { lhs: whole, .. } = value else {
+        panic!("{}", ssa.ir.render());
+    };
+    let fact = ranges.eval(whole, 1, 2).expect("a value");
+    assert_eq!(fact.hi >> 32, 0xffff_ffff, "the high half is not bounded");
+    // The same read where the branch is not taken into account.
+    let Stmt::Brif { lhs, .. } = &ssa.ir.blocks[0].stmts[0] else {
+        panic!("{}", ssa.ir.render());
+    };
+    let fact = ranges.eval(lhs, 0, 2).expect("a value");
+    assert_eq!((fact.lo, fact.hi), (0, 0xffff_ffff));
 }

@@ -6,10 +6,54 @@ struct Declaration {
     ty: String,
     name: String,
     array: bool,
+    /// The elements of a definition, as printed.
+    values: Option<Vec<String>>,
 }
 
 impl Declaration {
-    fn parse(line: &str) -> Option<Self> {
+    /// The declaration `line` starts; a definition printed on several lines
+    /// takes the rest of them from `lines`.
+    fn parse<'code>(
+        line: &'code str,
+        lines: &mut impl Iterator<Item = &'code str>,
+    ) -> Option<Self> {
+        if let Some(line) = line.strip_prefix("static const ") {
+            let Some((declaration, rest)) = line.split_once(" = {") else {
+                return None;
+            };
+            let Some((declaration, _)) = declaration.rsplit_once('[') else {
+                return None;
+            };
+            let Some((ty, name)) = declaration.rsplit_once(' ') else {
+                return None;
+            };
+            let mut values = Vec::new();
+            let mut rest = rest;
+            let address = loop {
+                if let Some((last, address)) = rest.split_once("}; /* address: 0x") {
+                    values.extend(elements(last));
+                    break address;
+                }
+                values.extend(elements(rest));
+                match lines.next() {
+                    Some(next) => rest = next,
+                    None => return None,
+                }
+            };
+            let Some(address) = address.strip_suffix(" */") else {
+                return None;
+            };
+            let Ok(address) = u64::from_str_radix(address, 16) else {
+                return None;
+            };
+            return Some(Self {
+                address,
+                ty: ty.to_owned(),
+                name: name.to_owned(),
+                array: true,
+                values: Some(values),
+            });
+        }
         let Some(line) = line.strip_prefix("extern ") else {
             return None;
         };
@@ -30,7 +74,25 @@ impl Declaration {
             ty: ty.to_owned(),
             name: name.trim_end_matches("[]").to_owned(),
             array: name.ends_with("[]"),
+            values: None,
         })
+    }
+
+    fn count(&self) -> u64 {
+        self.values.as_ref().map_or(1, |values| values.len() as u64)
+    }
+
+    fn print(&self) -> String {
+        let Self {
+            ty, name, address, ..
+        } = self;
+        match &self.values {
+            Some(values) => super::table_definition(ty, name, values, *address),
+            None => {
+                let array = if self.array { "[]" } else { "" };
+                format!("extern {ty} {name}{array}; /* address: 0x{address:x} */")
+            }
+        }
     }
 
     fn pointer(&self) -> String {
@@ -50,6 +112,13 @@ impl Declaration {
             _ => 16,
         }
     }
+}
+
+fn elements(line: &str) -> impl Iterator<Item = String> + '_ {
+    line.split(',')
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(str::to_owned)
 }
 
 /// The text of one function with the globals it declares. The text is the
@@ -89,12 +158,20 @@ impl<'code> Body<'code> {
 pub(in crate::render) fn resolve(code: &str) -> String {
     let mut globals = BTreeMap::<u64, Declaration>::new();
     let mut conflicts = false;
-    for line in code.lines() {
-        let Some(declaration) = Declaration::parse(line) else {
+    let mut lines = code.lines();
+    while let Some(line) = lines.next() {
+        let Some(declaration) = Declaration::parse(line, &mut lines) else {
             continue;
         };
         if let Some(previous) = globals.get_mut(&declaration.address) {
             conflicts |= *previous != declaration;
+            // A definition stays one where every function reads the same
+            // elements; the one reaching furthest holds the others.
+            if declaration.ty != previous.ty || declaration.values.is_none() {
+                previous.values = None;
+            } else if declaration.count() > previous.count() && previous.values.is_some() {
+                previous.values.clone_from(&declaration.values);
+            }
             if declaration.rank() > previous.rank() {
                 previous.ty.clone_from(&declaration.ty);
             }
@@ -115,13 +192,17 @@ pub(in crate::render) fn resolve(code: &str) -> String {
         } else {
             u64::from(declaration.rank())
         };
-        let next_end = address.saturating_add(width);
+        let next_end = address.saturating_add(width * declaration.count());
         if address < end
             && let Some((base, global)) = merged.last_key_value()
         {
             let base = *base;
             let capacity = u64::from(global.rank());
             destinations.insert(address, (base, address - base));
+            merged
+                .get_mut(&base)
+                .expect("the last global is present")
+                .values = None;
             if declaration.array {
                 merged
                     .get_mut(&base)
@@ -151,7 +232,8 @@ pub(in crate::render) fn resolve(code: &str) -> String {
     let mut support = String::new();
     let mut in_support = false;
     let mut pending = Vec::new();
-    for line in code.lines() {
+    let mut lines = code.lines();
+    while let Some(line) = lines.next() {
         if line == "/* vlk prelude */" {
             if !body.text.is_empty() {
                 bodies.push(body);
@@ -163,7 +245,7 @@ pub(in crate::render) fn resolve(code: &str) -> String {
             in_support = false;
             support.push('\n');
         } else if in_support {
-            if let Some(declaration) = Declaration::parse(line) {
+            if let Some(declaration) = Declaration::parse(line, &mut lines) {
                 pending.push(declaration);
             } else {
                 support.push_str(line);
@@ -216,11 +298,7 @@ pub(in crate::render) fn resolve(code: &str) -> String {
             global.name = format!("{candidate}_{suffix}");
             suffix += 1;
         }
-        let array = if global.array { "[]" } else { "" };
-        support.push_str(&format!(
-            "\nextern {} {}{array}; /* address: 0x{:x} */\n\n",
-            global.ty, global.name, global.address
-        ));
+        support.push_str(&format!("\n{}\n\n", global.print()));
     }
     // No more than the input holds, and allocated in one piece, so that
     // the buffer of the text this one was made from can be used again.
@@ -258,6 +336,102 @@ pub(in crate::render) fn resolve(code: &str) -> String {
 mod tests {
     use super::*;
     use std::borrow::Cow;
+
+    fn function(name: &str, declaration: &str, value: &str) -> String {
+        format!(
+            "/* vlk prelude */\n#include <stdint.h>\n\n{declaration}\n/* end vlk prelude */\n\
+             /* vlk pseudo-C: {name} @ 0x1000 */\nint {name}(int a0) {{\n    return {value};\n}}\n"
+        )
+    }
+
+    #[test]
+    fn a_table_defined_by_two_functions_is_defined_once_as_far_as_either_reads() {
+        let short = "static const uint8_t g_b50[2] = {10, 20}; /* address: 0xb50 */";
+        let long = "static const uint8_t g_b50[3] = {10, 20, 35}; /* address: 0xb50 */";
+        for order in [[short, long], [long, short]] {
+            let code = [
+                function("f", order[0], "g_b50[a0]"),
+                function("g", order[1], "g_b50[a0]"),
+            ]
+            .concat();
+            let combined = crate::render::prelude::combine(&code);
+            assert_eq!(combined.matches("g_b50[").count(), 3, "{combined}");
+            assert!(combined.contains(long), "{combined}");
+        }
+        let same = [
+            function("f", long, "g_b50[a0]"),
+            function("g", long, "g_b50[a0]"),
+        ]
+        .concat();
+        let combined = crate::render::prelude::combine(&same);
+        assert_eq!(combined.matches(long).count(), 1, "{combined}");
+    }
+
+    #[test]
+    fn a_table_too_long_for_one_line_is_read_and_printed_on_several() {
+        let values: Vec<String> = (0..40)
+            .map(|value| format!("0x{:x}", value * 0x1111))
+            .collect();
+        let long = crate::render::globals::table_definition("uint32_t", "g_b50", &values, 0xb50);
+        assert!(long.lines().count() > 3, "{long}");
+        assert!(long.lines().all(|line| line.len() <= 100), "{long}");
+        let short =
+            crate::render::globals::table_definition("uint32_t", "g_b50", &values[..2], 0xb50);
+        assert_eq!(
+            short,
+            "static const uint32_t g_b50[2] = {0x0, 0x1111}; /* address: 0xb50 */"
+        );
+        let code = [
+            function("f", &short, "g_b50[a0]"),
+            function("g", &long, "g_b50[a0]"),
+        ]
+        .concat();
+        let combined = crate::render::prelude::combine(&code);
+        assert_eq!(combined.matches("static const").count(), 1, "{combined}");
+        assert!(combined.contains(&long), "{combined}");
+        let mut lines = long.lines();
+        let first = lines.next().expect("a line");
+        let parsed = Declaration::parse(first, &mut lines).expect("a definition");
+        assert_eq!(parsed.values, Some(values));
+    }
+
+    #[test]
+    fn a_table_another_function_reads_without_a_bound_is_declared() {
+        let table = "static const uint8_t g_b50[3] = {10, 20, 35}; /* address: 0xb50 */";
+        for (other, value, declared) in [
+            (
+                "extern uint8_t g_b50[]; /* address: 0xb50 */",
+                "g_b50[a0]",
+                "extern uint8_t g_b50[]; /* address: 0xb50 */",
+            ),
+            (
+                "extern uint32_t g_b50[]; /* address: 0xb50 */",
+                "g_b50[a0]",
+                "extern uint32_t g_b50[]; /* address: 0xb50 */",
+            ),
+            (
+                "extern uint8_t g_b52; /* address: 0xb52 */",
+                "g_b52",
+                "extern uint8_t g_b50[]; /* address: 0xb50 */",
+            ),
+        ] {
+            for first in [true, false] {
+                let reads = [
+                    function("f", table, "g_b50[a0]"),
+                    function("g", other, value),
+                ];
+                let code = if first {
+                    format!("{}{}", reads[0], reads[1])
+                } else {
+                    format!("{}{}", reads[1], reads[0])
+                };
+                let combined = crate::render::prelude::combine(&code);
+                assert!(!combined.contains("static const"), "{combined}");
+                assert_eq!(combined.matches(declared).count(), 1, "{combined}");
+                assert_eq!(combined.matches("/* address:").count(), 1, "{combined}");
+            }
+        }
+    }
 
     #[test]
     fn lines_that_follow_one_another_stay_part_of_the_code() {

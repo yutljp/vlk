@@ -232,13 +232,11 @@ fn detected_names_compile_and_preserve_every_table_element() {
     let mut binary = Binary::open(&path).unwrap();
     let address = binary.find("table_byte").unwrap().addr;
     let code = binary.decompile(address, None, None).unwrap();
-    let data_address = binary.find_address("substitution").unwrap();
-    let values = binary.image().read_vaddr(data_address, 256).unwrap();
-    let values = values
-        .iter()
-        .map(u8::to_string)
-        .collect::<Vec<_>>()
-        .join(",");
+    // The table is defined with the function, as far as the index reaches.
+    assert!(
+        code.contains("static const uint8_t aes_sbox[256] = {"),
+        "{code}"
+    );
     let directory = common::root().join("target/memory-recompile");
     std::fs::create_dir_all(&directory).unwrap();
     let original = directory.join("original.o");
@@ -256,7 +254,7 @@ fn detected_names_compile_and_preserve_every_table_element() {
         String::from_utf8_lossy(&compiled.stderr)
     );
     let source = format!(
-        "#include <stdint.h>\nuint8_t aes_sbox[] = {{{values}}};\n{code}\nunsigned original_table_byte(unsigned);\nint main(void) {{ for(unsigned i=0;i<1024;i++) if(table_byte(i)!=original_table_byte(i)) return 1; return 0; }}\n"
+        "{code}\nunsigned original_table_byte(unsigned);\nint main(void) {{ for(unsigned i=0;i<1024;i++) if(table_byte(i)!=original_table_byte(i)) return 1; return 0; }}\n"
     );
     let executable = directory.join("check");
     let mut command = Command::new("clang");

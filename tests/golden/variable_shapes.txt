@@ -1937,7 +1937,7 @@ compilers/go_probe.go1.19 0x4423e0: 4if (
 compilers/go_probe.go1.19 0x442540: 4for ( 8if ( 8if ( 12if ( 16continue; 8if (
 compilers/go_probe.go1.19 0x442680: 4if (
 compilers/go_probe.go1.19 0x442720:
-compilers/go_probe.go1.19 0x442780: 4if ( 4if ( 4if ( 8do { 12if ( 8while ( 8for ( 12switch ( 12case 16if ( 20continue; 16break; 12case 16if ( 20break; 16continue; 12case 16break; 12default: 12break;
+compilers/go_probe.go1.19 0x442780: 4if ( 4if ( 8do { 12if ( 8while ( 8for ( 12switch ( 12case 16if ( 20continue; 16break; 12case 16if ( 20break; 16continue; 12case 16break; 12default: 12break;
 compilers/go_probe.go1.19 0x442900: 4if ( 8if ( 8if ( 8if ( 4else 4if ( 8if ( 4else 8if (
 compilers/go_probe.go1.19 0x442a60: 4if ( 4if ( 8if ( 8if (
 compilers/go_probe.go1.19 0x442b40:
@@ -2970,7 +2970,7 @@ compilers/go_probe.go1.20 0x4418c0: 4if (
 compilers/go_probe.go1.20 0x441a00: 4for ( 8if ( 8if ( 12if ( 16continue; 8if (
 compilers/go_probe.go1.20 0x441b40: 4if (
 compilers/go_probe.go1.20 0x441be0:
-compilers/go_probe.go1.20 0x441c40: 4if ( 4if ( 4if ( 8do { 12if ( 8while ( 8for ( 12switch ( 12case 16if ( 20continue; 16break; 12case 16if ( 20break; 16continue; 12case 16break; 12default: 12break;
+compilers/go_probe.go1.20 0x441c40: 4if ( 4if ( 8do { 12if ( 8while ( 8for ( 12switch ( 12case 16if ( 20continue; 16break; 12case 16if ( 20break; 16continue; 12case 16break; 12default: 12break;
 compilers/go_probe.go1.20 0x441dc0: 4if ( 8if ( 8if ( 8if ( 4else 4if ( 8if ( 4else 8if (
 compilers/go_probe.go1.20 0x441f20: 4if ( 4if ( 8if ( 8if (
 compilers/go_probe.go1.20 0x442000: 4if ( 4if ( 4if ( 4else 8if ( 12for ( 16if ( 20break; 16if ( 20continue; 16break; 4switch ( 4case 8if ( 12if ( 12else 8else 8else if ( 12if ( 8else 12if ( 8break; 4case 8if ( 12if ( 8else 8else if ( 12if ( 8else 12if ( 8break; 4default: 8if ( 12if ( 16if ( 12else 12else if ( 16if ( 12else 16if ( 12break; 8if ( 12if ( 8else 8else if ( 12if ( 8else 12if ( 8break; 4if ( 4if ( 4if ( 8if ( 4else
@@ -4047,7 +4047,7 @@ compilers/go_probe.go1.21 0x4415e0: 4if (
 compilers/go_probe.go1.21 0x441720: 4for ( 8if ( 8if ( 12if ( 16continue; 8if (
 compilers/go_probe.go1.21 0x441840: 4if (
 compilers/go_probe.go1.21 0x4418e0:
-compilers/go_probe.go1.21 0x441940: 4if ( 4if ( 4if ( 8do { 12if ( 8while ( 8for ( 12switch ( 12case 16if ( 20continue; 16break; 12case 16if ( 20break; 16continue; 12case 16break; 12default: 12break;
+compilers/go_probe.go1.21 0x441940: 4if ( 4if ( 8do { 12if ( 8while ( 8for ( 12switch ( 12case 16if ( 20continue; 16break; 12case 16if ( 20break; 16continue; 12case 16break; 12default: 12break;
 compilers/go_probe.go1.21 0x441aa0: 4if ( 8if ( 8if ( 8if ( 4else 4if ( 8if ( 4else 8if (
 compilers/go_probe.go1.21 0x441c00: 4if ( 4if ( 8if ( 8if (
 compilers/go_probe.go1.21 0x441ce0: 4if ( 4if ( 4if ( 4else 8if ( 12for ( 16if ( 20break; 16if ( 20continue; 16break; 4switch ( 4case 8if ( 12if ( 12else 8else 8else if ( 12if ( 8else 12if ( 8break; 4case 8if ( 12if ( 8else 8else if ( 12if ( 8else 12if ( 8break; 4default: 8if ( 12if ( 16if ( 16else 12else 12else if ( 16if ( 12else 16if ( 12break; 8if ( 12if ( 8else 8else if ( 12if ( 8else 12if ( 8break; 4if ( 4if ( 4if ( 8if ( 4else
@@ -5183,7 +5183,7 @@ compilers/go_probe.go1.22 0x4454e0: 4if (
 compilers/go_probe.go1.22 0x445620: 4for ( 8if ( 8if ( 12if ( 16continue; 8if (
 compilers/go_probe.go1.22 0x445740: 4if (
 compilers/go_probe.go1.22 0x4457e0:
-compilers/go_probe.go1.22 0x445840: 4if ( 4if ( 4if ( 8do { 12if ( 8while ( 8for ( 12switch ( 12case 16if ( 20continue; 16break; 12case 16if ( 20break; 16continue; 12case 16break; 12default: 12break;
+compilers/go_probe.go1.22 0x445840: 4if ( 4if ( 8do { 12if ( 8while ( 8for ( 12switch ( 12case 16if ( 20continue; 16break; 12case 16if ( 20break; 16continue; 12case 16break; 12default: 12break;
 compilers/go_probe.go1.22 0x4459a0: 4if ( 8if ( 8if ( 8if ( 4else 4if ( 8if ( 4else 8if (
 compilers/go_probe.go1.22 0x445b20: 4if ( 4if ( 8if ( 8if (
 compilers/go_probe.go1.22 0x445c00: 4if ( 4if ( 4if ( 4else 4else if ( 8while ( 12if ( 8if ( 4switch ( 4case 8if ( 12if ( 12else 8else 12if ( 12else 12if ( 16if ( 12else 16if ( 8break; 4case 8if ( 12if ( 8else 12if ( 12else 12if ( 16if ( 12else 16if ( 8break; 4default: 8if ( 12if ( 16if ( 16else 12else 16if ( 16else 16if ( 20if ( 16else 20if ( 12break; 8if ( 12if ( 8else 12if ( 12else 12if ( 16if ( 12else 16if ( 8break; 4if ( 4if ( 4if ( 8if ( 4else
@@ -6341,7 +6341,7 @@ compilers/go_probe.go1.23 0x445440: 4if (
 compilers/go_probe.go1.23 0x445580: 4for ( 8if ( 8if ( 12if ( 16continue; 8if (
 compilers/go_probe.go1.23 0x4456a0: 4if (
 compilers/go_probe.go1.23 0x445740:
-compilers/go_probe.go1.23 0x4457a0: 4if ( 4if ( 4if ( 8do { 12if ( 8while ( 8for ( 12switch ( 12case 16if ( 20continue; 16break; 12case 16if ( 20break; 16continue; 12case 16break; 12default: 12break;
+compilers/go_probe.go1.23 0x4457a0: 4if ( 4if ( 8do { 12if ( 8while ( 8for ( 12switch ( 12case 16if ( 20continue; 16break; 12case 16if ( 20break; 16continue; 12case 16break; 12default: 12break;
 compilers/go_probe.go1.23 0x445900: 4if ( 8if ( 8if ( 8if ( 4else 4if ( 8if ( 4else 8if (
 compilers/go_probe.go1.23 0x445a80: 4if ( 4if ( 8if ( 8if ( 8if ( 8for ( 4if ( 4if (
 compilers/go_probe.go1.23 0x445c20: 4if ( 4if ( 4if ( 8if ( 4if ( 4if (
@@ -7652,7 +7652,7 @@ compilers/go_probe.go1.24 0x448760: 4if (
 compilers/go_probe.go1.24 0x4488a0: 4for ( 8if ( 12if ( 16continue; 8if (
 compilers/go_probe.go1.24 0x4489a0: 4if (
 compilers/go_probe.go1.24 0x448a40:
-compilers/go_probe.go1.24 0x448aa0: 4if ( 4if ( 4if ( 8do { 12if ( 8while ( 8for ( 12switch ( 12case 16if ( 20continue; 16break; 12case 16if ( 20break; 16continue; 12case 16break; 12default: 12break;
+compilers/go_probe.go1.24 0x448aa0: 4if ( 4if ( 8do { 12if ( 8while ( 8for ( 12switch ( 12case 16if ( 20continue; 16break; 12case 16if ( 20break; 16continue; 12case 16break; 12default: 12break;
 compilers/go_probe.go1.24 0x448c00: 4if ( 8if ( 8if ( 8if ( 4else 4if ( 8if ( 4else 8if (
 compilers/go_probe.go1.24 0x448d80: 4if ( 4if ( 8if ( 8if ( 8if ( 8for ( 4if ( 4if (
 compilers/go_probe.go1.24 0x448f20: 4if ( 4if ( 4if ( 8if ( 4if ( 4if (
@@ -9018,7 +9018,7 @@ compilers/go_probe.go1.25 0x44e900: 4if (
 compilers/go_probe.go1.25 0x44ea40: 4for ( 8if ( 12if ( 16continue; 8if (
 compilers/go_probe.go1.25 0x44eb40: 4if (
 compilers/go_probe.go1.25 0x44ebe0:
-compilers/go_probe.go1.25 0x44ec40: 4if ( 4if ( 4if ( 8do { 12if ( 8while ( 8for ( 12switch ( 12case 16if ( 20continue; 16break; 12case 16if ( 20break; 16continue; 12case 16break; 12default: 12break;
+compilers/go_probe.go1.25 0x44ec40: 4if ( 4if ( 8do { 12if ( 8while ( 8for ( 12switch ( 12case 16if ( 20continue; 16break; 12case 16if ( 20break; 16continue; 12case 16break; 12default: 12break;
 compilers/go_probe.go1.25 0x44eda0: 4if ( 8if ( 8if ( 8if ( 4else 4if ( 8if ( 4else 8if (
 compilers/go_probe.go1.25 0x44ef20: 4if ( 4if ( 8if ( 8if ( 8if ( 8for ( 4if ( 4if (
 compilers/go_probe.go1.25 0x44f0c0: 4if ( 4if ( 4if ( 8if ( 4if ( 4if (
@@ -13278,7 +13278,7 @@ compilers/rust_probe.rust1.100 0x4a7f0:
 compilers/rust_probe.rust1.100 0x4a804:
 compilers/rust_probe.rust1.100 0x4a840:
 compilers/rust_probe.rust1.100 0x4a850: 4if ( 8if ( 12if (
-compilers/rust_probe.rust1.100 0x4a8c0: 4if ( 8switch ( 8case 12goto 8case 8case 8case 8case 8case 12goto 8case 12goto 8case 12goto 8case 12goto 8case 12if ( 12goto 8case 12if ( 12goto 8default: 12break; 4if ( 4if ( 8if ( 12if ( 16if ( 20if ( 24goto 20if ( 24if ( 28goto 20else 24if ( 28goto 20if ( 24goto 20if ( 24goto 16if (
+compilers/rust_probe.rust1.100 0x4a8c0: 4if ( 8if ( 12goto 4else 8switch ( 8case 12break; 8case 8case 8case 8case 8case 12goto 8case 12break; 8case 12break; 8case 12break; 8case 12if ( 12break; 8case 12if ( 12break; 8default: 4if ( 8if ( 12if ( 16if ( 20if ( 24goto 20if ( 24if ( 28goto 20else 24if ( 28goto 20if ( 24goto 20if ( 24goto 16if (
 compilers/rust_probe.rust1.100 0x4ab10:
 compilers/rust_probe.rust1.100 0x4ab20: 4if ( 8if ( 12if ( 16if ( 12if ( 16if ( 20if ( 8else 12if ( 16if ( 20if (
 compilers/rust_probe.rust1.100 0x4acb0: 4switch ( 4case 4case 8do { 12if ( 16goto 8while ( 4default: 8if ( 12do { 16if ( 20goto 12while ( 12if ( 16goto 8else 8do { 12if ( 16break; 8while ( 8for ( 12if ( 12if ( 16break; 8break; 4if (
@@ -13774,7 +13774,7 @@ compilers/rust_probe.rust1.66 0x33b80:
 compilers/rust_probe.rust1.66 0x33bc0: 4if ( 4for ( 8if ( 12break; 8if ( 8else 12do { 16if ( 12while ( 8if ( 12if ( 8if ( 12do { 16if ( 20if ( 20if ( 24do { 24while ( 20if ( 24do { 24while ( 20if ( 24if ( 24else 24if ( 24else 28do { 32if ( 32if ( 32else 28while ( 24if ( 20else 20else if ( 24do { 24while ( 12while ( 8switch ( 8case 8case 8default: 12if ( 16continue; 12break;
 compilers/rust_probe.rust1.66 0x34150: 4if ( 8for ( 12if ( 12if ( 12if ( 12if ( 12if ( 12if ( 12if ( 12if ( 12if ( 16break; 4switch ( 4case 4case 8if ( 8if ( 12break; 4case 8if ( 8if ( 8if ( 8if ( 12break; 4case 8if ( 8if ( 8if ( 8if ( 8if ( 8if ( 12break;
 compilers/rust_probe.rust1.66 0x34430: 4if ( 8if ( 8if ( 12if ( 16if ( 20if ( 20if ( 20if ( 20if ( 16else 20if ( 20if ( 20if ( 20if ( 4if ( 4if ( 4if ( 4if ( 4if ( 4if (
-compilers/rust_probe.rust1.66 0x34640: 4if ( 8if ( 12for ( 16if ( 20break; 16switch ( 16case 20continue; 16case 20if ( 24goto 20continue; 16case 20if ( 24goto 20continue; 16case 20do { 24for ( 28if ( 32if ( 36if ( 40break; 36continue; 32continue; 28switch ( 28case 32goto 28case 32goto 28case 32goto 28case 32goto 28break; 20while ( 20if ( 24goto 20continue; 16case 20continue; 16case 20while ( 24if ( 28if ( 28else 24else 28while ( 32if ( 36if ( 40goto 36continue; 24if ( 28goto 20if ( 24continue; 20if ( 24continue; 20continue; 16case 20if ( 24continue; 20if ( 24continue; 20goto 16case 20if ( 24goto 20if ( 20if ( 20if ( 20continue; 16case 20for ( 24if ( 28break; 24for ( 28if ( 32break; 28if ( 32if ( 36break; 32continue; 24if ( 28if ( 32break; 28goto 20continue; 16case 20do { 24if ( 24else 28while ( 32if ( 36if ( 40goto 36continue; 28if ( 20while ( 20break; 16case 20for ( 24if ( 28if ( 32goto 28if ( 28if ( 28if ( 28if ( 28if ( 28if ( 32continue; 28break; 24if ( 24else 28if ( 28else 32if ( 36if ( 40do { 44if ( 44if ( 48break; 40while ( 40if ( 44goto 32else 32else if ( 36goto 32if ( 36goto 32if ( 32else 36if ( 40if ( 44do { 48if ( 48if ( 52break; 44while ( 44if ( 48goto 36else 36else if ( 40goto 36if ( 40goto 24if ( 28do { 32if ( 28while ( 24else 24if ( 24else 28if ( 32if ( 36if ( 40goto 32if ( 28else 32if ( 24if ( 28break; 20break; 16case 20while ( 24if ( 28if ( 32continue; 28goto 20if ( 20if ( 20else 24if ( 20if ( 20if ( 20if ( 20continue; 16case 20while ( 24if ( 24if ( 28break; 24if ( 28while ( 32if ( 32for ( 36if ( 36if ( 40do { 44if ( 40while ( 36else 40if ( 44goto 36if ( 40break; 36if ( 40do { 44if ( 40while ( 36else 40if ( 44goto 36if ( 36if ( 40break; 36if ( 36if ( 40goto 32if ( 36break; 32if ( 36goto 32if ( 36if ( 32if ( 32if ( 36do { 40if ( 36while ( 32else 36if ( 40goto 32if ( 36goto 32if ( 36if ( 40if ( 32if ( 36goto 32if ( 36break; 28goto 24if ( 24else 24if ( 28do { 32if ( 28while ( 24else 28if ( 32goto 24if ( 28goto 24if ( 28do { 32if ( 28while ( 24else 28if ( 32goto 24if ( 24if ( 28goto 24if ( 20if ( 20else 24if ( 24else 28if ( 32if ( 36do { 40if ( 40if ( 44break; 36while ( 36if ( 40goto 28else 28else if ( 32goto 28if ( 32goto 28if ( 32goto 28if ( 32if ( 36do { 40if ( 40if ( 44break; 36while ( 36if ( 40goto 28else 32if ( 36goto 28if ( 32goto 20if ( 24do { 28if ( 24while ( 20else 20if ( 24continue; 20continue; 16case 20if ( 24continue; 20if ( 24goto 20if ( 20continue; 16case 20while ( 24if ( 28if ( 32continue; 28goto 20continue; 16case 20while ( 24if ( 28break; 24if ( 28if ( 32do { 36if ( 36if ( 40break; 32while ( 32if ( 36break; 24else 24else if ( 28break; 24if ( 28if ( 32break; 28if ( 32if ( 36do { 40if ( 40if ( 44break; 36while ( 36if ( 40break; 28else 32if ( 36break; 28if ( 32break; 24if ( 28goto 20if ( 24do { 28if ( 24while ( 20else 20if ( 24continue; 20if ( 20else 20if ( 24goto 20continue; 16case 20while ( 24if ( 28if ( 32continue; 28goto 20continue; 16case 20while ( 24if ( 28if ( 32continue; 28goto 20continue; 16case 20if ( 24goto 20if ( 20continue; 16case 20do { 24if ( 28goto 20while ( 20continue; 16case 20if ( 24continue; 20if ( 20if ( 24continue; 20continue; 16case 20if ( 24continue; 20if ( 24continue; 20continue; 16case 20if ( 24if ( 28continue; 20if ( 24continue; 20if ( 24continue; 20continue; 16case 20while ( 24if ( 28if ( 32goto 24else 28while ( 32if ( 36if ( 40goto 36continue; 24if ( 28goto 20continue; 16case 20goto 16default: 20goto 16if ( 20goto 16continue; 16if ( 20goto 12if ( 12if ( 12if ( 12if ( 12if ( 12goto 12if ( 16goto 12goto
+compilers/rust_probe.rust1.66 0x34640: 4if ( 8if ( 12for ( 16if ( 20break; 16switch ( 16case 20continue; 16case 20if ( 24goto 20continue; 16case 20if ( 24goto 20continue; 16case 20do { 24for ( 28if ( 32if ( 36if ( 40break; 36continue; 32continue; 28switch ( 28case 32goto 28case 32goto 28case 32goto 28case 32goto 28break; 20while ( 20if ( 24goto 20continue; 16case 20continue; 16case 20while ( 24if ( 28if ( 28else 24else 28while ( 32if ( 36if ( 40goto 36continue; 24if ( 28goto 20if ( 24continue; 20if ( 24continue; 20continue; 16case 20if ( 24continue; 20if ( 24continue; 20goto 16case 20if ( 24goto 20if ( 20if ( 20if ( 20continue; 16case 20for ( 24if ( 28break; 24for ( 28if ( 32break; 28if ( 32if ( 36break; 32continue; 24if ( 28if ( 32break; 28goto 20continue; 16case 20do { 24if ( 24else 28while ( 32if ( 36if ( 40goto 36continue; 28if ( 20while ( 20break; 16case 20for ( 24if ( 28if ( 32goto 28if ( 28if ( 28if ( 28if ( 28if ( 28if ( 32continue; 28break; 24if ( 24else 28if ( 28else 32if ( 36if ( 40do { 44if ( 44if ( 48break; 40while ( 40if ( 44goto 32else 32else if ( 36goto 32if ( 36goto 32if ( 32else 36if ( 40if ( 44do { 48if ( 48if ( 52break; 44while ( 44if ( 48goto 36else 36else if ( 40goto 36if ( 40goto 24if ( 28do { 32if ( 28while ( 24else 24if ( 24else 28if ( 32if ( 36if ( 40goto 32if ( 28else 32if ( 24if ( 28break; 20break; 16case 20while ( 24if ( 28if ( 32continue; 28goto 20if ( 20if ( 20else 24if ( 20if ( 20if ( 20if ( 20continue; 16case 20while ( 24if ( 24if ( 28break; 24if ( 28while ( 32if ( 32for ( 36if ( 36if ( 40do { 44if ( 40while ( 36else 40if ( 44goto 36if ( 40break; 36if ( 40do { 44if ( 40while ( 36else 40if ( 44goto 36if ( 36if ( 40break; 36if ( 36if ( 40goto 32if ( 36break; 32if ( 36goto 32if ( 36if ( 32if ( 32if ( 36do { 40if ( 36while ( 32else 36if ( 40goto 32if ( 36goto 32if ( 36if ( 40if ( 32if ( 36goto 32if ( 36break; 28goto 24if ( 24else 24if ( 28do { 32if ( 28while ( 24else 28if ( 32goto 24if ( 28goto 24if ( 28do { 32if ( 28while ( 24else 28if ( 32goto 24if ( 24if ( 28goto 24if ( 20if ( 20else 24if ( 24else 28if ( 32if ( 36do { 40if ( 40if ( 44break; 36while ( 36if ( 40goto 28else 28else if ( 32goto 28if ( 32goto 28if ( 32goto 28if ( 32if ( 36do { 40if ( 40if ( 44break; 36while ( 36if ( 40goto 28else 32if ( 36goto 28if ( 32goto 20if ( 24do { 28if ( 24while ( 20else 20if ( 24continue; 20continue; 16case 20if ( 24continue; 20if ( 24goto 20if ( 20continue; 16case 20while ( 24if ( 28if ( 32continue; 28goto 20continue; 16case 20while ( 24if ( 28break; 24if ( 28if ( 32do { 36if ( 36if ( 40break; 32while ( 32if ( 36break; 24else 24else if ( 28break; 24if ( 28if ( 32break; 28if ( 32if ( 36do { 40if ( 40if ( 44break; 36while ( 36if ( 40break; 28else 32if ( 36break; 28if ( 32break; 24if ( 28goto 20if ( 24do { 28if ( 24while ( 20else 20if ( 24continue; 20if ( 20else 20if ( 24goto 20continue; 16case 20while ( 24if ( 28if ( 32continue; 28goto 20continue; 16case 20while ( 24if ( 28if ( 32continue; 28goto 20continue; 16case 20if ( 24goto 20if ( 20continue; 16case 20do { 24if ( 28goto 20while ( 20continue; 16case 20if ( 24continue; 20if ( 20if ( 24continue; 20continue; 16case 20if ( 24continue; 20if ( 24continue; 20continue; 16case 20if ( 24if ( 28continue; 20if ( 24continue; 20if ( 24continue; 20continue; 16case 20while ( 24if ( 28if ( 32goto 24else 28while ( 32if ( 36if ( 40goto 36continue; 24if ( 28goto 20continue; 16case 20goto 16default: 16if ( 20goto 16continue; 16if ( 20goto 12if ( 12if ( 12if ( 12if ( 12if ( 12goto 12if ( 16goto 12goto
 compilers/rust_probe.rust1.66 0x36690: 4if ( 8do { 12for ( 8while ( 4else 4if ( 8if ( 12do { 12while ( 8if ( 12do { 12while ( 4if ( 8if ( 12if (
 compilers/rust_probe.rust1.66 0x36aa0:
 compilers/rust_probe.rust1.66 0x36ab0: 4if ( 8if (
@@ -15532,11 +15532,11 @@ compilers/switch_jumptable.clang20.elf 0x2011e0: 4if ( 4else 8switch ( 8case 12b
 compilers/switch_jumptable.clang21.elf 0x2011e0: 4if ( 4else 8switch ( 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8default:
 compilers/switch_jumptable.clang22.elf 0x2011e0: 4if ( 4else 8switch ( 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8default:
 compilers/switch_jumptable.clang23.elf 0x2011e0: 4if ( 4else 8switch ( 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8default:
-compilers/switch_jumptable.gcc12.elf 0x2011e0: 4if ( 8switch ( 8case 8case 8case 8case 12do { 12while ( 8case 12do { 12while ( 8case 12do { 12while ( 8case 12do { 12while ( 8case 12do { 12while ( 8case 12do { 12while ( 8case 12do { 12while ( 8default: 12break;
-compilers/switch_jumptable.gcc13.elf 0x2011e0: 4if ( 8switch ( 8case 8case 8case 8case 12do { 12while ( 8case 12do { 12while ( 8case 12do { 12while ( 8case 12do { 12while ( 8case 12do { 12while ( 8case 12do { 12while ( 8case 12do { 12while ( 8default: 12break;
-compilers/switch_jumptable.gcc14.elf 0x2011e0: 4if ( 8switch ( 8case 8case 8case 8case 12do { 12while ( 8case 12do { 12while ( 8case 12do { 12while ( 8case 12do { 12while ( 8case 12do { 12while ( 8case 12do { 12while ( 8case 12do { 12while ( 8default: 12break;
-compilers/switch_jumptable.gcc15.elf 0x2011e0: 4if ( 8switch ( 8case 8case 8case 12do { 12while ( 8case 12do { 12while ( 8case 12do { 12while ( 8case 12do { 12while ( 8case 12do { 12while ( 8case 12do { 12while ( 8case 12do { 12while ( 8case 12do { 12while ( 8default: 12break;
-compilers/switch_jumptable.gcc16.elf 0x2011e0: 4if ( 8switch ( 8case 8case 8case 12do { 12while ( 8case 12do { 12while ( 8case 12do { 12while ( 8case 12do { 12while ( 8case 12do { 12while ( 8case 12do { 12while ( 8case 12do { 12while ( 8case 12do { 12while ( 8default: 12break;
+compilers/switch_jumptable.gcc12.elf 0x2011e0: 4if ( 4switch ( 4case 4case 4case 4case 8do { 8while ( 4case 8do { 8while ( 4case 8do { 8while ( 4case 8do { 8while ( 4case 8do { 8while ( 4case 8do { 8while ( 4case 8do { 8while ( 4default:
+compilers/switch_jumptable.gcc13.elf 0x2011e0: 4if ( 4switch ( 4case 4case 4case 4case 8do { 8while ( 4case 8do { 8while ( 4case 8do { 8while ( 4case 8do { 8while ( 4case 8do { 8while ( 4case 8do { 8while ( 4case 8do { 8while ( 4default:
+compilers/switch_jumptable.gcc14.elf 0x2011e0: 4if ( 4switch ( 4case 4case 4case 4case 8do { 8while ( 4case 8do { 8while ( 4case 8do { 8while ( 4case 8do { 8while ( 4case 8do { 8while ( 4case 8do { 8while ( 4case 8do { 8while ( 4default:
+compilers/switch_jumptable.gcc15.elf 0x2011e0: 4if ( 4switch ( 4case 4case 4case 8do { 8while ( 4case 8do { 8while ( 4case 8do { 8while ( 4case 8do { 8while ( 4case 8do { 8while ( 4case 8do { 8while ( 4case 8do { 8while ( 4case 8do { 8while ( 4default:
+compilers/switch_jumptable.gcc16.elf 0x2011e0: 4if ( 4switch ( 4case 4case 4case 8do { 8while ( 4case 8do { 8while ( 4case 8do { 8while ( 4case 8do { 8while ( 4case 8do { 8while ( 4case 8do { 8while ( 4case 8do { 8while ( 4case 8do { 8while ( 4default:
 cpp/rtti.debug.dll 0x180001000:
 cpp/rtti.debug.dll 0x180001020:
 cpp/rtti.debug.dll 0x180001030:
@@ -16791,7 +16791,7 @@ go_probe 0x445480: 4if (
 go_probe 0x4455c0: 4for ( 8if ( 8if ( 12if ( 16continue; 8if (
 go_probe 0x4456e0: 4if (
 go_probe 0x445780:
-go_probe 0x4457e0: 4if ( 4if ( 4if ( 8do { 12if ( 8while ( 8for ( 12switch ( 12case 16if ( 20continue; 16break; 12case 16if ( 20break; 16continue; 12case 16break; 12default: 12break;
+go_probe 0x4457e0: 4if ( 4if ( 8do { 12if ( 8while ( 8for ( 12switch ( 12case 16if ( 20continue; 16break; 12case 16if ( 20break; 16continue; 12case 16break; 12default: 12break;
 go_probe 0x445940: 4if ( 8if ( 8if ( 8if ( 4else 4if ( 8if ( 4else 8if (
 go_probe 0x445ac0: 4if ( 4if ( 8if ( 8if ( 8if ( 8for ( 4if ( 4if (
 go_probe 0x445c60: 4if ( 4if ( 4if ( 8if ( 4if ( 4if (
@@ -20796,7 +20796,7 @@ go_stripped 0x445480: 4if (
 go_stripped 0x4455c0: 4for ( 8if ( 8if ( 12if ( 16continue; 8if (
 go_stripped 0x4456e0: 4if (
 go_stripped 0x445780:
-go_stripped 0x4457e0: 4if ( 4if ( 4if ( 8do { 12if ( 8while ( 8for ( 12switch ( 12case 16if ( 20continue; 16break; 12case 16if ( 20break; 16continue; 12case 16break; 12default: 12break;
+go_stripped 0x4457e0: 4if ( 4if ( 8do { 12if ( 8while ( 8for ( 12switch ( 12case 16if ( 20continue; 16break; 12case 16if ( 20break; 16continue; 12case 16break; 12default: 12break;
 go_stripped 0x445940: 4if ( 8if ( 8if ( 8if ( 4else 4if ( 8if ( 4else 8if (
 go_stripped 0x445ac0: 4if ( 4if ( 8if ( 8if ( 8if ( 8for ( 4if ( 4if (
 go_stripped 0x445c60: 4if ( 4if ( 4if ( 8if ( 4if ( 4if (
@@ -24604,8 +24604,8 @@ metrics/switch_jumptable.aarch64.O2.debug.elf 0x210184: 4if ( 8if ( 8if ( 8if ( 
 metrics/switch_jumptable.aarch64.O2.stripped.elf 0x210184: 4if ( 8if ( 8if ( 8if ( 8if ( 8if ( 8if ( 8if ( 8if ( 8if (
 metrics/switch_jumptable.win64.O0.debug.dll 0x180001000: 4if ( 8switch ( 8case 12for ( 8case 12for ( 8case 12for ( 8case 12for ( 8case 12for ( 8case 12for ( 8case 12for ( 8case 12for ( 8case 12for ( 8case 12for ( 8default: 12break;
 metrics/switch_jumptable.win64.O0.stripped.dll 0x180001000: 4if ( 8switch ( 8case 12for ( 8case 12for ( 8case 12for ( 8case 12for ( 8case 12for ( 8case 12for ( 8case 12for ( 8case 12for ( 8case 12for ( 8case 12for ( 8default: 12break;
-metrics/switch_jumptable.win64.O2.debug.dll 0x180001000: 4if ( 4else 8switch ( 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8default: 12break;
-metrics/switch_jumptable.win64.O2.stripped.dll 0x180001000: 4if ( 4else 8switch ( 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8default: 12break;
+metrics/switch_jumptable.win64.O2.debug.dll 0x180001000: 4if ( 4else 8switch ( 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8default:
+metrics/switch_jumptable.win64.O2.stripped.dll 0x180001000: 4if ( 4else 8switch ( 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8default:
 metrics/switch_jumptable.x86_64.O0.debug.elf 0x2011c0: 4if ( 8switch ( 8case 12for ( 8case 12for ( 8case 12for ( 8case 12for ( 8case 12for ( 8case 12for ( 8case 12for ( 8case 12for ( 8case 12for ( 8case 12for ( 8default: 12break;
 metrics/switch_jumptable.x86_64.O0.stripped.elf 0x2011c0: 4if ( 8switch ( 8case 12for ( 8case 12for ( 8case 12for ( 8case 12for ( 8case 12for ( 8case 12for ( 8case 12for ( 8case 12for ( 8case 12for ( 8case 12for ( 8default: 12break;
 metrics/switch_jumptable.x86_64.O2.debug.elf 0x2011c0: 4if ( 4else 8switch ( 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8default:
@@ -26866,7 +26866,7 @@ rust_demo 0x4d890: 4if ( 4if ( 4if ( 8if ( 12do { 16if ( 12while ( 8else 12if (
 rust_demo 0x4d9c0:
 rust_demo 0x4d9d4:
 rust_demo 0x4da10: 4if ( 8if ( 12if (
-rust_demo 0x4da80: 4if ( 8switch ( 8case 12goto 8case 8case 8case 8case 8case 12goto 8case 12goto 8case 12goto 8case 12goto 8case 12if ( 12goto 8case 12if ( 12goto 8default: 12break; 4if ( 4if ( 8if ( 12if ( 16if ( 20if ( 24goto 20if ( 24if ( 28goto 20else 24if ( 28goto 20if ( 24goto 20if ( 24goto 16if (
+rust_demo 0x4da80: 4if ( 8if ( 12goto 4else 8switch ( 8case 12break; 8case 8case 8case 8case 8case 12goto 8case 12break; 8case 12break; 8case 12break; 8case 12if ( 12break; 8case 12if ( 12break; 8default: 4if ( 8if ( 12if ( 16if ( 20if ( 24goto 20if ( 24if ( 28goto 20else 24if ( 28goto 20if ( 24goto 20if ( 24goto 16if (
 rust_demo 0x4dce0:
 rust_demo 0x4dcf0: 4if ( 8if ( 12if ( 16if ( 12if ( 16if ( 20if ( 8else 12if ( 16if ( 20if (
 rust_demo 0x4de80: 4switch ( 4case 4case 8do { 12if ( 16goto 8while ( 4default: 8if ( 12do { 16if ( 20goto 12while ( 12if ( 16goto 8else 8do { 12if ( 16break; 8while ( 8for ( 12if ( 12if ( 16break; 8break; 4if (
@@ -28081,7 +28081,7 @@ rust_probe 0x4d890: 4if ( 4if ( 4if ( 8if ( 12do { 16if ( 12while ( 8else 12if (
 rust_probe 0x4d9c0:
 rust_probe 0x4d9d4:
 rust_probe 0x4da10: 4if ( 8if ( 12if (
-rust_probe 0x4da80: 4if ( 8switch ( 8case 12goto 8case 8case 8case 8case 8case 12goto 8case 12goto 8case 12goto 8case 12goto 8case 12if ( 12goto 8case 12if ( 12goto 8default: 12break; 4if ( 4if ( 8if ( 12if ( 16if ( 20if ( 24goto 20if ( 24if ( 28goto 20else 24if ( 28goto 20if ( 24goto 20if ( 24goto 16if (
+rust_probe 0x4da80: 4if ( 8if ( 12goto 4else 8switch ( 8case 12break; 8case 8case 8case 8case 8case 12goto 8case 12break; 8case 12break; 8case 12break; 8case 12if ( 12break; 8case 12if ( 12break; 8default: 4if ( 8if ( 12if ( 16if ( 20if ( 24goto 20if ( 24if ( 28goto 20else 24if ( 28goto 20if ( 24goto 20if ( 24goto 16if (
 rust_probe 0x4dce0:
 rust_probe 0x4dcf0: 4if ( 8if ( 12if ( 16if ( 12if ( 16if ( 20if ( 8else 12if ( 16if ( 20if (
 rust_probe 0x4de80: 4switch ( 4case 4case 8do { 12if ( 16goto 8while ( 4default: 8if ( 12do { 16if ( 20goto 12while ( 12if ( 16goto 8else 8do { 12if ( 16break; 8while ( 8for ( 12if ( 12if ( 16break; 8break; 4if (
@@ -29966,7 +29966,7 @@ rust_probe_stripped 0x4d890: 4if ( 4if ( 4if ( 8if ( 12do { 16if ( 12while ( 8el
 rust_probe_stripped 0x4d9c0:
 rust_probe_stripped 0x4d9d4:
 rust_probe_stripped 0x4da10: 4if ( 8if ( 12if (
-rust_probe_stripped 0x4da80: 4if ( 8switch ( 8case 12goto 8case 8case 8case 8case 8case 12goto 8case 12goto 8case 12goto 8case 12goto 8case 12if ( 12goto 8case 12if ( 12goto 8default: 12break; 4if ( 4if ( 8if ( 12if ( 16if ( 20if ( 24goto 20if ( 24if ( 28goto 20else 24if ( 28goto 20if ( 24goto 20if ( 24goto 16if (
+rust_probe_stripped 0x4da80: 4if ( 8if ( 12goto 4else 8switch ( 8case 12break; 8case 8case 8case 8case 8case 12goto 8case 12break; 8case 12break; 8case 12break; 8case 12if ( 12break; 8case 12if ( 12break; 8default: 4if ( 8if ( 12if ( 16if ( 20if ( 24goto 20if ( 24if ( 28goto 20else 24if ( 28goto 20if ( 24goto 20if ( 24goto 16if (
 rust_probe_stripped 0x4dce0:
 rust_probe_stripped 0x4dcf0: 4if ( 8if ( 12if ( 16if ( 12if ( 16if ( 20if ( 8else 12if ( 16if ( 20if (
 rust_probe_stripped 0x4de80: 4switch ( 4case 4case 8do { 12if ( 16goto 8while ( 4default: 8if ( 12do { 16if ( 20goto 12while ( 12if ( 16goto 8else 8do { 12if ( 16break; 8while ( 8for ( 12if ( 12if ( 16break; 8break; 4if (

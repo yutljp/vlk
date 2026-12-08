@@ -267,8 +267,9 @@ fn definition_order(definition: &str) -> u8 {
             && (definition.contains(" {") || !definition.contains('(')))
     {
         2
-    } else if definition.starts_with("extern ")
-        && (!definition.contains('(') || definition.contains("/* address:"))
+    } else if (definition.starts_with("extern ")
+        && (!definition.contains('(') || definition.contains("/* address:")))
+        || (definition.starts_with("static const ") && definition.contains("/* address:"))
     {
         3
     } else {

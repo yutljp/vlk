@@ -566,6 +566,7 @@ pub(super) fn lift_function(program: &Program, function: &Function) -> Result<Li
             .as_ref()
             .map(|types| types.globals.clone())
             .unwrap_or_default(),
+        constant_tables: Vec::new(),
         debug_registers: types
             .as_ref()
             .map(|types| types.registers.clone())

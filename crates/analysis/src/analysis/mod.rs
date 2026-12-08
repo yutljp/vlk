@@ -6,6 +6,7 @@ mod clobbers;
 mod com;
 mod constant_data;
 mod constant_spills;
+mod constant_tables;
 mod dead_code;
 pub mod declarations;
 mod exceptions;

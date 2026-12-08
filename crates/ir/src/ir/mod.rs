@@ -1070,6 +1070,14 @@ pub struct Block {
     pub stmts: Vec<Stmt>,
 }
 
+/// Elements of read-only data, each `width` bytes, from `address` on.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ConstantTable {
+    pub address: u64,
+    pub width: u8,
+    pub values: Vec<u64>,
+}
+
 #[derive(Debug, Clone)]
 pub struct FunctionIr {
     pub isa: Isa,
@@ -1085,6 +1093,8 @@ pub struct FunctionIr {
     pub debug_registers: Vec<(u16, String)>,
     /// Fixed-address objects with source types from debug information.
     pub debug_globals: Vec<(u64, CType, u64)>,
+    /// Read-only data read at a computed address, as far as that address reaches.
+    pub constant_tables: Vec<ConstantTable>,
     /// The debug info declares further, variadic, parameters.
     pub variadic: bool,
     pub ret_type: CType,
@@ -1149,6 +1159,7 @@ impl FunctionIr {
             debug_locals: Vec::new(),
             debug_registers: Vec::new(),
             debug_globals: Vec::new(),
+            constant_tables: Vec::new(),
             variadic: false,
             ret_type: CType::U64,
             accesses: Vec::new(),

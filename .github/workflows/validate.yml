@@ -19,6 +19,8 @@ env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: "0"
   SHARDS: 12
+  # A run started by hand checks again what earlier checks left undecided.
+  RETRY: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }}
 
 jobs:
   build:
@@ -82,7 +84,8 @@ jobs:
       - run: >
           chmod +x validate-runner && mkdir -p target &&
           docker run --rm -v "$PWD:/work" -e VLK_REQUIRE_TOOLS=1
-          -e "VLK_VALIDATE_SHARD=${{ matrix.shard }}/$SHARDS" vlk-reference
+          -e "VLK_VALIDATE_SHARD=${{ matrix.shard }}/$SHARDS"
+          -e "VLK_VALIDATE_RETRY=$RETRY" vlk-reference
           ./validate-runner --nocapture 2>&1 | tee validate.log; exit "${PIPESTATUS[0]}"
         shell: bash
       # Kept when a newer push cancels the run, so the next run goes on from here.
@@ -141,6 +144,7 @@ jobs:
       # other checks, another solver or other limits.
       - run: |
           mkdir -p merged target/validate-kept-shared
+          if [ -n "$RETRY" ]; then rm -f target/validate-kept-shared/undecided-*; fi
           for name in $(ls shards/*/ | grep '\.jsonl$' | sort -u); do
             ls shards/*/"$name" target/validate-kept-shared/"$name" 2>/dev/null | xargs awk 1 | grep '}$' | sort -u > merged/"$name"
           done

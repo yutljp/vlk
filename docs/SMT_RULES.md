@@ -152,6 +152,7 @@ control it:
 | `VLK_VALIDATE_FIXTURES` | Checks only test binaries whose paths contain one of its comma-separated parts. |
 | `VLK_VALIDATE_WORKERS` | How many checks run at once; one per processor by default. |
 | `VLK_VALIDATE_SECONDS` | Elapsed time the check of one application may take; 60 by default, `0` for no bound. |
+| `VLK_VALIDATE_RETRY` | When set, checks again the applications an earlier checker left undecided. |
 | `VLK_VALIDATE_APPLICATIONS` | Checks only the listed application numbers, which a run prints, and reuses no saved answers. |
 
 Answers are kept in `target/validate-kept/` and reused by later runs, so after a change to the
@@ -159,6 +160,14 @@ passes a run repeats only the checks whose queries changed. They are filed under
 checker's and the IR's source, the Z3 and Bitwuzla versions and the solver limits, and a change to any of these
 discards them. A proved application is reused; an undecided one only when the run allows no more
 time than the one that left it undecided; an application not proved is always checked again.
+
+An undecided application is also filed apart from the source digest, under the solver versions and
+limits alone. A run after the checker changed does not check it again: it took the whole time
+limit and proved nothing, and such checks were two fifths of the checking time of one large
+fixture measured without kept answers. `VLK_VALIDATE_RETRY=1` checks them again, as a run of the workflow started by hand
+does; that is the run to make after a change meant to decide more of them, and from time to time:
+a check that takes close to the time limit is proved by one run and left undecided by another, and
+stays undecided once it is filed here.
 
 The [Validate workflow](../.github/workflows/validate.yml) gathers the answers of all its jobs
 into one store when a run ends, and every job of the next run reads it from

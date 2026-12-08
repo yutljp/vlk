@@ -5,9 +5,13 @@
 //! - `VLK_VALIDATE_APPLICATIONS`: comma-separated application numbers to check whole, alone.
 //! - `VLK_VALIDATE_WORKERS`: checks run at once; the processor count by default.
 //! - `VLK_VALIDATE_SECONDS`: limit of one whole check, 60 by default, none when 0.
+//! - `VLK_VALIDATE_RETRY`: when set, whole checks an earlier build of the checks left
+//!   undecided are run again.
 //!
 //! Answers are reused from `target/validate-kept` while the checks, solver and limits
-//! stay the same.
+//! stay the same. A whole check left undecided is not run again after the checks
+//! change either: it proves nothing, and running out of time on it again costs the
+//! most.
 #![cfg(feature = "validate")]
 
 mod common;
@@ -103,8 +107,13 @@ struct Kept {
     file: Mutex<std::fs::File>,
     statements: Mutex<FxHashMap<String, bool>>,
     applications: Mutex<FxHashMap<String, serde_json::Value>>,
-    /// Answers reused in this run: statements, then applications.
-    reused: [AtomicUsize; 2],
+    /// Whole checks left undecided by any build of the checks, with the solver and
+    /// limits of this run; none when they are to be run again.
+    undecided: Mutex<FxHashMap<String, serde_json::Value>>,
+    undecided_file: Mutex<std::fs::File>,
+    /// Answers reused in this run: statements, applications, then applications
+    /// left undecided by other checks.
+    reused: [AtomicUsize; 3],
 }
 
 impl Kept {
@@ -121,33 +130,55 @@ impl Kept {
             .output()
             .map(|output| output.stdout)
             .unwrap_or_default();
-        let mut context = sha2::Sha256::new();
-        context.update(validate::SOURCE.as_bytes());
-        context.update(&solver);
-        context.update(&second);
-        context.update(
-            format!(
-                "{RLIMIT} {BOUNDED_RLIMIT} {:?}",
-                [Strategy::WordLevel, Strategy::Integer].map(|strategy| strategy.check())
-            )
-            .as_bytes(),
+        let limits = format!(
+            "{RLIMIT} {BOUNDED_RLIMIT} {:?}",
+            [Strategy::WordLevel, Strategy::Integer].map(|strategy| strategy.check())
         );
+        let digest = |source: &str| {
+            let mut context = sha2::Sha256::new();
+            context.update(source.as_bytes());
+            context.update(&solver);
+            context.update(&second);
+            context.update(limits.as_bytes());
+            hex(&context.finalize().into())
+        };
+        let name = format!("{}.jsonl", digest(validate::SOURCE));
+        let undecided_name = format!("undecided-{}.jsonl", digest(""));
         let directory = common::root().join("target/validate-kept");
-        let name = format!("{}.jsonl", hex(&context.finalize().into()));
         std::fs::create_dir_all(&directory).expect("create target/validate-kept");
         for entry in std::fs::read_dir(&directory)
             .expect("list target/validate-kept")
             .flatten()
         {
-            if entry.file_name() != name.as_str() {
+            if entry.file_name() != name.as_str() && entry.file_name() != undecided_name.as_str() {
                 let _ = std::fs::remove_file(entry.path());
             }
         }
         let path = directory.join(&name);
         // What every job of an earlier run kept, put there by the workflow.
-        let shared = common::root()
-            .join("target/validate-kept-shared")
-            .join(name);
+        let shared_directory = common::root().join("target/validate-kept-shared");
+        let shared = shared_directory.join(name);
+        let undecided_path = directory.join(&undecided_name);
+        let mut undecided = FxHashMap::default();
+        if std::env::var("VLK_VALIDATE_RETRY").is_ok_and(|retry| !retry.is_empty()) {
+            let _ = std::fs::remove_file(&undecided_path);
+        } else {
+            let lines = [&shared_directory.join(&undecided_name), &undecided_path]
+                .map(|path| std::fs::read_to_string(path).unwrap_or_default());
+            for line in lines.iter().flat_map(|lines| lines.lines()) {
+                let Ok(mut kept) = serde_json::from_str::<serde_json::Value>(line) else {
+                    continue;
+                };
+                if let Some(key) = kept["application"].take().as_str() {
+                    undecided.insert(key.to_owned(), kept);
+                }
+            }
+        }
+        let undecided_file = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(&undecided_path)
+            .expect("open the undecided checks");
         let mut statements = FxHashMap::default();
         let mut applications = FxHashMap::default();
         let lines = [&shared, &path].map(|path| std::fs::read_to_string(path).unwrap_or_default());
@@ -171,6 +202,8 @@ impl Kept {
             file: Mutex::new(file),
             statements: Mutex::new(statements),
             applications: Mutex::new(applications),
+            undecided: Mutex::new(undecided),
+            undecided_file: Mutex::new(undecided_file),
             reused: Default::default(),
         }
     }
@@ -203,27 +236,39 @@ impl Kept {
     /// it with no more time than `seconds` allows; any other verdict is
     /// found again, for what it reports.
     fn application(&self, key: &validate::Digest, seconds: Option<u64>) -> Option<Verdict> {
+        let undecided = |kept: &serde_json::Value| {
+            let allowed = kept["seconds"].as_u64()?;
+            if seconds.is_none_or(|seconds| seconds > allowed) {
+                return None;
+            }
+            Some(Verdict::Unknown {
+                what: kept["what"].as_str()?.to_owned(),
+                reason: kept["reason"].as_str()?.to_owned(),
+            })
+        };
         let kept = self
             .applications
             .lock()
             .expect("kept answers")
+            .get(&hex(key))
+            .cloned();
+        if let Some(kept) = kept {
+            let verdict = match kept["verdict"].as_str()? {
+                "proved" => Verdict::Proved,
+                "undecided" => undecided(&kept)?,
+                _ => return None,
+            };
+            self.reused[1].fetch_add(1, Ordering::Relaxed);
+            return Some(verdict);
+        }
+        let kept = self
+            .undecided
+            .lock()
+            .expect("undecided checks")
             .get(&hex(key))?
             .clone();
-        let verdict = match kept["verdict"].as_str()? {
-            "proved" => Verdict::Proved,
-            "undecided" => {
-                let allowed = kept["seconds"].as_u64()?;
-                if seconds.is_none_or(|seconds| seconds > allowed) {
-                    return None;
-                }
-                Verdict::Unknown {
-                    what: kept["what"].as_str()?.to_owned(),
-                    reason: kept["reason"].as_str()?.to_owned(),
-                }
-            }
-            _ => return None,
-        };
-        self.reused[1].fetch_add(1, Ordering::Relaxed);
+        let verdict = undecided(&kept)?;
+        self.reused[2].fetch_add(1, Ordering::Relaxed);
         Some(verdict)
     }
 
@@ -241,6 +286,11 @@ impl Kept {
         let mut line = kept.clone();
         line["application"] = hex(key).into();
         self.append(&line);
+        if matches!(verdict, Verdict::Unknown { .. }) {
+            let mut file = self.undecided_file.lock().expect("undecided checks");
+            std::io::Write::write_all(&mut *file, format!("{line}\n").as_bytes())
+                .expect("keep an undecided check");
+        }
         self.applications
             .lock()
             .expect("kept answers")
@@ -680,10 +730,12 @@ fn every_applied_rewrite_keeps_what_the_function_does() {
     }
     eprintln!(
         "validation over {} fixtures, reusing {} statement answers and {} application \
-         verdicts kept from earlier runs:",
+         verdicts kept from earlier runs, and not running again {} whole checks that \
+         other checks left undecided:",
         fixtures.len(),
         kept.reused[0].load(Ordering::Relaxed),
-        kept.reused[1].load(Ordering::Relaxed)
+        kept.reused[1].load(Ordering::Relaxed),
+        kept.reused[2].load(Ordering::Relaxed)
     );
     for fixture in &unlisted {
         eprintln!("  not in tests/validate_seconds.tsv: {fixture}");

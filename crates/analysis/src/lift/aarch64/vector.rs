@@ -284,26 +284,34 @@ pub(super) fn lift_vector(lifter: &mut Lifter, instruction: &Instruction) -> Opt
             let sum = Expr::apply(Operation::SumLanes(source.2), vec![low, high]);
             lifter.write_simd(slot, bits, (sum, Expr::constant(0)));
         }
-        O::UMAXV => {
+        // The lanes are halved onto each other until the lowest holds the
+        // maximum or minimum of all.
+        O::UMAXV | O::SMAXV | O::UMINV | O::SMINV => {
             let Some((slot, bits)) = simd(operands[0]) else {
                 return None;
             };
             let Some(source) = vector(operands[1]) else {
                 return None;
             };
+            let op = match instruction.opcode {
+                O::UMAXV => LaneOp::MaxUnsigned,
+                O::SMAXV => LaneOp::MaxSigned,
+                O::UMINV => LaneOp::MinUnsigned,
+                _ => LaneOp::MinSigned,
+            };
             let (low, high) = halves(source);
-            let mut maximum = if source.1 {
-                lanes(LaneOp::MaxUnsigned, source.2, low, high)
+            let mut extreme = if source.1 {
+                lanes(op, source.2, low, high)
             } else {
                 low
             };
             let mut shift = 32;
             while shift >= source.2 {
-                let upper = Expr::bin(BinOp::Shr, maximum.clone(), Expr::constant(shift.into()));
-                maximum = lanes(LaneOp::MaxUnsigned, source.2, maximum, upper);
+                let upper = Expr::bin(BinOp::Shr, extreme.clone(), Expr::constant(shift.into()));
+                extreme = lanes(op, source.2, extreme, upper);
                 shift /= 2;
             }
-            lifter.write_simd(slot, bits, (maximum, Expr::constant(0)));
+            lifter.write_simd(slot, bits, (extreme, Expr::constant(0)));
         }
         // The two 64-bit lanes added, into a scalar.
         O::ADDP if simd(operands[0]).is_some() => {

@@ -299,7 +299,9 @@ operation without an SMT model in a statement other than an assignment.
 The test fails when an application is not proved. The IR before and after each such application is
 saved under `target/validate/` as soon as it is checked. Each run also writes where the solver time
 went, one line per application checked as a whole, to `target/validate-profile.tsv`, and lists the
-statement checks that took five seconds or more in `target/validate-slow.tsv`.
+statement checks that took five seconds or more in `target/validate-slow.tsv`. A profile line also
+gives the work z3 counted against the queries' resource limits. Unlike the seconds, that count is
+the same on every machine, so it compares two runs that ran on machines of different speed.
 
 ## Checks by area
 

@@ -67,6 +67,9 @@ pub struct Stats {
     pub queries: [usize; 6],
     pub undecided: [usize; 6],
     pub seconds: [f64; 6],
+    /// The work z3 counted against the queries' resource limits, which
+    /// is the same on any machine.
+    pub units: u64,
 }
 
 impl Solver {
@@ -154,6 +157,22 @@ impl Solver {
                 line => lines.push(line.to_owned()),
             }
         }
+    }
+
+    /// The reply to a request that ends in a check, whose counted work
+    /// goes to the statistics.
+    fn checked(&mut self, request: &str) -> Result<String, String> {
+        let mut lines = self
+            .request(&format!("{request}\n(get-info :rlimit)"))
+            .ok_or("z3 stopped")?;
+        if let Some(units) = lines.last().and_then(|line| units(line)) {
+            self.stats.units += units;
+            lines.pop();
+        }
+        if lines.iter().any(|line| line.starts_with("(error")) {
+            return Err(lines.join(" "));
+        }
+        Ok(lines.join(" "))
     }
 
     fn reply(&mut self, request: &str) -> Result<String, String> {
@@ -285,7 +304,8 @@ impl Solver {
             },
         };
         let started = Instant::now();
-        let reply = solve_horn(text, rlimit, seconds);
+        let (reply, units) = solve_horn(text, rlimit, seconds);
+        self.stats.units += units;
         self.stats.queries[2] += 1;
         self.stats.seconds[2] += started.elapsed().as_secs_f64();
         if matches!(reply, Reply::Unknown(_)) {
@@ -313,7 +333,7 @@ impl Solver {
         // z3's handler of Diophantine equations can run for hours on the
         // large constants of an integer query without counting the work
         // against the limit; it is left out of the integer strategy.
-        let answer = match self.reply(&format!(
+        let answer = match self.checked(&format!(
             "(reset)\n(set-option :rlimit {rlimit})\n(set-option :lp.dio {})\n{query}{}",
             strategy != Strategy::Integer,
             strategy.check()
@@ -419,6 +439,7 @@ impl Solver {
         };
         let started = Instant::now();
         let values = sampler.sample_here(query, rlimit, names, seed);
+        self.stats.units += std::mem::take(&mut sampler.stats.units);
         self.sampler = Some(sampler);
         self.stats.queries[5] += 1;
         self.stats.seconds[5] += started.elapsed().as_secs_f64();
@@ -475,7 +496,7 @@ impl Solver {
                 .map(|index| format!("guess{index}"))
                 .collect();
             let answer = self
-                .reply(&format!(
+                .checked(&format!(
                     "(reset)\n(set-option :rlimit {rlimit})\n(set-option :produce-unsat-cores true)\n{query}{declared}(check-sat-assuming ({}))",
                     assumed.join(" ")
                 ))
@@ -561,6 +582,14 @@ impl Drop for Solver {
         let _ = self.stdin.flush();
         let _ = self.child.wait();
     }
+}
+
+/// The count in z3's `(:rlimit N)`.
+pub(super) fn units(line: &str) -> Option<u64> {
+    line.strip_prefix("(:rlimit ")?
+        .strip_suffix(')')?
+        .parse()
+        .ok()
 }
 
 pub(super) fn booleans(text: &str) -> Vec<bool> {

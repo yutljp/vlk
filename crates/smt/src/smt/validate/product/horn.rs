@@ -3,7 +3,7 @@ use std::fmt::Write as _;
 use std::io::Write as _;
 use std::process::{Command, Stdio};
 
-use super::solver::Reply;
+use super::solver::{Reply, units};
 use super::{Application, Checked, NARROW_STACK};
 use crate::smt::constant;
 use crate::smt::validate::{BITS, MEMORY};
@@ -14,8 +14,13 @@ pub(super) const HORN_SECONDS: u32 = 120;
 pub(super) const HORN_MEGABYTES: u32 = 2048;
 
 /// Whether the Horn clauses `text` are satisfiable, asked of a z3 process of
-/// their own that the bounds above stop.
-pub(super) fn solve_horn(text: &str, rlimit: u64, seconds: u32) -> Reply {
+/// their own that the bounds above stop, and the work z3 counted.
+pub(super) fn solve_horn(text: &str, rlimit: u64, seconds: u32) -> (Reply, u64) {
+    let (reply, counted) = solve(text, rlimit, seconds);
+    (reply, counted.unwrap_or(0))
+}
+
+fn solve(text: &str, rlimit: u64, seconds: u32) -> (Reply, Option<u64>) {
     let Ok(mut child) = Command::new("z3")
         .args([
             "-in",
@@ -27,24 +32,38 @@ pub(super) fn solve_horn(text: &str, rlimit: u64, seconds: u32) -> Reply {
         .stdout(Stdio::piped())
         .spawn()
     else {
-        return Reply::Unknown("z3 unavailable".to_owned());
+        return (Reply::Unknown("z3 unavailable".to_owned()), None);
     };
-    let written = child
-        .stdin
-        .take()
-        .map(|mut stdin| write!(stdin, "(set-option :rlimit {rlimit})\n{text}"));
+    let written = child.stdin.take().map(|mut stdin| {
+        write!(
+            stdin,
+            "(set-option :rlimit {rlimit})\n{text}\n(get-info :rlimit)"
+        )
+    });
     let Ok(output) = child.wait_with_output() else {
-        return Reply::Unknown("z3 did not finish".to_owned());
+        return (Reply::Unknown("z3 did not finish".to_owned()), None);
     };
     if !matches!(written, Some(Ok(()))) {
-        return Reply::Unknown("z3 stopped reading the clauses".to_owned());
+        return (
+            Reply::Unknown("z3 stopped reading the clauses".to_owned()),
+            None,
+        );
     }
     let answer = String::from_utf8_lossy(&output.stdout);
-    match answer.trim() {
+    let mut answer = answer.trim();
+    let mut counted = None;
+    if let Some((before, last)) = answer.rsplit_once('\n').or(Some(("", answer)))
+        && let Some(count) = units(last.trim())
+    {
+        counted = Some(count);
+        answer = before.trim();
+    }
+    let reply = match answer {
         "sat" => Reply::Sat(Vec::new()),
         "unsat" => Reply::Unsat,
         other => Reply::Unknown(other.to_owned()),
-    }
+    };
+    (reply, counted)
 }
 
 /// One relation per block between the two sides' entry states, satisfiable exactly when

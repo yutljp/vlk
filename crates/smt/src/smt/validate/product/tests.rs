@@ -2068,6 +2068,33 @@ fn a_time_limit_leaves_what_it_cuts_short_undecided_and_never_refuted() {
 }
 
 #[test]
+fn the_work_counted_for_a_check_is_the_same_each_time() {
+    if !crate::smt::z3_available("counted work") {
+        return;
+    }
+    let changed = application(
+        vec![
+            block(0, vec![assign(10, plus(0, 1)), br(1)]),
+            block(1, vec![ret(r(10))]),
+        ],
+        vec![
+            block(0, vec![assign(11, plus(0, 2)), br(1)]),
+            block(1, vec![ret(r(11))]),
+        ],
+    );
+    let counted = || {
+        check_measured(&changed, 50_000_000, 1_000_000_000, None)
+            .1
+            .units
+    };
+    let first = counted();
+    assert!(first > 0);
+    assert_eq!(counted(), first);
+    assert_eq!(super::solver::units("(:rlimit 89129)"), Some(89129));
+    assert_eq!(super::solver::units("unsat"), None);
+}
+
+#[test]
 fn a_solver_past_its_deadline_stops_a_running_query_and_asks_no_more() {
     if !crate::smt::z3_available("solver deadline") {
         return;

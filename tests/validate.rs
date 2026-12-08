@@ -454,7 +454,7 @@ fn check_one(
         kept.keep_application(key, &verdict, seconds, started.elapsed().as_secs_f64());
     }
     let line = format!(
-        "{}\t{}\t{}\t{:.1}\t{}\t{}\t{}\t{:?}\t{:?}\t{:?}\t{}\n",
+        "{}\t{}\t{}\t{:.1}\t{}\t{}\t{}\t{:?}\t{:?}\t{:?}\t{}\t{}\n",
         application.tag,
         application.site,
         application.index,
@@ -465,6 +465,7 @@ fn check_one(
         stats.queries,
         stats.undecided,
         stats.seconds.map(|seconds| seconds.round()),
+        stats.units,
         match &verdict {
             Verdict::Proved => "proved",
             Verdict::NotProved { .. } => "not proved",

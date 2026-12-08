@@ -7,6 +7,12 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      again:
+        description: What to check again whatever earlier runs kept
+        type: choice
+        options: [undecided, all]
+        default: undecided
 
 permissions:
   contents: read
@@ -19,8 +25,10 @@ env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: "0"
   SHARDS: 16
-  # A run started by hand checks again what earlier checks left undecided.
-  RETRY: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }}
+  # A run started by hand checks again what earlier checks left undecided, or
+  # everything but that: the run to measure the checks without changing them.
+  RETRY: ${{ github.event_name == 'workflow_dispatch' && inputs.again == 'undecided' && '1' || '' }}
+  FRESH: ${{ github.event_name == 'workflow_dispatch' && inputs.again == 'all' && '1' || '' }}
 
 jobs:
   build:
@@ -81,6 +89,8 @@ jobs:
           path: target/validate-kept
           key: validate-kept-${{ matrix.shard }}-${{ github.sha }}
           restore-keys: validate-kept-${{ matrix.shard }}-
+      - if: env.FRESH
+        run: mkdir -p target && find target -name '*.jsonl' ! -name 'undecided-*' -delete
       - run: >
           chmod +x validate-runner && mkdir -p target &&
           docker run --rm -v "$PWD:/work" -e VLK_REQUIRE_TOOLS=1

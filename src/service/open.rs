@@ -224,7 +224,7 @@ impl Binary {
         };
         let project_path = project_path
             .map(Path::to_owned)
-            .unwrap_or_else(|| crate::project::path(&path));
+            .unwrap_or_else(|| crate::project::member_path(&path, options.member.as_deref()));
         let project = match crate::project::load_at(&path, &project_path, &mut project_digest) {
             Ok(project) => project,
             Err(error) => return Err(error),
@@ -438,6 +438,7 @@ fn load_program(
     let program = match loader::load(
         files.path,
         options.arch,
+        options.member.as_deref(),
         options.raw.as_ref(),
         &crate::lift::scan,
         |image| {

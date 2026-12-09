@@ -9,7 +9,7 @@ use vlk_base::target::{Format, Isa};
 
 use super::image_reads::{self, read_range};
 use super::symbols::demangle;
-use super::{Slice, bytes, classes, codeview, dwarf, go, library, packed, seh, unwind};
+use super::{Slice, bytes, classes, codeview, container, dwarf, go, library, packed, seh, unwind};
 
 #[derive(Debug, Clone, Serialize)]
 pub struct Section {
@@ -171,6 +171,8 @@ pub struct Image {
     /// Successful recovery of a packed input, when applicable.
     pub packing: Option<packed::Report>,
     pub(super) recovered: Option<Vec<u8>>,
+    /// The archive the input was taken from, when it was.
+    pub container: Option<container::Container>,
     pub isa: Isa,
     /// The address RISC-V code keeps in gp, when the image names it.
     pub global_pointer: Option<u64>,
@@ -330,6 +332,7 @@ impl Image {
             format: Format::Elf,
             packing: None,
             recovered: None,
+            container: None,
             isa,
             global_pointer: None,
             arm_modes: BTreeMap::new(),

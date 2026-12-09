@@ -88,6 +88,7 @@ fn open_options(cli: &cli::Cli) -> vlk::service::OpenOptions {
             }
         }),
         arch: cli.arch,
+        member: cli.member.clone(),
         raw: cli.raw_arch.map(|arch| vlk::loader::RawOptions {
             arch,
             base: cli.load_address.expect("clap requires a load address"),
@@ -167,6 +168,7 @@ fn main() -> ExitCode {
         return match vlk::project::cli::execute(vlk::project::cli::Cli {
             binary: cli.input.expect("clap requires input"),
             arch: cli.arch,
+            member: cli.member,
             raw: input_options.raw,
             cache: input_options.cache,
             project,

@@ -286,6 +286,10 @@ impl Cache {
             return None;
         };
         hash.update(settings);
+        if let Some(member) = &options.member {
+            hash.update(b"member\0");
+            hash.update(member.as_bytes());
+        }
         hash.update(source_digest.as_bytes());
         Some(Self {
             path,

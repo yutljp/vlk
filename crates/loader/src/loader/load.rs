@@ -11,7 +11,8 @@ use vlk_base::target::{Format, Isa};
 use super::discover::{self, Scan, estimate_sizes};
 use super::{Architecture, ArmMode, Function, Image, NameSource, RawOptions, Section, upsert};
 use super::{
-    bytes, classes, codeview, input, macho, objc, packed, plt, relocate, seh, universal, unwind,
+    bytes, classes, codeview, container, input, macho, objc, packed, plt, relocate, seh, universal,
+    unwind,
 };
 
 pub(crate) fn limited_exports<T>(exports: impl Iterator<Item = T>) -> impl Iterator<Item = T> {
@@ -29,6 +30,7 @@ static NEXT_UNPACKED_IMAGE: AtomicU64 = AtomicU64::new(0);
 pub fn load(
     path: &Path,
     arch: Option<Architecture>,
+    member: Option<&str>,
     raw: Option<&RawOptions>,
     scan: &dyn Fn(Isa) -> Option<&'static dyn Scan>,
     restore: impl FnOnce(&mut Image) -> bool,
@@ -39,6 +41,11 @@ pub fn load(
                 "raw and Mach-O architecture options conflict".to_owned(),
             ));
         }
+        if member.is_some() {
+            return Err(Error::Raw(
+                "raw and archive member options conflict".to_owned(),
+            ));
+        }
         return input::load_raw(path, raw, scan, restore);
     }
     let InputFile {
@@ -46,7 +53,8 @@ pub fn load(
         digest: input_digest,
         packing,
         recovered,
-    } = match read_input(path) {
+        container,
+    } = match read_input(path, member) {
         Ok(file) => file,
         Err(error) => return Err(error),
     };
@@ -134,6 +142,7 @@ pub fn load(
         format: format_of(kind),
         packing,
         recovered,
+        container,
         isa: isa_of(file.architecture()),
         global_pointer: file
             .symbols()
@@ -214,16 +223,21 @@ struct InputFile {
     digest: [u8; 32],
     packing: Option<packed::Report>,
     recovered: Option<Vec<u8>>,
+    container: Option<container::Container>,
 }
 
-/// Reads the file at `path` and, when it is packed, unpacks it. The digest is
-/// of the bytes as read, before unpacking.
-fn read_input(path: &Path) -> Result<InputFile> {
+/// Reads the file at `path`, takes the member out of an archive and, when it
+/// is packed, unpacks it. The digest is of the file's bytes as read.
+fn read_input(path: &Path, member: Option<&str>) -> Result<InputFile> {
     let input = match bytes::Bytes::read(path) {
         Ok(bytes) => bytes,
         Err(error) => return Err(error),
     };
     let input_digest = input.digest();
+    let (input, container) = match container::select(&input, member)? {
+        Some((bytes, container)) => (bytes::Bytes::Owned(bytes), Some(container)),
+        None => (input, None),
+    };
     let (input, packing, recovered) = if let Some(mut report) = packed::detect(&input) {
         let recovered = match packed::unpack(&input, &mut report) {
             Ok(bytes) => bytes,
@@ -242,6 +256,7 @@ fn read_input(path: &Path) -> Result<InputFile> {
         digest: input_digest,
         packing,
         recovered,
+        container,
     })
 }
 
@@ -1138,7 +1153,7 @@ fn load_dumped(bytes: &[u8], scan: &dyn Fn(Isa) -> Option<&'static dyn Scan>) ->
             )));
         }
         drop(file);
-        let result = load(&path, None, None, scan, |_| false);
+        let result = load(&path, None, None, None, scan, |_| false);
         if let Err(error) = std::fs::remove_file(&path) {
             return Err(Error::Emulation(format!(
                 "cannot remove the image snapshot: {error}"
@@ -1163,5 +1178,5 @@ pub(crate) fn named<'a>(image: &'a Image, name: &str) -> &'a Function {
 /// Loads a file as the tests of this crate need it: nothing scans its code.
 #[cfg(test)]
 pub(crate) fn load_file(path: &Path) -> Result<Image> {
-    load(path, None, None, &|_| None, |_| false)
+    load(path, None, None, None, &|_| None, |_| false)
 }

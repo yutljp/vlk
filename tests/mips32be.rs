@@ -568,6 +568,7 @@ fn mips32be_raw_code_is_read_in_the_order_asked_for() {
             &OpenOptions {
                 cache: None,
                 arch: None,
+                member: None,
                 unpack: None,
                 raw: Some(RawOptions {
                     arch: RawArchitecture::Mips32,

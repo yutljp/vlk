@@ -12,7 +12,17 @@ static NEXT_TEMPORARY_FILE_ID: AtomicU64 = AtomicU64::new(0);
 
 #[must_use]
 pub fn path(binary: &Path) -> PathBuf {
+    member_path(binary, None)
+}
+
+/// The default project file of `binary`, or of one member of it when it is an archive.
+#[must_use]
+pub fn member_path(binary: &Path, member: Option<&str>) -> PathBuf {
     let mut name = binary.as_os_str().to_owned();
+    if let Some(member) = member {
+        name.push(".");
+        name.push(member.replace(['/', '\\'], "_"));
+    }
     name.push(".vlk.json");
     PathBuf::from(name)
 }

@@ -84,6 +84,7 @@ pub(super) fn execute_action(
         crate::project::cli::Cli {
             binary: bin.to_path_buf(),
             arch: bin.arch(),
+            member: bin.member(),
             raw,
             cache,
             project: Some(destination),

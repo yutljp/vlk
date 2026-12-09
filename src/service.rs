@@ -89,6 +89,9 @@ pub struct Session {
 #[serde(deny_unknown_fields)]
 pub struct OpenOptions {
     pub arch: Option<loader::Architecture>,
+    /// The member of a static library or ZIP file to analyze.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub member: Option<String>,
     pub raw: Option<loader::RawOptions>,
     /// Emulation bounds and stop address for ELF unpacking.
     #[serde(default, skip_serializing_if = "Option::is_none")]

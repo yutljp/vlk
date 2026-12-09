@@ -35,6 +35,8 @@ pub enum Error {
     SignatureData(serde_json::Error),
     #[error("signature database version {} is not supported; rebuild it (expected {expected})", found.map_or("missing".to_owned(), |version| version.to_string()))]
     SignatureVersion { found: Option<u64>, expected: u32 },
+    #[error("archive member: {0}")]
+    Member(String),
     #[error("Mach-O architecture selection: {0}")]
     Architecture(String),
     #[error("Mach-O fixups: {0}")]

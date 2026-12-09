@@ -51,7 +51,8 @@ Universal Mach-O files open the slice for this machine; pick another with `--arc
 (or `arm64`, `arm64e`). On Linux, the binary loader uses a read-only mapped snapshot of the
 file; if mapping fails, it reads the file.
 
-Headerless code and packed executables are described in [input](INPUT.md).
+Static libraries and ZIP files (such as Android and iOS packages) open one member, named with
+`--member`. Headerless code, archives and packed executables are described in [input](INPUT.md).
 
 ## Saved analysis and annotations
 

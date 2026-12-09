@@ -5,8 +5,9 @@ declare const vlk: {
    * Reopening an unchanged file reuses cached analysis, even across scripts.
    * cache selects a persistent cache file; false disables it, true uses the default sidecar.
    * Omission uses VLK_CACHE (a path or "off"), then <binary>.vlk-cache.
-   * Universal Mach-O files open the slice for this machine unless opts.arch picks another. */
-  open(path: string, opts?: { cache?: string | boolean; project?: string; arch?: "arm64" | "arm64e" | "x86_64"; raw?: RawOptions; unpack?: UnpackOptions; defaultSignatures?: boolean; signatures?: string[] }): Binary;
+   * Universal Mach-O files open the slice for this machine unless opts.arch picks another.
+   * A static library or ZIP file opens opts.member, or its only executable or object. */
+  open(path: string, opts?: { cache?: string | boolean; project?: string; arch?: "arm64" | "arm64e" | "x86_64"; member?: string; raw?: RawOptions; unpack?: UnpackOptions; defaultSignatures?: boolean; signatures?: string[] }): Binary;
   /** Builds instruction signatures from a binary, static archive, or Rust rlib. */
   buildSignatures(path: string): { database: SignatureDb; failures: Failure[] };
 };
@@ -19,6 +20,8 @@ interface Binary {
   entry: Addr | null;
   slices: { arch: string; cpuType: number; cpuSubtype: number; offset: number; size: number }[];
   sliceOffset: number;
+  /** The archive the binary was taken from, or null. */
+  container: { format: "ar" | "zip"; member: string; members: string[] } | null;
   /** Successful direct recovery; null when the input was not packed. */
   packing: { packer: string; version: string | null; method: string } | null;
   /** Report from bounded unpacking, or null when unpacking was not requested. */

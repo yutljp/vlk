@@ -1,7 +1,7 @@
-# Raw bytes and packed executables
+# Raw bytes, archives and packed executables
 
 vlk recognizes ELF, PE and Mach-O files by their headers. This page covers code without a
-recognized header and UPX-packed executables. Other packed Linux ELF and Windows PE files can be
+recognized header, static libraries and ZIP files, and UPX-packed executables. Other packed Linux ELF and Windows PE files can be
 unpacked by bounded emulation; see [running loaded code](EMULATION.md).
 
 ## Headerless code
@@ -44,6 +44,27 @@ fails.
 
 MCP clients can run the JavaScript example with `vlk_run_script`. `vlk_emulate` also accepts a
 `raw` object alongside `path`, `start` and `options`.
+
+## Static libraries and ZIP files
+
+A static library (`.a`, or a COFF `.lib`) or a ZIP file (an APK, IPA, AAR or JAR) holds several
+files. vlk analyzes one member at a time, as if it were the input:
+
+```sh
+vlk --functions app.apk --member lib/arm64-v8a/libnative.so
+vlk -D libz.a deflate --member deflate.o
+```
+
+Without `--member`, an archive holding exactly one ELF, PE/COFF or Mach-O member opens it;
+otherwise the error lists those members. Member names are the archive's own: ZIP names carry
+their directories. ZIP members may be stored or deflated; ZIP64 archives, encrypted members and
+members larger than 512 MiB are refused. Thin static libraries, which keep their members in
+other files, hold nothing vlk can open.
+
+File offsets that vlk reports are offsets in the member. Annotations go to
+`<archive>.<member>.vlk.json`, with `/` in the member name written as `_`, so each member keeps
+its own; the analysis cache key includes the member. The binary summary names the member, and
+scripts pass `{member: "..."}` to `vlk.open` and read `b.container`.
 
 ## UPX recovery
 

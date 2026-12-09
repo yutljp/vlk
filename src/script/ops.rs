@@ -28,6 +28,9 @@ pub enum BinaryRef {
         path: PathBuf,
         /// Requested architecture.
         arch: Option<crate::loader::Architecture>,
+        /// Member of a static library or ZIP file.
+        #[serde(default)]
+        member: Option<String>,
         /// Signature selection used by this binary handle.
         #[serde(default, rename = "signatureOptions")]
         signature_options: SignatureOptions,
@@ -62,6 +65,7 @@ impl BinaryRef {
             Self::Path(_) => crate::service::OpenOptions::default(),
             Self::Selected {
                 arch,
+                member,
                 raw,
                 cache,
                 unpack,
@@ -69,6 +73,7 @@ impl BinaryRef {
             } => crate::service::OpenOptions {
                 cache: cache.clone(),
                 arch: *arch,
+                member: member.clone(),
                 raw: raw.clone(),
                 unpack: unpack.clone(),
             },
@@ -79,6 +84,13 @@ impl BinaryRef {
         match self {
             Self::Path(_) => None,
             Self::Selected { arch, .. } => *arch,
+        }
+    }
+
+    fn member(&self) -> Option<String> {
+        match self {
+            Self::Path(_) => None,
+            Self::Selected { member, .. } => member.clone(),
         }
     }
 }
@@ -190,6 +202,9 @@ pub enum Request {
         project: Option<PathBuf>,
         /// Requested Mach-O architecture.
         arch: Option<crate::loader::Architecture>,
+        /// Member of a static library or ZIP file.
+        #[serde(default)]
+        member: Option<String>,
         /// Embedded and additional signature sets to use.
         #[serde(default, rename = "signatureOptions")]
         signature_options: SignatureOptions,
@@ -407,6 +422,7 @@ pub fn handle(
             path,
             project,
             arch,
+            member,
             signature_options,
             raw,
             cache,
@@ -417,6 +433,7 @@ pub fn handle(
                 project.as_deref(),
                 &crate::service::OpenOptions {
                     arch,
+                    member: member.clone(),
                     raw,
                     cache: cache.clone(),
                     unpack,
@@ -428,7 +445,7 @@ pub fn handle(
             };
             let image = binary.image();
             Ok(json!({
-                "id": { "path": binary.path(), "arch": arch, "raw": binary.input_options().raw, "cache": cache, "unpack": binary.input_options().unpack, "signatureOptions": signature_options },
+                "id": { "path": binary.path(), "arch": arch, "member": member, "raw": binary.input_options().raw, "cache": cache, "unpack": binary.input_options().unpack, "signatureOptions": signature_options },
                 "path": binary.path(),
                 "format": image.format,
                 "packing": image.packing,
@@ -436,6 +453,7 @@ pub fn handle(
                 "arch": image.isa,
                 "slices": image.slices,
                 "sliceOffset": image.slice_offset,
+                "container": image.container,
                 "entry": image.entry.map(addr::format),
             }))
         }

@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::error::{Error, ProjectError, Result};
 
-pub use storage::{load, path, update};
+pub use storage::{load, member_path, path, update};
 pub(crate) use storage::{load_at, update_cached};
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]

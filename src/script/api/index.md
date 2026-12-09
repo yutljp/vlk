@@ -46,6 +46,8 @@ the generated C declarations. See `docs/STRUCTURES.md` for measurement scope.
 
 Open ELF, PE/COFF or Mach-O files. A universal Mach-O file opens the slice for this
 machine; pass `{arch: "x86_64"}` (or `"arm64"`, `"arm64e"`) to `vlk.open` for another.
+A static library or ZIP file opens the member named by `{member: "lib/arm64-v8a/libx.so"}`;
+`b.container` lists the executables and objects it holds.
 Use an absolute binary path when the MCP client's working directory is unknown.
 
 MCP script responses default to 4,000 Unicode characters, including errors and any truncation notice.

@@ -2,6 +2,7 @@ pub mod arm_linkage;
 mod bytes;
 pub mod classes;
 mod codeview;
+mod container;
 pub mod discover;
 pub mod dwarf;
 pub mod go;
@@ -25,6 +26,7 @@ mod universal;
 pub mod unwind;
 
 pub use bytes::hex;
+pub use container::Container;
 pub use discover::Scan;
 pub use image::{ArmMode, Function, Image, NameSource, Pointer, Section, Summary, upsert};
 pub use input::{ByteOrder, RawArchitecture, RawOptions};

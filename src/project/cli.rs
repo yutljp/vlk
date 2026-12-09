@@ -9,6 +9,8 @@ pub struct Cli {
     pub binary: PathBuf,
     /// Architecture selected for function analysis.
     pub arch: Option<crate::loader::Architecture>,
+    /// Member of a static library or ZIP file.
+    pub member: Option<String>,
     /// Explicit headerless mapping.
     pub raw: Option<crate::loader::RawOptions>,
     /// Persistent analysis cache selection.
@@ -45,7 +47,9 @@ pub(crate) fn execute_cached(mut cli: Cli, digest: &mut Option<String>) -> Resul
         Ok(binary) => binary,
         Err(cause) => return Err(super::io(&cli.binary, cause)),
     };
-    let destination = cli.project.unwrap_or_else(|| super::path(&cli.binary));
+    let destination = cli
+        .project
+        .unwrap_or_else(|| super::member_path(&cli.binary, cli.member.as_deref()));
     if cli.raw.is_some()
         && let Err(error) = crate::service::Binary::open_input(
             &cli.binary,
@@ -53,6 +57,7 @@ pub(crate) fn execute_cached(mut cli: Cli, digest: &mut Option<String>) -> Resul
             &crate::service::OpenOptions {
                 cache: cli.cache.clone(),
                 arch: cli.arch,
+                member: cli.member.clone(),
                 raw: cli.raw.clone(),
                 unpack: None,
             },
@@ -68,6 +73,7 @@ pub(crate) fn execute_cached(mut cli: Cli, digest: &mut Option<String>) -> Resul
                 &crate::service::OpenOptions {
                     cache: cli.cache.clone(),
                     arch: cli.arch,
+                    member: cli.member.clone(),
                     raw: cli.raw.clone(),
                     unpack: None,
                 },

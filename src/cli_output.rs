@@ -173,6 +173,7 @@ pub(crate) fn print_functions_json(binary: &Binary, limit: usize) {
         "arch": image.isa,
         "slices": image.slices,
         "sliceOffset": image.slice_offset,
+        "container": image.container,
         "entry": image.entry.map(addr::format),
         "sections": image.sections.len(),
         "functionCount": image.functions.len(),
@@ -254,6 +255,14 @@ fn print_slices(image: &vlk::loader::Image) {
             "slices: {}, selected offset: {:#x}",
             names.join(", "),
             image.slice_offset
+        );
+    }
+    if let Some(container) = &image.container {
+        println!(
+            "{} member: {} (of {})",
+            container.format,
+            container.member,
+            container.members.len()
         );
     }
 }

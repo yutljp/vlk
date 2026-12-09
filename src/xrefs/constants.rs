@@ -92,6 +92,11 @@ fn scan(image: &Image, value: Option<u64>, deadline: Option<Instant>) -> Result<
                     return Err(error);
                 }
             }
+            Isa::PowerPc => {
+                if let Err(error) = scan_powerpc(bytes, section.vaddr, deadline, &mut add) {
+                    return Err(error);
+                }
+            }
             Isa::Unsupported => {}
         }
     }
@@ -283,6 +288,86 @@ fn scan_mips32(
                     };
                     add(pc, 2, u64::from(joined as u32));
                 }
+            }
+            _ => {}
+        }
+    }
+    Ok(())
+}
+
+fn scan_powerpc(
+    bytes: &[u8],
+    base: u64,
+    deadline: Option<Instant>,
+    add: &mut impl FnMut(u64, usize, u64),
+) -> Result<()> {
+    use crate::lift::powerpc::decode::{Logic, Op, decode};
+    let mut upper: Option<(u8, u64)> = None;
+    for (index, word) in bytes.as_chunks::<4>().0.iter().enumerate() {
+        if index.is_multiple_of(1024)
+            && let Err(error) = passed(deadline)
+        {
+            return Err(error);
+        }
+        let Some(pc) = base.checked_add(index as u64 * 4) else {
+            break;
+        };
+        let held = upper.take();
+        let Some(instruction) = decode(u32::from_be_bytes(*word), false) else {
+            continue;
+        };
+        let joined = |register: u8, low: u64| match held {
+            Some((upper, value)) if upper == register && register != 0 => {
+                Some(value.wrapping_add(low) & 0xffff_ffff)
+            }
+            _ => None,
+        };
+        let signed = instruction.signed_immediate() as u64 & 0xffff_ffff;
+        match instruction.op {
+            Op::AddImmediate { shifted: true } if instruction.ra() == 0 => {
+                let value = instruction.unsigned_immediate() << 16;
+                add(pc, 1, value);
+                upper = Some((instruction.rt(), value));
+            }
+            Op::AddImmediate { shifted: false } => {
+                let operand = if instruction.ra() == 0 { 1 } else { 2 };
+                add(pc, operand, signed);
+                if let Some(value) = joined(instruction.ra(), signed) {
+                    add(pc, operand, value);
+                }
+            }
+            Op::LogicalImmediate {
+                op: Logic::Or,
+                shifted: false,
+            } => {
+                let low = instruction.unsigned_immediate();
+                add(pc, 2, low);
+                if let Some(value) = joined(instruction.rt(), low) {
+                    add(pc, 2, value);
+                }
+            }
+            Op::LogicalImmediate { shifted: false, .. } => {
+                add(pc, 2, instruction.unsigned_immediate());
+            }
+            Op::AddImmediateCarrying { .. } | Op::SubtractFromImmediate | Op::MultiplyImmediate => {
+                add(pc, 2, signed)
+            }
+            // The field is left out of the text when it is cr0.
+            Op::Compare {
+                signed: is_signed,
+                immediate: true,
+            } => {
+                let operand = if instruction.field_written() == 0 {
+                    1
+                } else {
+                    2
+                };
+                let value = if is_signed {
+                    signed
+                } else {
+                    instruction.unsigned_immediate()
+                };
+                add(pc, operand, value);
             }
             _ => {}
         }

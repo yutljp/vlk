@@ -67,7 +67,12 @@ pub(super) fn normalize_checked(
                 return Err("unsupported ARM operand or boundary");
             }
         }
-        Isa::RiscV32 | Isa::RiscV64 | Isa::Mips32 | Isa::Mips64 | Isa::Unsupported => {
+        Isa::RiscV32
+        | Isa::RiscV64
+        | Isa::Mips32
+        | Isa::Mips64
+        | Isa::PowerPc
+        | Isa::Unsupported => {
             return Err("unsupported architecture");
         }
     }

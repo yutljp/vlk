@@ -417,6 +417,13 @@ fn record(
                     vlk_base::target::Isa::Mips32 => (0..=vlk_arch::arch::mips32::LO)
                         .filter(|register| *register != sp)
                         .collect(),
+                    // The general registers, lr and ctr; sp and r31, which
+                    // may hold a frame address, are followed at full width.
+                    vlk_base::target::Isa::PowerPc => (0..=vlk_arch::arch::powerpc::CTR)
+                        .filter(|register| {
+                            *register != sp && *register != vlk_arch::arch::powerpc::R31
+                        })
+                        .collect(),
                     _ => BTreeSet::new(),
                 },
                 entry_pairs: ir
@@ -539,9 +546,9 @@ fn guard_divisions(expr: &mut Expr, isa: vlk_base::target::Isa) {
     }
     let quotient = matches!(op, BinOp::DivS | BinOp::DivU);
     let value = match isa {
-        vlk_base::target::Isa::Mips32 | vlk_base::target::Isa::Mips64 => {
-            Expr::apply(Operation::Undefined, Vec::new())
-        }
+        vlk_base::target::Isa::Mips32
+        | vlk_base::target::Isa::Mips64
+        | vlk_base::target::Isa::PowerPc => Expr::apply(Operation::Undefined, Vec::new()),
         _ if !quotient => lhs.as_ref().clone(),
         vlk_base::target::Isa::RiscV64 => Expr::Const(vlk_ir::ir::semantics::mask(
             vlk_ir::ir::semantics::operand_width(lhs, rhs),
@@ -1452,7 +1459,7 @@ mod tests {
         };
         // The byte stored first is the high one when memory holds the most
         // significant byte first, and the low one otherwise.
-        for isa in [Isa::Mips32, Isa::Mips64] {
+        for isa in [Isa::Mips32, Isa::Mips64, Isa::PowerPc] {
             for (big_endian, first, last) in [(true, 24, 0), (false, 0, 24)] {
                 let verdict = |offset, shift| {
                     whole_verdict(
@@ -1568,9 +1575,9 @@ mod tests {
                 );
             }
         }
-        // MIPS leaves the result unpredictable, so any value refines it,
+        // MIPS and PowerPC leave the result undefined, so any value refines it,
         // but the function goes on past it: what follows is compared.
-        for isa in [Isa::Mips32, Isa::Mips64] {
+        for isa in [Isa::Mips32, Isa::Mips64, Isa::PowerPc] {
             assert!(proved(verdict_on(
                 isa,
                 division(BinOp::DivU),
@@ -1588,6 +1595,7 @@ mod tests {
             (Isa::X86_64, true),
             (Isa::Mips32, false),
             (Isa::Mips64, false),
+            (Isa::PowerPc, false),
             (Isa::AArch64, false),
         ] {
             let verdict = verdict_returning(

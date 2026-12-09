@@ -501,6 +501,13 @@ fn has_branch_type(isa: Isa, file: &ObjFile, relocation: &object::Relocation) ->
             }
             _ => false,
         },
+        Isa::PowerPc => matches!(
+            r_type,
+            object::elf::R_PPC_REL24
+                | object::elf::R_PPC_PLTREL24
+                | object::elf::R_PPC_LOCAL24PC
+                | object::elf::R_PPC_REL14
+        ),
         _ => false,
     }
 }
@@ -1076,6 +1083,7 @@ pub fn isa_of(arch: object::Architecture) -> Isa {
         object::Architecture::Riscv64 => Isa::RiscV64,
         object::Architecture::Mips => Isa::Mips32,
         object::Architecture::Mips64 => Isa::Mips64,
+        object::Architecture::PowerPc => Isa::PowerPc,
         _ => Isa::Unsupported,
     }
 }

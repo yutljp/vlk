@@ -984,6 +984,7 @@ fn recover_signature(
             vlk_types::types::Convention::Aapcs64
                 | vlk_types::types::Convention::Lp64
                 | vlk_types::types::Convention::Ilp32
+                | vlk_types::types::Convention::PowerPc
                 | vlk_types::types::Convention::GoArm64
         ) && !blocks.iter().flat_map(|block| &block.stmts).any(|stmt| {
             vlk_ir::ir::visit::statement_writes(stmt).contains(&vlk_arch::arch::RETURN)
@@ -1062,6 +1063,7 @@ fn compute(
         vlk_types::types::Convention::Aapcs64
             | vlk_types::types::Convention::Lp64
             | vlk_types::types::Convention::Ilp32
+            | vlk_types::types::Convention::PowerPc
     ) && count(convention.arguments()) == 1
         && signature.params[0].index == vlk_arch::arch::RETURN
         && matches!(super::calls::declaration(image, addr), Ok(Some(declaration))

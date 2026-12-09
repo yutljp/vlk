@@ -110,7 +110,7 @@ pub(crate) enum Location {
 pub(super) fn register_words(isa: Isa) -> u16 {
     match isa {
         Isa::I386 => 0,
-        Isa::RiscV32 => 8,
+        Isa::RiscV32 | Isa::PowerPc => 8,
         _ => 4,
     }
 }
@@ -126,6 +126,7 @@ pub(super) fn stack_first(isa: Isa) -> i64 {
     match isa {
         Isa::I386 => 4,
         Isa::Mips32 => 16,
+        Isa::PowerPc => 8,
         _ => 0,
     }
 }
@@ -230,6 +231,7 @@ pub(super) fn call(program: &Program, target: Option<u64>, stmt: &mut Stmt) -> b
             | vlk_types::types::Convention::Aapcs32
             | vlk_types::types::Convention::O32
             | vlk_types::types::Convention::Ilp32
+            | vlk_types::types::Convention::PowerPc
     ) {
         return false;
     }

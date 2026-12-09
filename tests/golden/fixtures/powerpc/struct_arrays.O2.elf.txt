@@ -1,0 +1,102 @@
+# powerpc/struct_arrays.O2.elf: elf powerpc no entry, 3 functions, 0 lift failures, 0 unsupported, 0 gotos
+0x10010128 24 item_weight symtab,dwarf,unwind
+0x10010140 20 cell_set symtab,dwarf,unwind
+0x10010154 56 item_last_key symtab,dwarf,unwind
+/* vlk prelude */
+#include <stdint.h>
+/* end vlk prelude */
+
+== 0x10010128 item_weight
+-- decompile
+/* vlk pseudo-C: item_weight @ 0x10010128 */
+int item_weight(struct item *items, int i) {
+    uintptr_t v1;
+
+    v1 = (uint32_t)(uintptr_t)items + (uint32_t)i * 12;
+    return *(uint32_t *)((uint32_t)v1 + 4) * *(int16_t *)((uint32_t)v1 + 8);
+}
+-- signature
+int (struct item * items, int i)
+-- references
+
+-- ir
+fn item_weight @ 0x10010128 (size 24)
+  blk0 @ 0x10010128:
+    v1 = (r3 + ((r4 * #0xc) & #0xffffffff))
+    ret ((load32(((v1 + #0x4) & #0xffffffff)) * load16(((v1 + #0x8) & #0xffffffff))s) & #0xffffffff)
+-- card
+{"addr":"0x10010128","approxTokens":132,"blocks":1,"hardReasons":[],"name":"item_weight","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":24,"unsupported":0}
+
+== 0x10010140 cell_set
+-- decompile
+/* vlk pseudo-C: cell_set @ 0x10010140 */
+void cell_set(struct cell *cells, int32_t i, int v) {
+    int32_t v1 = (uint32_t)i * 12;
+    *(uint32_t *)((uint32_t)(uintptr_t)cells + v1) = v;
+    *(uint32_t *)((uint32_t)(uintptr_t)cells + v1 + 8) = (uint32_t)v + 1;
+}
+-- signature
+void (struct cell * cells, int32_t i, int v)
+-- references
+
+-- ir
+fn cell_set @ 0x10010140 (size 20)
+  blk0 @ 0x10010140:
+    v1 = (r4 * #0xc)
+    store32(r5, ((r3 + v1) & #0xffffffff))
+    store32((r5 + #0x1), (((r3 + v1) + #0x8) & #0xffffffff))
+    ret #0x0
+-- card
+{"addr":"0x10010140","approxTokens":126,"blocks":1,"hardReasons":[],"name":"cell_set","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":20,"unsupported":0}
+
+== 0x10010154 item_last_key
+-- decompile
+/* vlk pseudo-C: item_last_key @ 0x10010154 */
+int32_t item_last_key(struct item *items, int n) {
+    uintptr_t v2;
+
+    if (n <= 0) {
+        return 0;
+    }
+    v2 = (uint32_t)(uintptr_t)items - 8;
+    int32_t v3 = 0;
+    uint32_t i = n;
+    do {
+        int32_t v5 = *(uint32_t *)((uint32_t)v2 + 12);
+        v2 = (uint32_t)v2 + 12;
+        if (v5 > 0) {
+            v3 = *(uint32_t *)((uint32_t)v2 - 4);
+        }
+        --i;
+    } while (i != 0);
+    return v3;
+}
+-- signature
+int32_t (struct item * items, int n)
+-- references
+
+-- ir
+fn item_last_key @ 0x10010154 (size 56)
+  blk0 @ 0x10010154:
+    brif eq select gt r4, #0x0 ? #0x1, #0x0, #0x0 -> 0x10010184
+  blk1 @ 0x1001015c:
+    v2 = (r3 - #0x8)
+    v3 = #0x0
+    v4 = r4
+    br 0x10010170
+  blk2 @ 0x1001016c:
+    v4 = ((v4 - #0x1) & #0xffffffff)
+    brif ne v4, #0x0 -> 0x10010170
+  blk3 @ 0x1001016d:
+    ret v3
+  blk4 @ 0x10010170:
+    v5 = load32(((v2 + #0xc) & #0xffffffff))
+    v2 = (v2 + #0xc)
+    brif eq select gt v5, #0x0 ? #0x1, #0x0, #0x0 -> 0x1001016c
+  blk5 @ 0x1001017c:
+    v3 = load32(((v2 - #0x4) & #0xffffffff))
+    br 0x1001016c
+  blk6 @ 0x10010184:
+    ret #0x0
+-- card
+{"addr":"0x10010154","approxTokens":132,"blocks":7,"hardReasons":[],"name":"item_last_key","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":56,"unsupported":0}

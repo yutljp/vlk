@@ -136,6 +136,7 @@ fn decode(
             extent,
             crate::lift::mips32::decode::Variant::of(image),
         )),
+        Isa::PowerPc => Ok(powerpc(bytes, addr, max_lines, extent)),
         Isa::Arm32 | Isa::Unsupported => Err(LiftError::UnsupportedIsa),
     }
 }
@@ -484,6 +485,93 @@ fn mips32(
             break;
         }
         stop_after_slot = extent == Extent::FirstExit && returns;
+    }
+    lines
+}
+
+fn powerpc(bytes: &[u8], addr: u64, max_lines: usize, extent: Extent) -> Vec<RawInstruction> {
+    use crate::lift::powerpc::decode::{Op, decode};
+    let mut lines = Vec::new();
+    // The register a `lis` left the upper half of an address in, for the
+    // instruction after it to complete.
+    let mut upper: Option<(u8, u64)> = None;
+    for (index, word) in bytes.as_chunks::<4>().0.iter().enumerate() {
+        if lines.len() >= max_lines {
+            break;
+        }
+        let Some(pc) = addr.checked_add(index as u64 * 4) else {
+            break;
+        };
+        let Some(end) = pc.checked_add(4) else {
+            break;
+        };
+        let Some(instruction) = decode(u32::from_be_bytes(*word), false) else {
+            lines.push(RawInstruction {
+                addr: pc,
+                end,
+                text: "(undecodable)".to_owned(),
+                reference: None,
+            });
+            break;
+        };
+        let held = upper.take();
+        let completed = |register: u8, low: u64| match held {
+            Some((upper, value)) if upper == register && register != 0 => {
+                Some(value.wrapping_add(low) & 0xffff_ffff)
+            }
+            _ => None,
+        };
+        let signed = instruction.signed_immediate() as u64;
+        let reference = match instruction.op {
+            Op::Branch | Op::BranchConditional => {
+                instruction.target(pc, false).map(|address| Reference {
+                    address,
+                    kind: ReferenceKind::Branch,
+                })
+            }
+            Op::AddImmediate { shifted: true } if instruction.ra() == 0 => {
+                upper = Some((instruction.rt(), instruction.unsigned_immediate() << 16));
+                None
+            }
+            Op::AddImmediate { shifted: false } => {
+                completed(instruction.ra(), signed).map(|address| Reference {
+                    address,
+                    kind: ReferenceKind::Address,
+                })
+            }
+            Op::LogicalImmediate {
+                op: crate::lift::powerpc::decode::Logic::Or,
+                shifted: false,
+            } => completed(instruction.rt(), instruction.unsigned_immediate()).map(|address| {
+                Reference {
+                    address,
+                    kind: ReferenceKind::Address,
+                }
+            }),
+            Op::Load { indexed: false, .. }
+            | Op::Store { indexed: false, .. }
+            | Op::FloatLoad { indexed: false, .. }
+            | Op::FloatStore { indexed: false, .. } => {
+                completed(instruction.ra(), signed).map(|address| Reference {
+                    address,
+                    kind: ReferenceKind::Memory,
+                })
+            }
+            _ => None,
+        };
+        let returns = instruction.op == Op::BranchToLink
+            && instruction.rt() & 0x14 == 0x14
+            && !instruction.record();
+        let jumps = instruction.op == Op::Branch && !instruction.record();
+        lines.push(RawInstruction {
+            addr: pc,
+            end,
+            text: crate::lift::powerpc::text::text(&instruction, pc, false),
+            reference,
+        });
+        if extent == Extent::FirstExit && (returns || jumps) {
+            break;
+        }
     }
     lines
 }

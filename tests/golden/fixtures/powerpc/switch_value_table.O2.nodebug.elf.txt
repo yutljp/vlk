@@ -1,0 +1,32 @@
+# powerpc/switch_value_table.O2.nodebug.elf: elf powerpc no entry, 1 functions, 0 lift failures, 0 unsupported, 0 gotos
+0x10010114 84 dispatch symtab,unwind
+/* vlk prelude */
+#include <stdint.h>
+/* end vlk prelude */
+
+== 0x10010114 dispatch
+-- decompile
+/* vlk pseudo-C: dispatch @ 0x10010114 */
+/* ref: 0x100000d4 .rodata */
+int32_t dispatch(uint32_t a0) {
+    if (a0 - 10 > 4) {
+        return 0;
+    }
+    int32_t v3 = *(uint8_t *)(0x100000d4 + a0 - 10);
+    return v3;
+}
+-- signature
+int32_t (uint32_t a0)
+-- references
+0x100000d4 .rodata
+-- ir
+fn dispatch @ 0x10010114 (size 84)
+  blk0 @ 0x10010114:
+    v2 = #0x0
+    brif ne select hi ((r3 - #0xa) & #0xffffffff), #0x4 ? #0x1, #0x0, #0x0 -> 0x10010150
+  blk1 @ 0x10010144:
+    v2 = load8((((#0x100000d4 + r3) - #0xa) & #0xffffffff))
+  blk2 @ 0x10010150:
+    ret v2
+-- card
+{"addr":"0x10010114","approxTokens":222,"blocks":3,"hardReasons":[],"name":"dispatch","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":84,"unsupported":0}

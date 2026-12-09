@@ -440,6 +440,14 @@ fn unassigned_reads(ir: &FunctionIr, isa: Isa) -> FxHashSet<u16> {
         ],
         // s0-s7, gp, sp, fp and ra.
         Isa::Mips32 | Isa::Mips64 => &[16, 17, 18, 19, 20, 21, 22, 23, 27, 28, 29, 30],
+        // r14-r31, sp, r2, r13, lr, the summary overflow bit, which every
+        // comparison copies, f1-f8, which carry floating-point arguments,
+        // the callee-saved f14-f31 and cr2-cr4.
+        Isa::PowerPc => &[
+            11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32,
+            35, 37, 38, 39, 40, 41, 42, 43, 44, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62,
+            63, 64, 65, 66, 67, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87,
+        ],
         Isa::Unsupported => &[],
     };
     read.retain(|register| !written.contains(register) && !exempt.contains(register));

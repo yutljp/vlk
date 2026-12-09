@@ -17,6 +17,7 @@ pub(super) fn float_return_slot(isa: vlk_base::target::Isa) -> Option<u16> {
         }
         vlk_base::target::Isa::Mips32 => Some(vlk_arch::arch::mips32::F0),
         vlk_base::target::Isa::Mips64 => Some(vlk_arch::arch::mips64::F0),
+        vlk_base::target::Isa::PowerPc => Some(vlk_arch::arch::powerpc::F0 + 1),
         vlk_base::target::Isa::Arm32
         | vlk_base::target::Isa::I386
         | vlk_base::target::Isa::Unsupported => None,

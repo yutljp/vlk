@@ -16,22 +16,26 @@ pub(super) fn operation(convention: Convention, number: u64) -> Option<Operation
         | (Convention::SyscallI386, 3)
         | (Convention::SyscallArm | Convention::SyscallRiscv, 63)
         | (Convention::SyscallMips, 4003)
-        | (Convention::SyscallMips64, 5000) => Some(Read),
+        | (Convention::SyscallMips64, 5000)
+        | (Convention::SyscallPowerPc, 3) => Some(Read),
         (Convention::SyscallX86, 1)
         | (Convention::SyscallI386, 4)
         | (Convention::SyscallArm | Convention::SyscallRiscv, 64)
         | (Convention::SyscallMips, 4004)
-        | (Convention::SyscallMips64, 5001) => Some(Write),
+        | (Convention::SyscallMips64, 5001)
+        | (Convention::SyscallPowerPc, 4) => Some(Write),
         (Convention::SyscallX86, 60 | 231)
         | (Convention::SyscallI386, 1 | 252)
         | (Convention::SyscallArm | Convention::SyscallRiscv, 93 | 94)
         | (Convention::SyscallMips, 4001 | 4246)
-        | (Convention::SyscallMips64, 5058 | 5205) => Some(Exit),
+        | (Convention::SyscallMips64, 5058 | 5205)
+        | (Convention::SyscallPowerPc, 1 | 234) => Some(Exit),
         (Convention::SyscallX86, 10)
         | (Convention::SyscallI386, 125)
         | (Convention::SyscallArm | Convention::SyscallRiscv, 226)
         | (Convention::SyscallMips, 4125)
-        | (Convention::SyscallMips64, 5010) => Some(Protect),
+        | (Convention::SyscallMips64, 5010)
+        | (Convention::SyscallPowerPc, 125) => Some(Protect),
         _ => None,
     }
 }
@@ -53,6 +57,7 @@ pub(super) fn library_call_numbers(isa: Isa) -> Option<LibraryCallNumbers> {
         Isa::X86_64 => (101, 110, 157, 10),
         Isa::I386 => (26, 64, 172, 125),
         Isa::AArch64 => (117, 173, 167, 226),
+        Isa::PowerPc => (26, 64, 171, 125),
         Isa::Arm32 | Isa::RiscV32 | Isa::RiscV64 | Isa::Mips32 | Isa::Mips64 | Isa::Unsupported => {
             return None;
         }

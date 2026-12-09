@@ -246,6 +246,8 @@ pub(super) fn set_up_arguments(
                         | Convention::O32
                         | Convention::Ilp32
                         | Convention::SyscallMips
+                        | Convention::PowerPc
+                        | Convention::SyscallPowerPc
                 ) {
                     32
                 } else {
@@ -267,7 +269,7 @@ pub(super) fn set_up_arguments(
             {
                 let width = if matches!(
                     convention,
-                    Convention::Aapcs32 | Convention::O32 | Convention::Ilp32
+                    Convention::Aapcs32 | Convention::O32 | Convention::Ilp32 | Convention::PowerPc
                 ) {
                     32
                 } else {

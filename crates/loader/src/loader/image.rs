@@ -309,16 +309,16 @@ impl Image {
         self.byte_order
     }
 
-    /// The address a MIPS image keeps in the entry of its global offset
-    /// table at `address`: fixed before the image runs, unless the entry
-    /// names an import.
+    /// The address a MIPS or PowerPC image keeps in the entry of its global
+    /// offset table at `address`: fixed before the image runs, unless the
+    /// entry names an import. PowerPC code also reads the table's offset
+    /// from a word its code holds.
     pub fn fixed_table_entry(&self, address: u64) -> Option<u64> {
-        if !self.isa.mips()
-            || self.imports.contains_key(&address)
-            || !self
-                .section_at(address)
-                .is_some_and(|section| section.name == ".got")
-        {
+        let table = |section: &Section| match self.isa {
+            Isa::PowerPc => matches!(section.name.as_str(), ".got" | ".got2") || section.executable,
+            _ => self.isa.mips() && section.name == ".got",
+        };
+        if self.imports.contains_key(&address) || !self.section_at(address).is_some_and(table) {
             return None;
         }
         let bytes = if self.isa == Isa::Mips64 { 8 } else { 4 };
@@ -357,6 +357,7 @@ impl Image {
                 | Isa::RiscV64
                 | Isa::Mips32
                 | Isa::Mips64 => Some(object::Endianness::Little),
+                Isa::PowerPc => Some(object::Endianness::Big),
                 Isa::Unsupported => None,
             },
             entry: None,

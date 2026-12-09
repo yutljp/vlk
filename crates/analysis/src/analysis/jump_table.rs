@@ -581,6 +581,7 @@ pub(crate) fn referenced_addresses(image: &Image) -> rustc_hash::FxHashSet<u64> 
             | vlk_base::target::Isa::RiscV64
             | vlk_base::target::Isa::Mips32
             | vlk_base::target::Isa::Mips64
+            | vlk_base::target::Isa::PowerPc
             | vlk_base::target::Isa::Unsupported => {}
         }
     }

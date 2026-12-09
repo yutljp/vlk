@@ -1,4 +1,5 @@
 mod mips;
+mod powerpc;
 
 pub fn arity(name: &str) -> Option<usize> {
     Some(match name {
@@ -228,6 +229,7 @@ pub fn name(convention: vlk_types::types::Convention, number: u64) -> Option<&'s
         }
         vlk_types::types::Convention::SyscallMips => mips::O32,
         vlk_types::types::Convention::SyscallMips64 => mips::N64,
+        vlk_types::types::Convention::SyscallPowerPc => powerpc::NUMBERS,
         _ => return None,
     };
     table

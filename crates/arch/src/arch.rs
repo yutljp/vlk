@@ -210,6 +210,61 @@ pub mod mips64 {
     ];
 }
 
+pub mod powerpc {
+    //! r3 to r10 come first, so that r3 is the return register; then r11,
+    //! r12, r0, the saved r14 to r31, sp (r1), r2 and r13. Then the link and
+    //! count registers, the carry and summary overflow bits of XER, f0 to
+    //! f31, a slot each, and the 32 bits of the condition register, from cr0's
+    //! less-than bit to cr7's summary overflow bit.
+    pub const R0: u16 = 10;
+    pub const R31: u16 = 28;
+    pub const SP: u16 = 29;
+    pub const R2: u16 = 30;
+    pub const R13: u16 = 31;
+    pub const LR: u16 = 32;
+    pub const CTR: u16 = 33;
+    pub const CA: u16 = 34;
+    pub const SO: u16 = 35;
+    pub const F0: u16 = 36;
+    pub const CR0: u16 = 68;
+    pub const SLOTS: u16 = 100;
+
+    /// The slot of general register `number`.
+    #[must_use]
+    pub fn slot(number: u8) -> u16 {
+        let number = u16::from(number & 31);
+        match number {
+            0 => R0,
+            1 => SP,
+            2 => R2,
+            3..=10 => number - 3,
+            11 | 12 => number - 3,
+            13 => R13,
+            _ => number - 3,
+        }
+    }
+
+    /// The slot of condition register bit `bit`, 0 being cr0's less-than.
+    #[must_use]
+    pub fn condition(bit: u8) -> u16 {
+        CR0 + u16::from(bit & 31)
+    }
+
+    pub const NAMES: [&str; 36] = [
+        "r3", "r4", "r5", "r6", "r7", "r8", "r9", "r10", "r11", "r12", "r0", "r14", "r15", "r16",
+        "r17", "r18", "r19", "r20", "r21", "r22", "r23", "r24", "r25", "r26", "r27", "r28", "r29",
+        "r30", "r31", "sp", "r2", "r13", "lr", "ctr", "ca", "so",
+    ];
+
+    /// The name of a condition register bit's slot, as `cr0_lt`.
+    #[must_use]
+    pub fn condition_name(index: u16) -> Option<String> {
+        let bit = index.checked_sub(CR0).filter(|bit| *bit < 32)?;
+        let kind = ["lt", "gt", "eq", "so"][usize::from(bit % 4)];
+        Some(format!("cr{}_{kind}", bit / 4))
+    }
+}
+
 pub mod arm32 {
     /// D0; each pair of D registers also forms one Q register.
     pub const D0: u16 = 64;
@@ -229,6 +284,7 @@ pub fn machine_registers() -> std::ops::Range<u16> {
 pub fn avx512_slot(isa: Isa, register: u16) -> bool {
     match isa {
         Isa::X86_64 => (x86::ZMM_UPPER..x86::SLOTS).contains(&register),
+        Isa::PowerPc => register >= powerpc::SLOTS,
         _ => register >= aarch64::V0 + 64,
     }
 }
@@ -271,6 +327,11 @@ pub fn vector_half(isa: Isa, index: u16) -> Option<bool> {
                 .contains(&index)
                 .then_some(false);
         }
+        Isa::PowerPc => {
+            return (powerpc::F0..powerpc::F0 + 32)
+                .contains(&index)
+                .then_some(false);
+        }
         Isa::Unsupported => return None,
     };
     (base..base + length)
@@ -285,6 +346,7 @@ pub fn frame_pointer(isa: Isa) -> u16 {
         Isa::Arm32 => 11,
         Isa::RiscV32 | Isa::RiscV64 => riscv64::S0,
         Isa::Mips32 | Isa::Mips64 => mips32::FP,
+        Isa::PowerPc => powerpc::R31,
         Isa::I386 | Isa::X86_64 | Isa::Unsupported => 5,
     }
 }
@@ -296,6 +358,7 @@ pub fn stack_pointer(isa: Isa) -> u16 {
         Isa::Arm32 => 13,
         Isa::RiscV32 | Isa::RiscV64 => riscv64::SP,
         Isa::Mips32 | Isa::Mips64 => mips32::SP,
+        Isa::PowerPc => powerpc::SP,
         Isa::I386 | Isa::X86_64 | Isa::Unsupported => x86::RSP,
     }
 }
@@ -309,6 +372,7 @@ pub fn link_register(isa: Isa) -> Option<u16> {
         Isa::Arm32 => Some(14),
         Isa::RiscV32 | Isa::RiscV64 => Some(riscv64::RA),
         Isa::Mips32 | Isa::Mips64 => Some(mips32::RA),
+        Isa::PowerPc => Some(powerpc::LR),
         Isa::I386 | Isa::X86_64 | Isa::Unsupported => None,
     }
 }
@@ -342,6 +406,7 @@ pub fn narrow_registers(isa: Isa) -> std::ops::Range<u16> {
         | Isa::RiscV64
         | Isa::Mips32
         | Isa::Mips64
+        | Isa::PowerPc
         | Isa::Unsupported => 0..0,
     }
 }
@@ -350,7 +415,7 @@ pub fn narrow_registers(isa: Isa) -> std::ops::Range<u16> {
 #[must_use]
 pub fn pointer_bytes(isa: Isa) -> u8 {
     match isa {
-        Isa::I386 | Isa::Arm32 | Isa::RiscV32 | Isa::Mips32 => 4,
+        Isa::I386 | Isa::Arm32 | Isa::RiscV32 | Isa::Mips32 | Isa::PowerPc => 4,
         Isa::X86_64 | Isa::AArch64 | Isa::RiscV64 | Isa::Mips64 | Isa::Unsupported => 8,
     }
 }

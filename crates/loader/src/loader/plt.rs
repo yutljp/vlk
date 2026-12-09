@@ -9,7 +9,10 @@ use object::{RelocationTarget, SymbolIndex};
 /// Whether a section holds linkage stubs, whose code no prologue scan
 /// should split.
 pub(super) fn is_stub_section(name: &str) -> bool {
-    matches!(name, ".plt" | ".plt.sec" | ".plt.got" | "__stubs")
+    matches!(
+        name,
+        ".plt" | ".plt.sec" | ".plt.got" | "__stubs" | ".glink"
+    )
 }
 
 /// The slots dynamic relocations, or Mach-O's indirect symbol table, fill
@@ -149,6 +152,9 @@ pub(super) fn stubs(file: &ObjFile) -> Vec<(u64, String)> {
                 .map(|section| section.address())
         });
     let mut stubs = Vec::new();
+    if file.architecture() == object::Architecture::PowerPc {
+        stubs = powerpc_stubs(file, &slots);
+    }
     for section in file.sections() {
         let Ok(name) = section.name() else {
             continue;
@@ -186,6 +192,62 @@ pub(super) fn stubs(file: &ObjFile) -> Vec<(u64, String)> {
     }
     stubs.sort();
     stubs.dedup_by_key(|(address, _)| *address);
+    stubs
+}
+
+/// `(stub address, imported name)` for each call stub the linker puts among
+/// the code: it loads a slot's address into r11, absolute or from r30,
+/// which holds the address of the global offset table, or of the middle
+/// of `.got2`.
+fn powerpc_stubs(file: &ObjFile, slots: &FxHashMap<u64, String>) -> Vec<(u64, String)> {
+    const LOAD: u32 = 0x816b_0000;
+    const TAIL: [u32; 2] = [0x7d69_03a6, 0x4e80_0420];
+    let section = |name| file.section_by_name(name).map(|section| section.address());
+    let bases: Vec<u64> = [section(".got"), section(".got2").map(|got2| got2 + 0x8000)]
+        .into_iter()
+        .flatten()
+        .collect();
+    let mut stubs = Vec::new();
+    for section in file.sections() {
+        if section.kind() != object::SectionKind::Text {
+            continue;
+        }
+        let Ok(bytes) = section.data() else {
+            continue;
+        };
+        let words: Vec<u32> = bytes
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .map(|word| u32::from_be_bytes(*word))
+            .collect();
+        for (index, window) in words.windows(4).enumerate() {
+            let [upper, load, move_to, jump] = *window else {
+                continue;
+            };
+            if load & 0xffff_0000 != LOAD || [move_to, jump] != TAIL {
+                continue;
+            }
+            let offset = ((upper & 0xffff) << 16).wrapping_add(load as u16 as i16 as u32);
+            let candidates: Vec<u64> = match upper & 0xffff_0000 {
+                // addis r11, r30
+                0x3d7e_0000 => bases
+                    .iter()
+                    .map(|base| base.wrapping_add(u64::from(offset)))
+                    .collect(),
+                // lis r11
+                0x3d60_0000 => vec![u64::from(offset)],
+                _ => continue,
+            };
+            let address = section.address() + index as u64 * 4;
+            if let Some(name) = candidates
+                .into_iter()
+                .find_map(|slot| slots.get(&(slot & 0xffff_ffff)))
+            {
+                stubs.push((address, name.clone()));
+            }
+        }
+    }
     stubs
 }
 

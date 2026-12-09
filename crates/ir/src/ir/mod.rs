@@ -608,6 +608,8 @@ pub fn fallback_call_outputs(
                 width: if convention == Convention::Aapcs32
                     || (convention == Convention::O32 && register < vlk_arch::arch::mips32::F0)
                     || (convention == Convention::Ilp32 && register < vlk_arch::arch::riscv64::F0)
+                    || (matches!(convention, Convention::PowerPc | Convention::SyscallPowerPc)
+                        && register < vlk_arch::arch::powerpc::F0)
                 {
                     32
                 } else {

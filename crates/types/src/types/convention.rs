@@ -46,6 +46,14 @@ pub enum Convention {
     /// A Linux system call on RISC-V: the number in a7, then the arguments
     /// in a0 to a5; it overwrites a0.
     SyscallRiscv,
+    /// The 32-bit PowerPC System V convention: eight integer arguments in
+    /// r3 to r10 and eight floats in f1 to f8; a 64-bit integer takes two
+    /// registers, high word first.
+    PowerPc,
+    /// A Linux system call on 32-bit PowerPC: the number in r0, then the
+    /// arguments in r3 to r8; it overwrites r0 and r3 to r12, and sets cr0's
+    /// summary overflow bit when the call failed.
+    SyscallPowerPc,
     /// Go's write barrier on x86-64: it takes nothing, keeps every other
     /// register, and returns in r11 where to record the pointers about to
     /// be written.
@@ -73,7 +81,7 @@ impl Convention {
     pub fn entry_alignment(self) -> Option<EntryAlignment> {
         let (residue, modulus) = match self {
             Self::SysV | Self::Win64 => (8, 16),
-            Self::Aapcs64 | Self::Lp64 | Self::Ilp32 | Self::N64 => (0, 16),
+            Self::Aapcs64 | Self::Lp64 | Self::Ilp32 | Self::N64 | Self::PowerPc => (0, 16),
             Self::Aapcs32 | Self::O32 => (0, 8),
             Self::Cdecl | Self::Stdcall | Self::Fastcall | Self::Thiscall => (0, 4),
             Self::GoAmd64
@@ -86,7 +94,8 @@ impl Convention {
             | Self::SyscallArm
             | Self::SyscallMips
             | Self::SyscallMips64
-            | Self::SyscallRiscv => return None,
+            | Self::SyscallRiscv
+            | Self::SyscallPowerPc => return None,
         };
         Some(EntryAlignment { residue, modulus })
     }
@@ -102,6 +111,7 @@ impl Convention {
             Isa::RiscV64 => Self::Lp64,
             Isa::Mips32 => Self::O32,
             Isa::Mips64 => Self::N64,
+            Isa::PowerPc => Self::PowerPc,
             Isa::I386 => Self::Cdecl,
             _ if go => Self::GoAmd64,
             _ if matches!(format, Format::Pe | Format::Coff) => Self::Win64,
@@ -115,7 +125,7 @@ impl Convention {
             Self::Cdecl | Self::Stdcall => &[],
             Self::Fastcall => &[1, 2],
             Self::Thiscall => &[1],
-            Self::Aapcs64 | Self::Lp64 | Self::Ilp32 => &[0, 1, 2, 3, 4, 5, 6, 7],
+            Self::Aapcs64 | Self::Lp64 | Self::Ilp32 | Self::PowerPc => &[0, 1, 2, 3, 4, 5, 6, 7],
             Self::Aapcs32 => &[0, 1, 2, 3],
             Self::O32 => &[2, 3, 4, 5],
             Self::N64 => &[2, 3, 4, 5, 6, 7, 8, 9],
@@ -130,6 +140,7 @@ impl Convention {
             Self::SyscallRiscv => &[7, 0, 1, 2, 3, 4, 5],
             Self::SyscallMips => &[0, 2, 3, 4, 5],
             Self::SyscallMips64 => &[0, 2, 3, 4, 5, 6, 7],
+            Self::SyscallPowerPc => &[10, 0, 1, 2, 3, 4, 5],
             Self::GoWriteBarrier | Self::GoAbi0 | Self::GoAbi0Arm64 => &[],
         }
     }
@@ -161,7 +172,7 @@ impl Convention {
     pub fn stack_arguments(self) -> Option<i64> {
         match self {
             Self::Cdecl | Self::Stdcall | Self::Fastcall | Self::Thiscall => Some(4),
-            Self::SysV => Some(8),
+            Self::SysV | Self::PowerPc => Some(8),
             Self::Win64 => Some(40),
             Self::Aapcs64 | Self::Aapcs32 | Self::Lp64 | Self::Ilp32 | Self::N64 => Some(0),
             Self::O32 => Some(16),
@@ -172,6 +183,7 @@ impl Convention {
             | Self::SyscallMips
             | Self::SyscallMips64
             | Self::SyscallRiscv
+            | Self::SyscallPowerPc
             | Self::GoWriteBarrier => None,
         }
     }
@@ -193,6 +205,8 @@ impl Convention {
             | Self::SyscallMips
             | Self::SyscallMips64
             | Self::SyscallRiscv
+            | Self::PowerPc
+            | Self::SyscallPowerPc
             | Self::GoArm64
             | Self::GoAbi0Arm64 => 0,
             Self::SysV | Self::Win64 | Self::GoAmd64 | Self::GoWriteBarrier | Self::GoAbi0 => 8,
@@ -210,6 +224,8 @@ impl Convention {
             Self::O32 => &[40, 41],
             // f12 to f19.
             Self::N64 => &[46, 47, 48, 49, 50, 51, 52, 53],
+            // f1 to f8.
+            Self::PowerPc => &[37, 38, 39, 40, 41, 42, 43, 44],
             Self::SysV => &[18, 20, 22, 24, 26, 28, 30, 32],
             Self::Win64 => &[18, 20, 22, 24],
             Self::GoAmd64 => &[18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 42, 44, 46],
@@ -227,6 +243,7 @@ impl Convention {
             | Self::SyscallMips
             | Self::SyscallMips64
             | Self::SyscallRiscv
+            | Self::SyscallPowerPc
             | Self::GoWriteBarrier
             | Self::GoAbi0
             | Self::GoAbi0Arm64 => &[],
@@ -317,6 +334,8 @@ impl Convention {
             | Self::SyscallX86
             | Self::SyscallArm
             | Self::SyscallRiscv
+            | Self::PowerPc
+            | Self::SyscallPowerPc
             | Self::GoWriteBarrier
             | Self::GoAbi0
             | Self::GoAbi0Arm64 => &[],
@@ -339,6 +358,8 @@ impl Convention {
             // v0 and v1; f0 and f2.
             Self::N64 => &[0, 1, 34, 36],
             Self::Lp64 | Self::Ilp32 => &[0, 1, 42, 43],
+            // r3 and r4; f1 and f2.
+            Self::PowerPc => &[0, 1, 37, 38],
             Self::GoAmd64 => &[0, 3, 1, 7, 6, 8, 9, 10, 11, 18, 20, 22, 24],
             Self::GoArm64 => &[
                 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 32, 34, 36, 38,
@@ -347,6 +368,8 @@ impl Convention {
             // v0, v1, which a call such as pipe gives a second value in,
             // and a3, which is not zero when the call failed.
             Self::SyscallMips | Self::SyscallMips64 => &[0, 1, 5],
+            // r3, and cr0's summary overflow bit, set when the call failed.
+            Self::SyscallPowerPc => &[0, 71],
             Self::GoWriteBarrier => &[11],
             Self::GoAbi0 => &[0, 3, 1, 7, 6, 8, 9, 10, 11],
             Self::GoAbi0Arm64 => &[0, 1, 2, 3, 4, 5, 6, 7, 9],
@@ -386,6 +409,8 @@ impl Convention {
             // And gp and tp, which no function changes.
             Self::Lp64 | Self::Ilp32 | Self::SyscallRiscv => &[28, 29, 30],
             Self::O32 | Self::N64 | Self::SyscallMips | Self::SyscallMips64 => &[28],
+            // And r2 and r13, which hold the thread pointer and small data.
+            Self::PowerPc | Self::SyscallPowerPc => &[29, 30, 31],
             Self::GoArm64 => &[28, 31],
             Self::SysV
             | Self::Win64
@@ -456,6 +481,15 @@ impl Convention {
                 66, 67, 68, 69, 70, 71, 72, 73,
             ],
             Self::SyscallMips | Self::SyscallMips64 => &[0, 1, 5],
+            // r3 to r12, r0, ctr and cr0.
+            Self::SyscallPowerPc => &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 33, 68, 69, 70, 71],
+            // r3 to r12, r0, lr, ctr, the XER bits, f0 to f13, and cr0, cr1
+            // and cr5 to cr7.
+            Self::PowerPc => &[
+                0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43,
+                44, 45, 46, 47, 48, 49, 68, 69, 70, 71, 72, 73, 74, 75, 88, 89, 90, 91, 92, 93, 94,
+                95, 96, 97, 98, 99,
+            ],
             Self::SyscallX86 => &[0, 1, 11],
             Self::SyscallArm | Self::SyscallI386 | Self::SyscallRiscv => &[0],
             Self::GoWriteBarrier => &[11],
@@ -498,7 +532,8 @@ impl CallKind {
             | (Isa::RiscV64, Convention::Lp64)
             | (Isa::RiscV32, Convention::Ilp32)
             | (Isa::Mips32, Convention::O32)
-            | (Isa::Mips64, Convention::N64) => false,
+            | (Isa::Mips64, Convention::N64)
+            | (Isa::PowerPc, Convention::PowerPc) => false,
             (
                 Isa::I386,
                 Convention::Cdecl
@@ -518,6 +553,7 @@ impl CallKind {
             | (Isa::RiscV32 | Isa::RiscV64, Convention::SyscallRiscv)
             | (Isa::Mips32, Convention::SyscallMips)
             | (Isa::Mips64, Convention::SyscallMips64)
+            | (Isa::PowerPc, Convention::SyscallPowerPc)
             | (Isa::I386, Convention::SyscallI386)
             | (Isa::X86_64, Convention::SyscallX86) => true,
             _ => return None,

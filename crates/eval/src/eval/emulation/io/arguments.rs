@@ -113,7 +113,9 @@ impl Arguments {
                 slot: 4,
                 alignment: 8,
             },
-            Isa::Unsupported => return Err(error("unsupported va_list architecture")),
+            Isa::PowerPc | Isa::Unsupported => {
+                return Err(error("unsupported va_list architecture"));
+            }
         });
         Ok(())
     }

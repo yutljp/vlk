@@ -1140,7 +1140,11 @@ fn place_parameters(types: &vlk_loader::loader::dwarf::FunctionTypes, ir: &mut F
     }
     if matches!(
         convention,
-        Convention::Cdecl | Convention::Aapcs32 | Convention::O32 | Convention::Ilp32
+        Convention::Cdecl
+            | Convention::Aapcs32
+            | Convention::O32
+            | Convention::Ilp32
+            | Convention::PowerPc
     ) && types
         .params
         .iter()
@@ -1164,7 +1168,7 @@ fn place_parameters(types: &vlk_loader::loader::dwarf::FunctionTypes, ir: &mut F
         Convention::Cdecl | Convention::Stdcall | Convention::Fastcall | Convention::Thiscall => {
             return;
         }
-        Convention::SysV => 8,
+        Convention::SysV | Convention::PowerPc => 8,
         Convention::Win64 => 40,
         Convention::O32 => 16,
         Convention::Aapcs32
@@ -1180,6 +1184,7 @@ fn place_parameters(types: &vlk_loader::loader::dwarf::FunctionTypes, ir: &mut F
         | Convention::SyscallRiscv
         | Convention::SyscallMips
         | Convention::SyscallMips64
+        | Convention::SyscallPowerPc
         | Convention::GoWriteBarrier => return,
         Convention::GoAbi0 | Convention::GoAbi0Arm64 => 8,
     };
@@ -1315,6 +1320,24 @@ pub(crate) fn apply_dwarf_types(
     }
     if let Some(ret) = types.ret {
         ir.ret_type = ret;
+    }
+    // A PowerPC float register holds a float argument or result as a
+    // double, which is what the code reads.
+    if ir.isa == vlk_base::target::Isa::PowerPc {
+        let promoted = |ty: &mut CType| {
+            if ty.precision() == Some(vlk_types::types::Precision::Single) {
+                *ty = CType::Named("double".to_owned());
+            }
+        };
+        let floats = ir.convention.float_arguments();
+        for param in ir
+            .params
+            .iter_mut()
+            .filter(|param| floats.contains(&param.index))
+        {
+            promoted(&mut param.ty);
+        }
+        promoted(&mut ir.ret_type);
     }
 }
 

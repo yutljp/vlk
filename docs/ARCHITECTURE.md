@@ -59,7 +59,7 @@ an `Image`: the sections, the functions with their names and sizes, data symbols
 
 ## Lifting ([crates/analysis/src/lift/](../crates/analysis/src/lift/))
 
-The lifters for x86-32, x86-64, AArch64, ARM32, 32- and 64-bit RISC-V and 32- and 64-bit MIPS translate each
+The lifters for x86-32, x86-64, AArch64, ARM32, 32- and 64-bit RISC-V, 32- and 64-bit MIPS and 32-bit PowerPC translate each
 instruction into IR statements. Supported instructions are translated exactly, including flags,
 partial register writes, vector (SIMD) operations and atomic operations. Instructions that read
 machine state C cannot express (for example `cpuid` or `rdtsc`) are printed as compiler
@@ -118,14 +118,26 @@ instruction set, such as where functions start in code without symbols, is in
   `a7` or, for a float, in `f12` to `f19` at the same position, the rest on the stack in
   doubleword slots, and results in `v0` or `f0`. An object file's table holds doubleword entries,
   and gp is set to the table's start.
+- **PowerPC** handles 32-bit big-endian code with hard floats in ELF executables, shared objects,
+  relocatable objects and raw code. Each of the 32 condition register bits is a separate
+  register, so the record forms, compares and condition register logic are lifted bit by bit;
+  `mfcr` followed by a mask of single bits becomes a read of those bits. A float register holds
+  a double, and single-precision operations round to single. Calls follow the System V ABI:
+  integers in `r3` to `r10`, floats in `f1` to `f8`, further arguments on the stack from 8 bytes
+  above the stack pointer, and 64-bit integers in an aligned pair of registers, high word first.
+  The stack frame link and the save of the link register are left out. In position-independent
+  code, the global offset table address that a `bcl` and `mflr` pair computes is followed to the
+  functions and data its entries name, and the call stubs the linker puts after the code carry
+  the names of their imports. Division by zero and overflowing division are left undefined as
+  in C. `va_list` and the register saves of variadic functions are not modeled.
 
-In images without symbols, RISC-V and MIPS functions start at call targets and after returns,
+In images without symbols, RISC-V, MIPS and PowerPC functions start at call targets and after returns,
 jumps and traps.
 
 The instruction semantics are checked against the real processor
 ([crates/analysis/src/lift/hardware/](../crates/analysis/src/lift/hardware/)): the same
 instruction runs on the processor and through the IR interpreter with many inputs, and the
-results must match. ARM32, x86-32, RISC-V and MIPS results are compared with Linux execution in
+results must match. ARM32, x86-32, RISC-V, MIPS and PowerPC results are compared with Linux execution in
 containers; see [TESTING.md](TESTING.md).
 
 ## Intermediate representation ([crates/ir/src/ir/](../crates/ir/src/ir/))

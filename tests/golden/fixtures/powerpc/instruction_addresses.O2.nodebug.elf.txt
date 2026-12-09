@@ -1,0 +1,123 @@
+# powerpc/instruction_addresses.O2.nodebug.elf: elf powerpc no entry, 5 functions, 0 lift failures, 0 unsupported, 0 gotos
+0x10010164 60 address_effect symtab,unwind
+0x100101a0 8 address_add symtab,unwind
+0x100101a8 20 address_store symtab,unwind
+0x100101bc 36 address_branch symtab,unwind
+0x100101e0 48 address_call symtab,unwind
+/* vlk prelude */
+#include <stdint.h>
+
+extern uint32_t address_effect_value; /* address: 0x10020214 */
+
+uint64_t address_effect();
+/* end vlk prelude */
+
+== 0x10010164 address_effect
+-- decompile
+/* vlk pseudo-C: address_effect @ 0x10010164 */
+/* ref: 0x10020214 .bss */
+void address_effect(int32_t a0) {
+    address_effect_value = a0;
+}
+-- signature
+void (int32_t a0)
+-- references
+0x10020214 .bss
+-- ir
+fn address_effect @ 0x10010164 (size 60)
+  blk0 @ 0x10010164:
+    store32(r3, #0x10020214)
+    ret #0x0
+-- card
+{"addr":"0x10010164","approxTokens":186,"blocks":1,"hardReasons":[],"name":"address_effect","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":60,"unsupported":0}
+
+== 0x100101a0 address_add
+-- decompile
+/* vlk pseudo-C: address_add @ 0x100101a0 */
+int32_t address_add(uint32_t a0) {
+    return a0 + 7;
+}
+-- signature
+int32_t (uint32_t a0)
+-- references
+
+-- ir
+fn address_add @ 0x100101a0 (size 8)
+  blk0 @ 0x100101a0:
+    ret ((r3 + #0x7) & #0xffffffff)
+-- card
+{"addr":"0x100101a0","approxTokens":108,"blocks":1,"hardReasons":[],"name":"address_add","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":8,"unsupported":0}
+
+== 0x100101a8 address_store
+-- decompile
+/* vlk pseudo-C: address_store @ 0x100101a8 */
+int32_t address_store(int32_t a0, uint32_t a1) {
+    int32_t v1 = a1 + 3;
+    *(uint32_t *)((uint32_t)a0) = v1;
+    return v1;
+}
+-- signature
+int32_t (int32_t a0, uint32_t a1)
+-- references
+
+-- ir
+fn address_store @ 0x100101a8 (size 20)
+  blk0 @ 0x100101a8:
+    v1 = (r4 + #0x3)
+    store32(v1, r3)
+    ret v1
+-- card
+{"addr":"0x100101a8","approxTokens":126,"blocks":1,"hardReasons":[],"name":"address_store","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":20,"unsupported":0}
+
+== 0x100101bc address_branch
+-- decompile
+/* vlk pseudo-C: address_branch @ 0x100101bc */
+int32_t address_branch(int32_t a0, int32_t a1) {
+    uint32_t v2;
+
+    if ((a1 & 0x1) > 0) {
+        v2 = (uint32_t)a1 + 3;
+    } else {
+        v2 = a1 ^ 0x55;
+    }
+    *(uint32_t *)((uint32_t)a0) = v2;
+    return v2 + 7;
+}
+-- signature
+int32_t (int32_t a0, int32_t a1)
+-- references
+
+-- ir
+fn address_branch @ 0x100101bc (size 36)
+  blk0 @ 0x100101bc:
+    v1 = r3
+    brif ne select gt (r4 & #0x1), #0x0 ? #0x1, #0x0, #0x0 -> 0x100101d0
+  blk1 @ 0x100101c8:
+    v2 = (r4 ^ #0x55)
+    br 0x100101d4
+  blk2 @ 0x100101d0:
+    v2 = (r4 + #0x3)
+  blk3 @ 0x100101d4:
+    store32(v2, v1)
+    ret ((v2 + #0x7) & #0xffffffff)
+-- card
+{"addr":"0x100101bc","approxTokens":126,"blocks":4,"hardReasons":[],"name":"address_branch","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":36,"unsupported":0}
+
+== 0x100101e0 address_call
+-- decompile
+/* vlk pseudo-C: address_call @ 0x100101e0 */
+int32_t address_call(uint32_t a0) {
+    address_effect(a0);
+    return a0 + 7;
+}
+-- signature
+int32_t (uint32_t a0)
+-- references
+
+-- ir
+fn address_call @ 0x100101e0 (size 48)
+  blk0 @ 0x100101e0:
+    r4 = call 0x10010164(r3)
+    ret ((r3 + #0x7) & #0xffffffff)
+-- card
+{"addr":"0x100101e0","approxTokens":168,"blocks":1,"hardReasons":[],"name":"address_call","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":48,"unsupported":0}

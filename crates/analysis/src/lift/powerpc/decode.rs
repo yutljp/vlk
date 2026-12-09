@@ -1,0 +1,758 @@
+//! Decoding of the user-level PowerPC instructions compilers emit: the
+//! integer, branch, condition register, load and store, and floating-point
+//! instructions of 32-bit code, and with `wide` those 64-bit code adds.
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Logic {
+    And,
+    AndComplement,
+    Or,
+    OrComplement,
+    Xor,
+    Nand,
+    Nor,
+    Equivalent,
+}
+
+/// The XO-form arithmetic; the operands are rt, ra and rb.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Arith {
+    Add,
+    AddCarrying,
+    AddExtended,
+    AddToZero,
+    AddToMinusOne,
+    SubtractFrom,
+    SubtractFromCarrying,
+    SubtractFromExtended,
+    SubtractFromZero,
+    SubtractFromMinusOne,
+    Negate,
+    MultiplyLow,
+    MultiplyHigh,
+    MultiplyHighUnsigned,
+    Divide,
+    DivideUnsigned,
+    MultiplyLowDouble,
+    MultiplyHighDouble,
+    MultiplyHighDoubleUnsigned,
+    DivideDouble,
+    DivideDoubleUnsigned,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Shift {
+    Left,
+    Right,
+    RightAlgebraic,
+    RightAlgebraicImmediate,
+    LeftDouble,
+    RightDouble,
+    RightAlgebraicDouble,
+    RightAlgebraicDoubleImmediate,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Rotate {
+    /// rlwinm: rotate left by an immediate, then and with a mask.
+    WordImmediateMask,
+    /// rlwimi: rotate left by an immediate, then insert under a mask.
+    WordImmediateInsert,
+    /// rlwnm: rotate left by rb, then and with a mask.
+    WordMask,
+    DoubleClearLeft,
+    DoubleClearRight,
+    DoubleClear,
+    DoubleInsert,
+    DoubleRegisterClearLeft,
+    DoubleRegisterClearRight,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ConditionLogic {
+    And,
+    AndComplement,
+    Or,
+    OrComplement,
+    Xor,
+    Nand,
+    Nor,
+    Equivalent,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FloatArith {
+    Add,
+    Subtract,
+    Multiply,
+    Divide,
+    SquareRoot,
+    MultiplyAdd,
+    MultiplySubtract,
+    NegativeMultiplyAdd,
+    NegativeMultiplySubtract,
+    Select,
+    Reciprocal,
+    ReciprocalSquareRoot,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FloatUnary {
+    Move,
+    Negate,
+    Absolute,
+    NegativeAbsolute,
+    RoundToSingle,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Barrier {
+    Sync,
+    InstructionSync,
+    EnforceOrder,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Op {
+    /// addi and addis; ra 0 reads as zero.
+    AddImmediate {
+        shifted: bool,
+    },
+    AddImmediateCarrying {
+        record: bool,
+    },
+    SubtractFromImmediate,
+    MultiplyImmediate,
+    /// cmp, cmpl, cmpi and cmpli; the L field chooses doublewords.
+    Compare {
+        signed: bool,
+        immediate: bool,
+    },
+    Trap {
+        immediate: bool,
+        double: bool,
+    },
+    /// ori, oris, xori, xoris, andi. and andis.
+    LogicalImmediate {
+        op: Logic,
+        shifted: bool,
+    },
+    Arith(Arith),
+    Logical(Logic),
+    Shift(Shift),
+    /// extsb, extsh and extsw, by the bytes kept.
+    Extend(u8),
+    CountLeadingZeros {
+        double: bool,
+    },
+    Rotate(Rotate),
+    Load {
+        bytes: u8,
+        signed: bool,
+        update: bool,
+        indexed: bool,
+    },
+    Store {
+        bytes: u8,
+        update: bool,
+        indexed: bool,
+    },
+    LoadReversed {
+        bytes: u8,
+    },
+    StoreReversed {
+        bytes: u8,
+    },
+    LoadMultiple,
+    StoreMultiple,
+    LoadReserved {
+        bytes: u8,
+    },
+    StoreConditional {
+        bytes: u8,
+    },
+    FloatLoad {
+        double: bool,
+        update: bool,
+        indexed: bool,
+    },
+    FloatStore {
+        double: bool,
+        update: bool,
+        indexed: bool,
+    },
+    /// stfiwx: the low word of a float register's bits.
+    StoreFloatWord,
+    Branch,
+    BranchConditional,
+    BranchToLink,
+    BranchToCount,
+    ConditionLogical(ConditionLogic),
+    MoveConditionField,
+    MoveFromCondition,
+    MoveToCondition,
+    MoveFromSpecial,
+    MoveToSpecial,
+    SystemCall,
+    Barrier(Barrier),
+    /// A cache block touch, store or flush, which changes no value.
+    CacheHint,
+    /// isel: rt is ra (or zero) when a condition bit is set, else rb.
+    Select,
+    Float {
+        op: FloatArith,
+        single: bool,
+    },
+    FloatUnary(FloatUnary),
+    /// fctiw, fctiwz, fctid and fctidz.
+    FloatToInteger {
+        double: bool,
+        toward_zero: bool,
+    },
+    /// fcfid.
+    IntegerToFloat,
+    FloatCompare {
+        ordered: bool,
+    },
+    MoveFromFloatStatus,
+    MoveToFloatStatus,
+    MoveToFloatStatusBit {
+        set: bool,
+    },
+    MoveToFloatStatusImmediate,
+}
+
+/// A decoded instruction: what it does and its word, whose fields the
+/// accessors give.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Instruction {
+    pub op: Op,
+    pub word: u32,
+}
+
+/// The special-purpose registers user code moves to and from.
+pub const XER: u16 = 1;
+pub const LR: u16 = 8;
+pub const CTR: u16 = 9;
+
+impl Instruction {
+    fn field(&self, shift: u32, bits: u32) -> u8 {
+        ((self.word >> shift) & ((1 << bits) - 1)) as u8
+    }
+
+    /// rt, rs, frt, frs, the trap condition or a branch's BO field.
+    #[must_use]
+    pub fn rt(&self) -> u8 {
+        self.field(21, 5)
+    }
+
+    /// ra, fra or a branch's BI field.
+    #[must_use]
+    pub fn ra(&self) -> u8 {
+        self.field(16, 5)
+    }
+
+    /// rb, frb or a shift amount.
+    #[must_use]
+    pub fn rb(&self) -> u8 {
+        self.field(11, 5)
+    }
+
+    /// frc, a mask's start or isel's condition bit.
+    #[must_use]
+    pub fn rc(&self) -> u8 {
+        self.field(6, 5)
+    }
+
+    /// A mask's end.
+    #[must_use]
+    pub fn me(&self) -> u8 {
+        self.field(1, 5)
+    }
+
+    /// The Rc bit of an instruction that may record in cr0 (cr1 for a float
+    /// one), or the LK bit of a branch.
+    #[must_use]
+    pub fn record(&self) -> bool {
+        self.word & 1 != 0
+    }
+
+    /// The OE bit of the XO-form arithmetic.
+    #[must_use]
+    pub fn overflow(&self) -> bool {
+        self.word & (1 << 10) != 0
+    }
+
+    #[must_use]
+    pub fn absolute(&self) -> bool {
+        self.word & 2 != 0
+    }
+
+    #[must_use]
+    pub fn signed_immediate(&self) -> i64 {
+        i64::from(self.word as u16 as i16)
+    }
+
+    #[must_use]
+    pub fn unsigned_immediate(&self) -> u64 {
+        u64::from(self.word as u16)
+    }
+
+    /// The displacement of a DS-form load or store, a multiple of four.
+    #[must_use]
+    pub fn displacement(&self) -> i64 {
+        match self.op {
+            Op::Load { bytes: 8, .. }
+            | Op::Store { bytes: 8, .. }
+            | Op::Load {
+                bytes: 4,
+                signed: true,
+                indexed: false,
+                ..
+            } => i64::from((self.word & !3) as u16 as i16),
+            _ => self.signed_immediate(),
+        }
+    }
+
+    /// The condition register field an instruction writes.
+    #[must_use]
+    pub fn field_written(&self) -> u8 {
+        self.field(23, 3)
+    }
+
+    /// The condition register field mcrf reads.
+    #[must_use]
+    pub fn field_read(&self) -> u8 {
+        self.field(18, 3)
+    }
+
+    /// The L field of a compare: whether it compares doublewords.
+    #[must_use]
+    pub fn compares_doublewords(&self) -> bool {
+        self.word & (1 << 21) != 0
+    }
+
+    #[must_use]
+    pub fn special(&self) -> u16 {
+        u16::from(self.field(16, 5)) | (u16::from(self.field(11, 5)) << 5)
+    }
+
+    /// The field mask of mtcrf.
+    #[must_use]
+    pub fn field_mask(&self) -> u8 {
+        self.field(12, 8)
+    }
+
+    /// A shift amount of six bits, as the 64-bit rotates and sradi have.
+    #[must_use]
+    pub fn shift6(&self) -> u8 {
+        self.rb() | (self.field(1, 1) << 5)
+    }
+
+    /// A mask's start or end of six bits, as the 64-bit rotates have.
+    #[must_use]
+    pub fn mask6(&self) -> u8 {
+        self.rc() | (self.field(5, 1) << 5)
+    }
+
+    /// Where a branch goes, from the instruction's address.
+    #[must_use]
+    pub fn target(&self, pc: u64, wide: bool) -> Option<u64> {
+        let offset = match self.op {
+            Op::Branch => (i64::from((self.word & 0x03ff_fffc) << 6) as i32 as i64) >> 6,
+            Op::BranchConditional => i64::from((self.word & 0xfffc) as u16 as i16),
+            _ => return None,
+        };
+        let base = if self.absolute() { 0 } else { pc };
+        let target = base.wrapping_add(offset as u64);
+        Some(if wide { target } else { target & 0xffff_ffff })
+    }
+}
+
+/// Whether the field mask of mfcr, mfocrf, mtcrf or mtocrf is one the
+/// hardware defines: none for mfcr, any for mtcrf, and a single field for
+/// the other two.
+fn one_field(word: u32) -> bool {
+    let mask = (word >> 12) & 255;
+    if word & (1 << 20) == 0 {
+        (word >> 1) & 1023 == 144 || mask == 0
+    } else {
+        mask.count_ones() == 1
+    }
+}
+
+fn special(word: u32) -> u16 {
+    (((word >> 16) & 31) | (((word >> 11) & 31) << 5)) as u16
+}
+
+fn arith(xo: u32, wide: bool) -> Option<Arith> {
+    let arith = match xo {
+        8 => Arith::SubtractFromCarrying,
+        10 => Arith::AddCarrying,
+        11 => Arith::MultiplyHighUnsigned,
+        40 => Arith::SubtractFrom,
+        75 => Arith::MultiplyHigh,
+        104 => Arith::Negate,
+        136 => Arith::SubtractFromExtended,
+        138 => Arith::AddExtended,
+        200 => Arith::SubtractFromZero,
+        202 => Arith::AddToZero,
+        232 => Arith::SubtractFromMinusOne,
+        234 => Arith::AddToMinusOne,
+        235 => Arith::MultiplyLow,
+        266 => Arith::Add,
+        459 => Arith::DivideUnsigned,
+        491 => Arith::Divide,
+        9 if wide => Arith::MultiplyHighDoubleUnsigned,
+        73 if wide => Arith::MultiplyHighDouble,
+        233 if wide => Arith::MultiplyLowDouble,
+        457 if wide => Arith::DivideDoubleUnsigned,
+        489 if wide => Arith::DivideDouble,
+        _ => return None,
+    };
+    Some(arith)
+}
+
+/// The instruction a word holds; None for one not decoded here, or one
+/// whose fields make an invalid form.
+#[must_use]
+pub fn decode(word: u32, wide: bool) -> Option<Instruction> {
+    let op = operation(word, wide)?;
+    let rt = (word >> 21) & 31;
+    let ra = (word >> 16) & 31;
+    let invalid = match op {
+        Op::Load { update: true, .. } => ra == 0 || ra == rt,
+        Op::Store { update: true, .. }
+        | Op::FloatLoad { update: true, .. }
+        | Op::FloatStore { update: true, .. } => ra == 0,
+        Op::LoadMultiple => ra >= rt,
+        _ => false,
+    };
+    (!invalid).then_some(Instruction { op, word })
+}
+
+fn operation(word: u32, wide: bool) -> Option<Op> {
+    let primary = word >> 26;
+    let low = word & 1;
+    let load = |bytes, signed, update| Op::Load {
+        bytes,
+        signed,
+        update,
+        indexed: false,
+    };
+    let store = |bytes, update| Op::Store {
+        bytes,
+        update,
+        indexed: false,
+    };
+    let op = match primary {
+        2 if wide => Op::Trap {
+            immediate: true,
+            double: true,
+        },
+        3 => Op::Trap {
+            immediate: true,
+            double: false,
+        },
+        7 => Op::MultiplyImmediate,
+        8 => Op::SubtractFromImmediate,
+        10 | 11 if word & (1 << 22) == 0 && (wide || word & (1 << 21) == 0) => Op::Compare {
+            signed: primary == 11,
+            immediate: true,
+        },
+        12 | 13 => Op::AddImmediateCarrying {
+            record: primary == 13,
+        },
+        14 | 15 => Op::AddImmediate {
+            shifted: primary == 15,
+        },
+        16 => Op::BranchConditional,
+        17 if word == 0x4400_0002 => Op::SystemCall,
+        18 => Op::Branch,
+        19 => match (word >> 1) & 1023 {
+            0 if word & 0x0063_f801 == 0 => Op::MoveConditionField,
+            16 if word & 0xe000 == 0 => Op::BranchToLink,
+            528 if word & 0xe000 == 0 => Op::BranchToCount,
+            150 if word & 0x03ff_f801 == 0 => Op::Barrier(Barrier::InstructionSync),
+            xo => {
+                if low != 0 {
+                    return None;
+                }
+                Op::ConditionLogical(match xo {
+                    33 => ConditionLogic::Nor,
+                    129 => ConditionLogic::AndComplement,
+                    193 => ConditionLogic::Xor,
+                    225 => ConditionLogic::Nand,
+                    257 => ConditionLogic::And,
+                    289 => ConditionLogic::Equivalent,
+                    417 => ConditionLogic::OrComplement,
+                    449 => ConditionLogic::Or,
+                    _ => return None,
+                })
+            }
+        },
+        20 => Op::Rotate(Rotate::WordImmediateInsert),
+        21 => Op::Rotate(Rotate::WordImmediateMask),
+        23 => Op::Rotate(Rotate::WordMask),
+        24..=29 => Op::LogicalImmediate {
+            op: match primary {
+                24 | 25 => Logic::Or,
+                26 | 27 => Logic::Xor,
+                _ => Logic::And,
+            },
+            shifted: primary % 2 == 1,
+        },
+        30 if wide => Op::Rotate(match (word >> 1) & 15 {
+            0 | 1 => Rotate::DoubleClearLeft,
+            2 | 3 => Rotate::DoubleClearRight,
+            4 | 5 => Rotate::DoubleClear,
+            6 | 7 => Rotate::DoubleInsert,
+            8 => Rotate::DoubleRegisterClearLeft,
+            9 => Rotate::DoubleRegisterClearRight,
+            _ => return None,
+        }),
+        31 => return extended(word, wide),
+        32 => load(4, false, false),
+        33 => load(4, false, true),
+        34 => load(1, false, false),
+        35 => load(1, false, true),
+        36 => store(4, false),
+        37 => store(4, true),
+        38 => store(1, false),
+        39 => store(1, true),
+        40 => load(2, false, false),
+        41 => load(2, false, true),
+        42 => load(2, true, false),
+        43 => load(2, true, true),
+        44 => store(2, false),
+        45 => store(2, true),
+        46 => Op::LoadMultiple,
+        47 => Op::StoreMultiple,
+        48..=51 => Op::FloatLoad {
+            double: primary >= 50,
+            update: primary % 2 == 1,
+            indexed: false,
+        },
+        52..=55 => Op::FloatStore {
+            double: primary >= 54,
+            update: primary % 2 == 1,
+            indexed: false,
+        },
+        58 if wide => match word & 3 {
+            0 => load(8, false, false),
+            1 => load(8, false, true),
+            2 => load(4, true, false),
+            _ => return None,
+        },
+        62 if wide => match word & 3 {
+            0 => store(8, false),
+            1 => store(8, true),
+            _ => return None,
+        },
+        59 | 63 => return float(word, wide),
+        _ => return None,
+    };
+    Some(op)
+}
+
+fn extended(word: u32, wide: bool) -> Option<Op> {
+    let xo = (word >> 1) & 1023;
+    let rb = (word >> 11) & 31;
+    let record = word & 1 != 0;
+    let indexed = |op: Op| (!record).then_some(op);
+    let load = |bytes, signed, update| {
+        indexed(Op::Load {
+            bytes,
+            signed,
+            update,
+            indexed: true,
+        })
+    };
+    let store = |bytes, update| {
+        indexed(Op::Store {
+            bytes,
+            update,
+            indexed: true,
+        })
+    };
+    let float_load = |double, update| {
+        indexed(Op::FloatLoad {
+            double,
+            update,
+            indexed: true,
+        })
+    };
+    let float_store = |double, update| {
+        indexed(Op::FloatStore {
+            double,
+            update,
+            indexed: true,
+        })
+    };
+    if xo & 31 == 15 {
+        return (!record).then_some(Op::Select);
+    }
+    if wide && (xo >> 1) == 413 {
+        return Some(Op::Shift(Shift::RightAlgebraicDoubleImmediate));
+    }
+    if let Some(op) = arith(xo & 511, wide) {
+        let single = matches!(
+            op,
+            Arith::AddToZero
+                | Arith::AddToMinusOne
+                | Arith::SubtractFromZero
+                | Arith::SubtractFromMinusOne
+                | Arith::Negate
+        );
+        let high = matches!(
+            op,
+            Arith::MultiplyHigh
+                | Arith::MultiplyHighUnsigned
+                | Arith::MultiplyHighDouble
+                | Arith::MultiplyHighDoubleUnsigned
+        );
+        if (single && rb != 0) || (high && xo & 512 != 0) {
+            return None;
+        }
+        return Some(Op::Arith(op));
+    }
+    let op = match xo {
+        0 | 32 if word & (1 << 22) == 0 && !record && (wide || word & (1 << 21) == 0) => {
+            Op::Compare {
+                signed: xo == 0,
+                immediate: false,
+            }
+        }
+        4 if !record => Op::Trap {
+            immediate: false,
+            double: false,
+        },
+        68 if wide && !record => Op::Trap {
+            immediate: false,
+            double: true,
+        },
+        19 if word & 0x0000_0801 == 0 && one_field(word) => Op::MoveFromCondition,
+        20 => Op::LoadReserved { bytes: 4 },
+        84 if wide => Op::LoadReserved { bytes: 8 },
+        150 if record => Op::StoreConditional { bytes: 4 },
+        214 if wide && record => Op::StoreConditional { bytes: 8 },
+        23 => return load(4, false, false),
+        55 => return load(4, false, true),
+        87 => return load(1, false, false),
+        119 => return load(1, false, true),
+        279 => return load(2, false, false),
+        311 => return load(2, false, true),
+        343 => return load(2, true, false),
+        375 => return load(2, true, true),
+        21 if wide => return load(8, false, false),
+        53 if wide => return load(8, false, true),
+        341 if wide => return load(4, true, false),
+        373 if wide => return load(4, true, true),
+        151 => return store(4, false),
+        183 => return store(4, true),
+        215 => return store(1, false),
+        247 => return store(1, true),
+        407 => return store(2, false),
+        439 => return store(2, true),
+        149 if wide => return store(8, false),
+        181 if wide => return store(8, true),
+        534 => return indexed(Op::LoadReversed { bytes: 4 }),
+        790 => return indexed(Op::LoadReversed { bytes: 2 }),
+        662 => return indexed(Op::StoreReversed { bytes: 4 }),
+        918 => return indexed(Op::StoreReversed { bytes: 2 }),
+        535 => return float_load(false, false),
+        567 => return float_load(false, true),
+        599 => return float_load(true, false),
+        631 => return float_load(true, true),
+        663 => return float_store(false, false),
+        695 => return float_store(false, true),
+        727 => return float_store(true, false),
+        759 => return float_store(true, true),
+        983 => return indexed(Op::StoreFloatWord),
+        24 => Op::Shift(Shift::Left),
+        536 => Op::Shift(Shift::Right),
+        792 => Op::Shift(Shift::RightAlgebraic),
+        824 => Op::Shift(Shift::RightAlgebraicImmediate),
+        27 if wide => Op::Shift(Shift::LeftDouble),
+        539 if wide => Op::Shift(Shift::RightDouble),
+        794 if wide => Op::Shift(Shift::RightAlgebraicDouble),
+        26 if rb == 0 => Op::CountLeadingZeros { double: false },
+        58 if wide && rb == 0 => Op::CountLeadingZeros { double: true },
+        954 if rb == 0 => Op::Extend(1),
+        922 if rb == 0 => Op::Extend(2),
+        986 if wide && rb == 0 => Op::Extend(4),
+        28 => Op::Logical(Logic::And),
+        60 => Op::Logical(Logic::AndComplement),
+        124 => Op::Logical(Logic::Nor),
+        284 => Op::Logical(Logic::Equivalent),
+        316 => Op::Logical(Logic::Xor),
+        412 => Op::Logical(Logic::OrComplement),
+        444 => Op::Logical(Logic::Or),
+        476 => Op::Logical(Logic::Nand),
+        144 if word & 0x0000_0801 == 0 && (word & (1 << 20) == 0 || one_field(word)) => {
+            Op::MoveToCondition
+        }
+        339 | 467 if !record && matches!(special(word), XER | LR | CTR) => {
+            if xo == 339 {
+                Op::MoveFromSpecial
+            } else {
+                Op::MoveToSpecial
+            }
+        }
+        598 if word & 0x039f_f801 == 0 => Op::Barrier(Barrier::Sync),
+        854 if word & 0x03ff_f801 == 0 => Op::Barrier(Barrier::EnforceOrder),
+        // dcbst, dcbf, dcbtst, dcbt and icbi.
+        54 | 86 | 246 | 278 | 982 if !record && (word >> 21) & 31 == 0 => Op::CacheHint,
+        _ => return None,
+    };
+    Some(op)
+}
+
+fn float(word: u32, wide: bool) -> Option<Op> {
+    let single = word >> 26 == 59;
+    let ra = (word >> 16) & 31;
+    let rb = (word >> 11) & 31;
+    let rc = (word >> 6) & 31;
+    let arith = |op| Some(Op::Float { op, single });
+    let op = match (word >> 1) & 31 {
+        18 if rc == 0 => return arith(FloatArith::Divide),
+        20 if rc == 0 => return arith(FloatArith::Subtract),
+        21 if rc == 0 => return arith(FloatArith::Add),
+        22 if ra == 0 && rc == 0 => return arith(FloatArith::SquareRoot),
+        23 if !single => return arith(FloatArith::Select),
+        24 if ra == 0 && rc == 0 => return arith(FloatArith::Reciprocal),
+        25 if rb == 0 => return arith(FloatArith::Multiply),
+        26 if ra == 0 && rc == 0 => return arith(FloatArith::ReciprocalSquareRoot),
+        28 => return arith(FloatArith::MultiplySubtract),
+        29 => return arith(FloatArith::MultiplyAdd),
+        30 => return arith(FloatArith::NegativeMultiplySubtract),
+        31 => return arith(FloatArith::NegativeMultiplyAdd),
+        _ if single => return None,
+        _ => (word >> 1) & 1023,
+    };
+    let record = word & 1 != 0;
+    let unary = |op| (ra == 0).then_some(Op::FloatUnary(op));
+    match op {
+        0 | 32 if word & 0x0060_0001 == 0 => Some(Op::FloatCompare { ordered: op == 32 }),
+        12 => unary(FloatUnary::RoundToSingle),
+        40 => unary(FloatUnary::Negate),
+        72 => unary(FloatUnary::Move),
+        136 => unary(FloatUnary::NegativeAbsolute),
+        264 => unary(FloatUnary::Absolute),
+        14 | 15 if ra == 0 => Some(Op::FloatToInteger {
+            double: false,
+            toward_zero: op == 15,
+        }),
+        814 | 815 if ra == 0 && wide => Some(Op::FloatToInteger {
+            double: true,
+            toward_zero: op == 815,
+        }),
+        846 if ra == 0 && wide => Some(Op::IntegerToFloat),
+        583 if ra == 0 && rb == 0 => Some(Op::MoveFromFloatStatus),
+        711 if word & 0x0201_0000 == 0 => Some(Op::MoveToFloatStatus),
+        38 | 70 if ra == 0 && rb == 0 => Some(Op::MoveToFloatStatusBit { set: op == 38 }),
+        134 if word & 0x007e_0800 == 0 => Some(Op::MoveToFloatStatusImmediate),
+        _ => None,
+    }
+    .filter(|_| !matches!(op, 0 | 32) || !record)
+}

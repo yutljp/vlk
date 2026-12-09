@@ -1,0 +1,151 @@
+# powerpc/l4_memory.O2.elf: elf powerpc no entry, 4 functions, 0 lift failures, 0 unsupported, 0 gotos
+0x10010158 32 point_dot symtab,dwarf,unwind
+0x10010178 132 array_sum symtab,dwarf,unwind
+0x10010200 68 bump symtab,dwarf,unwind
+0x10010248 64 banner_first symtab,dwarf,unwind
+/* vlk prelude */
+#include <stdint.h>
+
+extern int g_counter; /* address: 0x10020294 */
+extern uint32_t banner; /* address: 0x10020290 */
+/* end vlk prelude */
+
+== 0x10010158 point_dot
+-- decompile
+/* vlk pseudo-C: point_dot @ 0x10010158 */
+int point_dot(struct point *a, struct point *b) {
+    return *(uint32_t *)((uint32_t)(uintptr_t)b + 4) * *(uint32_t *)((uint32_t)(uintptr_t)a + 4) + *(uint32_t *)((uint32_t)(uintptr_t)b) * *(uint32_t *)((uint32_t)(uintptr_t)a);
+}
+-- signature
+int (struct point * a, struct point * b)
+-- references
+
+-- ir
+fn point_dot @ 0x10010158 (size 32)
+  blk0 @ 0x10010158:
+    ret (((load32(((r4 + #0x4) & #0xffffffff)) * load32(((r3 + #0x4) & #0xffffffff))) + (load32(r4) * load32(r3))) & #0xffffffff)
+-- card
+{"addr":"0x10010158","approxTokens":144,"blocks":1,"hardReasons":[],"name":"point_dot","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":32,"unsupported":0}
+
+== 0x10010178 array_sum
+-- decompile
+/* vlk pseudo-C: array_sum @ 0x10010178 */
+int array_sum(int *a, int n) {
+    uintptr_t v4;
+    uintptr_t v11;
+
+    uint8_t v1 = n == 1;
+    if (n < 1) {
+        return 0;
+    }
+    uint32_t v2 = 0;
+    int32_t v3 = 0;
+    if (v1 == 0) {
+        v2 = n & 0x7ffffffe;
+        v4 = (uint32_t)(uintptr_t)a - 8;
+        uint32_t v5 = 0;
+        uint32_t v6 = ((v2 - 2) >> 1) + 1;
+        uint32_t v7 = 0;
+        do {
+            uint32_t v8 = *(uint32_t *)((uint32_t)v4 + 8);
+            v4 = (uint32_t)v4 + 8;
+            v5 = v8 + v5;
+            v7 = *(uint32_t *)((uint32_t)v4 + 4) + v7;
+            --v6;
+        } while (v6 != 0);
+        v3 = v7 + v5;
+        if (n == v2) {
+            return v3;
+        }
+    }
+    v11 = (v2 << 2) + (uint32_t)(uintptr_t)a - 4;
+    uint32_t i = n - v2;
+    do {
+        uint32_t v13 = *(uint32_t *)((uint32_t)v11 + 4);
+        v11 = (uint32_t)v11 + 4;
+        v3 = v13 + v3;
+        --i;
+    } while (i != 0);
+    return v3;
+}
+-- signature
+int (int * a, int n)
+-- references
+
+-- ir
+fn array_sum @ 0x10010178 (size 132)
+  blk0 @ 0x10010178:
+    v1 = select eq r4, #0x1 ? #0x1, #0x0
+    brif ne select lt r4, #0x1 ? #0x1, #0x0, #0x0 -> 0x100101f4
+  blk1 @ 0x10010180:
+    v2 = #0x0
+    v3 = #0x0
+    brif ne v1, #0x0 -> 0x100101cc
+  blk2 @ 0x1001018c:
+    v2 = (r4 & #0x7ffffffe)
+    v4 = ((r3 - #0x8) & #0xffffffff)
+    v5 = #0x0
+    v6 = ((((v2 - #0x2) & #0xffffffff) >> #0x1) + #0x1)
+    v7 = #0x0
+  blk3 @ 0x100101ac:
+    v8 = load32(((v4 + #0x8) & #0xffffffff))
+    v4 = ((v4 + #0x8) & #0xffffffff)
+    v5 = ((v8 + v5) & #0xffffffff)
+    v7 = ((load32(((v4 + #0x4) & #0xffffffff)) + v7) & #0xffffffff)
+    v6 = ((v6 - #0x1) & #0xffffffff)
+    brif ne v6, #0x0 -> 0x100101ac
+  blk4 @ 0x100101c0:
+    v3 = ((v7 + v5) & #0xffffffff)
+    brif ne select eq r4, v2 ? #0x1, #0x0, #0x0 -> 0x100101ec
+  blk5 @ 0x100101cc:
+    v11 = ((((v2 << #0x2) + r3) - #0x4) & #0xffffffff)
+    v6 = ((r4 - v2) & #0xffffffff)
+  blk6 @ 0x100101e0:
+    v13 = load32(((v11 + #0x4) & #0xffffffff))
+    v11 = ((v11 + #0x4) & #0xffffffff)
+    v3 = ((v13 + v3) & #0xffffffff)
+    v6 = ((v6 - #0x1) & #0xffffffff)
+    brif ne v6, #0x0 -> 0x100101e0
+  blk7 @ 0x100101ec:
+    ret v3
+  blk8 @ 0x100101f4:
+    ret #0x0
+-- card
+{"addr":"0x10010178","approxTokens":240,"blocks":9,"hardReasons":[],"name":"array_sum","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":132,"unsupported":0}
+
+== 0x10010200 bump
+-- decompile
+/* vlk pseudo-C: bump @ 0x10010200 */
+/* ref: 0x10020294 .bss */
+void bump(void) {
+    g_counter += 1;
+}
+-- signature
+void ()
+-- references
+0x10020294 .bss
+-- ir
+fn bump @ 0x10010200 (size 68)
+  blk0 @ 0x10010200:
+    store32((load32(#0x10020294) + #0x1), #0x10020294)
+    ret #0x0
+-- card
+{"addr":"0x10010200","approxTokens":198,"blocks":1,"hardReasons":[],"name":"bump","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":68,"unsupported":0}
+
+== 0x10010248 banner_first
+-- decompile
+/* vlk pseudo-C: banner_first @ 0x10010248 */
+/* ref: 0x10020290 -> 0x100000d4 "test ladder" */
+int banner_first(void) {
+    return *(uint8_t *)(banner);
+}
+-- signature
+int ()
+-- references
+0x10020290 -> 0x100000d4 "test ladder"
+-- ir
+fn banner_first @ 0x10010248 (size 64)
+  blk0 @ 0x10010248:
+    ret load8(load32(#0x10020290))
+-- card
+{"addr":"0x10010248","approxTokens":192,"blocks":1,"hardReasons":[],"name":"banner_first","nameHints":["test_ladder"],"nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":64,"strings":["test ladder"],"unsupported":0}

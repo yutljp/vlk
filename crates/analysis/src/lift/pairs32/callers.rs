@@ -289,7 +289,11 @@ fn entry_state(
     if let Some((params, _)) = super::declared_types(image, function.addr)
         && matches!(
             crate::lift::convention_of(image, function.addr),
-            Convention::Cdecl | Convention::Aapcs32 | Convention::O32 | Convention::Ilp32
+            Convention::Cdecl
+                | Convention::Aapcs32
+                | Convention::O32
+                | Convention::Ilp32
+                | Convention::PowerPc
         )
         && let Some(locations) = super::locations(image.isa, &params)
     {
@@ -454,6 +458,7 @@ fn collect(program: &Program) -> FxHashMap<u64, CallEvidence> {
                                     | Convention::Aapcs32
                                     | Convention::O32
                                     | Convention::Ilp32
+                                    | Convention::PowerPc
                             ) {
                             argument_pairs(image, &state, *kind, *convention)
                         } else {

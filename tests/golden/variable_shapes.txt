@@ -27587,6 +27587,553 @@ pe64.obj 0x60:
 pe64.obj 0x70:
 pe64.obj 0x80:
 pe64.obj 0x90:
+powerpc/aggregate_abi.O0.elf 0x10010240:
+powerpc/aggregate_abi.O0.elf 0x100102ac:
+powerpc/aggregate_abi.O0.elf 0x1001030c:
+powerpc/aggregate_abi.O0.elf 0x10010354:
+powerpc/aggregate_abi.O0.elf 0x100103ac:
+powerpc/aggregate_abi.O0.elf 0x10010414:
+powerpc/aggregate_abi.O0.elf 0x1001048c:
+powerpc/aggregate_abi.O0.elf 0x10010614:
+powerpc/aggregate_abi.O0.elf 0x1001082c:
+powerpc/aggregate_abi.O0.elf 0x100108bc:
+powerpc/aggregate_abi.O0.elf 0x10010a44:
+powerpc/aggregate_abi.O2.elf 0x10010230:
+powerpc/aggregate_abi.O2.elf 0x10010264:
+powerpc/aggregate_abi.O2.elf 0x1001028c:
+powerpc/aggregate_abi.O2.elf 0x1001029c:
+powerpc/aggregate_abi.O2.elf 0x100102cc:
+powerpc/aggregate_abi.O2.elf 0x1001030c:
+powerpc/aggregate_abi.O2.elf 0x1001035c:
+powerpc/aggregate_abi.O2.elf 0x10010498:
+powerpc/aggregate_abi.O2.elf 0x1001064c:
+powerpc/aggregate_abi.O2.elf 0x10010690:
+powerpc/aggregate_abi.O2.elf 0x100107cc:
+powerpc/aggregate_abi.O2.nodebug.elf 0x10010230:
+powerpc/aggregate_abi.O2.nodebug.elf 0x10010264:
+powerpc/aggregate_abi.O2.nodebug.elf 0x1001028c:
+powerpc/aggregate_abi.O2.nodebug.elf 0x1001029c:
+powerpc/aggregate_abi.O2.nodebug.elf 0x100102cc:
+powerpc/aggregate_abi.O2.nodebug.elf 0x1001030c:
+powerpc/aggregate_abi.O2.nodebug.elf 0x1001035c:
+powerpc/aggregate_abi.O2.nodebug.elf 0x10010498:
+powerpc/aggregate_abi.O2.nodebug.elf 0x1001064c:
+powerpc/aggregate_abi.O2.nodebug.elf 0x10010690:
+powerpc/aggregate_abi.O2.nodebug.elf 0x100107cc:
+powerpc/alt_names.O0.elf 0x10010124:
+powerpc/alt_names.O0.elf 0x1001015c: 4for (
+powerpc/alt_names.O2.elf 0x10010114:
+powerpc/alt_names.O2.elf 0x10010120: 4if (
+powerpc/alt_names.O2.nodebug.elf 0x10010114:
+powerpc/alt_names.O2.nodebug.elf 0x10010120: 4if (
+powerpc/arith_mixed.O0.elf 0x1001015c:
+powerpc/arith_mixed.O0.elf 0x10010194: 4for (
+powerpc/arith_mixed.O0.elf 0x10010200:
+powerpc/arith_mixed.O0.elf 0x1001022c: 4for (
+powerpc/arith_mixed.O2.elf 0x1001013c:
+powerpc/arith_mixed.O2.elf 0x10010148: 4if (
+powerpc/arith_mixed.O2.elf 0x1001019c:
+powerpc/arith_mixed.O2.elf 0x100101ac: 4if ( 4if ( 8do { 8while ( 8if ( 4do { 4while (
+powerpc/arith_mixed.O2.nodebug.elf 0x1001013c:
+powerpc/arith_mixed.O2.nodebug.elf 0x10010148: 4if (
+powerpc/arith_mixed.O2.nodebug.elf 0x1001019c:
+powerpc/arith_mixed.O2.nodebug.elf 0x100101ac: 4if ( 4if ( 8do { 8while ( 8if ( 4do { 4while (
+powerpc/calls.O0.elf 0x10010268:
+powerpc/calls.O0.elf 0x1001028c:
+powerpc/calls.O0.elf 0x100102b4: 4if (
+powerpc/calls.O0.elf 0x10010324:
+powerpc/calls.O0.elf 0x100103a0:
+powerpc/calls.O0.elf 0x100103e4: 4if (
+powerpc/calls.O0.elf 0x10010454: 4if (
+powerpc/calls.O0.elf 0x100104b4: 4if (
+powerpc/calls.O0.elf 0x10010514:
+powerpc/calls.O0.elf 0x10010594:
+powerpc/calls.O0.elf 0x100105ec: 4for ( 8if ( 8else
+powerpc/calls.O2.elf 0x100101e8:
+powerpc/calls.O2.elf 0x100101f0:
+powerpc/calls.O2.elf 0x100101fc: 4if (
+powerpc/calls.O2.elf 0x10010244: 4if (
+powerpc/calls.O2.elf 0x10010294:
+powerpc/calls.O2.elf 0x100102c0: 4if ( 8if ( 8else 12do { 12while ( 12if ( 8if ( 8do { 8while (
+powerpc/calls.O2.elf 0x10010354: 4if (
+powerpc/calls.O2.elf 0x10010388: 4if (
+powerpc/calls.O2.elf 0x100103bc:
+powerpc/calls.O2.elf 0x100103e4:
+powerpc/calls.O2.elf 0x10010428: 4if ( 4do { 8if ( 8else 4while (
+powerpc/calls.O2.nodebug.elf 0x100101e8:
+powerpc/calls.O2.nodebug.elf 0x100101f0:
+powerpc/calls.O2.nodebug.elf 0x100101fc: 4if (
+powerpc/calls.O2.nodebug.elf 0x10010244: 4if (
+powerpc/calls.O2.nodebug.elf 0x10010294:
+powerpc/calls.O2.nodebug.elf 0x100102c0: 4if ( 8if ( 8else 12do { 12while ( 12if ( 8if ( 8do { 8while (
+powerpc/calls.O2.nodebug.elf 0x10010354: 4if (
+powerpc/calls.O2.nodebug.elf 0x10010388: 4if (
+powerpc/calls.O2.nodebug.elf 0x100103bc:
+powerpc/calls.O2.nodebug.elf 0x100103e4:
+powerpc/calls.O2.nodebug.elf 0x10010428: 4if ( 4do { 8if ( 8else 4while (
+powerpc/calls.O2.o 0x10000:
+powerpc/calls.O2.o 0x10008:
+powerpc/calls.O2.o 0x10014: 4if (
+powerpc/calls.O2.o 0x1005c: 4if (
+powerpc/calls.O2.o 0x100ac:
+powerpc/calls.O2.o 0x100d8: 4if ( 8if ( 8else 12do { 12while ( 12if ( 8if ( 8do { 8while (
+powerpc/calls.O2.o 0x1016c: 4if (
+powerpc/calls.O2.o 0x101a0: 4if (
+powerpc/calls.O2.o 0x101d4:
+powerpc/calls.O2.o 0x101fc:
+powerpc/calls.O2.o 0x10240: 4if ( 4do { 8if ( 8else 4while (
+powerpc/control.O0.elf 0x100101b0: 4while ( 8if ( 8while ( 12if ( 12if (
+powerpc/control.O0.elf 0x10010284: 4if ( 8if (
+powerpc/control.O0.elf 0x100102fc: 4if ( 4else 4else if ( 8if ( 8if (
+powerpc/control.O0.elf 0x100103b0: 4if ( 4if ( 4if ( 4if (
+powerpc/control.O0.elf 0x10010450: 4if ( 4if ( 4if (
+powerpc/control.O0.elf 0x100104f8: 4for ( 8if (
+powerpc/control.O0.elf 0x10010590: 4while ( 8if ( 8while ( 12if ( 12if (
+powerpc/control.O2.elf 0x1001018c: 4if ( 4do { 8if ( 12do { 16if ( 16if ( 12while ( 12if ( 16goto 8else 8do { 12if ( 8while ( 4while (
+powerpc/control.O2.elf 0x10010280: 4if ( 8if (
+powerpc/control.O2.elf 0x100102ac: 4if (
+powerpc/control.O2.elf 0x100102f8: 4if ( 8if ( 8if ( 4if ( 4if (
+powerpc/control.O2.elf 0x10010344: 4if ( 8if ( 12if ( 16if (
+powerpc/control.O2.elf 0x1001038c: 4if ( 4if ( 8do { 8while ( 8if ( 4do { 4while (
+powerpc/control.O2.elf 0x10010428: 4if ( 4do { 8if ( 12do { 16if ( 12while ( 4while (
+powerpc/control.O2.nodebug.elf 0x1001018c: 4if ( 4do { 8if ( 12do { 16if ( 16if ( 12while ( 12if ( 16goto 8else 8do { 12if ( 8while ( 4while (
+powerpc/control.O2.nodebug.elf 0x10010280: 4if ( 8if (
+powerpc/control.O2.nodebug.elf 0x100102ac: 4if (
+powerpc/control.O2.nodebug.elf 0x100102f8: 4if ( 8if ( 8if ( 4if ( 4if (
+powerpc/control.O2.nodebug.elf 0x10010344: 4if ( 8if ( 12if ( 16if (
+powerpc/control.O2.nodebug.elf 0x1001038c: 4if ( 4if ( 8do { 8while ( 8if ( 4do { 4while (
+powerpc/control.O2.nodebug.elf 0x10010428: 4if ( 4do { 8if ( 12do { 16if ( 12while ( 4while (
+powerpc/divmod_a64.O0.elf 0x100103e8:
+powerpc/divmod_a64.O0.elf 0x10010418:
+powerpc/divmod_a64.O0.elf 0x10010448:
+powerpc/divmod_a64.O0.elf 0x1001046c:
+powerpc/divmod_a64.O0.elf 0x100104dc:
+powerpc/divmod_a64.O0.elf 0x10010558:
+powerpc/divmod_a64.O0.elf 0x1001058c:
+powerpc/divmod_a64.O0.elf 0x100105c4:
+powerpc/divmod_a64.O0.elf 0x100105ec:
+powerpc/divmod_a64.O0.elf 0x10010630:
+powerpc/divmod_a64.O0.elf 0x1001066c:
+powerpc/divmod_a64.O0.elf 0x100106a4:
+powerpc/divmod_a64.O0.elf 0x100106dc:
+powerpc/divmod_a64.O0.elf 0x1001071c:
+powerpc/divmod_a64.O0.elf 0x10010760:
+powerpc/divmod_a64.O0.elf 0x100107bc:
+powerpc/divmod_a64.O0.elf 0x10010800:
+powerpc/divmod_a64.O0.elf 0x10010830:
+powerpc/divmod_a64.O0.elf 0x10010854:
+powerpc/divmod_a64.O0.elf 0x10010878:
+powerpc/divmod_a64.O0.elf 0x100108a0: 4if (
+powerpc/divmod_a64.O0.elf 0x100108e4:
+powerpc/divmod_a64.O0.elf 0x10010908:
+powerpc/divmod_a64.O0.elf 0x1001094c:
+powerpc/divmod_a64.O0.elf 0x10010990:
+powerpc/divmod_a64.O0.elf 0x100109d4:
+powerpc/divmod_a64.O0.elf 0x100109e4:
+powerpc/divmod_a64.O2.elf 0x10010330:
+powerpc/divmod_a64.O2.elf 0x10010344:
+powerpc/divmod_a64.O2.elf 0x10010358:
+powerpc/divmod_a64.O2.elf 0x10010360:
+powerpc/divmod_a64.O2.elf 0x100103ac:
+powerpc/divmod_a64.O2.elf 0x10010404:
+powerpc/divmod_a64.O2.elf 0x1001041c:
+powerpc/divmod_a64.O2.elf 0x10010438:
+powerpc/divmod_a64.O2.elf 0x10010444:
+powerpc/divmod_a64.O2.elf 0x10010464:
+powerpc/divmod_a64.O2.elf 0x10010484:
+powerpc/divmod_a64.O2.elf 0x100104a0:
+powerpc/divmod_a64.O2.elf 0x100104bc:
+powerpc/divmod_a64.O2.elf 0x100104e0:
+powerpc/divmod_a64.O2.elf 0x10010508:
+powerpc/divmod_a64.O2.elf 0x10010540:
+powerpc/divmod_a64.O2.elf 0x10010560:
+powerpc/divmod_a64.O2.elf 0x10010574:
+powerpc/divmod_a64.O2.elf 0x1001057c:
+powerpc/divmod_a64.O2.elf 0x10010584:
+powerpc/divmod_a64.O2.elf 0x10010590:
+powerpc/divmod_a64.O2.elf 0x100105a0:
+powerpc/divmod_a64.O2.elf 0x100105a8:
+powerpc/divmod_a64.O2.elf 0x100105d0:
+powerpc/divmod_a64.O2.elf 0x100105f8:
+powerpc/divmod_a64.O2.elf 0x10010620:
+powerpc/divmod_a64.O2.elf 0x10010630:
+powerpc/divmod_a64.O2.nodebug.elf 0x10010330:
+powerpc/divmod_a64.O2.nodebug.elf 0x10010344:
+powerpc/divmod_a64.O2.nodebug.elf 0x10010358:
+powerpc/divmod_a64.O2.nodebug.elf 0x10010360:
+powerpc/divmod_a64.O2.nodebug.elf 0x100103ac:
+powerpc/divmod_a64.O2.nodebug.elf 0x10010404:
+powerpc/divmod_a64.O2.nodebug.elf 0x1001041c:
+powerpc/divmod_a64.O2.nodebug.elf 0x10010438:
+powerpc/divmod_a64.O2.nodebug.elf 0x10010444:
+powerpc/divmod_a64.O2.nodebug.elf 0x10010464:
+powerpc/divmod_a64.O2.nodebug.elf 0x10010484:
+powerpc/divmod_a64.O2.nodebug.elf 0x100104a0:
+powerpc/divmod_a64.O2.nodebug.elf 0x100104bc:
+powerpc/divmod_a64.O2.nodebug.elf 0x100104e0:
+powerpc/divmod_a64.O2.nodebug.elf 0x10010508:
+powerpc/divmod_a64.O2.nodebug.elf 0x10010540:
+powerpc/divmod_a64.O2.nodebug.elf 0x10010560:
+powerpc/divmod_a64.O2.nodebug.elf 0x10010574:
+powerpc/divmod_a64.O2.nodebug.elf 0x1001057c:
+powerpc/divmod_a64.O2.nodebug.elf 0x10010584:
+powerpc/divmod_a64.O2.nodebug.elf 0x10010590:
+powerpc/divmod_a64.O2.nodebug.elf 0x100105a0:
+powerpc/divmod_a64.O2.nodebug.elf 0x100105a8:
+powerpc/divmod_a64.O2.nodebug.elf 0x100105d0:
+powerpc/divmod_a64.O2.nodebug.elf 0x100105f8:
+powerpc/divmod_a64.O2.nodebug.elf 0x10010620:
+powerpc/divmod_a64.O2.nodebug.elf 0x10010630:
+powerpc/divmod_x64.O0.elf 0x10010324:
+powerpc/divmod_x64.O0.elf 0x10010368:
+powerpc/divmod_x64.O0.elf 0x100103ac:
+powerpc/divmod_x64.O0.elf 0x1001041c:
+powerpc/divmod_x64.O0.elf 0x10010498:
+powerpc/divmod_x64.O0.elf 0x100104c8:
+powerpc/divmod_x64.O0.elf 0x100104f0:
+powerpc/divmod_x64.O0.elf 0x10010534:
+powerpc/divmod_x64.O0.elf 0x1001056c:
+powerpc/divmod_x64.O0.elf 0x100105a8:
+powerpc/divmod_x64.O0.elf 0x100105cc:
+powerpc/divmod_x64.O0.elf 0x100105fc:
+powerpc/divmod_x64.O0.elf 0x10010640:
+powerpc/divmod_x64.O0.elf 0x10010684:
+powerpc/divmod_x64.O0.elf 0x100106c8:
+powerpc/divmod_x64.O0.elf 0x10010724:
+powerpc/divmod_x64.O0.elf 0x1001074c:
+powerpc/divmod_x64.O0.elf 0x10010790:
+powerpc/divmod_x64.O0.elf 0x100107c8:
+powerpc/divmod_x64.O0.elf 0x100107d8:
+powerpc/divmod_x64.O2.elf 0x100102a0:
+powerpc/divmod_x64.O2.elf 0x100102c8:
+powerpc/divmod_x64.O2.elf 0x100102f0:
+powerpc/divmod_x64.O2.elf 0x1001033c:
+powerpc/divmod_x64.O2.elf 0x10010394:
+powerpc/divmod_x64.O2.elf 0x100103a8:
+powerpc/divmod_x64.O2.elf 0x100103b4:
+powerpc/divmod_x64.O2.elf 0x100103d4:
+powerpc/divmod_x64.O2.elf 0x100103f0:
+powerpc/divmod_x64.O2.elf 0x10010410:
+powerpc/divmod_x64.O2.elf 0x10010418:
+powerpc/divmod_x64.O2.elf 0x1001042c:
+powerpc/divmod_x64.O2.elf 0x1001044c:
+powerpc/divmod_x64.O2.elf 0x1001046c:
+powerpc/divmod_x64.O2.elf 0x10010494:
+powerpc/divmod_x64.O2.elf 0x100104cc:
+powerpc/divmod_x64.O2.elf 0x100104d8:
+powerpc/divmod_x64.O2.elf 0x100104f8:
+powerpc/divmod_x64.O2.elf 0x10010514:
+powerpc/divmod_x64.O2.elf 0x10010524:
+powerpc/divmod_x64.O2.nodebug.elf 0x100102a0:
+powerpc/divmod_x64.O2.nodebug.elf 0x100102c8:
+powerpc/divmod_x64.O2.nodebug.elf 0x100102f0:
+powerpc/divmod_x64.O2.nodebug.elf 0x1001033c:
+powerpc/divmod_x64.O2.nodebug.elf 0x10010394:
+powerpc/divmod_x64.O2.nodebug.elf 0x100103a8:
+powerpc/divmod_x64.O2.nodebug.elf 0x100103b4:
+powerpc/divmod_x64.O2.nodebug.elf 0x100103d4:
+powerpc/divmod_x64.O2.nodebug.elf 0x100103f0:
+powerpc/divmod_x64.O2.nodebug.elf 0x10010410:
+powerpc/divmod_x64.O2.nodebug.elf 0x10010418:
+powerpc/divmod_x64.O2.nodebug.elf 0x1001042c:
+powerpc/divmod_x64.O2.nodebug.elf 0x1001044c:
+powerpc/divmod_x64.O2.nodebug.elf 0x1001046c:
+powerpc/divmod_x64.O2.nodebug.elf 0x10010494:
+powerpc/divmod_x64.O2.nodebug.elf 0x100104cc:
+powerpc/divmod_x64.O2.nodebug.elf 0x100104d8:
+powerpc/divmod_x64.O2.nodebug.elf 0x100104f8:
+powerpc/divmod_x64.O2.nodebug.elf 0x10010514:
+powerpc/divmod_x64.O2.nodebug.elf 0x10010524:
+powerpc/float.O0.elf 0x10010188: 4while ( 8if ( 4if (
+powerpc/float.O0.elf 0x10010280:
+powerpc/float.O0.elf 0x100102b8:
+powerpc/float.O0.elf 0x100102e4:
+powerpc/float.O0.elf 0x10010308: 4if (
+powerpc/float.O2.elf 0x10010164: 4if ( 4do { 4while (
+powerpc/float.O2.elf 0x100101e8:
+powerpc/float.O2.elf 0x100101f4:
+powerpc/float.O2.elf 0x1001020c:
+powerpc/float.O2.elf 0x10010214: 4if ( 4if (
+powerpc/float.O2.nodebug.elf 0x10010164: 4if ( 4do { 4while (
+powerpc/float.O2.nodebug.elf 0x100101e8:
+powerpc/float.O2.nodebug.elf 0x100101f4:
+powerpc/float.O2.nodebug.elf 0x1001020c:
+powerpc/float.O2.nodebug.elf 0x10010214: 4if ( 4if (
+powerpc/frame_bounds.O0.elf 0x10010108: 4do { 4while ( 4do { 4while (
+powerpc/frame_bounds.O2.elf 0x10010104: 4do { 4while ( 4do { 4while (
+powerpc/frame_bounds.O2.nodebug.elf 0x10010104: 4do { 4while ( 4do { 4while (
+powerpc/imports.O2.stripped.so 0x10360:
+powerpc/imports.O2.stripped.so 0x103b4: 4if ( 4do { 4while (
+powerpc/imports.O2.stripped.so 0x1041c:
+powerpc/imports.O2.stripped.so 0x1043c:
+powerpc/imports.O2.stripped.so 0x10464:
+powerpc/imports.O2.stripped.so 0x104a8:
+powerpc/imports.O2.stripped.so 0x10500:
+powerpc/imports.O2.stripped.so 0x10510:
+powerpc/imports.O2.stripped.so 0x10520:
+powerpc/instruction_addresses.O0.elf 0x10010180:
+powerpc/instruction_addresses.O0.elf 0x100101d4:
+powerpc/instruction_addresses.O0.elf 0x100101f8:
+powerpc/instruction_addresses.O0.elf 0x10010230: 4if (
+powerpc/instruction_addresses.O0.elf 0x10010298:
+powerpc/instruction_addresses.O2.elf 0x10010164:
+powerpc/instruction_addresses.O2.elf 0x100101a0:
+powerpc/instruction_addresses.O2.elf 0x100101a8:
+powerpc/instruction_addresses.O2.elf 0x100101bc: 4if ( 4else
+powerpc/instruction_addresses.O2.elf 0x100101e0:
+powerpc/instruction_addresses.O2.nodebug.elf 0x10010164:
+powerpc/instruction_addresses.O2.nodebug.elf 0x100101a0:
+powerpc/instruction_addresses.O2.nodebug.elf 0x100101a8:
+powerpc/instruction_addresses.O2.nodebug.elf 0x100101bc: 4if ( 4else
+powerpc/instruction_addresses.O2.nodebug.elf 0x100101e0:
+powerpc/integers.O0.elf 0x100101e8:
+powerpc/integers.O0.elf 0x10010218:
+powerpc/integers.O0.elf 0x10010244:
+powerpc/integers.O0.elf 0x1001027c: 4if ( 4if (
+powerpc/integers.O0.elf 0x100102f8:
+powerpc/integers.O0.elf 0x10010324: 4while (
+powerpc/integers.O0.elf 0x10010380:
+powerpc/integers.O0.elf 0x100103ac: 4if ( 4if (
+powerpc/integers.O0.elf 0x10010434: 4if (
+powerpc/integers.O2.elf 0x100101a0:
+powerpc/integers.O2.elf 0x100101ac:
+powerpc/integers.O2.elf 0x100101b4:
+powerpc/integers.O2.elf 0x100101c8: 4if ( 8if (
+powerpc/integers.O2.elf 0x100101e8:
+powerpc/integers.O2.elf 0x100101f0: 4if ( 4do { 4while (
+powerpc/integers.O2.elf 0x1001021c:
+powerpc/integers.O2.elf 0x10010230: 4if ( 4if (
+powerpc/integers.O2.elf 0x1001024c:
+powerpc/integers.O2.nodebug.elf 0x100101a0:
+powerpc/integers.O2.nodebug.elf 0x100101ac:
+powerpc/integers.O2.nodebug.elf 0x100101b4:
+powerpc/integers.O2.nodebug.elf 0x100101c8: 4if ( 8if (
+powerpc/integers.O2.nodebug.elf 0x100101e8:
+powerpc/integers.O2.nodebug.elf 0x100101f0: 4if ( 4do { 4while (
+powerpc/integers.O2.nodebug.elf 0x1001021c:
+powerpc/integers.O2.nodebug.elf 0x10010230: 4if ( 4if (
+powerpc/integers.O2.nodebug.elf 0x1001024c:
+powerpc/l0_arith.O0.elf 0x1001015c:
+powerpc/l0_arith.O0.elf 0x10010194:
+powerpc/l0_arith.O0.elf 0x100101bc: 4if (
+powerpc/l0_arith.O0.elf 0x1001020c:
+powerpc/l0_arith.O2.elf 0x1001013c:
+powerpc/l0_arith.O2.elf 0x10010148:
+powerpc/l0_arith.O2.elf 0x10010154: 4if (
+powerpc/l0_arith.O2.elf 0x10010164:
+powerpc/l0_arith.O2.nodebug.elf 0x1001013c:
+powerpc/l0_arith.O2.nodebug.elf 0x10010148:
+powerpc/l0_arith.O2.nodebug.elf 0x10010154: 4if (
+powerpc/l0_arith.O2.nodebug.elf 0x10010164:
+powerpc/l1_branch.O0.elf 0x10010140: 4if ( 8if (
+powerpc/l1_branch.O0.elf 0x100101a4: 4if ( 8if (
+powerpc/l1_branch.O0.elf 0x10010218: 4if (
+powerpc/l1_branch.O2.elf 0x10010128: 4if (
+powerpc/l1_branch.O2.elf 0x10010148: 4if ( 8if ( 4if (
+powerpc/l1_branch.O2.elf 0x1001017c: 4if (
+powerpc/l1_branch.O2.nodebug.elf 0x10010128: 4if (
+powerpc/l1_branch.O2.nodebug.elf 0x10010148: 4if ( 8if ( 4if (
+powerpc/l1_branch.O2.nodebug.elf 0x1001017c: 4if (
+powerpc/l2_loop.O0.elf 0x1001016c: 4for (
+powerpc/l2_loop.O0.elf 0x1001020c: 4do { 4while (
+powerpc/l2_loop.O0.elf 0x1001029c: 4for ( 8if (
+powerpc/l2_loop.O0.elf 0x10010350: 4for ( 8if (
+powerpc/l2_loop.O2.elf 0x10010158: 4if ( 4do { 4while (
+powerpc/l2_loop.O2.elf 0x100101c0: 4if ( 4do { 4while (
+powerpc/l2_loop.O2.elf 0x1001021c: 4if ( 4do { 8if ( 4while (
+powerpc/l2_loop.O2.elf 0x1001028c: 4if ( 8while ( 12if ( 12if (
+powerpc/l2_loop.O2.nodebug.elf 0x10010158: 4if ( 4do { 4while (
+powerpc/l2_loop.O2.nodebug.elf 0x100101c0: 4if ( 4do { 4while (
+powerpc/l2_loop.O2.nodebug.elf 0x1001021c: 4if ( 4do { 8if ( 4while (
+powerpc/l2_loop.O2.nodebug.elf 0x1001028c: 4if ( 8while ( 12if ( 12if (
+powerpc/l4_memory.O0.elf 0x10010170:
+powerpc/l4_memory.O0.elf 0x100101b4: 4for (
+powerpc/l4_memory.O0.elf 0x10010230:
+powerpc/l4_memory.O0.elf 0x10010284:
+powerpc/l4_memory.O2.elf 0x10010158:
+powerpc/l4_memory.O2.elf 0x10010178: 4if ( 4if ( 8do { 8while ( 8if ( 4do { 4while (
+powerpc/l4_memory.O2.elf 0x10010200:
+powerpc/l4_memory.O2.elf 0x10010248:
+powerpc/l4_memory.O2.nodebug.elf 0x10010158:
+powerpc/l4_memory.O2.nodebug.elf 0x10010178: 4if ( 4if ( 8do { 8while ( 8if ( 4do { 4while (
+powerpc/l4_memory.O2.nodebug.elf 0x10010200:
+powerpc/l4_memory.O2.nodebug.elf 0x10010248:
+powerpc/l5_switch.O0.elf 0x1001032c: 4if ( 4if ( 4if ( 4if ( 4if ( 4if ( 4if ( 4if ( 4if ( 4if ( 4if ( 4if ( 4if ( 4if ( 4if ( 4if (
+powerpc/l5_switch.O0.elf 0x10010510:
+powerpc/l5_switch.O0.elf 0x10010564:
+powerpc/l5_switch.O0.elf 0x100105b8:
+powerpc/l5_switch.O0.elf 0x1001060c:
+powerpc/l5_switch.O0.elf 0x10010660:
+powerpc/l5_switch.O0.elf 0x100106b4:
+powerpc/l5_switch.O0.elf 0x10010708:
+powerpc/l5_switch.O0.elf 0x1001075c:
+powerpc/l5_switch.O0.elf 0x100107b0:
+powerpc/l5_switch.O0.elf 0x10010804:
+powerpc/l5_switch.O0.elf 0x10010858:
+powerpc/l5_switch.O0.elf 0x100108ac:
+powerpc/l5_switch.O0.elf 0x10010900:
+powerpc/l5_switch.O0.elf 0x10010954:
+powerpc/l5_switch.O0.elf 0x100109a8:
+powerpc/l5_switch.O0.elf 0x100109fc:
+powerpc/l5_switch.O0.elf 0x10010a4c: 4if ( 4if ( 4if (
+powerpc/l5_switch.O2.elf 0x100102e0: 4if ( 8if ( 12if ( 16if ( 16if ( 12else 16if ( 16if ( 8else 12if ( 16if ( 16if ( 12else 16if ( 16if ( 4else 4else if ( 8if ( 12if ( 12if ( 8else 12if ( 12if ( 4else 8if ( 12if ( 12if ( 8else 12if ( 12if (
+powerpc/l5_switch.O2.elf 0x10010454:
+powerpc/l5_switch.O2.elf 0x1001049c:
+powerpc/l5_switch.O2.elf 0x100104e4:
+powerpc/l5_switch.O2.elf 0x1001052c:
+powerpc/l5_switch.O2.elf 0x10010574:
+powerpc/l5_switch.O2.elf 0x100105bc:
+powerpc/l5_switch.O2.elf 0x10010604:
+powerpc/l5_switch.O2.elf 0x1001064c:
+powerpc/l5_switch.O2.elf 0x10010694:
+powerpc/l5_switch.O2.elf 0x100106dc:
+powerpc/l5_switch.O2.elf 0x10010724:
+powerpc/l5_switch.O2.elf 0x1001076c:
+powerpc/l5_switch.O2.elf 0x100107b4:
+powerpc/l5_switch.O2.elf 0x100107fc:
+powerpc/l5_switch.O2.elf 0x10010844:
+powerpc/l5_switch.O2.elf 0x1001088c:
+powerpc/l5_switch.O2.elf 0x100108d0: 4if ( 4if ( 4if (
+powerpc/l5_switch.O2.nodebug.elf 0x100102e0: 4if ( 8if ( 12if ( 16if ( 16if ( 12else 16if ( 16if ( 8else 12if ( 16if ( 16if ( 12else 16if ( 16if ( 4else 4else if ( 8if ( 12if ( 12if ( 8else 12if ( 12if ( 4else 8if ( 12if ( 12if ( 8else 12if ( 12if (
+powerpc/l5_switch.O2.nodebug.elf 0x10010454:
+powerpc/l5_switch.O2.nodebug.elf 0x1001049c:
+powerpc/l5_switch.O2.nodebug.elf 0x100104e4:
+powerpc/l5_switch.O2.nodebug.elf 0x1001052c:
+powerpc/l5_switch.O2.nodebug.elf 0x10010574:
+powerpc/l5_switch.O2.nodebug.elf 0x100105bc:
+powerpc/l5_switch.O2.nodebug.elf 0x10010604:
+powerpc/l5_switch.O2.nodebug.elf 0x1001064c:
+powerpc/l5_switch.O2.nodebug.elf 0x10010694:
+powerpc/l5_switch.O2.nodebug.elf 0x100106dc:
+powerpc/l5_switch.O2.nodebug.elf 0x10010724:
+powerpc/l5_switch.O2.nodebug.elf 0x1001076c:
+powerpc/l5_switch.O2.nodebug.elf 0x100107b4:
+powerpc/l5_switch.O2.nodebug.elf 0x100107fc:
+powerpc/l5_switch.O2.nodebug.elf 0x10010844:
+powerpc/l5_switch.O2.nodebug.elf 0x1001088c:
+powerpc/l5_switch.O2.nodebug.elf 0x100108d0: 4if ( 4if ( 4if (
+powerpc/l6_abi.O0.elf 0x10010178:
+powerpc/l6_abi.O0.elf 0x100101a8:
+powerpc/l6_abi.O0.elf 0x100101e0:
+powerpc/l6_abi.O0.elf 0x10010224:
+powerpc/l6_abi.O0.elf 0x10010280:
+powerpc/l6_abi.O2.elf 0x10010158:
+powerpc/l6_abi.O2.elf 0x10010174:
+powerpc/l6_abi.O2.elf 0x10010198:
+powerpc/l6_abi.O2.elf 0x100101c4:
+powerpc/l6_abi.O2.elf 0x100101dc:
+powerpc/l6_abi.O2.nodebug.elf 0x10010158:
+powerpc/l6_abi.O2.nodebug.elf 0x10010174:
+powerpc/l6_abi.O2.nodebug.elf 0x10010198:
+powerpc/l6_abi.O2.nodebug.elf 0x100101c4:
+powerpc/l6_abi.O2.nodebug.elf 0x100101dc:
+powerpc/loops.O0.elf 0x1001015c: 4while (
+powerpc/loops.O0.elf 0x100101bc: 4for (
+powerpc/loops.O0.elf 0x10010228: 4for ( 8if (
+powerpc/loops.O0.elf 0x100102b8: 4for ( 8if ( 8if (
+powerpc/loops.O2.elf 0x1001013c: 4if ( 4do { 4while (
+powerpc/loops.O2.elf 0x10010168: 4if (
+powerpc/loops.O2.elf 0x100101a0: 4if ( 4while ( 8if ( 8if (
+powerpc/loops.O2.elf 0x100101e0: 4if ( 4while ( 8if ( 8if (
+powerpc/loops.O2.nodebug.elf 0x1001013c: 4if ( 4do { 4while (
+powerpc/loops.O2.nodebug.elf 0x10010168: 4if (
+powerpc/loops.O2.nodebug.elf 0x100101a0: 4if ( 4while ( 8if ( 8if (
+powerpc/loops.O2.nodebug.elf 0x100101e0: 4if ( 4while ( 8if ( 8if (
+powerpc/memory.O0.elf 0x100101d4: 4for (
+powerpc/memory.O0.elf 0x10010240: 4for (
+powerpc/memory.O0.elf 0x100102a8: 4for (
+powerpc/memory.O0.elf 0x10010300:
+powerpc/memory.O0.elf 0x10010368:
+powerpc/memory.O0.elf 0x100103d4:
+powerpc/memory.O0.elf 0x10010404:
+powerpc/memory.O0.elf 0x10010444:
+powerpc/memory.O2.elf 0x100101e4: 4if ( 8do { 8while (
+powerpc/memory.O2.elf 0x10010208: 4if (
+powerpc/memory.O2.elf 0x10010230:
+powerpc/memory.O2.elf 0x10010254:
+powerpc/memory.O2.elf 0x100102a0:
+powerpc/memory.O2.elf 0x100102e8:
+powerpc/memory.O2.elf 0x100102f4:
+powerpc/memory.O2.elf 0x10010304:
+powerpc/memory.O2.elf 0x10010318:
+powerpc/memory.O2.elf 0x10010328:
+powerpc/memory.O2.nodebug.elf 0x100101e4: 4if ( 8do { 8while (
+powerpc/memory.O2.nodebug.elf 0x10010208: 4if (
+powerpc/memory.O2.nodebug.elf 0x10010230:
+powerpc/memory.O2.nodebug.elf 0x10010254:
+powerpc/memory.O2.nodebug.elf 0x100102a0:
+powerpc/memory.O2.nodebug.elf 0x100102e8:
+powerpc/memory.O2.nodebug.elf 0x100102f4:
+powerpc/memory.O2.nodebug.elf 0x10010304:
+powerpc/memory.O2.nodebug.elf 0x10010318:
+powerpc/memory.O2.nodebug.elf 0x10010328:
+powerpc/memory.O2.o 0x10000: 4if ( 8do { 8while (
+powerpc/memory.O2.o 0x10024: 4if (
+powerpc/memory.O2.o 0x1004c:
+powerpc/memory.O2.o 0x10070:
+powerpc/memory.O2.o 0x100bc:
+powerpc/memory.O2.o 0x10104:
+powerpc/memory.O2.o 0x10110:
+powerpc/memory.O2.o 0x10120:
+powerpc/memory.O2.o 0x11000:
+powerpc/memory.O2.o 0x11010:
+powerpc/strings.O0.elf 0x10010124:
+powerpc/strings.O2.elf 0x10010120:
+powerpc/strings.O2.nodebug.elf 0x10010120:
+powerpc/struct_arrays.O0.elf 0x10010140:
+powerpc/struct_arrays.O0.elf 0x1001017c:
+powerpc/struct_arrays.O0.elf 0x100101d0: 4while ( 8if ( 8if (
+powerpc/struct_arrays.O2.elf 0x10010128:
+powerpc/struct_arrays.O2.elf 0x10010140:
+powerpc/struct_arrays.O2.elf 0x10010154: 4if ( 4do { 8if ( 4while (
+powerpc/struct_arrays.O2.nodebug.elf 0x10010128:
+powerpc/struct_arrays.O2.nodebug.elf 0x10010140:
+powerpc/struct_arrays.O2.nodebug.elf 0x10010154: 4if ( 4do { 8if ( 4while (
+powerpc/structs.O0.elf 0x100101cc:
+powerpc/structs.O0.elf 0x10010208: 4for (
+powerpc/structs.O0.elf 0x1001028c:
+powerpc/structs.O0.elf 0x100102d0:
+powerpc/structs.O0.elf 0x10010324:
+powerpc/structs.O0.elf 0x1001035c:
+powerpc/structs.O0.elf 0x10010378: 4if (
+powerpc/structs.O0.elf 0x100103d4:
+powerpc/structs.O2.elf 0x1001018c:
+powerpc/structs.O2.elf 0x100101ac: 4if ( 4if ( 8do { 8while ( 8if ( 4do { 4while (
+powerpc/structs.O2.elf 0x10010248:
+powerpc/structs.O2.elf 0x1001026c:
+powerpc/structs.O2.elf 0x1001028c:
+powerpc/structs.O2.elf 0x100102ac:
+powerpc/structs.O2.elf 0x100102b4: 4if (
+powerpc/structs.O2.elf 0x100102d0:
+powerpc/structs.O2.nodebug.elf 0x1001018c:
+powerpc/structs.O2.nodebug.elf 0x100101ac: 4if ( 4if ( 8do { 8while ( 8if ( 4do { 4while (
+powerpc/structs.O2.nodebug.elf 0x10010248:
+powerpc/structs.O2.nodebug.elf 0x1001026c:
+powerpc/structs.O2.nodebug.elf 0x1001028c:
+powerpc/structs.O2.nodebug.elf 0x100102ac:
+powerpc/structs.O2.nodebug.elf 0x100102b4: 4if (
+powerpc/structs.O2.nodebug.elf 0x100102d0:
+powerpc/switch_jumptable.O0.elf 0x10010110: 4if ( 8while ( 12if ( 4if ( 8while ( 12if ( 4if ( 8while ( 12if ( 4if ( 8while ( 12if ( 4if ( 8while ( 12if ( 4if ( 8while ( 12if ( 4if ( 8while ( 12if ( 4if ( 8while ( 12if ( 4if ( 8while ( 12if ( 4if ( 8while ( 12if (
+powerpc/switch_jumptable.O2.elf 0x1001010c: 4if ( 8if ( 12if ( 12else 12else if ( 8else 8else if ( 8else 8else if ( 8else 8else if ( 4else 8if ( 12if ( 12else 12else if ( 8else 8else if ( 8else 8else if ( 8else 8else if (
+powerpc/switch_jumptable.O2.nodebug.elf 0x1001010c: 4if ( 8if ( 12if ( 12else 12else if ( 8else 8else if ( 8else 8else if ( 8else 8else if ( 4else 8if ( 12if ( 12else 12else if ( 8else 8else if ( 8else 8else if ( 8else 8else if (
+powerpc/switch_value_table.O0.elf 0x10010108: 4if ( 4if ( 4if ( 4if ( 4if (
+powerpc/switch_value_table.O2.elf 0x10010114: 4if (
+powerpc/switch_value_table.O2.nodebug.elf 0x10010114: 4if (
+powerpc/tail_calls.O0.elf 0x10010140:
+powerpc/tail_calls.O0.elf 0x10010170:
+powerpc/tail_calls.O0.elf 0x100101a8:
+powerpc/tail_calls.O2.elf 0x1001012c:
+powerpc/tail_calls.O2.elf 0x10010148:
+powerpc/tail_calls.O2.elf 0x1001016c:
+powerpc/tail_calls.O2.nodebug.elf 0x1001012c:
+powerpc/tail_calls.O2.nodebug.elf 0x10010148:
+powerpc/tail_calls.O2.nodebug.elf 0x1001016c:
+powerpc/tail_indirect.O0.elf 0x10010124:
+powerpc/tail_indirect.O0.elf 0x10010168:
+powerpc/tail_indirect.O2.elf 0x10010118:
+powerpc/tail_indirect.O2.elf 0x10010144:
+powerpc/tail_indirect.O2.nodebug.elf 0x10010118:
+powerpc/tail_indirect.O2.nodebug.elf 0x10010144:
 predicates_aarch64_O0.o 0x0:
 predicates_aarch64_O0.o 0x18:
 predicates_aarch64_O0.o 0x30: 4if (

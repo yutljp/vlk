@@ -17,12 +17,12 @@ pub(super) fn layout(file: &ObjFile) -> FxHashMap<SectionIndex, u64> {
     if !relocatable {
         return bases;
     }
-    // MIPS code reaches what it names through a table of addresses, which
-    // it loads: those are told from small constants, and from the address
-    // nothing is at, when the object does not start at zero.
+    // MIPS and PowerPC code reaches what it names through a table of
+    // addresses, which it loads: those are told from small constants, and
+    // from the address nothing is at, when the object does not start at zero.
     let mut cursor: u64 = if matches!(
         file.architecture(),
-        object::Architecture::Mips | object::Architecture::Mips64
+        object::Architecture::Mips | object::Architecture::Mips64 | object::Architecture::PowerPc
     ) {
         0x1_0000
     } else {
@@ -166,6 +166,13 @@ pub(super) fn apply(
                 if let RelocationFlags::Elf { r_type } = relocation.flags() {
                     let value = target.wrapping_add_signed(relocation.addend());
                     patch_riscv(bytes.to_mut(), place, pc, value, r_type, &high_parts);
+                }
+                continue;
+            }
+            if file.architecture() == object::Architecture::PowerPc {
+                if let RelocationFlags::Elf { r_type } = relocation.flags() {
+                    let value = target.wrapping_add_signed(relocation.addend());
+                    patch_powerpc(bytes.to_mut(), place, pc, value, r_type);
                 }
                 continue;
             }
@@ -437,9 +444,11 @@ pub(super) fn apply_dynamic(file: &ObjFile, bytes: &mut Cow<'_, [u8]>) {
         object::Architecture::Arm => (23, &[21]),
         object::Architecture::Riscv32 => (3, &[1, 5]),
         object::Architecture::Riscv64 => (3, &[2, 5]),
+        object::Architecture::PowerPc => (22, &[1, 20, 21]),
         _ => return,
     };
     let word = if file.is_64() { 8 } else { 4 };
+    let big = !file.is_little_endian();
     for (address, relocation) in relocations {
         let RelocationFlags::Elf { r_type } = relocation.flags() else {
             continue;
@@ -451,7 +460,7 @@ pub(super) fn apply_dynamic(file: &ObjFile, bytes: &mut Cow<'_, [u8]>) {
         };
         let implicit = if relocation.has_implicit_addend() {
             if word == 4 {
-                read_u32(bytes, place).map(u64::from)
+                read_u32(bytes, place).map(|value| u64::from(turned(value, big)))
             } else {
                 read_u64(bytes, place)
             }
@@ -477,8 +486,9 @@ pub(super) fn apply_dynamic(file: &ObjFile, bytes: &mut Cow<'_, [u8]>) {
             _ => continue,
         };
         if word == 4 {
-            if read_u32(bytes, place) != Some(value as u32) {
-                write_u32(bytes.to_mut(), place, value as u32);
+            let value = turned(value as u32, big);
+            if read_u32(bytes, place) != Some(value) {
+                write_u32(bytes.to_mut(), place, value);
             }
         } else {
             if read_u64(bytes, place) != Some(value) {
@@ -691,6 +701,40 @@ fn patch_riscv(
         elf::R_RISCV_SUB64 => stored(bytes, 8, &|held| held.wrapping_sub(value)),
         _ => {}
     }
+}
+
+fn turned(value: u32, big: bool) -> u32 {
+    if big { value.swap_bytes() } else { value }
+}
+
+/// Patches a big-endian 32-bit PowerPC field: a word, a half of an address,
+/// or a branch's displacement.
+fn patch_powerpc(
+    bytes: &mut [u8],
+    place: usize,
+    pc: u64,
+    value: u64,
+    r_type: object::elf::RelocationType,
+) {
+    use object::elf;
+    let Some(word) = read_u32(bytes, place).map(u32::swap_bytes) else {
+        return;
+    };
+    let relative = value.wrapping_sub(pc) as u32;
+    let half = |field: u32| word & 0xffff_0000 | field & 0xffff;
+    let patched = match r_type {
+        elf::R_PPC_ADDR32 => value as u32,
+        elf::R_PPC_REL32 => relative,
+        elf::R_PPC_ADDR16_LO => half(value as u32),
+        elf::R_PPC_ADDR16_HI => half((value >> 16) as u32),
+        elf::R_PPC_ADDR16_HA => half((value.wrapping_add(0x8000) >> 16) as u32),
+        elf::R_PPC_REL24 | elf::R_PPC_PLTREL24 | elf::R_PPC_LOCAL24PC => {
+            word & !0x03ff_fffc | relative & 0x03ff_fffc
+        }
+        elf::R_PPC_REL14 => word & !0xfffc | relative & 0xfffc,
+        _ => return,
+    };
+    write_u32(bytes, place, patched.swap_bytes());
 }
 
 fn read_u32(bytes: &[u8], place: usize) -> Option<u32> {

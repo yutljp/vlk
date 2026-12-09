@@ -1290,7 +1290,15 @@ pub(super) fn scan(fixtures: &[PathBuf], name: &str) {
         std::fs::create_dir_all(&directory).expect("syntax fixture directory");
         let mut binary =
             Binary::open(&common::fixtures_dir().join(fixture)).expect("fixture opens");
-        let mut functions: Vec<_> = binary.image().functions.values().cloned().collect();
+        // An object stands for a function it calls and does not define by a
+        // place past its sections, which holds no code.
+        let mut functions: Vec<_> = binary
+            .image()
+            .functions
+            .values()
+            .filter(|function| binary.image().read_vaddr(function.addr, 1).is_some())
+            .cloned()
+            .collect();
         functions.sort_by_key(|function| function.addr);
         let symbols = vlk::render::callee_names(binary.program());
         let returns = return_types(&symbols);

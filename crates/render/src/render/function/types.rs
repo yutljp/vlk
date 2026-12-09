@@ -396,6 +396,7 @@ pub(super) fn machine_registers(
         vlk_base::target::Isa::Arm32 => 0..15,
         vlk_base::target::Isa::RiscV32 | vlk_base::target::Isa::RiscV64 => 0..31,
         vlk_base::target::Isa::Mips32 | vlk_base::target::Isa::Mips64 => 0..33,
+        vlk_base::target::Isa::PowerPc => 0..36,
         vlk_base::target::Isa::Unsupported => 0..0,
     };
     let mut used = rustc_hash::FxHashSet::default();

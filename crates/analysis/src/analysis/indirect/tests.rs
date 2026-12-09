@@ -211,6 +211,7 @@ fn pointer_factory_to(
         | Isa::RiscV64
         | Isa::Mips32
         | Isa::Mips64
+        | Isa::PowerPc
         | Isa::Unsupported => {
             unreachable!()
         }
@@ -275,6 +276,7 @@ fn constant_factory(isa: Isa, value: u32) -> Vec<u8> {
         | Isa::RiscV64
         | Isa::Mips32
         | Isa::Mips64
+        | Isa::PowerPc
         | Isa::Unsupported => {
             unreachable!()
         }

@@ -1,0 +1,72 @@
+# powerpc/frame_bounds.O2.nodebug.elf: elf powerpc no entry, 1 functions, 0 lift failures, 0 unsupported, 0 gotos
+0x10010104 116 frame_bounds symtab,unwind
+/* vlk prelude */
+#include <stdint.h>
+/* end vlk prelude */
+
+== 0x10010104 frame_bounds
+-- decompile
+/* vlk pseudo-C: frame_bounds @ 0x10010104 */
+int32_t frame_bounds(uint32_t a0, uint32_t a1) {
+    uintptr_t v1;
+    uintptr_t v12;
+    _Alignas(16) uint8_t local_0[0x210]; /* [sp-210] */
+
+    v1 = (uintptr_t)(local_0 + 0x10);
+    int32_t v2 = (uintptr_t)(local_0 + 0x210);
+    uint32_t v4 = 0x3c6ef35f;
+    do {
+        *(uint32_t *)((uint32_t)v1) = a0;
+        *(uint32_t *)((uint32_t)v1 + 4) = a1;
+        uint32_t v6 = a1 * 0x19660d;
+        v1 = (uint32_t)v1 + 8;
+        uint32_t v8 = (uint64_t)a1 * 0x19660d >> 32;
+        a1 = v6 + 0x3c6ef35f;
+        a0 = v8 + a0 * 0x19660d + (v6 > (v4 ^ 0xffffffff));
+    } while (v1 != v2);
+    int32_t result = 0;
+    v12 = (uintptr_t)(local_0 + 0x10);
+    int32_t v13 = 0;
+    do {
+        int32_t v14 = *(uint32_t *)((uint32_t)v12);
+        int32_t v18 = *(uint32_t *)((uint32_t)v12 + 4);
+        v12 = (uint32_t)v12 + 8;
+        v13 = v18 ^ v13;
+        result = v14 ^ result;
+    } while (v12 != v2);
+    return result;
+}
+-- signature
+int32_t (uint32_t a0, uint32_t a1)
+-- references
+
+-- ir
+fn frame_bounds @ 0x10010104 (size 116)
+  blk0 @ 0x10010104:
+    v1 = (sp + #0xfffffffffffffe00)
+    v2 = sp
+    v4 = #0x3c6ef35f
+  blk1 @ 0x10010120:
+    store32(r3, v1)
+    store32(r4, ((v1 + #0x4) & #0xffffffff))
+    v6 = ((r4 * #0x19660d) & #0xffffffff)
+    v1 = (v1 + #0x8)
+    v8 = ((r4 * #0x19660d) >> #0x20)
+    r4 = ((v6 + #0x3c6ef35f) & #0xffffffff)
+    r3 = (((v8 + ((r3 * #0x19660d) & #0xffffffff)) + select hi v6, (v4 ^ #0xffffffff) ? #0x1, #0x0) & #0xffffffff)
+    brif eq select eq v1, v2 ? #0x1, #0x0, #0x0 -> 0x10010120
+  blk2 @ 0x10010148:
+    v6 = #0x0
+    v12 = (sp + #0xfffffffffffffe00)
+    v13 = #0x0
+  blk3 @ 0x10010154:
+    v14 = load32(v12)
+    v4 = load32(((v12 + #0x4) & #0xffffffff))
+    v12 = (v12 + #0x8)
+    v13 = (v4 ^ v13)
+    v6 = (v14 ^ v6)
+    brif eq select eq v12, v2 ? #0x1, #0x0, #0x0 -> 0x10010154
+  blk4 @ 0x10010170:
+    ret v6
+-- card
+{"addr":"0x10010104","approxTokens":240,"blocks":5,"hardReasons":[],"name":"frame_bounds","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":116,"unsupported":0}

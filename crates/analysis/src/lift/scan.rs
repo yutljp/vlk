@@ -102,6 +102,24 @@ impl Scan for Mips32 {
     }
 }
 
+struct PowerPc;
+
+impl Scan for PowerPc {
+    fn scans_beside_exports(&self) -> bool {
+        true
+    }
+
+    fn function_starts(&self, _: &Image, bytes: &[u8], base: u64) -> Vec<u64> {
+        super::powerpc::function_starts(bytes, base)
+    }
+
+    fn opens(&self, bytes: &[u8]) -> bool {
+        bytes
+            .get(..4)
+            .is_some_and(|word| !matches!(word, [0, 0, 0, 0] | [0x60, 0, 0, 0]))
+    }
+}
+
 /// What finds the functions in code of `isa`; none for 32-bit ARM, whose
 /// code is not scanned.
 #[must_use]
@@ -113,6 +131,7 @@ pub fn scan(isa: Isa) -> Option<&'static dyn Scan> {
         Isa::RiscV32 => Some(&RiscV(super::riscv64::decode::Xlen::Rv32)),
         Isa::RiscV64 => Some(&RiscV(super::riscv64::decode::Xlen::Rv64)),
         Isa::Mips32 | Isa::Mips64 => Some(&Mips32),
+        Isa::PowerPc => Some(&PowerPc),
         Isa::Arm32 | Isa::Unsupported => None,
     }
 }

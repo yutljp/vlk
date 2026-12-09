@@ -238,6 +238,16 @@ pub fn reg_name(isa: Isa, index: u16, width: u8) -> String {
             Some(name) => (*name).to_owned(),
             None => format!("reg{index}"),
         },
+        Isa::PowerPc => match vlk_arch::arch::powerpc::NAMES.get(usize::from(index)) {
+            Some(name) => (*name).to_owned(),
+            None if (vlk_arch::arch::powerpc::F0..vlk_arch::arch::powerpc::F0 + 32)
+                .contains(&index) =>
+            {
+                format!("f{}", index - vlk_arch::arch::powerpc::F0)
+            }
+            None => vlk_arch::arch::powerpc::condition_name(index)
+                .unwrap_or_else(|| format!("reg{index}")),
+        },
         Isa::Unsupported => format!("reg{index}"),
     }
 }

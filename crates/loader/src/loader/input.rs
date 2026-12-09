@@ -45,6 +45,10 @@ pub enum RawArchitecture {
     #[serde(rename = "mips64")]
     #[value(name = "mips64")]
     Mips64,
+    /// 32-bit big-endian PowerPC, using the System V calling convention.
+    #[serde(rename = "powerpc")]
+    #[value(name = "powerpc")]
+    PowerPc,
 }
 
 /// Byte order requested for a raw image.
@@ -56,7 +60,8 @@ pub enum ByteOrder {
     /// Least significant byte first.
     #[default]
     Little,
-    /// Most significant byte first; for mips32 and mips64 only.
+    /// Most significant byte first; for mips32 and mips64, and always for
+    /// powerpc.
     Big,
 }
 
@@ -115,6 +120,7 @@ impl RawArchitecture {
             RawArchitecture::Riscv32 => Isa::RiscV32,
             RawArchitecture::Mips32 => Isa::Mips32,
             RawArchitecture::Mips64 => Isa::Mips64,
+            RawArchitecture::PowerPc => Isa::PowerPc,
         }
     }
 
@@ -124,7 +130,8 @@ impl RawArchitecture {
             RawArchitecture::Aarch64
             | RawArchitecture::Arm32
             | RawArchitecture::Mips32
-            | RawArchitecture::Mips64 => 4,
+            | RawArchitecture::Mips64
+            | RawArchitecture::PowerPc => 4,
             RawArchitecture::Thumb | RawArchitecture::Riscv64 | RawArchitecture::Riscv32 => 2,
             RawArchitecture::X86_64 | RawArchitecture::I386 => 1,
         }
@@ -153,11 +160,11 @@ pub(super) fn load_raw(
     if options.byte_order != ByteOrder::Little
         && !matches!(
             options.arch,
-            RawArchitecture::Mips32 | RawArchitecture::Mips64
+            RawArchitecture::Mips32 | RawArchitecture::Mips64 | RawArchitecture::PowerPc
         )
     {
         return Err(Error::Raw(
-            "big-endian code is supported for mips32 and mips64 only".to_owned(),
+            "big-endian code is supported for mips32, mips64 and powerpc only".to_owned(),
         ));
     }
     let bytes = match bytes::Bytes::read(path) {
@@ -190,7 +197,7 @@ pub(super) fn load_raw(
         )));
     }
     let mut image = Image::code_image(isa, options.base, bytes);
-    if options.byte_order == ByteOrder::Big {
+    if options.byte_order == ByteOrder::Big || options.arch == RawArchitecture::PowerPc {
         image.byte_order = Some(object::Endianness::Big);
     }
     image.format = Format::Raw;

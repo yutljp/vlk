@@ -202,6 +202,9 @@ pub fn read<'a>(
                 Isa::RiscV32 | Isa::RiscV64 if register.0 < 32 => {
                     vlk_arch::arch::riscv64::slot(register.0 as u8)
                 }
+                Isa::PowerPc if register.0 < 32 => {
+                    Some(vlk_arch::arch::powerpc::slot(register.0 as u8))
+                }
                 _ => None,
             };
             if let Some(register) = register {

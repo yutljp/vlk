@@ -261,6 +261,11 @@ fn settle_register_return(
             summary::summary(program, target).float_return
         }),
     };
+    // A PowerPC float register holds a float result as a double.
+    let float = match float {
+        Some(_) if image.isa == vlk_base::target::Isa::PowerPc => Some(Precision::Double),
+        float => float,
+    };
     // Without debug info, a function whose callers all ignore the return register returns
     // nothing; a linkage stub returns what its library function does. A Go function
     // returns as many values as its callers read.

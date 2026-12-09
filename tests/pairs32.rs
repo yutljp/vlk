@@ -28,11 +28,18 @@ fn check_word_pairs(debug: bool) {
         "target/pairs32-inferred-tests"
     });
     std::fs::create_dir_all(&scratch).expect("create fixture directory");
-    for (target, mode) in TARGETS
-        .into_iter()
-        .chain([("riscv32-linux-gnu", "-march=rv32gc")])
-    {
+    for (target, mode) in TARGETS.into_iter().chain([
+        ("riscv32-linux-gnu", "-march=rv32gc"),
+        ("powerpc-linux-gnu", "-mhard-float"),
+    ]) {
         let riscv = target.starts_with("riscv32");
+        let powerpc = target.starts_with("powerpc");
+        // The callers here keep only the high word of a result. On a
+        // big-endian target that word is in the register a 32-bit result
+        // takes, so without debug information nothing tells a 64-bit result.
+        if powerpc && !debug {
+            continue;
+        }
         for level in ["-O0", "-O2"] {
             let tag = format!("{target}{mode}{level}");
             let object = scratch.join(format!("{tag}.o"));
@@ -66,6 +73,12 @@ fn check_word_pairs(debug: bool) {
                 vlk_base::skip_test("the RV32 word pair check: no compiler for the target on PATH");
                 break;
             }
+            if powerpc && !output.status.success() {
+                vlk_base::skip_test(
+                    "the PowerPC word pair check: no compiler for the target on PATH",
+                );
+                break;
+            }
             assert!(
                 output.status.success(),
                 "{}",
@@ -77,6 +90,8 @@ fn check_word_pairs(debug: bool) {
                 "mov 4(%esp), %eax\nmov 8(%esp), %edx\nret"
             } else if riscv {
                 "ret"
+            } else if powerpc {
+                "blr"
             } else {
                 "bx lr"
             };
@@ -117,6 +132,8 @@ fn check_word_pairs(debug: bool) {
                         "elf_i386"
                     } else if riscv {
                         "elf32lriscv"
+                    } else if powerpc {
+                        "elf32ppc"
                     } else {
                         "armelf_linux_eabi"
                     },
@@ -193,6 +210,12 @@ fn check_word_pairs(debug: bool) {
                         ("mul64", a.wrapping_mul(b)),
                         ("call64", a.wrapping_add(b) ^ 0x1234_5678_9abc_def0),
                     ] {
+                        // The byte it replaces is the first in memory: on a
+                        // big-endian target that is another byte of the value
+                        // than the one this little-endian host replaces.
+                        if powerpc && function == "byte64" {
+                            continue;
+                        }
                         let argument_b = if function == "byte64" {
                             u64::from(b as u32)
                         } else {

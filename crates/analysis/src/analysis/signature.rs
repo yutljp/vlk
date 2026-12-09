@@ -584,7 +584,7 @@ pub fn recover_with(
         {
             stack_arguments(blocks, landing_pads, isa, convention)
         }
-        (_, Isa::I386 | Isa::RiscV32 | Isa::RiscV64 | Isa::Mips32 | Isa::Mips64) => {
+        (_, Isa::I386 | Isa::RiscV32 | Isa::RiscV64 | Isa::Mips32 | Isa::Mips64 | Isa::PowerPc) => {
             stack_arguments(blocks, landing_pads, isa, convention)
         }
         (true, Isa::X86_64) => stack_arguments(blocks, landing_pads, isa, convention),

@@ -8,7 +8,8 @@ mod pe;
 pub use lsda::Region;
 
 use gimli::{
-    BaseAddresses, CfaRule, CieOrFde, EhFrame, LittleEndian, Register, UnwindContext, UnwindSection,
+    BaseAddresses, CfaRule, CieOrFde, EhFrame, Register, RunTimeEndian, UnwindContext,
+    UnwindSection,
 };
 
 use crate::loader::Image;
@@ -46,6 +47,7 @@ pub(super) fn architecture(isa: Isa) -> Option<Architecture> {
         Isa::AArch64 => (Register(31), Register(30), 0),
         Isa::RiscV32 | Isa::RiscV64 => (Register(2), Register(1), 0),
         Isa::Mips32 | Isa::Mips64 => (Register(29), Register(31), 0),
+        Isa::PowerPc => (Register(1), Register(65), 0),
         Isa::Arm32 | Isa::Unsupported => return None,
     };
     Some(Architecture {
@@ -57,7 +59,10 @@ pub(super) fn architecture(isa: Isa) -> Option<Architecture> {
 
 fn eh_frame_and_bases(
     image: &Image,
-) -> Option<(EhFrame<gimli::EndianSlice<'_, LittleEndian>>, BaseAddresses)> {
+) -> Option<(
+    EhFrame<gimli::EndianSlice<'_, RunTimeEndian>>,
+    BaseAddresses,
+)> {
     let Some(section) = image
         .sections
         .iter()
@@ -68,7 +73,13 @@ fn eh_frame_and_bases(
     let Some(bytes) = image.section_data(&section.name) else {
         return None;
     };
-    let mut eh_frame = EhFrame::new(bytes, LittleEndian);
+    // Only PowerPC's tables are read in the image's byte order.
+    let order = if image.isa == Isa::PowerPc {
+        RunTimeEndian::Big
+    } else {
+        RunTimeEndian::Little
+    };
+    let mut eh_frame = EhFrame::new(bytes, order);
     eh_frame.set_address_size(vlk_arch::arch::pointer_bytes(image.isa));
     let bases = BaseAddresses::default().set_eh_frame(section.vaddr);
     Some((eh_frame, bases))

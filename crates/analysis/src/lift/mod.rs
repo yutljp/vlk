@@ -19,6 +19,7 @@ mod hardware;
 mod machine;
 pub mod mips32;
 pub mod pairs32;
+pub mod powerpc;
 pub mod riscv64;
 mod scan;
 pub use scan::scan;
@@ -457,6 +458,15 @@ fn lift_bytes(
             },
             extra_targets,
         ),
+        Isa::PowerPc => lift_continuing(
+            program,
+            summaries,
+            || execution::Located::new(powerpc::Lifter::new(image), mode),
+            addr,
+            bytes,
+            &powerpc::decode,
+            extra_targets,
+        ),
         Isa::Unsupported => Err(LiftError::UnsupportedIsa),
     }
 }
@@ -519,6 +529,7 @@ fn drop_stack_probes(blocks: &mut [Block], image: &Image) {
                     | Isa::RiscV64
                     | Isa::Mips32
                     | Isa::Mips64
+                    | Isa::PowerPc
                     | Isa::Unsupported => false,
                 },
                 vlk_base::target::Format::Pe if image.isa == vlk_base::target::Isa::X86_64 => {

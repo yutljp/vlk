@@ -46,6 +46,7 @@ pub(super) fn declaration(program: &Program, address: u64, depth: u8) -> Option<
                 | vlk_types::types::Convention::Aapcs32
                 | vlk_types::types::Convention::O32
                 | vlk_types::types::Convention::Ilp32
+                | vlk_types::types::Convention::PowerPc
         )
     {
         return None;
@@ -185,6 +186,24 @@ struct Evidence {
 }
 
 impl Evidence {
+    /// The word that holds the high half of a pair whose low half is in
+    /// `low`, in the order of the image.
+    fn high_beside(&self, low: u32) -> Option<u32> {
+        if self.high_first {
+            low.checked_sub(1)
+        } else {
+            Some(low + 1)
+        }
+    }
+
+    fn low_beside(&self, high: u32) -> Option<u32> {
+        if self.high_first {
+            Some(high + 1).filter(|low| *low < 32)
+        } else {
+            high.checked_sub(1)
+        }
+    }
+
     fn pair(&mut self, low: Value, high: Value) -> u64 {
         if low.known && high.known && (high.high || low.inputs & high.inputs == 0) {
             let (first, second) = if self.high_first {
@@ -292,8 +311,9 @@ impl Evidence {
 
                 value.known &= a.known && b.known;
                 // MIPS and RISC-V have no carry flag: the carry of a sum is
-                // the sum compared, unsigned, with one of its operands.
-                if matches!(self.isa, Isa::Mips32 | Isa::RiscV32)
+                // the sum compared, unsigned, with one of its operands. The
+                // PowerPC carry bit is lifted as such a comparison.
+                if matches!(self.isa, Isa::Mips32 | Isa::RiscV32 | Isa::PowerPc)
                     && matches!(
                         cond,
                         vlk_ir::ir::Cond::Cc
@@ -534,13 +554,20 @@ impl Evidence {
             self.pair(right, left);
         }
         // The carry out of low words joins the sum of the words above them.
-        if matches!(op, BinOp::Add | BinOp::Sub) && !self.high_first {
+        if matches!(op, BinOp::Add | BinOp::Sub) {
             let sides = [(right, left), (left, right)];
             for (carry, other) in &sides[..if *op == BinOp::Add { 2 } else { 1 }] {
-                let highs = carry.carry_words << 1 & other.inputs & !carry.carry_words;
-                for word in 1..32 {
-                    if highs & 1 << word != 0 {
-                        self.pair(Value::input(word - 1), Value::input(word));
+                let next = if self.high_first {
+                    carry.carry_words >> 1
+                } else {
+                    carry.carry_words << 1
+                };
+                let highs = next & other.inputs & !carry.carry_words;
+                for word in 0..32 {
+                    if highs & 1 << word != 0
+                        && let Some(low) = self.low_beside(word)
+                    {
+                        self.pair(Value::input(low), Value::input(word));
                     }
                 }
             }
@@ -567,13 +594,11 @@ impl Evidence {
                             continue;
                         }
                         for (low, other) in [(a, b), (b, a)] {
-                            if low < 7
-                                && !self.high_first
-                                && products
-                                    & (1 << ((low + 1).min(other) * 8 + (low + 1).max(other)))
-                                    != 0
-                            {
-                                self.pair(Value::input(low), Value::input(low + 1));
+                            let Some(high) = self.high_beside(low).filter(|high| *high < 8) else {
+                                continue;
+                            };
+                            if products & (1 << (high.min(other) * 8 + high.max(other))) != 0 {
+                                self.pair(Value::input(low), Value::input(high));
                                 multiplication = true;
                             }
                         }
@@ -626,11 +651,16 @@ impl Evidence {
                     .shift
                     .zip(right.shift)
                     .is_some_and(|(a, b)| a.checked_add(b) == Some(32)));
-        if funnel && !self.high_first {
+        if funnel {
             let pairs = (left_shifts & (right_shifts >> 1)) | (right_shifts & (left_shifts >> 1));
             for word in 0..32 {
                 if pairs & (1 << word) != 0 {
-                    self.pair(Value::input(word), Value::input(word + 1));
+                    let (low, high) = if self.high_first {
+                        (word + 1, word)
+                    } else {
+                        (word, word + 1)
+                    };
+                    self.pair(Value::input(low), Value::input(high));
                 }
             }
         }

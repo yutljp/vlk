@@ -728,6 +728,11 @@ fn branches(image: &Image) -> FxHashMap<u64, Vec<u64>> {
                     out.entry(target).or_default().push(site);
                 }
             }
+            Isa::PowerPc => {
+                for (site, target) in crate::lift::powerpc::direct_transfers(bytes, section.vaddr) {
+                    out.entry(target).or_default().push(site);
+                }
+            }
             Isa::Arm32 | Isa::Unsupported => {}
         }
     }

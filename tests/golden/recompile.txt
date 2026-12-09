@@ -1,19 +1,20 @@
 # functions left out:
-#   accesses memory: 590
-#   calls: 22166
+#   accesses memory: 631
+#   calls: 22252
 #   computes on floats or vectors: 17
+#   does not lift: 2
 #   has an unsupported instruction: 11
 #   jumps indirectly: 2
-#   reads a register that is not a parameter: 126
-#   refers to data: 872
+#   reads a register that is not a parameter: 152
+#   refers to data: 921
 #   requires an external machine-state source: 16
-#   returns no integer: 737
-#   returns nothing: 1365
-#   takes an argument that is no integer: 2609
-#   takes arguments on the stack: 273
+#   returns no integer: 766
+#   returns nothing: 1411
+#   takes an argument that is no integer: 2667
+#   takes arguments on the stack: 291
 # runs left out:
-#   step limit: 167
-#   takes a function's address: 132
+#   step limit: 173
+#   takes a function's address: 156
 # alt.o: 2 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
 # arm32/alt_names.arm.O0.elf: 2 functions, 2 qualify, 2 compile, 0 do not, 2 compared (23 runs), 0 differ
 # arm32/alt_names.arm.O2.elf: 2 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
@@ -645,6 +646,55 @@
 # objc_x86_64_O2_stripped: 8 functions, 5 qualify, 5 compile, 0 do not, 5 compared (60 runs), 0 differ
 # pe64.exe: 10 functions, 8 qualify, 8 compile, 0 do not, 8 compared (96 runs), 0 differ
 # pe64.obj: 10 functions, 8 qualify, 8 compile, 0 do not, 8 compared (96 runs), 0 differ
+# powerpc/alt_names.O0.elf: 2 functions, 2 qualify, 2 compile, 0 do not, 2 compared (23 runs), 0 differ
+# powerpc/alt_names.O2.elf: 2 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# powerpc/alt_names.O2.nodebug.elf: 2 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# powerpc/arith_mixed.O0.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (23 runs), 0 differ
+# powerpc/arith_mixed.O2.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# powerpc/arith_mixed.O2.nodebug.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# powerpc/calls.O0.elf: 11 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# powerpc/calls.O2.elf: 11 functions, 3 qualify, 3 compile, 0 do not, 3 compared (35 runs), 0 differ
+# powerpc/calls.O2.nodebug.elf: 11 functions, 4 qualify, 4 compile, 0 do not, 3 compared (35 runs), 0 differ
+# powerpc/calls.O2.o: 11 functions, 4 qualify, 4 compile, 0 do not, 3 compared (35 runs), 0 differ
+# powerpc/control.O0.elf: 7 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# powerpc/control.O2.elf: 7 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
+# powerpc/control.O2.nodebug.elf: 7 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
+# powerpc/divmod_a64.O0.elf: 27 functions, 16 qualify, 16 compile, 0 do not, 16 compared (192 runs), 0 differ
+# powerpc/divmod_a64.O2.elf: 27 functions, 16 qualify, 16 compile, 0 do not, 16 compared (192 runs), 0 differ
+# powerpc/divmod_a64.O2.nodebug.elf: 27 functions, 21 qualify, 21 compile, 0 do not, 21 compared (252 runs), 0 differ
+# powerpc/divmod_x64.O0.elf: 20 functions, 8 qualify, 8 compile, 0 do not, 8 compared (96 runs), 0 differ
+# powerpc/divmod_x64.O2.elf: 20 functions, 8 qualify, 8 compile, 0 do not, 8 compared (96 runs), 0 differ
+# powerpc/divmod_x64.O2.nodebug.elf: 20 functions, 15 qualify, 15 compile, 0 do not, 15 compared (180 runs), 0 differ
+# powerpc/instruction_addresses.O0.elf: 5 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
+# powerpc/instruction_addresses.O2.elf: 5 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
+# powerpc/instruction_addresses.O2.nodebug.elf: 5 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
+# powerpc/integers.O0.elf: 9 functions, 9 qualify, 9 compile, 0 do not, 9 compared (108 runs), 0 differ
+# powerpc/integers.O2.elf: 9 functions, 9 qualify, 9 compile, 0 do not, 9 compared (108 runs), 0 differ
+# powerpc/integers.O2.nodebug.elf: 9 functions, 9 qualify, 9 compile, 0 do not, 9 compared (108 runs), 0 differ
+# powerpc/l0_arith.O0.elf: 4 functions, 4 qualify, 4 compile, 0 do not, 4 compared (48 runs), 0 differ
+# powerpc/l0_arith.O2.elf: 4 functions, 4 qualify, 4 compile, 0 do not, 4 compared (48 runs), 0 differ
+# powerpc/l0_arith.O2.nodebug.elf: 4 functions, 4 qualify, 4 compile, 0 do not, 4 compared (48 runs), 0 differ
+# powerpc/l1_branch.O0.elf: 3 functions, 3 qualify, 3 compile, 0 do not, 3 compared (36 runs), 0 differ
+# powerpc/l1_branch.O2.elf: 3 functions, 3 qualify, 3 compile, 0 do not, 3 compared (36 runs), 0 differ
+# powerpc/l1_branch.O2.nodebug.elf: 3 functions, 3 qualify, 3 compile, 0 do not, 3 compared (36 runs), 0 differ
+# powerpc/l5_switch.O0.elf: 18 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
+# powerpc/l5_switch.O2.elf: 18 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
+# powerpc/l5_switch.O2.nodebug.elf: 18 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
+# powerpc/l6_abi.O0.elf: 5 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# powerpc/l6_abi.O2.elf: 5 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# powerpc/l6_abi.O2.nodebug.elf: 5 functions, 3 qualify, 3 compile, 0 do not, 3 compared (36 runs), 0 differ
+# powerpc/loops.O0.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (23 runs), 0 differ
+# powerpc/loops.O2.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# powerpc/loops.O2.nodebug.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# powerpc/memory.O2.nodebug.elf: 10 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
+# powerpc/memory.O2.o: 10 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
+# powerpc/switch_value_table.O0.elf: 1 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
+# powerpc/tail_calls.O0.elf: 3 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# powerpc/tail_calls.O2.elf: 3 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# powerpc/tail_calls.O2.nodebug.elf: 3 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# powerpc/tail_indirect.O0.elf: 2 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
+# powerpc/tail_indirect.O2.elf: 2 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
+# powerpc/tail_indirect.O2.nodebug.elf: 2 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
 # predicates_aarch64_O0.o: 8 functions, 8 qualify, 8 compile, 0 do not, 8 compared (96 runs), 0 differ
 # predicates_aarch64_O2.o: 8 functions, 8 qualify, 8 compile, 0 do not, 8 compared (96 runs), 0 differ
 # predicates_x86_64_O0.o: 8 functions, 8 qualify, 8 compile, 0 do not, 8 compared (96 runs), 0 differ

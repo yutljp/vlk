@@ -1,15 +1,16 @@
 # functions left out:
-#   calls: 22302
+#   calls: 22388
 #   computes on floats or vectors: 216
 #   computes on registers alone: 3305
+#   does not lift: 2
 #   has an unsupported instruction: 11
 #   jumps indirectly: 4
 #   keeps the address of a local in memory: 9
 #   reads a register that is not a parameter: 326
-#   reads memory most significant byte first: 1389
+#   reads memory most significant byte first: 1821
 #   refers to data: 1664
 #   requires an external machine-state source: 17
-#   returns no integer: 546
+#   returns no integer: 573
 #   takes an argument that is no integer: 231
 #   takes arguments on the stack: 265
 # runs left out:

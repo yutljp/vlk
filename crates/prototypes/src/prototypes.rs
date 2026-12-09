@@ -459,6 +459,7 @@ pub fn scalar_call_output<'a>(stmt: &'a Stmt, ret: &CType) -> Option<&'a vlk_ir:
             }
             vlk_types::types::Convention::O32 => vlk_arch::arch::mips32::F0,
             vlk_types::types::Convention::N64 => vlk_arch::arch::mips64::F0,
+            vlk_types::types::Convention::PowerPc => vlk_arch::arch::powerpc::F0 + 1,
             _ => return None,
         };
         stmt.call_outputs()

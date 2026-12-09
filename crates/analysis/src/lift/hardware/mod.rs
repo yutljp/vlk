@@ -10,6 +10,7 @@ mod avx512;
 mod i386;
 mod mips32;
 mod mips64;
+mod powerpc;
 mod riscv32;
 mod riscv64;
 #[cfg(any(

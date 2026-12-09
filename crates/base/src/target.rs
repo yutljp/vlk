@@ -44,6 +44,8 @@ pub enum Isa {
     Mips32,
     #[serde(rename = "mips64")]
     Mips64,
+    #[serde(rename = "powerpc")]
+    PowerPc,
     #[serde(rename = "unsupported")]
     Unsupported,
 }
@@ -59,6 +61,7 @@ impl fmt::Display for Isa {
             Isa::RiscV64 => "riscv64",
             Isa::Mips32 => "mips32",
             Isa::Mips64 => "mips64",
+            Isa::PowerPc => "powerpc",
             Isa::Unsupported => "unsupported",
         })
     }

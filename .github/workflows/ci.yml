@@ -51,7 +51,7 @@ jobs:
           key: test-seconds-${{ github.run_id }}
           restore-keys: test-seconds-
       - run: |
-          if [ "$(ls test-seconds/*/test-seconds.tsv 2>/dev/null | wc -l)" = 5 ]; then
+          if [ "$(find test-seconds -mindepth 2 -maxdepth 2 -name test-seconds.tsv 2>/dev/null | wc -l)" = 5 ]; then
             python3 -I tests/scripts/test_partition.py --table test-seconds/*/test-seconds.tsv > table.tsv
           else
             cp tests/test_seconds.tsv table.tsv
@@ -183,7 +183,7 @@ jobs:
           pattern: test-seconds-[0-9]*
           path: test-seconds
       - id: lists
-        run: echo "count=$(ls test-seconds/*/test-seconds.tsv 2>/dev/null | wc -l)" >> "$GITHUB_OUTPUT"
+        run: echo "count=$(find test-seconds -mindepth 2 -maxdepth 2 -name test-seconds.tsv 2>/dev/null | wc -l)" >> "$GITHUB_OUTPUT"
       - if: steps.lists.outputs.count == 5
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:

@@ -7,7 +7,8 @@
 INDEX counts from 1. The tests listed in tests/test_seconds.tsv, and the rest
 of each test binary it lists with `*`, go largest first to the partition with
 the least seconds so far. The last partition also runs everything the table
-does not list, so a new test runs before it is listed.
+does not list, so a new test runs before it is listed; the row `* *` gives the
+seconds of that, and the last partition starts with them.
 
 --seconds prints each test's share of the time a JUnit report's tests ran;
 --table prints the table from such lists, the `test-seconds-N` artifacts of a
@@ -71,6 +72,7 @@ def table(lists):
             if seconds >= REST_SECONDS
         }
     )
+    rows["* *"] = sum(seconds for seconds in rest.values() if seconds < REST_SECONDS)
     return "\n".join(
         [
             "test\tseconds",
@@ -92,6 +94,8 @@ def partitions(rows, count):
     """The rows of each partition, and its seconds."""
     parts = [[] for _ in range(count)]
     loads = [0.0] * count
+    loads[-1] = sum(row[2] for row in rows if row[0] == "*")
+    rows = [row for row in rows if row[0] != "*"]
     for row in sorted(rows, key=lambda row: (-row[2], row[0], row[1])):
         least = loads.index(min(loads))
         parts[least].append(row)

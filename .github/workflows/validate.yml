@@ -155,8 +155,10 @@ jobs:
       - run: |
           mkdir -p merged target/validate-kept-shared
           if [ -n "$RETRY" ]; then rm -f target/validate-kept-shared/undecided-*; fi
-          for name in $(ls shards/*/ | grep '\.jsonl$' | sort -u); do
-            ls shards/*/"$name" target/validate-kept-shared/"$name" 2>/dev/null | xargs awk 1 | grep '}$' | sort -u > merged/"$name"
+          for name in $(find shards -mindepth 2 -maxdepth 2 -name '*.jsonl' -exec basename {} \; | sort -u); do
+            for file in shards/*/"$name" target/validate-kept-shared/"$name"; do
+              if [ -f "$file" ]; then awk 1 "$file"; fi
+            done | grep '}$' | sort -u > merged/"$name"
           done
           rm -rf target/validate-kept-shared && mv merged target/validate-kept-shared
           wc -l target/validate-kept-shared/* || true

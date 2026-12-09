@@ -94,7 +94,7 @@ fn <unnamed> @ 0x21029c (size 92)
 == 0x2102f8 -
 -- decompile
 /* vlk pseudo-C: sub_2102f8 @ 0x2102f8 */
-int64_t sub_2102f8(uint8_t *a0) {
+int64_t sub_2102f8(const char *a0) {
     int64_t i; /* [sp-10] */
 
     for (i = 0; a0[i] != 0; i++) {
@@ -102,7 +102,7 @@ int64_t sub_2102f8(uint8_t *a0) {
     return i;
 }
 -- signature
-int64_t (uint8_t * a0)
+int64_t (const char * a0)
 -- references
 
 -- ir

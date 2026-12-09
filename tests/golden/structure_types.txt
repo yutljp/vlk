@@ -281,8 +281,8 @@ compilers/go_probe.go1.22: 779
 compilers/go_probe.go1.23: 870
 compilers/go_probe.go1.24: 886
 compilers/go_probe.go1.25: 913
-compilers/go_probe.go1.26: 966
-compilers/go_probe.go1.27: 1006
+compilers/go_probe.go1.26: 965
+compilers/go_probe.go1.27: 1005
 compilers/integers.clang15.elf: 0
 compilers/integers.clang16.elf: 0
 compilers/integers.clang17.elf: 0
@@ -385,7 +385,7 @@ frame_bounds_a64.o: 0
 frame_bounds_x64.o: 0
 go_probe: 866
 go_probe_arm64: 858
-go_probe_arm64_1_27: 1082
+go_probe_arm64_1_27: 1081
 go_stripped: 866
 go_stripped_arm64: 858
 i386_switch.elf: 0

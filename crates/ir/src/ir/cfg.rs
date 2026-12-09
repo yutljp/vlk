@@ -230,6 +230,68 @@ pub fn cyclic_blocks(ir: &FunctionIr) -> rustc_hash::FxHashSet<usize> {
     cyclic
 }
 
+/// The loop each block belongs to, numbering the strongly connected parts of the
+/// graph; `None` for a block on no cycle.
+pub fn loop_components(successors: &[Vec<usize>]) -> Vec<Option<usize>> {
+    let count = successors.len();
+    // Kosaraju: finishing order on the graph, then the reversed graph.
+    let mut finished = Vec::with_capacity(count);
+    let mut visited = vec![false; count];
+    for root in 0..count {
+        if visited[root] {
+            continue;
+        }
+        visited[root] = true;
+        let mut stack = vec![(root, 0usize)];
+        while let Some((block, next)) = stack.last_mut() {
+            if let Some(successor) = successors[*block].get(*next).copied() {
+                *next += 1;
+                if !visited[successor] {
+                    visited[successor] = true;
+                    stack.push((successor, 0));
+                }
+            } else {
+                finished.push(*block);
+                stack.pop();
+            }
+        }
+    }
+    let mut reverse = vec![Vec::new(); count];
+    for (from, next) in successors.iter().enumerate() {
+        for to in next {
+            reverse[*to].push(from);
+        }
+    }
+    let mut component = vec![None; count];
+    let mut assigned = vec![false; count];
+    let mut number = 0;
+    for root in finished.into_iter().rev() {
+        if assigned[root] {
+            continue;
+        }
+        let mut members = vec![root];
+        assigned[root] = true;
+        component[root] = Some(number);
+        let mut pending = vec![root];
+        while let Some(block) = pending.pop() {
+            for from in &reverse[block] {
+                if !assigned[*from] {
+                    assigned[*from] = true;
+                    component[*from] = Some(number);
+                    members.push(*from);
+                    pending.push(*from);
+                }
+            }
+        }
+        let cyclic = members.len() > 1 || successors[root].contains(&root);
+        if !cyclic {
+            component[root] = None;
+        }
+        number += 1;
+    }
+    component
+}
+
 /// An unmodeled instruction or an indirect jump may read anything, so a block
 /// holding one keeps every definition and reads everything.
 pub fn opaque(block: &Block) -> bool {

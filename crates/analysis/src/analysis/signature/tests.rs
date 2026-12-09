@@ -1987,6 +1987,19 @@ fn a_parameter_handed_on_where_a_callee_takes_a_pointer_is_one() {
             (2, "uint64_t".to_owned())
         ]
     );
+    // A pointer handed on where the callee reads a C string points at
+    // characters; an integer does not become one.
+    super::hand_on_strings(&blocks, Isa::X86_64, &mut signature.params, &|target| {
+        if target == 0x1000 { 0b101 } else { 0 }
+    });
+    assert_eq!(
+        types(&signature),
+        vec![
+            (7, "char *".to_owned()),
+            (6, "void *".to_owned()),
+            (2, "uint64_t".to_owned())
+        ]
+    );
 }
 
 #[test]

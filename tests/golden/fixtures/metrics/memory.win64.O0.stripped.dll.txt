@@ -97,7 +97,7 @@ fn <unnamed> @ 0x180001050 (size 70)
 == 0x1800010a0 -
 -- decompile
 /* vlk pseudo-C: sub_1800010a0 @ 0x1800010a0 */
-int32_t sub_1800010a0(uint8_t *a0) {
+int32_t sub_1800010a0(const char *a0) {
     uint32_t i; /* [sp-c] */
 
     for (i = 0; a0[i] != 0; i++) {
@@ -105,7 +105,7 @@ int32_t sub_1800010a0(uint8_t *a0) {
     return i;
 }
 -- signature
-int32_t (uint8_t * a0)
+int32_t (const char * a0)
 -- references
 
 -- ir

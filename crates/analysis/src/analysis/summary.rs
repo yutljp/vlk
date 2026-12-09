@@ -892,6 +892,7 @@ fn merge(current: Summary, next: Summary) -> Summary {
             (a, b) => a.or(b),
         },
         pointers: current.pointers | next.pointers,
+        strings: current.strings | next.strings,
         inputs: match (current.inputs, next.inputs) {
             (Some(a), Some(b)) => Some(a.union(b)),
             (_, next) => next,
@@ -941,6 +942,7 @@ fn named(image: &Image, name: &str, imported: bool) -> Summary {
             .map(vlk_prototypes::prototypes::Prototype::floats),
         inputs: None,
         pointers: prototype.map_or(0, vlk_prototypes::prototypes::Prototype::pointers),
+        strings: 0,
         noreturn,
         stack: 0,
         stack_widths: [0; 16],
@@ -1119,6 +1121,20 @@ fn compute(
             },
             |_| 0,
         ),
+        strings: if runtime.is_some() {
+            0
+        } else {
+            convention
+                .arguments()
+                .iter()
+                .enumerate()
+                .filter(|(_, register)| {
+                    signature.params.iter().any(|param| {
+                        param.index == **register && signature::reads_string(&param.ty)
+                    })
+                })
+                .fold(0, |bits, (position, _)| bits | 1 << position)
+        },
         noreturn: named.noreturn
             || (!can_return(&blocks)
                 && !function

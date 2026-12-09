@@ -173,11 +173,11 @@ fn <unnamed> @ 0x2102c4 (size 12)
 == 0x2102d0 -
 -- decompile
 /* vlk pseudo-C: sub_2102d0 @ 0x2102d0 */
-int64_t sub_2102d0(uint8_t *a0) {
-    return __builtin_strlen((const char *)(uint64_t)(a0));
+int64_t sub_2102d0(const char *a0) {
+    return __builtin_strlen(a0);
 }
 -- signature
-int64_t (uint8_t * a0)
+int64_t (const char * a0)
 -- references
 
 -- ir

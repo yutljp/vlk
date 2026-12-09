@@ -47,24 +47,24 @@ fn report @ 0x14dc (size 42)
 == 0x1506 -
 -- decompile
 /* vlk pseudo-C: sub_1506 @ 0x1506 */
-int32_t sub_1506(uint8_t *a0, uint32_t a1) {
-    uint32_t v1 = *a0;
+int32_t sub_1506(const char *a0, uint32_t a1) {
+    uint32_t v1 = (uint8_t)*a0;
     if (v1 == 0) {
         return 0;
     }
     int32_t v3 = 0;
     uint32_t *v4 = (uint32_t *)g_26b8;
-    uint8_t *v5 = a0 + 0x1;
+    const char *v5 = a0 + 0x1;
     do {
         v3 += a1 * v1;
         *v4 = v3;
-        v1 = *v5;
+        v1 = (uint8_t)*v5;
         ++v5;
     } while (v1 != 0);
     return v3;
 }
 -- signature
-int32_t (uint8_t * a0, uint32_t a1)
+int32_t (const char * a0, uint32_t a1)
 -- references
 
 -- ir
@@ -148,13 +148,13 @@ fn <unnamed> @ 0x153c (size 16)
 == 0x154c copy
 -- decompile
 /* vlk pseudo-C: copy @ 0x154c */
-int32_t copy(void *dst, const char *s) {
+int32_t copy(char *dst, const char *s) {
     size_t len = strlen(s);
     memcpy(dst, s, len + 1);
     return sub_1506(dst, 1);
 }
 -- signature
-int32_t (void * a0, const char * a1)
+int32_t (char * a0, const char * a1)
 -- references
 
 -- ir

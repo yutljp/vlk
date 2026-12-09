@@ -128,6 +128,9 @@ pub struct Summary {
     pub inputs: Option<vlk_types::types::Registers>,
     /// The integer arguments it takes as pointers, one bit for each.
     pub pointers: u32,
+    /// The integer arguments it reads as C strings, one bit for each.
+    #[serde(default)]
+    pub strings: u32,
     /// How many 8-byte arguments it reads past the registers.
     pub stack: usize,
     /// How many bytes it reads of each of its first stack arguments, where

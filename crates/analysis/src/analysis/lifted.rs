@@ -539,6 +539,9 @@ pub(super) fn lift_function(program: &Program, function: &Function) -> Result<Li
             summary::summary(program, target).pointers
         });
     }
+    signature::hand_on_strings(&blocks, image.isa, &mut signature.params, &|target| {
+        summary::summary(program, target).strings
+    });
     // Read only now, the results are no arguments to the signature.
     if let Some(first) = stack_results.first() {
         let returned = match stack_results.as_slice() {

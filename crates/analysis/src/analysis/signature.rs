@@ -7,6 +7,7 @@ use vlk_types::types::{Access, CType, Convention, Param, Registers};
 
 mod paths;
 mod stack;
+mod strings;
 
 use stack::{StackFrame, stack_arguments};
 
@@ -813,6 +814,26 @@ fn parameter_types(
             crate::analysis::typing::settle_param(param, ty);
         }
     }
+    let text = strings::text(blocks, &origins, callees);
+    for param in params.iter_mut() {
+        if param.ty == CType::pointer_to(CType::int(1, false))
+            && text.strings.contains(&param.index)
+            && !text.wide.contains(&param.index)
+        {
+            let element = if text.written.contains(&param.index) {
+                "char"
+            } else {
+                "const char"
+            };
+            param.ty = CType::pointer_to(CType::Named(element.to_owned()));
+        } else if text.stored.contains(&param.index)
+            && let CType::Pointer(target) = &mut param.ty
+            && let CType::Named(name) = target.as_mut()
+            && let Some(mutable) = name.strip_prefix("const ")
+        {
+            *name = mutable.to_owned();
+        }
+    }
 
     signed_parameters(blocks, &origins)
 }
@@ -1446,8 +1467,53 @@ pub fn hand_on_pointers(
     params: &mut [Param],
     pointers: &dyn Fn(u64) -> u32,
 ) {
+    let handed = handed_on(blocks, isa, params, pointers);
+    for param in params {
+        if handed.contains(&param.index)
+            && param.ty.integer().is_some_and(|(bits, _)| bits == 64)
+            && !param.ty.is_pointer()
+        {
+            param.ty = CType::pointer_to(CType::Void);
+        }
+    }
+}
+
+/// A byte or untyped pointer argument handed on where a callee reads a C string
+/// points at characters; the callee may write through it.
+pub fn hand_on_strings(
+    blocks: &[Block],
+    isa: Isa,
+    params: &mut [Param],
+    strings: &dyn Fn(u64) -> u32,
+) {
+    let handed = handed_on(blocks, isa, params, strings);
+    for param in params {
+        if handed.contains(&param.index)
+            && (param.ty == CType::pointer_to(CType::int(1, false))
+                || param.ty == CType::pointer_to(CType::Void))
+        {
+            param.ty = CType::pointer_to(CType::Named("char".to_owned()));
+        }
+    }
+}
+
+/// Whether a type points at characters.
+pub fn reads_string(ty: &CType) -> bool {
+    matches!(ty, CType::Pointer(target)
+        if matches!(target.as_ref(), CType::Named(name)
+            if name.split_whitespace().filter(|word| *word != "const").eq(["char"])))
+}
+
+/// The arguments handed on at the positions `bits` gives for each callee.
+fn handed_on(
+    blocks: &[Block],
+    isa: Isa,
+    params: &[Param],
+    bits_of: &dyn Fn(u64) -> u32,
+) -> FxHashSet<u16> {
+    let mut handed = FxHashSet::default();
     if params.is_empty() {
-        return;
+        return handed;
     }
     let mut definitions: FxHashMap<u16, usize> = FxHashMap::default();
     for stmt in blocks.iter().flat_map(|block| &block.stmts) {
@@ -1479,7 +1545,6 @@ pub fn hand_on_pointers(
         origins.global = global;
         origins.slots = slots;
     }
-    let mut handed = FxHashSet::default();
     origins.walk(blocks, &mut |stmt, origin| {
         if stmt.has_declared_call() {
             return;
@@ -1493,7 +1558,7 @@ pub fn hand_on_pointers(
         else {
             return;
         };
-        let bits = pointers(*target);
+        let bits = bits_of(*target);
         if bits == 0 {
             return;
         }
@@ -1519,14 +1584,7 @@ pub fn hand_on_pointers(
             handed.extend(param);
         }
     });
-    for param in params {
-        if handed.contains(&param.index)
-            && param.ty.integer().is_some_and(|(bits, _)| bits == 64)
-            && !param.ty.is_pointer()
-        {
-            param.ty = CType::pointer_to(CType::Void);
-        }
-    }
+    handed
 }
 
 fn prototype_types(
@@ -1813,7 +1871,12 @@ fn copy_origin(expr: &Expr, origin: &FxHashMap<u16, u16>) -> Option<u16> {
 }
 
 fn base_origin(expr: &Expr, origin: &FxHashMap<u16, u16>) -> Option<u16> {
-    base_register(expr).and_then(|index| origin.get(&index).copied())
+    match expr {
+        Expr::Select { then, els, .. } => {
+            base_origin(then, origin).filter(|param| base_origin(els, origin) == Some(*param))
+        }
+        _ => base_register(expr).and_then(|index| origin.get(&index).copied()),
+    }
 }
 
 /// How an operation reads its arguments: as floats (`None`), or as lanes

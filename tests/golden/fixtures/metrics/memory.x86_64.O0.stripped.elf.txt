@@ -97,7 +97,7 @@ fn <unnamed> @ 0x2012d0 (size 73)
 == 0x201320 -
 -- decompile
 /* vlk pseudo-C: sub_201320 @ 0x201320 */
-int64_t sub_201320(uint8_t *a0) {
+int64_t sub_201320(const char *a0) {
     int64_t i; /* [sp-18] */
 
     for (i = 0; a0[i] != 0; i++) {
@@ -105,7 +105,7 @@ int64_t sub_201320(uint8_t *a0) {
     return i;
 }
 -- signature
-int64_t (uint8_t * a0)
+int64_t (const char * a0)
 -- references
 
 -- ir

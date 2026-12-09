@@ -175,7 +175,7 @@ impl<'a> Flow<'a> {
             }
         }
         let idom = vlk_analysis::ssa::dom::dominators(&successors).idom;
-        let component = components(&successors);
+        let component = vlk_ir::ir::cfg::loop_components(&successors);
         let mut reached = vec![false; count];
         let mut pending = vec![0];
         while let Some(at) = pending.pop() {
@@ -426,66 +426,6 @@ impl<'a> Flow<'a> {
         }
         Cause::Other
     }
-}
-
-fn components(successors: &[Vec<usize>]) -> Vec<Option<usize>> {
-    let count = successors.len();
-    // Kosaraju: finishing order on the graph, then the reversed graph.
-    let mut finished = Vec::with_capacity(count);
-    let mut visited = vec![false; count];
-    for root in 0..count {
-        if visited[root] {
-            continue;
-        }
-        visited[root] = true;
-        let mut stack = vec![(root, 0usize)];
-        while let Some((block, next)) = stack.last_mut() {
-            if let Some(successor) = successors[*block].get(*next).copied() {
-                *next += 1;
-                if !visited[successor] {
-                    visited[successor] = true;
-                    stack.push((successor, 0));
-                }
-            } else {
-                finished.push(*block);
-                stack.pop();
-            }
-        }
-    }
-    let mut reverse = vec![Vec::new(); count];
-    for (from, next) in successors.iter().enumerate() {
-        for to in next {
-            reverse[*to].push(from);
-        }
-    }
-    let mut component = vec![None; count];
-    let mut assigned = vec![false; count];
-    let mut number = 0;
-    for root in finished.into_iter().rev() {
-        if assigned[root] {
-            continue;
-        }
-        let mut members = vec![root];
-        assigned[root] = true;
-        component[root] = Some(number);
-        let mut pending = vec![root];
-        while let Some(block) = pending.pop() {
-            for from in &reverse[block] {
-                if !assigned[*from] {
-                    assigned[*from] = true;
-                    component[*from] = Some(number);
-                    members.push(*from);
-                    pending.push(*from);
-                }
-            }
-        }
-        let cyclic = members.len() > 1 || successors[root].contains(&root);
-        if !cyclic {
-            component[root] = None;
-        }
-        number += 1;
-    }
-    component
 }
 
 pub(crate) fn causes(ir: &FunctionIr, nodes: &[Node]) -> Vec<(Cause, u64)> {

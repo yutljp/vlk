@@ -409,30 +409,10 @@ fn record(
                 narrow_results: callees.narrow_results.iter().copied().collect(),
                 without_result_address: callees.without_result_address.iter().copied().collect(),
                 scratch_reads,
-                narrow_registers: match ir.isa {
-                    vlk_base::target::Isa::Arm32 => (0..16).collect(),
-                    vlk_base::target::Isa::I386 => (0..8).collect(),
-                    // The general registers, HI and LO; the stack pointer
-                    // is followed at full width.
-                    vlk_base::target::Isa::Mips32 => (0..=vlk_arch::arch::mips32::LO)
-                        .filter(|register| *register != sp)
-                        .collect(),
-                    // The general registers, lr and ctr; sp and r31, which
-                    // may hold a frame address, are followed at full width.
-                    vlk_base::target::Isa::PowerPc => (0..=vlk_arch::arch::powerpc::CTR)
-                        .filter(|register| {
-                            *register != sp && *register != vlk_arch::arch::powerpc::R31
-                        })
-                        .collect(),
-                    // The integer registers but sp and s0, which are followed
-                    // at full width.
-                    vlk_base::target::Isa::RiscV32 => (0..=vlk_arch::arch::riscv64::TP)
-                        .filter(|register| {
-                            *register != sp && *register != vlk_arch::arch::riscv64::S0
-                        })
-                        .collect(),
-                    _ => BTreeSet::new(),
-                },
+                narrow_registers: vlk_arch::arch::narrow_registers(ir.isa)
+                    .chain(vlk_arch::arch::word_registers(ir.isa))
+                    .filter(|register| !vlk_arch::arch::frame_registers(ir.isa).contains(register))
+                    .collect(),
                 entry_pairs: ir
                     .params
                     .iter()

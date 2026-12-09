@@ -411,6 +411,44 @@ pub fn narrow_registers(isa: Isa) -> std::ops::Range<u16> {
     }
 }
 
+/// The integer registers that a 32-bit instruction set keeps as 64-bit IR
+/// registers holding zero-extended 32-bit values, the frame registers aside.
+#[must_use]
+pub fn word_registers(isa: Isa) -> std::ops::RangeInclusive<u16> {
+    match isa {
+        Isa::Mips32 => 0..=mips32::LO,
+        Isa::RiscV32 => 0..=riscv64::TP,
+        Isa::PowerPc => 0..=powerpc::CTR,
+        #[expect(clippy::reversed_empty_ranges, reason = "no registers")]
+        Isa::X86_64
+        | Isa::I386
+        | Isa::AArch64
+        | Isa::Arm32
+        | Isa::RiscV64
+        | Isa::Mips64
+        | Isa::Unsupported => 1..=0,
+    }
+}
+
+/// The stack pointer and the register a compiler sets up as the frame
+/// pointer, which the stack analysis follows at full width where the other
+/// registers are word registers.
+#[must_use]
+pub fn frame_registers(isa: Isa) -> &'static [u16] {
+    match isa {
+        Isa::Mips32 => &[mips32::SP, mips32::FP],
+        Isa::RiscV32 => &[riscv64::SP, riscv64::S0],
+        Isa::PowerPc => &[powerpc::SP, powerpc::R31],
+        Isa::X86_64
+        | Isa::I386
+        | Isa::AArch64
+        | Isa::Arm32
+        | Isa::RiscV64
+        | Isa::Mips64
+        | Isa::Unsupported => &[],
+    }
+}
+
 /// The size of a pointer and an integer stack slot, in bytes.
 #[must_use]
 pub fn pointer_bytes(isa: Isa) -> u8 {

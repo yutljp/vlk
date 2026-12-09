@@ -164,8 +164,13 @@ impl<'a> Lifter<'a> {
     fn read(&self, register: u8) -> Expr {
         match slot(register) {
             None => Expr::constant(0),
-            Some(index @ (SP | FP)) => Expr::reg(index, 64),
-            Some(index) if self.wide => Expr::reg(index, 64),
+            Some(index)
+                if self.wide
+                    || vlk_arch::arch::frame_registers(vlk_base::target::Isa::Mips32)
+                        .contains(&index) =>
+            {
+                Expr::reg(index, 64)
+            }
             Some(index) => Expr::reg(index, 32),
         }
     }

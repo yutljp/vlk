@@ -172,7 +172,12 @@ impl<'a> Lifter<'a> {
     /// A register's value: 32 bits, but the whole of sp and r31.
     fn read(&self, register: u8) -> Expr {
         match slot(register) {
-            index @ (SP | R31) => Expr::reg(index, 64),
+            index
+                if vlk_arch::arch::frame_registers(vlk_base::target::Isa::PowerPc)
+                    .contains(&index) =>
+            {
+                Expr::reg(index, 64)
+            }
             index => Expr::reg(index, 32),
         }
     }

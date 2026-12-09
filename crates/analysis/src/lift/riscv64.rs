@@ -249,7 +249,13 @@ impl<'a> Lifter<'a> {
         match slot(register) {
             None => Expr::constant(0),
             Some(GP) if let Some(address) = self.image.global_pointer => Expr::constant(address),
-            Some(index) if self.narrow() && !matches!(index, SP | S0) => Expr::reg(index, 32),
+            Some(index)
+                if self.narrow()
+                    && !vlk_arch::arch::frame_registers(vlk_base::target::Isa::RiscV32)
+                        .contains(&index) =>
+            {
+                Expr::reg(index, 32)
+            }
             Some(index) => Expr::reg(index, 64),
         }
     }
@@ -281,7 +287,11 @@ impl<'a> Lifter<'a> {
 
     fn address(&self, base: u8, offset: i64) -> Expr {
         match slot(base) {
-            Some(index) if self.narrow() && !matches!(index, SP | S0) => {
+            Some(index)
+                if self.narrow()
+                    && !vlk_arch::arch::frame_registers(vlk_base::target::Isa::RiscV32)
+                        .contains(&index) =>
+            {
                 low_word(offset_by(self.read(base), offset))
             }
             _ => Expr::bin(BinOp::Add, self.read(base), Expr::constant(offset as u64)),

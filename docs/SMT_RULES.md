@@ -234,6 +234,11 @@ a time, the application is checked as a whole:
   any model does. One that does not is a guess, which may drop a candidate the proof needs; when a
   check that guessed ends unproved, it is made again taking no guesses, and only that check can
   report a counterexample.
+- A check the tenth of the limits leaves unproved asks each word-level query once more before
+  computing it, with the products and quotients by a constant made unknown functions as well, the
+  constant an argument, and a tenth of the query's limit. Only a proof is taken. It decides a
+  rewrite whose two sides compute the same product and differ in how an operand is found, such as a
+  value read from constant data against the value itself.
 - A query that word-level reasoning leaves undecided is asked again over integers, where linear
   operations keep their exact meaning modulo the width and other operations become unknown
   functions. This decides, for example, quotients recovered from a multiplication by a reciprocal

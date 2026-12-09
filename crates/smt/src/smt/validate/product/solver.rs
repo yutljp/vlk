@@ -44,6 +44,9 @@ pub(crate) struct Solver {
     /// dropped invariant candidates.
     pub(super) guessed: bool,
     guesses: FxHashMap<(Digest, Strategy, u64), Reply>,
+    /// Whether a query is first asked with every product and quotient
+    /// abstracted.
+    pub(super) wholly: bool,
 }
 
 const MISSES: usize = 8;
@@ -117,6 +120,7 @@ impl Solver {
             exact: false,
             guessed: false,
             guesses: FxHashMap::default(),
+            wholly: false,
         })
     }
 
@@ -134,6 +138,7 @@ impl Solver {
             self.exact = old.exact;
             self.guessed = old.guessed;
             self.guesses = std::mem::take(&mut old.guesses);
+            self.wholly = old.wholly;
         }
         lines
     }
@@ -240,6 +245,20 @@ impl Solver {
         {
             self.replies.insert(key, reply.clone());
             return reply;
+        }
+        if self.wholly
+            && strategy == Strategy::WordLevel
+            && let Some(wholly) = super::abstraction::abstracted_wholly(query)
+        {
+            let started = Instant::now();
+            let reply = self.answer(&wholly, rlimit / 10, strategy, &[]);
+            self.satisfied = None;
+            self.stats.queries[0] += 1;
+            self.stats.seconds[0] += started.elapsed().as_secs_f64();
+            if matches!(reply, Reply::Unsat) {
+                self.replies.insert(key, reply.clone());
+                return reply;
+            }
         }
         let started = Instant::now();
         let reply = self.answer(query, rlimit, strategy, names);

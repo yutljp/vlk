@@ -417,6 +417,7 @@ fn check_model(
     // with them mostly stays so with all; only an application left unproved gets the
     // whole limits.
     let tenth = strategies.map(|(strategy, limit)| (strategy, limit / 10));
+    solver.wholly = false;
     if product
         .equations(application, solver, &tenth, false)
         .failed
@@ -424,6 +425,7 @@ fn check_model(
     {
         return Verdict::Proved;
     }
+    solver.wholly = true;
     let quick = product.equations(application, solver, &strategies, false);
     if quick.failed.is_none() {
         return Verdict::Proved;

@@ -2927,6 +2927,52 @@ fn slow_computations_are_abstracted_alike() {
 }
 
 #[test]
+fn a_product_by_a_constant_is_abstracted_with_the_others_on_request() {
+    if !crate::smt::z3_available("product validation") {
+        return;
+    }
+    use super::abstraction::{abstracted, abstracted_wholly};
+    let mut solver = Solver::start().expect("z3 starts");
+    // One side multiplies by a value it proves constant, the other by the constant.
+    let folded = "(declare-const a0 (_ BitVec 64))\n(declare-const b0 (_ BitVec 64))\n\
+                  (assert (and (= b0 #x0000000000000007) (not (= (bvmul a0 b0) \
+                  (bvmul a0 #x0000000000000007)))))\n";
+    let partly = abstracted(folded).expect("an abstraction");
+    assert!(partly.contains("bvmul"), "{partly}");
+    assert!(matches!(
+        solver.answer(&partly, 5_000_000, Strategy::WordLevel, &[]),
+        Reply::Sat(_)
+    ));
+    let wholly = abstracted_wholly(folded).expect("an abstraction");
+    assert!(!wholly.contains("bvmul"), "{wholly}");
+    assert!(matches!(
+        solver.answer(&wholly, 5_000_000, Strategy::WordLevel, &[]),
+        Reply::Unsat
+    ));
+    // A product by a constant is not one of another constant.
+    let other = "(declare-const a0 (_ BitVec 64))\n\
+                 (assert (not (= (bvmul a0 #x0000000000000007) (bvmul a0 #x0000000000000009))))\n";
+    assert_eq!(abstracted(other), None);
+    let wholly = abstracted_wholly(other).expect("an abstraction");
+    assert!(matches!(
+        solver.answer(&wholly, 5_000_000, Strategy::WordLevel, &[]),
+        Reply::Sat(_)
+    ));
+    assert_eq!(
+        abstracted_wholly(
+            "(declare-const a0 (_ BitVec 64))\n(declare-const b0 (_ BitVec 64))\n\
+             (assert (not (= (bvmul a0 b0) (bvmul b0 a0))))\n"
+        ),
+        None
+    );
+    solver.wholly = true;
+    assert!(matches!(
+        solver.values(folded, 5_000_000, Strategy::WordLevel, &[]),
+        Reply::Unsat
+    ));
+}
+
+#[test]
 fn loads_read_the_constant_data_at_computed_addresses() {
     if !crate::smt::z3_available("product validation") {
         return;

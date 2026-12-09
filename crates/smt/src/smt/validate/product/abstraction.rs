@@ -39,11 +39,28 @@ struct Abstraction {
     scopes: RefCell<Vec<FxHashMap<String, Sort>>>,
     functions: FxHashMap<(String, Vec<u32>), (String, Sort)>,
     order: Vec<(String, Vec<u32>, Sort)>,
+    /// Whether products and quotients by a constant are abstracted too.
+    every: bool,
+    /// Whether one was.
+    by_constant: bool,
 }
 
 /// `query` with its slow computations abstracted, or none when it has none
 /// or a form the abstraction does not know.
 pub(super) fn abstracted(query: &str) -> Option<String> {
+    abstract_query(query, false)
+}
+
+/// `query` with every product and quotient abstracted, those by a constant
+/// too, the constant an argument of the unknown function: enough when two
+/// sides compute the same product and differ in how they come by an operand.
+/// Without the products left to compute, the proof is one of equal operands alone.
+/// None when the query has no product or quotient by a constant.
+pub(super) fn abstracted_wholly(query: &str) -> Option<String> {
+    abstract_query(query, true)
+}
+
+fn abstract_query(query: &str, every: bool) -> Option<String> {
     if !["(fp.", "(bvmul", "div ", "rem ", "(bvsmod"]
         .iter()
         .any(|operation| query.contains(operation))
@@ -51,7 +68,10 @@ pub(super) fn abstracted(query: &str) -> Option<String> {
         return None;
     }
     let commands = parse(query)?;
-    let mut abstraction = Abstraction::default();
+    let mut abstraction = Abstraction {
+        every,
+        ..Abstraction::default()
+    };
     let mut options = Vec::new();
     let mut rest = Vec::new();
     for command in &commands {
@@ -85,7 +105,7 @@ pub(super) fn abstracted(query: &str) -> Option<String> {
             _ => return None,
         }
     }
-    if abstraction.order.is_empty() {
+    if abstraction.order.is_empty() || (every && !abstraction.by_constant) {
         return None;
     }
     let mut text = options.join("\n");
@@ -166,21 +186,39 @@ fn nonlinear(term: &Sexp) -> bool {
     let Sexp::List(items) = term else {
         return false;
     };
-    let constant = |item: &Sexp| match item {
+    match operator(term) {
+        Some("bvmul") => items[1..].iter().filter(|item| !literal(item)).count() > 1,
+        Some("bvudiv" | "bvsdiv" | "bvurem" | "bvsrem" | "bvsmod") => {
+            items.get(2).is_some_and(|divisor| !literal(divisor))
+        }
+        _ => false,
+    }
+}
+
+fn literal(item: &Sexp) -> bool {
+    match item {
         Sexp::Atom(atom) => atom.starts_with('#'),
         Sexp::List(parts) => matches!(
             parts.as_slice(),
             [Sexp::Atom(underscore), Sexp::Atom(value), _]
                 if underscore == "_" && value.starts_with("bv")
         ),
-    };
-    match operator(term) {
-        Some("bvmul") => items[1..].iter().filter(|item| !constant(item)).count() > 1,
-        Some("bvudiv" | "bvsdiv" | "bvurem" | "bvsrem" | "bvsmod") => {
-            items.get(2).is_some_and(|divisor| !constant(divisor))
-        }
-        _ => false,
     }
+}
+
+/// A product or quotient of a non-constant by a constant.
+fn by_constant(term: &Sexp) -> bool {
+    let Sexp::List(items) = term else {
+        return false;
+    };
+    !nonlinear(term)
+        && match operator(term) {
+            Some("bvmul") => items[1..].iter().any(|item| !literal(item)),
+            Some("bvudiv" | "bvsdiv" | "bvurem" | "bvsrem" | "bvsmod") => {
+                items.get(1).is_some_and(|dividend| !literal(dividend))
+            }
+            _ => false,
+        }
 }
 
 fn floating(term: &Sexp) -> bool {
@@ -298,7 +336,8 @@ impl Abstraction {
         let Sexp::List(items) = term else {
             return Some(term.clone());
         };
-        if crossing(term) {
+        let wholly = self.every && by_constant(term);
+        if wholly || crossing(term) {
             let mut leaves = Vec::new();
             let form = self.form(term, &mut leaves)?;
             let widths = leaves
@@ -318,6 +357,7 @@ impl Abstraction {
                 self.order.push((name.clone(), widths, result));
                 name
             };
+            self.by_constant |= wholly;
             return Some(if leaves.is_empty() {
                 Sexp::Atom(name)
             } else {
@@ -369,8 +409,9 @@ impl Abstraction {
         let Sexp::List(items) = term else {
             return Some(term.clone());
         };
-        let converts =
-            nonlinear(term) || matches!(operator(term), Some("to_fp" | "to_fp_unsigned"));
+        let converts = nonlinear(term)
+            || (self.every && by_constant(term))
+            || matches!(operator(term), Some("to_fp" | "to_fp_unsigned"));
         let mut form = vec![items[0].clone()];
         for item in &items[1..] {
             let kept = match item {

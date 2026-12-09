@@ -208,7 +208,7 @@ pub(super) fn apply(known: &mut Facts, stmt: &Stmt, image: &Image, rules: &Rules
             known.forget_taken();
         }
         stmt => {
-            for register in vlk_ir::ir::visit::statement_registers(stmt).0 {
+            for register in vlk_ir::ir::visit::statement_writes(stmt) {
                 known.registers.remove(&register);
             }
         }

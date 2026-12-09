@@ -114,7 +114,7 @@ fn method(call: &Stmt, symbols: &Symbols, ir: &FunctionIr) -> Option<Method> {
 pub(super) fn prepare(ir: &mut FunctionIr, symbols: &Symbols) {
     let mut reads = FxHashMap::<u16, usize>::default();
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
-        for register in vlk_ir::ir::visit::statement_registers(stmt).1 {
+        for register in vlk_ir::ir::visit::statement_reads(stmt) {
             *reads.entry(register).or_default() += 1;
         }
     }
@@ -156,7 +156,7 @@ pub(super) fn prepare(ir: &mut FunctionIr, symbols: &Symbols) {
             if let Stmt::Call { through, .. } = &mut without_target {
                 *through = None;
             }
-            let arguments = vlk_ir::ir::visit::statement_registers(&without_target).1;
+            let arguments = vlk_ir::ir::visit::statement_reads(&without_target);
             let register = Expr::reg(dest.index, 64);
             let adjacent = match through {
                 value if *value == register => true,

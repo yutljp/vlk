@@ -410,9 +410,7 @@ fn drop_unread(nodes: &mut Vec<Node>, read: &rustc_hash::FxHashSet<u16>) {
             Node::Stmt(ret @ Stmt::Ret { .. }),
         ) = (&nodes[index], &nodes[index + 1])
             && dest.index >= vlk_ir::ir::VARIABLE_BASE
-            && !vlk_ir::ir::visit::statement_registers(ret)
-                .1
-                .contains(&dest.index)
+            && !vlk_ir::ir::visit::statement_reads(ret).contains(&dest.index)
         {
             nodes.remove(index);
             continue;

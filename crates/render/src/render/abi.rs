@@ -473,7 +473,7 @@ fn mark_direct_captures(rewritten: &FunctionIr, plan: &mut Plan) {
         .blocks
         .iter()
         .flat_map(|block| &block.stmts)
-        .flat_map(|stmt| vlk_ir::ir::visit::statement_registers(stmt).0)
+        .flat_map(vlk_ir::ir::visit::statement_writes)
         .collect();
     for capture in &mut plan.captures {
         if writes.contains(&capture.register) || capture.field.is_some() || capture.piece.bytes != 8

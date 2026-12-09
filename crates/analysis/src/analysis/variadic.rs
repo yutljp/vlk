@@ -75,7 +75,7 @@ pub fn register_saves(ir: &FunctionIr) -> Option<RegisterSaves> {
                 saved.push((*index, offset));
                 stores.push((block, position));
             }
-            written.extend(vlk_ir::ir::visit::statement_registers(stmt).0);
+            written.extend(vlk_ir::ir::visit::statement_writes(stmt));
         }
     }
     let offset_of = |register: u16| {
@@ -253,7 +253,7 @@ pub(crate) fn further_arguments_from(blocks: &[vlk_ir::ir::Block], convention: C
             Stmt::Call { .. } => break,
             _ => {}
         }
-        written.extend(vlk_ir::ir::visit::statement_registers(stmt).0);
+        written.extend(vlk_ir::ir::visit::statement_writes(stmt));
     }
     let Some(frame) = frame else {
         return 0;
@@ -263,7 +263,7 @@ pub(crate) fn further_arguments_from(blocks: &[vlk_ir::ir::Block], convention: C
     // there until the stack pointer moves.
     for block in &blocks[1..] {
         for stmt in &block.stmts {
-            if vlk_ir::ir::visit::statement_registers(stmt).0.contains(&sp) {
+            if vlk_ir::ir::visit::statement_writes(stmt).contains(&sp) {
                 break;
             }
             if let Stmt::Assign { value, .. } = stmt {

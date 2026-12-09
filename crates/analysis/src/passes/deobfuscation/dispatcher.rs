@@ -246,7 +246,7 @@ fn prove_transitions(
 ) -> Option<Transitions> {
     // Unknown state definitions anywhere in the function require the original CFG.
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
-        let (written, _) = vlk_ir::ir::visit::statement_registers(stmt);
+        let written = vlk_ir::ir::visit::statement_writes(stmt);
         if !written.contains(&state) {
             continue;
         }

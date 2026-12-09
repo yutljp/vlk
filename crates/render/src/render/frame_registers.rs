@@ -88,7 +88,7 @@ fn drop_unread_frame_addresses(ir: &mut FunctionIr, sp: u16) {
         return;
     }
     let read: FxHashSet<u16> = statements()
-        .flat_map(|stmt| vlk_ir::ir::visit::statement_registers(stmt).1)
+        .flat_map(vlk_ir::ir::visit::statement_reads)
         .collect();
     let unread = |register: u16| {
         vlk_ir::ir::is_temp(register)

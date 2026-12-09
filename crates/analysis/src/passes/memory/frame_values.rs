@@ -143,7 +143,7 @@ fn validated_accesses(ir: &FunctionIr) -> Option<FrameAccesses> {
                     accesses.push((offset, end, width));
                 }
             }
-            if vlk_ir::ir::visit::statement_registers(stmt).0.contains(&sp) {
+            if vlk_ir::ir::visit::statement_writes(stmt).contains(&sp) {
                 let Stmt::Assign { dest, value, .. } = stmt else {
                     return None;
                 };
@@ -648,7 +648,7 @@ fn invalidate(stmt: &Stmt, frame: i64, sp: u16, values: &mut Values) {
                         .is_some_and(|end| end <= 0)
                 });
             }
-            let writes = vlk_ir::ir::visit::statement_registers(stmt).0;
+            let writes = vlk_ir::ir::visit::statement_writes(stmt);
             values.retain(|(_, _, value)| {
                 let mut reads = FxHashSet::default();
                 vlk_ir::ir::visit::collect_reads(value, &mut reads);

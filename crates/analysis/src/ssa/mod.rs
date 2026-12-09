@@ -149,7 +149,7 @@ pub fn build(ir: &FunctionIr) -> Option<Ssa> {
     let mut defining: FxHashMap<u16, FxHashSet<usize>> = FxHashMap::default();
     for (block, contents) in ir.blocks.iter().enumerate() {
         for stmt in &contents.stmts {
-            for register in statement_registers(stmt).0 {
+            for register in vlk_ir::ir::visit::statement_writes(stmt) {
                 defining.entry(register).or_default().insert(block);
             }
         }
@@ -639,7 +639,7 @@ fn take_results_directly_unchecked(ir: &mut FunctionIr) {
             }) = block.stmts.get(next)
             {
                 let (dest, taken) = (*dest, *index);
-                let written = |stmt: &Stmt| statement_registers(stmt).0;
+                let written = |stmt: &Stmt| vlk_ir::ir::visit::statement_writes(stmt);
                 if !(variable(dest.index)
                     && dest.width == 64
                     && reads.get(&taken) == Some(&1)
@@ -649,7 +649,7 @@ fn take_results_directly_unchecked(ir: &mut FunctionIr) {
                         .any(|stmt| written(stmt).contains(&dest.index))
                     && !block.stmts[position + 1..next]
                         .iter()
-                        .any(|stmt| statement_registers(stmt).1.contains(&dest.index)))
+                        .any(|stmt| vlk_ir::ir::visit::statement_reads(stmt).contains(&dest.index)))
                 {
                     next += 1;
                     continue;

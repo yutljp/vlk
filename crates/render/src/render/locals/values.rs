@@ -73,7 +73,7 @@ fn walk(nodes: &mut Vec<Node>, ctx: &Ctx<'_>, once: &FxHashSet<u16>) -> bool {
             continue;
         };
         // Call arguments identify cached output bindings and must stay unchanged.
-        if !visit::statement_registers(consumer).1.contains(&dest.index)
+        if !visit::statement_reads(consumer).contains(&dest.index)
             || !matches!(
                 consumer,
                 Stmt::Assign { .. } | Stmt::Store { .. } | Stmt::Ret { .. }

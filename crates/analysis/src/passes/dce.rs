@@ -73,7 +73,7 @@ fn dce_unchecked(ir: &mut FunctionIr) {
             block
                 .stmts
                 .iter()
-                .flat_map(|stmt| statement_registers(stmt).1)
+                .flat_map(vlk_ir::ir::visit::statement_reads)
                 .collect()
         })
         .collect();

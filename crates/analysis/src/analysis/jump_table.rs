@@ -277,8 +277,7 @@ pub fn apply(blocks: &mut [Block], recovered: &[Recovered]) {
         let mut read = rustc_hash::FxHashSet::default();
         vlk_ir::ir::visit::collect_reads(&entry.index, &mut read);
         let overwritten = block.stmts.iter().any(|stmt| {
-            vlk_ir::ir::visit::statement_registers(stmt)
-                .0
+            vlk_ir::ir::visit::statement_writes(stmt)
                 .iter()
                 .any(|written| read.contains(written))
         });
@@ -347,7 +346,7 @@ fn register_holding_index(block: &Block, index: &Expr) -> Option<u16> {
     let mut found = None;
     for stmt in &block.stmts {
         let Stmt::Assign { dest, value, .. } = stmt else {
-            if !vlk_ir::ir::visit::statement_registers(stmt).0.is_empty() {
+            if !vlk_ir::ir::visit::statement_writes(stmt).is_empty() {
                 found = None;
             }
             continue;
@@ -459,7 +458,7 @@ fn held_after(block: &Block, mut held: Held, table: Option<&dyn Fn(u64) -> bool>
                 }
             }
             other => {
-                for register in vlk_ir::ir::visit::statement_registers(other).0 {
+                for register in vlk_ir::ir::visit::statement_writes(other) {
                     if table.is_some() {
                         write_out(&mut held, &local, register);
                     }
@@ -815,8 +814,7 @@ fn recognize(
         .chain(std::iter::once(block))
         .flat_map(|block| &block.stmts)
         .any(|stmt| {
-            vlk_ir::ir::visit::statement_registers(stmt)
-                .0
+            vlk_ir::ir::visit::statement_writes(stmt)
                 .iter()
                 .any(|written| read.contains(written))
         });

@@ -401,7 +401,7 @@ pub(super) fn machine_registers(
     let mut used = rustc_hash::FxHashSet::default();
     let mut written = rustc_hash::FxHashSet::default();
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
-        written.extend(vlk_ir::ir::visit::statement_registers(stmt).0);
+        written.extend(vlk_ir::ir::visit::statement_writes(stmt));
         for value in stmt.operands() {
             vlk_ir::ir::visit::expr_reads(value, &mut used);
         }

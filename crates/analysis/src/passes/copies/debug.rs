@@ -1,4 +1,4 @@
-use vlk_ir::ir::visit::{expr_reads, statement_registers};
+use vlk_ir::ir::visit::expr_reads;
 use vlk_ir::ir::{Expr, FunctionIr, Stmt, VARIABLE_BASE};
 
 /// Uses an integer stack variable in place of the register copied into it,
@@ -26,7 +26,7 @@ pub fn fold_stack_locals(ir: &mut FunctionIr) -> bool {
     }
     let mut definitions = rustc_hash::FxHashMap::<u16, usize>::default();
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
-        for register in statement_registers(stmt).0 {
+        for register in vlk_ir::ir::visit::statement_writes(stmt) {
             let count = definitions.entry(register).or_default();
             *count = count.saturating_add(1);
         }
@@ -131,7 +131,7 @@ pub fn fold_stack_locals(ir: &mut FunctionIr) -> bool {
                         valid = true;
                         continue;
                     }
-                    if statement_registers(stmt).1.contains(&dest.index) {
+                    if vlk_ir::ir::visit::statement_reads(stmt).contains(&dest.index) {
                         let mut replacement = stmt.clone();
                         if !valid
                             || !crate::passes::read_once::substitute(&mut replacement, dest, &load)
@@ -171,7 +171,7 @@ pub fn fold_stack_locals(ir: &mut FunctionIr) -> bool {
 }
 
 fn invalidates(stmt: &Stmt, register: u16, load: &Expr) -> bool {
-    statement_registers(stmt).0.contains(&register)
+    vlk_ir::ir::visit::statement_writes(stmt).contains(&register)
         || match stmt {
             Stmt::Store { addr, width, .. } => {
                 crate::passes::memory::split_offset(addr)

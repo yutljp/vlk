@@ -83,7 +83,7 @@ fn statement(
             held.insert(dest.index, *value);
         }
         other => {
-            for register in vlk_ir::ir::visit::statement_registers(other).0 {
+            for register in vlk_ir::ir::visit::statement_writes(other) {
                 held.remove(&register);
             }
         }

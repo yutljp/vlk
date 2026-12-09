@@ -78,7 +78,7 @@ fn components(functions: &[&mut FunctionIr], data_ranges: &[(u64, u64)]) -> Comp
                     Stmt::Call { outputs, .. } => {
                         outputs.iter().map(|output| output.dest.index).collect()
                     }
-                    _ => vlk_ir::ir::visit::statement_registers(stmt).0,
+                    _ => vlk_ir::ir::visit::statement_writes(stmt),
                 };
                 for register in defined {
                     *writes.entry(register).or_insert(0) += 1;

@@ -20,7 +20,7 @@ fn drop_dead_frame_stores_unchecked(ir: &mut FunctionIr) {
         .blocks
         .iter()
         .flat_map(|block| &block.stmts)
-        .any(|stmt| statement_registers(stmt).0.contains(&sp))
+        .any(|stmt| vlk_ir::ir::visit::statement_writes(stmt).contains(&sp))
     {
         None
     } else {
@@ -538,7 +538,7 @@ fn drop_alignment_pushes_unchecked(ir: &mut FunctionIr) {
                 && !arguments.contains(index)
                 && ir.convention.clobbered().contains(index)
                 && !written.contains(index));
-        written.extend(vlk_ir::ir::visit::statement_registers(&stmt).0);
+        written.extend(vlk_ir::ir::visit::statement_writes(&stmt));
         if !pushed {
             keep.push(stmt);
         }
@@ -560,7 +560,7 @@ fn saves_entry_value(ir: &FunctionIr, save: &Access) -> bool {
     let writes = |stmts: &[Stmt]| {
         stmts
             .iter()
-            .any(|stmt| statement_registers(stmt).0.contains(&save.register))
+            .any(|stmt| vlk_ir::ir::visit::statement_writes(stmt).contains(&save.register))
     };
     if writes(&ir.blocks[save.block].stmts[..save.position]) {
         return false;

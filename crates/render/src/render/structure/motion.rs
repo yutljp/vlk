@@ -195,8 +195,8 @@ pub(super) fn share_assignments(ir: &FunctionIr) -> Option<FunctionIr> {
             if !complete {
                 break;
             }
-            let (writes, _) = statement_registers(&stmt);
-            let (_, reads) = statement_registers(test);
+            let writes = vlk_ir::ir::visit::statement_writes(&stmt);
+            let reads = vlk_ir::ir::visit::statement_reads(test);
             if !writes.is_disjoint(&reads) {
                 break;
             }

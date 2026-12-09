@@ -33,8 +33,7 @@ pub(super) fn keep_registers_read_after_calls(blocks: &mut [vlk_ir::ir::Block]) 
             .collect()
     };
     let writes = |stmt: &Stmt| -> Registers {
-        vlk_ir::ir::visit::statement_registers(stmt)
-            .0
+        vlk_ir::ir::visit::statement_writes(stmt)
             .into_iter()
             .filter(|register| candidates.contains(*register))
             .collect()

@@ -4,7 +4,6 @@ use crate::passes::division::strip_and_mask;
 use crate::passes::division::unwrap_leaf;
 use vlk_ir::ir::visit::assignment;
 use vlk_ir::ir::visit::assignment_at;
-use vlk_ir::ir::visit::statement_registers;
 use vlk_ir::ir::{Expr, Stmt};
 
 /// True when every read of `reg` from `from` on is part of a remainder tail
@@ -12,7 +11,7 @@ use vlk_ir::ir::{Expr, Stmt};
 pub(crate) fn remainder_tail(stmts: &[Stmt], from: usize, reg: u16) -> bool {
     let mut unwound = false;
     for stmt in &stmts[from..] {
-        let (_, reads) = statement_registers(stmt);
+        let reads = vlk_ir::ir::visit::statement_reads(stmt);
         if !reads.contains(&reg) {
             continue;
         }

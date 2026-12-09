@@ -62,7 +62,7 @@ pub(super) fn offsets_frame_pointer(ir: &FunctionIr, sp: u16, frames: &[Option<i
             if matches!(stmt, Stmt::Call { .. } | Stmt::Unsupported { .. }) {
                 exceptional.extend(&pointers);
             }
-            for register in vlk_ir::ir::visit::statement_registers(stmt).0 {
+            for register in vlk_ir::ir::visit::statement_writes(stmt) {
                 pointers.remove(&register);
             }
             if assigned && let Stmt::Assign { dest, .. } = stmt {
@@ -119,7 +119,7 @@ pub(super) fn extend(
             let before = frame;
             frame = super::frame_after(stmt, frame, sp);
             let Stmt::Assign { dest, value, .. } = stmt else {
-                invalid.extend(vlk_ir::ir::visit::statement_registers(stmt).0);
+                invalid.extend(vlk_ir::ir::visit::statement_writes(stmt));
                 continue;
             };
             if dest.width != 64 || dest.index == sp {
@@ -206,7 +206,7 @@ pub(super) fn extents(ir: &FunctionIr, sp: u16) -> FxHashMap<i64, i64> {
             .blocks
             .iter()
             .flat_map(|block| &block.stmts)
-            .any(|stmt| vlk_ir::ir::visit::statement_registers(stmt).0.contains(&sp))
+            .any(|stmt| vlk_ir::ir::visit::statement_writes(stmt).contains(&sp))
     {
         return extents;
     }

@@ -20,7 +20,7 @@ pub(super) fn ranges(ir: &FunctionIr, entries: &[Option<Origins>], sp: u16) -> V
     }
     let mut definitions: FxHashMap<u16, usize> = FxHashMap::default();
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
-        for register in vlk_ir::ir::visit::statement_registers(stmt).0 {
+        for register in vlk_ir::ir::visit::statement_writes(stmt) {
             *definitions.entry(register).or_default() += 1;
         }
     }

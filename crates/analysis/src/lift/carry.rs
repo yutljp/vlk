@@ -485,8 +485,7 @@ pub(super) fn drop_unread_compare_operands(blocks: &mut [Block]) {
     let mut read = FxHashSet::default();
     for stmt in blocks.iter().flat_map(|block| &block.stmts) {
         read.extend(
-            vlk_ir::ir::visit::statement_registers(stmt)
-                .1
+            vlk_ir::ir::visit::statement_reads(stmt)
                 .into_iter()
                 .filter(|register| FLAG_OPERANDS.contains(register)),
         );

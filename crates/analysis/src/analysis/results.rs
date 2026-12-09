@@ -140,7 +140,7 @@ fn set_before_returning(blocks: &[Block], results: &[u16], taken: usize) -> usiz
                 written[index] = all;
                 continue;
             }
-            let registers = vlk_ir::ir::visit::statement_registers(stmt).0;
+            let registers = vlk_ir::ir::visit::statement_writes(stmt);
             for (position, register) in results.iter().enumerate() {
                 if registers.contains(register) {
                     written[index] |= 1 << position;
@@ -325,7 +325,7 @@ impl ResultReads<'_> {
                 {
                     read.remove(&dest.index);
                 }
-                let written = vlk_ir::ir::visit::statement_registers(stmt).0;
+                let written = vlk_ir::ir::visit::statement_writes(stmt);
                 for (position, register) in self.results.iter().enumerate() {
                     if pending & (1 << position) == 0 {
                         continue;
@@ -500,10 +500,7 @@ pub(crate) fn returns_unset(blocks: &[Block], convention: vlk_types::types::Conv
             if let Stmt::Ret { .. } = stmt {
                 return true;
             }
-            if vlk_ir::ir::visit::statement_registers(stmt)
-                .0
-                .contains(&RETURN)
-            {
+            if vlk_ir::ir::visit::statement_writes(stmt).contains(&RETURN) {
                 still = false;
                 break;
             }

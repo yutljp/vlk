@@ -497,7 +497,7 @@ fn collect(program: &Program) -> FxHashMap<u64, CallEvidence> {
                         for operand in other.operands() {
                             state.eval(operand, &mut results);
                         }
-                        for register in vlk_ir::ir::visit::statement_registers(other).0 {
+                        for register in vlk_ir::ir::visit::statement_writes(other) {
                             state.registers.remove(&register);
                         }
                     }

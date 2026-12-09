@@ -357,7 +357,7 @@ fn copies(ir: &FunctionIr, base: u16) -> Vec<u16> {
             } if dest.width == 64 => Some(*index),
             _ => None,
         };
-        for register in vlk_ir::ir::visit::statement_registers(stmt).0 {
+        for register in vlk_ir::ir::visit::statement_writes(stmt) {
             definitions.entry(register).or_default().push(source);
         }
     }
@@ -838,7 +838,7 @@ fn holders(ir: &FunctionIr, param: u16, direct: bool) -> PointerSources<'_> {
                 .or_default()
                 .push((dest.width == 64).then_some(value)),
             other => {
-                for register in vlk_ir::ir::visit::statement_registers(other).0 {
+                for register in vlk_ir::ir::visit::statement_writes(other) {
                     values.entry(register).or_default().push(None);
                 }
             }
@@ -1008,7 +1008,7 @@ fn inline_indexes(ir: &FunctionIr, param: u16, direct: bool) -> Option<Vec<vlk_i
     let mut writes: FxHashMap<u16, usize> = FxHashMap::default();
     let mut assigns: FxHashMap<u16, usize> = FxHashMap::default();
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
-        for register in vlk_ir::ir::visit::statement_registers(stmt).0 {
+        for register in vlk_ir::ir::visit::statement_writes(stmt) {
             *writes.entry(register).or_default() += 1;
         }
         if let Stmt::Assign { dest, .. } = stmt {
@@ -1040,8 +1040,7 @@ fn inline_indexes(ir: &FunctionIr, param: u16, direct: bool) -> Option<Vec<vlk_i
         let memory = vlk_ir::ir::visit::reads_memory(index);
         if at == block && used > position {
             return blocks[at].stmts[position + 1..used].iter().all(|stmt| {
-                vlk_ir::ir::visit::statement_registers(stmt)
-                    .0
+                vlk_ir::ir::visit::statement_writes(stmt)
                     .iter()
                     .all(|register| !reads.contains(register))
                     && !(memory

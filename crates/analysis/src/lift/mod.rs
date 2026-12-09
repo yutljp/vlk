@@ -530,7 +530,7 @@ fn drop_stack_probes(blocks: &mut [Block], image: &Image) {
                     }
                 }
             }
-            for register in vlk_ir::ir::visit::statement_registers(stmt).0 {
+            for register in vlk_ir::ir::visit::statement_writes(stmt) {
                 slots.remove(&register);
                 addresses.remove(&register);
             }

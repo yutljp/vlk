@@ -407,10 +407,7 @@ fn fixture_variables_keep_unrelated_webs_separate() {
                 )
                 .unwrap();
                 for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
-                    if vlk::ir::visit::statement_registers(stmt)
-                        .0
-                        .contains(&variable)
-                    {
+                    if vlk::ir::visit::statement_writes(stmt).contains(&variable) {
                         writeln!(details, "  {stmt:?}").unwrap();
                     }
                 }

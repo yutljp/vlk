@@ -135,7 +135,7 @@ fn read(stmts: &[Stmt], at: usize, expr: &Expr, budget: &mut usize) -> Option<Va
         Expr::Const(value) => Some(constant(*value)),
         Expr::Reg { index, width } => {
             for before in (0..at).rev() {
-                let (writes, _) = vlk_ir::ir::visit::statement_registers(&stmts[before]);
+                let writes = vlk_ir::ir::visit::statement_writes(&stmts[before]);
                 if !writes.contains(index) {
                     continue;
                 }

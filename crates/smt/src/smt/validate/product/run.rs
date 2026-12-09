@@ -1172,7 +1172,7 @@ pub(super) fn left_on_entry(blocks: &[vlk_ir::ir::Block]) -> Vec<BTreeSet<u16>> 
         let mut targets = Vec::new();
         let mut ended = false;
         for stmt in &blocks[position].stmts {
-            for register in vlk_ir::ir::visit::statement_registers(stmt).0 {
+            for register in vlk_ir::ir::visit::statement_writes(stmt) {
                 left.remove(&register);
             }
             if matches!(stmt, Stmt::Call { .. }) {

@@ -88,7 +88,7 @@ fn inline_local_copies_unchecked(ir: &mut FunctionIr) {
                     reads += count_register_reads(stmt, dest);
                     use_at = Some(position);
                 }
-                let written = statement_registers(stmt).0;
+                let written = vlk_ir::ir::visit::statement_writes(stmt);
                 if written.contains(&dest) {
                     redefined = true;
                     break;
@@ -310,7 +310,7 @@ fn block_reads(ir: &FunctionIr) -> Vec<rustc_hash::FxHashSet<u16>> {
             block
                 .stmts
                 .iter()
-                .flat_map(|stmt| statement_registers(stmt).1)
+                .flat_map(vlk_ir::ir::visit::statement_reads)
                 .collect()
         })
         .collect()
@@ -364,7 +364,7 @@ pub fn left_by_call(stmts: &[Stmt], register: u16) -> bool {
     stmts
         .iter()
         .rev()
-        .find(|stmt| statement_registers(stmt).0.contains(&register))
+        .find(|stmt| vlk_ir::ir::visit::statement_writes(stmt).contains(&register))
         .is_some_and(|stmt| matches!(stmt, Stmt::Call { .. }))
 }
 
@@ -445,7 +445,7 @@ fn copy_propagate_block(
             .stmts
             .iter()
             .skip(index + 1)
-            .any(|stmt| statement_registers(stmt).0.contains(&dest));
+            .any(|stmt| vlk_ir::ir::visit::statement_writes(stmt).contains(&dest));
         if outer_reads.contains(&dest) && !redefined {
             index += 1;
             continue;
@@ -515,7 +515,9 @@ fn copy_propagate_block(
             None => false,
         };
         let mut other_reads = block.stmts.iter().enumerate().any(|(position, stmt)| {
-            position != consumer && position != index && statement_registers(stmt).1.contains(&dest)
+            position != consumer
+                && position != index
+                && vlk_ir::ir::visit::statement_reads(stmt).contains(&dest)
         });
         if other_reads && !rewrites_dest {
             let mut escapes = false;

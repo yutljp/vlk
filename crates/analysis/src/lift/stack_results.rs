@@ -111,7 +111,7 @@ pub(super) fn take_stack_results(blocks: &mut [Block], image: &Image, summaries:
                 for operand in stmt.operands_mut() {
                     take_result_reads(operand, sp, delta, &fields, &held, &open, &mut needed);
                 }
-                let written = vlk_ir::ir::visit::statement_registers(stmt).0;
+                let written = vlk_ir::ir::visit::statement_writes(stmt);
                 moved = stack_moved(stmt, sp, delta);
                 for (position, field) in fields.iter().enumerate() {
                     if written.contains(&field.2) {
@@ -228,7 +228,7 @@ fn stack_moved(stmt: &Stmt, sp: u16, delta: u64) -> Option<u64> {
             _ => None,
         };
     }
-    (!vlk_ir::ir::visit::statement_registers(stmt).0.contains(&sp)).then_some(delta)
+    (!vlk_ir::ir::visit::statement_writes(stmt).contains(&sp)).then_some(delta)
 }
 
 fn ends_unknown(blocks: &[Block], index: usize) -> bool {

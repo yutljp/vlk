@@ -266,7 +266,7 @@ impl CallerFrame {
                 written[byte / 8] |= 1 << (byte % 8);
             }
         }
-        for register in vlk_ir::ir::visit::statement_registers(stmt).0 {
+        for register in vlk_ir::ir::visit::statement_writes(stmt) {
             held.remove(&register);
             if self.tracked(register) {
                 frame.remove(&register);
@@ -426,8 +426,7 @@ impl CallerFrame {
                 }
                 Stmt::Call { .. } if self.go_assembly && effects => {
                     uses.handed.extend(
-                        vlk_ir::ir::visit::statement_registers(stmt)
-                            .1
+                        vlk_ir::ir::visit::statement_reads(stmt)
                             .iter()
                             .filter_map(|register| frame.get(register))
                             .filter(|at| **at >= self.start)

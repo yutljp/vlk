@@ -51,8 +51,8 @@ fn forward_stored_values_unchecked(ir: &mut FunctionIr) {
                 pending.clear();
                 continue;
             }
-            let call_writes =
-                matches!(stmt, Stmt::Call { .. }).then(|| statement_registers(stmt).0);
+            let call_writes = matches!(stmt, Stmt::Call { .. })
+                .then(|| vlk_ir::ir::visit::statement_writes(stmt));
             match stmt {
                 Stmt::Store {
                     addr, value, width, ..
@@ -233,7 +233,7 @@ pub(crate) fn fixed_private_frame_blocks(blocks: &[vlk_ir::ir::Block], sp: u16) 
         && !blocks
             .iter()
             .flat_map(|block| &block.stmts)
-            .any(|stmt| statement_registers(stmt).0.contains(&sp))
+            .any(|stmt| vlk_ir::ir::visit::statement_writes(stmt).contains(&sp))
 }
 
 pub fn private_address(addr: &Expr, width: u8, sp: u16) -> bool {
@@ -486,7 +486,7 @@ fn fuse_block(
             if block.stmts[probe].has_deferred_call_memory()
                 || memory_ordering_barrier(&block.stmts[probe])
                     && (!crosses_atomic(&load, sp, private_frame)
-                        || !statement_registers(&block.stmts[probe]).0.is_empty())
+                        || !vlk_ir::ir::visit::statement_writes(&block.stmts[probe]).is_empty())
             {
                 clean = false;
                 break;
@@ -541,7 +541,7 @@ fn fuse_block(
                 || memory_ordering_barrier(&block.stmts[probe])
                     && (!crosses_atomic(&load, sp, private_frame)
                         || !crosses_atomic(&rhs, sp, private_frame)
-                        || !statement_registers(&block.stmts[probe]).0.is_empty())
+                        || !vlk_ir::ir::visit::statement_writes(&block.stmts[probe]).is_empty())
             {
                 blocked = true;
                 break;
@@ -672,7 +672,7 @@ fn store_back(
     for (probe, stmt) in probe_statements {
         if stmt.has_deferred_call_memory()
             || memory_ordering_barrier(stmt)
-                && (!crosses || !statement_registers(stmt).0.is_empty())
+                && (!crosses || !vlk_ir::ir::visit::statement_writes(stmt).is_empty())
         {
             return None;
         }
@@ -695,8 +695,7 @@ fn store_back(
 }
 
 fn fusion_barrier(stmt: &Stmt, sources: &rustc_hash::FxHashSet<u16>) -> bool {
-    if statement_registers(stmt)
-        .0
+    if vlk_ir::ir::visit::statement_writes(stmt)
         .iter()
         .any(|register| sources.contains(register))
     {
@@ -794,7 +793,7 @@ fn forward_spilled_variables_unchecked(ir: &mut FunctionIr) {
             if stmts
                 .stmts
                 .iter()
-                .any(|stmt| statement_registers(stmt).1.contains(&sp))
+                .any(|stmt| vlk_ir::ir::visit::statement_reads(stmt).contains(&sp))
             {
                 return;
             }
@@ -850,7 +849,7 @@ fn forward_spilled_variables_unchecked(ir: &mut FunctionIr) {
                     if go && args.is_none() {
                         unknown.push((block, position));
                     }
-                    for written in statement_registers(stmt).0 {
+                    for written in vlk_ir::ir::visit::statement_writes(stmt) {
                         definitions
                             .entry(written)
                             .or_default()

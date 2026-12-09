@@ -181,7 +181,7 @@ pub(crate) fn fold_table_slots(
             } => constant(set, known).map(|value| (dest.index, value)),
             _ => None,
         };
-        for register in vlk_ir::ir::visit::statement_registers(stmt).0 {
+        for register in vlk_ir::ir::visit::statement_writes(stmt) {
             known.remove(&register);
         }
         known.extend(set);

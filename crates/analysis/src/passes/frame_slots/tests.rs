@@ -175,11 +175,10 @@ fn locals_addressed_through_the_frame_pointer_settle() {
 
     settle(&mut ir);
 
-    let reads_rbp = ir.blocks[0].stmts.iter().any(|stmt| {
-        vlk_ir::ir::visit::statement_registers(stmt)
-            .1
-            .contains(&RBP)
-    });
+    let reads_rbp = ir.blocks[0]
+        .stmts
+        .iter()
+        .any(|stmt| vlk_ir::ir::visit::statement_reads(stmt).contains(&RBP));
     assert!(!reads_rbp, "{}", ir.render());
 }
 
@@ -260,11 +259,10 @@ fn a_landing_pad_reads_its_call_sites_frame_through_the_frame_pointer() {
 
     settle(&mut ir);
 
-    let reads_rbp = ir.blocks[1].stmts.iter().any(|stmt| {
-        vlk_ir::ir::visit::statement_registers(stmt)
-            .1
-            .contains(&RBP)
-    });
+    let reads_rbp = ir.blocks[1]
+        .stmts
+        .iter()
+        .any(|stmt| vlk_ir::ir::visit::statement_reads(stmt).contains(&RBP));
     assert!(!reads_rbp, "{}", ir.render());
 }
 #[test]
@@ -441,10 +439,9 @@ fn code_after_a_landing_pad_reads_the_frame_through_the_frame_pointer() {
 
     settle(&mut ir);
 
-    let reads_rbp = ir.blocks[2].stmts.iter().any(|stmt| {
-        vlk_ir::ir::visit::statement_registers(stmt)
-            .1
-            .contains(&RBP)
-    });
+    let reads_rbp = ir.blocks[2]
+        .stmts
+        .iter()
+        .any(|stmt| vlk_ir::ir::visit::statement_reads(stmt).contains(&RBP));
     assert!(!reads_rbp, "{}", ir.render());
 }

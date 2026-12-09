@@ -38,7 +38,7 @@ pub(super) fn receive_exceptions(
         ];
         for stmt in &mut block.stmts {
             vlk_ir::ir::visit::replace_reads(stmt, &received);
-            let written = vlk_ir::ir::visit::statement_registers(stmt).0;
+            let written = vlk_ir::ir::visit::statement_writes(stmt);
             received.retain(|(register, _)| !written.contains(register));
             if received.is_empty() {
                 break;

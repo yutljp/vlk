@@ -1331,7 +1331,7 @@ fn inherited_call_arguments(
             reads(operand, &mut read);
         }
         set.retain(|register| !read.contains(register));
-        set.extend(vlk_ir::ir::visit::statement_registers(earlier).0);
+        set.extend(vlk_ir::ir::visit::statement_writes(earlier));
     }
     if let Some(through) = through {
         let mut read = FxHashSet::default();

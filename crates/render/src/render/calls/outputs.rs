@@ -471,7 +471,7 @@ pub(in crate::render) fn render(call: &Stmt, ctx: &Ctx<'_>) -> String {
     {
         return render_assignment(output, scalar_text, &scalar_type, ctx);
     }
-    let (_, mut reads) = vlk_ir::ir::visit::statement_registers(call);
+    let mut reads = vlk_ir::ir::visit::statement_reads(call);
     reads.extend(
         call.call_outputs()
             .iter()

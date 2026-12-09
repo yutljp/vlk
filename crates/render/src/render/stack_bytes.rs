@@ -356,7 +356,7 @@ pub(super) fn transfer(stmt: &Stmt, state: &mut Origins) {
         Stmt::Assign { value, .. } if contains_origin(value, state) => Some(None),
         _ => None,
     };
-    for register in vlk_ir::ir::visit::statement_registers(stmt).0 {
+    for register in vlk_ir::ir::visit::statement_writes(stmt) {
         if let Some(origin) = state.get_mut(&register) {
             *origin = None;
         }

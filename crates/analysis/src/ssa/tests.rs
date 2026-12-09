@@ -1423,7 +1423,7 @@ fn declared_inputs_are_strong_roots_without_new_operands() {
     assert_eq!(call.declared_call_reads(), &[31, 38]);
     assert!(call.operands().is_empty());
     assert!(!call.unnamed_call_reads().contains(&38));
-    let (_, reads) = vlk_ir::ir::visit::statement_registers(&call);
+    let reads = vlk_ir::ir::visit::statement_reads(&call);
     assert!(reads.contains(&31) && reads.contains(&38));
     let ir = FunctionIr::single_block(
         Isa::AArch64,

@@ -169,7 +169,7 @@ impl Calls {
             }
             Stmt::Call { .. } => self.loaded.clear(),
             stmt => {
-                for register in vlk_ir::ir::visit::statement_registers(stmt).0 {
+                for register in vlk_ir::ir::visit::statement_writes(stmt) {
                     self.loaded.remove(&register);
                 }
             }

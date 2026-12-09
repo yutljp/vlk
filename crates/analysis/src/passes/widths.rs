@@ -46,7 +46,7 @@ fn register_writes(blocks: &[Block], narrow_return: NarrowReturn<'_>) -> FxHashM
                     let narrow_call =
                         !stmt.has_declared_call() && target.is_some_and(narrow_return);
                     let returned = stmt.primary_call_output().map(|output| output.dest.index);
-                    for written in vlk_ir::ir::visit::statement_registers(stmt).0 {
+                    for written in vlk_ir::ir::visit::statement_writes(stmt) {
                         narrow.remove(&written);
                         let width = if narrow_call && Some(written) == returned {
                             32
@@ -57,7 +57,7 @@ fn register_writes(blocks: &[Block], narrow_return: NarrowReturn<'_>) -> FxHashM
                     }
                 }
                 _ => {
-                    for written in vlk_ir::ir::visit::statement_registers(stmt).0 {
+                    for written in vlk_ir::ir::visit::statement_writes(stmt) {
                         narrow.remove(&written);
                         writes.entry(written).or_default().push(64);
                     }
@@ -421,10 +421,10 @@ pub fn narrow_extended_words(ir: &mut FunctionIr) -> rustc_hash::FxHashSet<u16> 
             | Stmt::BrIndirect { .. }
             | Stmt::Switch { .. } => {}
             Stmt::Call { .. } => {
-                excluded.extend(vlk_ir::ir::visit::statement_registers(stmt).0);
+                excluded.extend(vlk_ir::ir::visit::statement_writes(stmt));
             }
             other => {
-                excluded.extend(vlk_ir::ir::visit::statement_registers(other).0);
+                excluded.extend(vlk_ir::ir::visit::statement_writes(other));
                 for value in other.operands() {
                     vlk_ir::ir::visit::expr_reads(value, &mut excluded);
                 }

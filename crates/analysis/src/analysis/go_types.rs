@@ -88,7 +88,7 @@ pub(super) fn apply(ir: &mut FunctionIr, image: &Image) {
     // throughout the function, including across branches and loops.
     let mut writes = FxHashMap::<u16, usize>::default();
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
-        for index in vlk_ir::ir::visit::statement_registers(stmt).0 {
+        for index in vlk_ir::ir::visit::statement_writes(stmt) {
             *writes.entry(index).or_default() += 1;
         }
     }

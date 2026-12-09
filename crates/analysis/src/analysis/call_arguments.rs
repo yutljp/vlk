@@ -90,7 +90,7 @@ fn constants_left(blocks: &[Block]) -> Vec<Constants> {
         .map(|block| {
             let mut constants = Constants::default();
             for stmt in &block.stmts {
-                for register in vlk_ir::ir::visit::statement_registers(stmt).0 {
+                for register in vlk_ir::ir::visit::statement_writes(stmt) {
                     constants.remove(&register);
                 }
                 if let Stmt::Assign {
@@ -166,7 +166,7 @@ pub(super) fn set_up_arguments(
         let mut constants = Constants::default();
         let mut touched: FxHashSet<u16> = FxHashSet::default();
         for stmt in &mut block.stmts {
-            touched.extend(vlk_ir::ir::visit::statement_registers(stmt).0);
+            touched.extend(vlk_ir::ir::visit::statement_writes(stmt));
             let assigned = match stmt {
                 Stmt::Assign {
                     dest,
@@ -176,7 +176,7 @@ pub(super) fn set_up_arguments(
                 _ => None,
             };
             if !matches!(stmt, Stmt::Call { .. }) {
-                for register in vlk_ir::ir::visit::statement_registers(stmt).0 {
+                for register in vlk_ir::ir::visit::statement_writes(stmt) {
                     constants.remove(&register);
                 }
                 constants.extend(assigned);
@@ -202,7 +202,7 @@ pub(super) fn set_up_arguments(
                 for read in reads {
                     written.remove(&read);
                 }
-                written.extend(vlk_ir::ir::visit::statement_registers(stmt).0);
+                written.extend(vlk_ir::ir::visit::statement_writes(stmt));
                 continue;
             };
             if let Some(through) = through {

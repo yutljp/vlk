@@ -41,7 +41,7 @@ pub(super) fn normalize(ir: &mut FunctionIr, phases: &[(u16, u64)]) -> Vec<u16> 
                 && demanded.get(register).copied().unwrap_or(0) == 0
                 && !ir.params.iter().any(|param| param.index == *register)
                 && ir.blocks.iter().flat_map(|block| &block.stmts).all(|stmt| {
-                    let writes = vlk_ir::ir::visit::statement_registers(stmt).0;
+                    let writes = vlk_ir::ir::visit::statement_writes(stmt);
                     (!writes.contains(register)
                         || matches!(stmt, Stmt::Assign { dest, .. } if dest.index == *register && dest.width == 64))
                         && stmt.operands().into_iter().all(|value| whole(value, *register))

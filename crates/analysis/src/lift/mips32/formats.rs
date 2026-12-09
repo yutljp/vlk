@@ -90,13 +90,7 @@ fn left_in(stmts: &[Stmt], register: u16) -> Option<u32> {
             value: Expr::Const(value),
             ..
         } if dest.index == register => u32::try_from(*value).ok(),
-        other
-            if vlk_ir::ir::visit::statement_registers(other)
-                .0
-                .contains(&register) =>
-        {
-            None
-        }
+        other if vlk_ir::ir::visit::statement_writes(other).contains(&register) => None,
         _ => held,
     })
 }
@@ -142,11 +136,9 @@ pub(in crate::lift) fn split_shared_calls(
         });
         let Some((at, register)) = call.filter(|(at, register)| {
             ends && shared.stmts.len() <= COPIED
-                && !shared.stmts[..*at].iter().any(|stmt| {
-                    vlk_ir::ir::visit::statement_registers(stmt)
-                        .0
-                        .contains(register)
-                })
+                && !shared.stmts[..*at]
+                    .iter()
+                    .any(|stmt| vlk_ir::ir::visit::statement_writes(stmt).contains(register))
         }) else {
             index += 1;
             continue;

@@ -225,7 +225,7 @@ impl Outputs {
     pub(super) fn find_selector_slots(&mut self, ir: &FunctionIr) {
         let mut writes = FxHashMap::<u16, usize>::default();
         for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
-            for register in vlk_ir::ir::visit::statement_registers(stmt).0 {
+            for register in vlk_ir::ir::visit::statement_writes(stmt) {
                 *writes.entry(register).or_default() += 1;
             }
             if let Stmt::Assign {

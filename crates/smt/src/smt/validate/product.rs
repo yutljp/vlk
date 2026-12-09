@@ -92,7 +92,7 @@ pub(crate) fn stack_offsets(blocks: &[Block], sp: u16) -> Option<Vec<Vec<Option<
                         _ => return None,
                     };
                 }
-                _ if vlk_ir::ir::visit::statement_registers(stmt).0.contains(&sp) => {
+                _ if vlk_ir::ir::visit::statement_writes(stmt).contains(&sp) => {
                     return None;
                 }
                 Stmt::Brif { target, .. } => targets.push((*target, offset)),

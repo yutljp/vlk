@@ -60,11 +60,7 @@ fn receiver_type<'ir>(ir: &'ir FunctionIr, receiver: &Expr, depth: usize) -> Opt
                 .blocks
                 .iter()
                 .flat_map(|block| &block.stmts)
-                .filter(|stmt| {
-                    vlk_ir::ir::visit::statement_registers(stmt)
-                        .0
-                        .contains(index)
-                });
+                .filter(|stmt| vlk_ir::ir::visit::statement_writes(stmt).contains(index));
             let Some(Stmt::Assign { value, .. }) = assignments.next() else {
                 return None;
             };
@@ -149,7 +145,7 @@ pub(super) fn prepare(ir: &mut FunctionIr, symbols: &super::Symbols) {
     let width = vlk_arch::arch::pointer_bytes(ir.isa);
     let mut reads = FxHashMap::<u16, usize>::default();
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
-        for register in vlk_ir::ir::visit::statement_registers(stmt).1 {
+        for register in vlk_ir::ir::visit::statement_reads(stmt) {
             *reads.entry(register).or_default() += 1;
         }
     }

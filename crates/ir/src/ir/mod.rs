@@ -1256,7 +1256,7 @@ mod tests {
             dest.index = super::VARIABLE_BASE;
         }
         assert_eq!(call.call_outputs()[0].register, 2);
-        let (written, _) = super::visit::statement_registers(&call);
+        let written = super::visit::statement_writes(&call);
         assert_eq!(written, [super::VARIABLE_BASE].into_iter().collect());
     }
 

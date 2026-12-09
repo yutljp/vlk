@@ -111,7 +111,7 @@ impl Frame {
             let mut ended = false;
             for (number, stmt) in blocks[position].stmts.iter().enumerate() {
                 places[position][number] = Some(place);
-                let written = vlk_ir::ir::visit::statement_registers(stmt).0;
+                let written = vlk_ir::ir::visit::statement_writes(stmt);
                 match stmt {
                     Stmt::Assign { dest, value, .. } if dest.index == sp => {
                         let from = match based(value) {
@@ -142,8 +142,7 @@ impl Frame {
                             // address this does not follow.
                             other
                                 if other.is_some()
-                                    || vlk_ir::ir::visit::statement_registers(stmt)
-                                        .1
+                                    || vlk_ir::ir::visit::statement_reads(stmt)
                                         .iter()
                                         .any(|read| *read == sp || Some(*read) == fp) =>
                             {
@@ -557,10 +556,7 @@ fn unread(
             if absent.contains(&(current, number)) {
                 continue;
             }
-            if vlk_ir::ir::visit::statement_registers(stmt)
-                .1
-                .contains(&register)
-            {
+            if vlk_ir::ir::visit::statement_reads(stmt).contains(&register) {
                 return Err("a register whose reload was removed is read");
             }
             ended = match stmt {

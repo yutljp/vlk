@@ -87,7 +87,7 @@ pub fn advance(stmt: &vlk_ir::ir::Stmt, values: &mut FxHashMap<u16, Expr>) {
         }
         _ => None,
     };
-    for register in vlk_ir::ir::visit::statement_registers(stmt).0 {
+    for register in vlk_ir::ir::visit::statement_writes(stmt) {
         values.remove(&register);
     }
     // Propagating a load could invent another read, or reuse stale memory.

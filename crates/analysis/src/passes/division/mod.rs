@@ -25,7 +25,6 @@ use crate::passes::division::widened::widened_signed_site;
 use vlk_arch::arch;
 use vlk_ir::ir::visit::assignment;
 use vlk_ir::ir::visit::assignment_at;
-use vlk_ir::ir::visit::statement_registers;
 use vlk_ir::ir::{Expr, FunctionIr, Stmt};
 use vlk_types::types::CType;
 
@@ -216,7 +215,7 @@ fn magic_block(
                 if matches!(other, Stmt::Ret { .. }) {
                     return true;
                 }
-                let (_, reads) = statement_registers(other);
+                let reads = vlk_ir::ir::visit::statement_reads(other);
                 !reads.contains(&dest.index)
             })
         });
@@ -675,7 +674,7 @@ fn single_use(stmts: &[Stmt], span_start: usize, span_end: usize, reg: u16) -> b
         if matches!(stmt, Stmt::Ret { .. }) {
             continue;
         }
-        let (_, reads) = statement_registers(stmt);
+        let reads = vlk_ir::ir::visit::statement_reads(stmt);
         if reads.contains(&reg) && !remainder_tail(stmts, position, reg) {
             return false;
         }
@@ -793,7 +792,7 @@ fn dropped_dest_safe(statements: &[Stmt], start: usize, end: usize, position: us
         if matches!(other, Stmt::Ret { .. }) {
             continue;
         }
-        let (_, reads) = statement_registers(other);
+        let reads = vlk_ir::ir::visit::statement_reads(other);
         if reads.contains(&reg) && !remainder_tail(statements, offset, reg) {
             return false;
         }

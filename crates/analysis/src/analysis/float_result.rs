@@ -94,10 +94,7 @@ pub(super) fn float_readers(program: &Program) -> FxHashSet<u64> {
                 };
                 // A write of one half of the register keeps the other and
                 // so reads it: that is no use of what the call left.
-                if vlk_ir::ir::visit::statement_registers(stmt)
-                    .0
-                    .contains(&slot)
-                {
+                if vlk_ir::ir::visit::statement_writes(stmt).contains(&slot) {
                     called = None;
                     continue;
                 }
@@ -210,7 +207,7 @@ fn written_at_returns(
                     state.precision = written_precision(value, slot);
                 }
                 Stmt::Call { .. } => {
-                    let written = vlk_ir::ir::visit::statement_registers(stmt).0;
+                    let written = vlk_ir::ir::visit::statement_writes(stmt);
                     if written.contains(&slot) {
                         state.float = false;
                         state.float_last = false;

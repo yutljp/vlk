@@ -106,7 +106,7 @@ pub fn redundant_copy_renames(ir: &FunctionIr) -> Option<FxHashMap<u16, u16>> {
     for (index, block) in ir.blocks.iter().enumerate() {
         let mut available = entry(index, &exits);
         for stmt in &block.stmts {
-            let (_, reads) = visit::statement_registers(stmt);
+            let reads = visit::statement_reads(stmt);
             valid.retain(|dest| !reads.contains(dest) || available.contains(dest));
             transfer(stmt, &copies, &mut available);
         }
@@ -123,7 +123,7 @@ pub fn redundant_copy_renames(ir: &FunctionIr) -> Option<FxHashMap<u16, u16>> {
 }
 
 fn transfer(stmt: &Stmt, copies: &FxHashMap<u16, u16>, available: &mut FxHashSet<u16>) {
-    let (writes, _) = visit::statement_registers(stmt);
+    let writes = visit::statement_writes(stmt);
     available.retain(|dest| !writes.contains(dest) && !writes.contains(&copies[dest]));
     if let Stmt::Assign {
         dest,

@@ -394,7 +394,7 @@ impl Tracker<'_> {
                     })
                     .collect();
                 self.forget(state, None);
-                for register in vlk_ir::ir::visit::statement_registers(stmt).0 {
+                for register in vlk_ir::ir::visit::statement_writes(stmt) {
                     state.regs.insert(register, Value::Unknown);
                 }
                 state.regs.extend(outputs);
@@ -1004,28 +1004,23 @@ fn remove_call_target_assignments(stmts: &mut Vec<Stmt>, mut position: usize, th
             Some((_, reads)) => !reads.contains(&register),
             None => matches!(stmts.last(), Some(Stmt::Ret { .. } | Stmt::Trap { .. })),
         };
-        if !vlk_ir::ir::visit::statement_registers(&stmts[position])
-            .0
-            .contains(&register)
+        if !vlk_ir::ir::visit::statement_writes(&stmts[position]).contains(&register)
             && !overwritten
         {
             continue;
         }
-        let Some(at) = stmts[..position].iter().rposition(|stmt| {
-            vlk_ir::ir::visit::statement_registers(stmt)
-                .0
-                .contains(&register)
-        }) else {
+        let Some(at) = stmts[..position]
+            .iter()
+            .rposition(|stmt| vlk_ir::ir::visit::statement_writes(stmt).contains(&register))
+        else {
             continue;
         };
         let Stmt::Assign { value, .. } = &stmts[at] else {
             continue;
         };
-        let read_later = stmts[at + 1..=position].iter().any(|stmt| {
-            vlk_ir::ir::visit::statement_registers(stmt)
-                .1
-                .contains(&register)
-        });
+        let read_later = stmts[at + 1..=position]
+            .iter()
+            .any(|stmt| vlk_ir::ir::visit::statement_reads(stmt).contains(&register));
         if read_later {
             continue;
         }

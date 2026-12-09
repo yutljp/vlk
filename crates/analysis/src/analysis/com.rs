@@ -154,7 +154,7 @@ pub(super) fn recover_i386(
     if candidate.blocks[0]
         .stmts
         .iter()
-        .any(|stmt| vlk_ir::ir::visit::statement_registers(stmt).0.contains(&sp))
+        .any(|stmt| vlk_ir::ir::visit::statement_writes(stmt).contains(&sp))
     {
         return;
     }
@@ -215,7 +215,7 @@ pub(super) fn recover_i386(
                 count = Some(params.len());
             }
             _ => {
-                for register in vlk_ir::ir::visit::statement_registers(stmt).0 {
+                for register in vlk_ir::ir::visit::statement_writes(stmt) {
                     registers.remove(&register);
                 }
             }

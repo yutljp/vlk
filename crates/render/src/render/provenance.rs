@@ -29,7 +29,7 @@ impl Facts {
         };
         for node in nodes {
             if let Node::Stmt(stmt) = node {
-                let (_, reads) = vlk_ir::ir::visit::statement_registers(stmt);
+                let reads = vlk_ir::ir::visit::statement_reads(stmt);
                 for index in reads {
                     facts.values.entry(index).or_insert(Pointer {
                         base: Base::Unknown(0, index),
@@ -128,7 +128,7 @@ impl Facts {
                         if matches!(stmt, Stmt::Call { .. } | Stmt::Unsupported { .. }) {
                             facts.discard_freshness();
                         }
-                        for index in vlk_ir::ir::visit::statement_registers(stmt).0 {
+                        for index in vlk_ir::ir::visit::statement_writes(stmt) {
                             facts.values.remove(&index);
                         }
                     }
@@ -259,7 +259,7 @@ pub(super) fn frame_origins(ir: &vlk_ir::ir::FunctionIr) -> FxHashMap<u16, i64> 
             continue;
         };
         for stmt in &block.stmts {
-            for index in vlk_ir::ir::visit::statement_registers(stmt).1 {
+            for index in vlk_ir::ir::visit::statement_reads(stmt) {
                 let offset = state.get(&index).copied().flatten();
                 found
                     .entry(index)

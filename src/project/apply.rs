@@ -282,11 +282,7 @@ fn resolve_local_storage(ir: &FunctionIr, storage: &Storage) -> Result<u16> {
                         .enumerate()
                         .map(move |(position, stmt)| (block.start, position, stmt))
                 })
-                .find(|(_, _, stmt)| {
-                    crate::ir::visit::statement_registers(stmt)
-                        .0
-                        .contains(index)
-                })
+                .find(|(_, _, stmt)| crate::ir::visit::statement_writes(stmt).contains(index))
                 .is_some_and(|(start, position, _)| start == *block && position == *statement),
             _ => true,
         });
@@ -316,8 +312,7 @@ pub fn origins(ir: &FunctionIr) -> Vec<serde_json::Value> {
     let mut seen = FxHashSet::default();
     for block in &ir.blocks {
         for (statement, stmt) in block.stmts.iter().enumerate() {
-            let mut written: Vec<u16> = crate::ir::visit::statement_registers(stmt)
-                .0
+            let mut written: Vec<u16> = crate::ir::visit::statement_writes(stmt)
                 .into_iter()
                 .collect();
             written.sort_unstable();

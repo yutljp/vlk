@@ -362,7 +362,7 @@ fn sink_copied_definitions(
             copy += 1;
             continue;
         };
-        let defines = |stmt: &Stmt| statement_registers(stmt).0.contains(&source);
+        let defines = |stmt: &Stmt| vlk_ir::ir::visit::statement_writes(stmt).contains(&source);
         let Some(definition) = stmts[..copy].iter().rposition(defines) else {
             copy += 1;
             continue;

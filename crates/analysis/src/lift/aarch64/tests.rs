@@ -692,7 +692,7 @@ fn callee_link_clobbers_are_separate_from_the_decoded_link_definition() {
             .find(|stmt| matches!(stmt, Stmt::Call { .. }))
             .unwrap();
         assert!(call.call_clobbers().contains(&30));
-        assert!(vlk_ir::ir::visit::statement_registers(call).0.contains(&30));
+        assert!(vlk_ir::ir::visit::statement_writes(call).contains(&30));
         assert!(
             !call
                 .preserved_output_sources()

@@ -6,7 +6,7 @@ pub(crate) fn register_scales(ir: &FunctionIr) -> FxHashMap<u16, u64> {
     let mut scales = FxHashMap::default();
     let mut writes = FxHashMap::<u16, usize>::default();
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
-        for register in vlk_ir::ir::visit::statement_registers(stmt).0 {
+        for register in vlk_ir::ir::visit::statement_writes(stmt) {
             *writes.entry(register).or_default() += 1;
         }
         let Stmt::Assign { dest, value, .. } = stmt else {
@@ -77,7 +77,7 @@ pub fn address_register_scales(ir: &FunctionIr) -> FxHashMap<u16, u64> {
 fn aligned_registers(ir: &FunctionIr, demanded: &FxHashMap<u16, u64>) -> FxHashMap<u16, u64> {
     let mut zeros = FxHashMap::default();
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
-        for register in vlk_ir::ir::visit::statement_registers(stmt).0 {
+        for register in vlk_ir::ir::visit::statement_writes(stmt) {
             if register >= VARIABLE_BASE {
                 zeros.entry(register).or_insert(64u32);
             }
@@ -106,7 +106,7 @@ fn aligned_registers(ir: &FunctionIr, demanded: &FxHashMap<u16, u64>) -> FxHashM
                 }
                 _ => 0,
             };
-            for register in vlk_ir::ir::visit::statement_registers(stmt).0 {
+            for register in vlk_ir::ir::visit::statement_writes(stmt) {
                 if let Some(known) = zeros.get_mut(&register) {
                     let next = (*known).min(bits);
                     changed |= next != *known;

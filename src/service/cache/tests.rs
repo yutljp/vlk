@@ -315,6 +315,34 @@ fn summaries_round_trip_full_register_masks_and_lazy_navigation() {
 }
 
 #[test]
+fn further_results_are_kept_for_the_next_open() {
+    let directory = directory("further");
+    let binary_path = directory.join("input.o");
+    fs::copy(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/tail_calls.o"),
+        &binary_path,
+    )
+    .unwrap();
+    let options = OpenOptions {
+        cache: Some(Location::Path(directory.join("cache.json"))),
+        ..OpenOptions::default()
+    };
+    let binary = Binary::open_input(&binary_path, None, &options).unwrap();
+    let address = binary.find("tail_one").unwrap().addr;
+    binary
+        .program
+        .further_results
+        .lock()
+        .unwrap()
+        .extend([((address, 2), 1), ((address, 0), 3)]);
+    drop(binary);
+    let binary = Binary::open_input(&binary_path, None, &options).unwrap();
+    let kept = binary.program.further_results.lock().unwrap();
+    assert_eq!(kept.get(&(address, 2)), Some(&1));
+    assert_eq!(kept.get(&(address, 0)), Some(&3));
+}
+
+#[test]
 fn cached_default_signature_decision_matches_initial_load() {
     let directory = directory("signature-decision");
     for (fixture, expected) in [("pe64.exe", false), ("cpp_virtual_x64_stripped.elf", true)] {

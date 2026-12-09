@@ -13,7 +13,7 @@ use super::OpenOptions;
 use crate::loader::{ArmMode, Function, Image, Summary};
 use crate::program::Program;
 
-const FORMAT: u32 = 4;
+const FORMAT: u32 = 5;
 const MAX_SIZE: u64 = 256 << 20;
 static NEXT: AtomicU64 = AtomicU64::new(0);
 
@@ -56,6 +56,7 @@ pub(crate) struct Saved {
     go: bool,
     summaries: BTreeMap<u64, Summary>,
     result_reads: BTreeMap<u64, bool>,
+    further_results: Vec<(u64, u8, usize)>,
     branches_to: Option<BTreeMap<u64, Vec<u64>>>,
     addressed: Option<BTreeSet<u64>>,
     go_abi0: Option<BTreeSet<u64>>,
@@ -99,6 +100,17 @@ impl Saved {
                 .iter()
                 .map(|(key, value)| (*key, *value))
                 .collect(),
+            further_results: {
+                let mut results: Vec<(u64, u8, usize)> = program
+                    .further_results
+                    .lock()
+                    .expect("further results lock")
+                    .iter()
+                    .map(|(&(addr, passes), &found)| (addr, passes, found))
+                    .collect();
+                results.sort_unstable();
+                results
+            },
             branches_to: program.branches_to.get().map(|branches| {
                 branches
                     .iter()
@@ -161,6 +173,15 @@ impl Saved {
             .lock()
             .expect("result reads lock")
             .extend(self.result_reads);
+        program
+            .further_results
+            .lock()
+            .expect("further results lock")
+            .extend(
+                self.further_results
+                    .into_iter()
+                    .map(|(addr, passes, found)| ((addr, passes), found)),
+            );
         if let Some(branches) = self.branches_to {
             let _ = program.branches_to.set(branches.into_iter().collect());
         }

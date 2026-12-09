@@ -2133,6 +2133,44 @@ fn a_solver_past_its_deadline_stops_a_running_query_and_asks_no_more() {
 }
 
 #[test]
+fn clauses_asked_ahead_are_solved_while_the_solver_answers() {
+    if !crate::smt::z3_available("clauses asked ahead") {
+        return;
+    }
+    let satisfiable = "(set-logic HORN)\n(declare-fun p (Int) Bool)\n\
+                       (assert (forall ((x Int)) (=> (= x 0) (p x))))\n\
+                       (assert (forall ((x Int)) (=> (and (p x) (< x 0)) false)))\n(check-sat)\n";
+    let refuted = "(set-logic HORN)\n(declare-fun p (Int) Bool)\n\
+                   (assert (forall ((x Int)) (=> (= x 0) (p x))))\n\
+                   (assert (forall ((x Int)) (=> (and (p x) (= x 0)) false)))\n(check-sat)\n";
+    let easy = "(declare-const x (_ BitVec 8))\n(assert (= x (bvadd x #x01)))\n";
+
+    let mut solver = Solver::start().expect("z3");
+    assert!(!solver.horn_settled() && !solver.horn_awaited());
+    solver.horn_ahead(satisfiable, 1_000_000);
+    assert!(matches!(
+        solver.answer(easy, 1_000_000, Strategy::WordLevel, &[]),
+        Reply::Unsat
+    ));
+    assert!(solver.horn_awaited() && solver.horn_settled());
+    assert_eq!(solver.stats.queries[2], 1);
+    // The reply is kept as one asked for at once is.
+    assert!(matches!(solver.horn(satisfiable, 1_000_000), Reply::Sat(_)));
+    assert_eq!(solver.stats.queries[2], 1);
+
+    let mut solver = Solver::start().expect("z3");
+    solver.horn_ahead(refuted, 1_000_000);
+    assert!(!solver.horn_awaited() && !solver.horn_settled());
+    assert!(matches!(solver.horn(refuted, 1_000_000), Reply::Unsat));
+
+    let mut solver = Solver::start().expect("z3");
+    solver.horn_ahead(satisfiable, 1_000_000);
+    solver.horn_dropped();
+    assert!(!solver.horn_awaited());
+    assert_eq!(solver.stats.queries[2], 0);
+}
+
+#[test]
 fn a_solver_past_its_memory_leaves_the_query_undecided_and_answers_the_next() {
     if !crate::smt::z3_available("solver memory") {
         return;

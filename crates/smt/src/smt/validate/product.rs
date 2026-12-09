@@ -354,7 +354,15 @@ fn check_reading(
     // of the query may have been needed.
     if matches!(verdict, Verdict::NotProved { .. }) && solver.guessed && !solver.expired() {
         solver.exact = true;
-        return check_models(application, solver, rlimit, bounded_rlimit);
+        let again = check_models(application, solver, rlimit, bounded_rlimit);
+        if matches!(again, Verdict::Proved) {
+            solver.horn_dropped();
+            return again;
+        }
+        if solver.horn_awaited() {
+            return Verdict::Proved;
+        }
+        return again;
     }
     verdict
 }
@@ -442,10 +450,17 @@ fn check_model(
     if !clauses || solver.expired() {
         return failed;
     }
-    // The check is made again taking no guesses, which mostly proves it and costs less than
-    // the clauses do when they stay undecided.
+    // The check is made again taking no guesses, which mostly proves it; the clauses, which
+    // prove others sooner, are solved meanwhile.
     if matches!(failed, Verdict::NotProved { .. }) && solver.guessed && !solver.exact {
+        solver.horn_ahead(
+            &horn(application, &first.checked, &product.registers),
+            bounded_rlimit,
+        );
         return failed;
+    }
+    if solver.horn_awaited() {
+        return Verdict::Proved;
     }
     let horned = solver.horn(
         &horn(application, &first.checked, &product.registers),
@@ -715,7 +730,7 @@ impl Product {
                     }
                     // Past the deadline every reply is undecided: going on
                     // would build each remaining query to learn nothing.
-                    if solver.expired() {
+                    if solver.expired() || solver.horn_settled() {
                         return Equations {
                             failed: Some(Verdict::Unknown {
                                 what: String::new(),

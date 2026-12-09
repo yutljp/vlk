@@ -4,7 +4,7 @@ use std::process::{Command, Stdio};
 use std::time::Instant;
 
 use super::bitwuzla::{self, Bitwuzla};
-use super::horn::{HORN_SECONDS, solve_horn};
+use super::horn::{Asked, HORN_SECONDS};
 use crate::smt::validate::Strategy;
 
 #[derive(Clone)]
@@ -47,6 +47,9 @@ pub(crate) struct Solver {
     /// Whether a query is first asked with every product and quotient
     /// abstracted.
     pub(super) wholly: bool,
+    /// Horn clauses asked ahead of the check made again, with their key and start.
+    ahead: Option<((Digest, u64), Instant, Asked)>,
+    settled: bool,
     /// The query the sampling process holds, and how many guesses it has declared there.
     held: Option<(Digest, usize)>,
     /// The work z3 had counted at the last check since its last reset.
@@ -125,6 +128,8 @@ impl Solver {
             guessed: false,
             guesses: FxHashMap::default(),
             wholly: false,
+            ahead: None,
+            settled: false,
             held: None,
             counted: 0,
         })
@@ -145,6 +150,8 @@ impl Solver {
             self.guessed = old.guessed;
             self.guesses = std::mem::take(&mut old.guesses);
             self.wholly = old.wholly;
+            self.ahead = old.ahead.take();
+            self.settled = old.settled;
         }
         lines
     }
@@ -323,17 +330,57 @@ impl Solver {
         if let Some(reply) = self.horns.get(&key) {
             return reply.clone();
         }
+        self.horn_ahead(text, rlimit);
+        match self.ahead.take() {
+            Some((key, started, asked)) => self.horned(key, started, asked),
+            None => Reply::Unknown(EXPIRED.to_owned()),
+        }
+    }
+
+    /// Starts solving the Horn clauses `text` and returns at once.
+    pub(super) fn horn_ahead(&mut self, text: &str, rlimit: u64) {
+        let key = (digest(text, ""), rlimit);
+        if self.horns.contains_key(&key) {
+            return;
+        }
         let seconds = match self.deadline {
             None => HORN_SECONDS,
             Some(deadline) => match deadline.checked_duration_since(Instant::now()) {
                 Some(left) => {
                     HORN_SECONDS.min(u32::try_from(left.as_secs()).unwrap_or(u32::MAX) + 1)
                 }
-                None => return Reply::Unknown(EXPIRED.to_owned()),
+                None => return,
             },
         };
-        let started = Instant::now();
-        let (reply, units) = solve_horn(text, rlimit, seconds);
+        self.ahead = Asked::start(text, rlimit, seconds).map(|asked| (key, Instant::now(), asked));
+    }
+
+    /// Whether clauses asked ahead have been found satisfiable, without waiting for z3.
+    pub(super) fn horn_settled(&mut self) -> bool {
+        if self
+            .ahead
+            .as_mut()
+            .is_some_and(|(.., asked)| asked.finished())
+        {
+            self.horn_awaited();
+        }
+        self.settled
+    }
+
+    /// Waits for clauses asked ahead: whether they are satisfiable.
+    pub(super) fn horn_awaited(&mut self) -> bool {
+        if let Some((key, started, asked)) = self.ahead.take() {
+            self.settled = matches!(self.horned(key, started, asked), Reply::Sat(_));
+        }
+        self.settled
+    }
+
+    pub(super) fn horn_dropped(&mut self) {
+        self.ahead = None;
+    }
+
+    fn horned(&mut self, key: (Digest, u64), started: Instant, asked: Asked) -> Reply {
+        let (reply, units) = asked.reply();
         self.stats.units += units;
         self.stats.queries[2] += 1;
         self.stats.seconds[2] += started.elapsed().as_secs_f64();

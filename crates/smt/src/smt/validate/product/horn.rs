@@ -1,7 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
-use std::io::Write as _;
-use std::process::{Command, Stdio};
+use std::io::{Read as _, Write as _};
+use std::process::{Child, Command, Stdio};
 
 use super::solver::{Reply, units};
 use super::{Application, Checked, NARROW_STACK};
@@ -13,57 +13,80 @@ use crate::smt::validate::{BITS, MEMORY};
 pub(super) const HORN_SECONDS: u32 = 120;
 pub(super) const HORN_MEGABYTES: u32 = 2048;
 
-/// Whether the Horn clauses `text` are satisfiable, asked of a z3 process of
-/// their own that the bounds above stop, and the work z3 counted.
-pub(super) fn solve_horn(text: &str, rlimit: u64, seconds: u32) -> (Reply, u64) {
-    let (reply, counted) = solve(text, rlimit, seconds);
-    (reply, counted.unwrap_or(0))
+/// Horn clauses being solved by a z3 process of their own, which the bounds above stop.
+pub(super) struct Asked {
+    child: Child,
+    written: bool,
 }
 
-fn solve(text: &str, rlimit: u64, seconds: u32) -> (Reply, Option<u64>) {
-    let Ok(mut child) = Command::new("z3")
-        .args([
-            "-in",
-            "-smt2",
-            &format!("-T:{seconds}"),
-            &format!("-memory:{HORN_MEGABYTES}"),
-        ])
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .spawn()
-    else {
-        return (Reply::Unknown("z3 unavailable".to_owned()), None);
-    };
-    let written = child.stdin.take().map(|mut stdin| {
-        write!(
-            stdin,
-            "(set-option :rlimit {rlimit})\n{text}\n(get-info :rlimit)"
-        )
-    });
-    let Ok(output) = child.wait_with_output() else {
-        return (Reply::Unknown("z3 did not finish".to_owned()), None);
-    };
-    if !matches!(written, Some(Ok(()))) {
-        return (
-            Reply::Unknown("z3 stopped reading the clauses".to_owned()),
-            None,
-        );
+impl Asked {
+    pub(super) fn start(text: &str, rlimit: u64, seconds: u32) -> Option<Self> {
+        let mut child = Command::new("z3")
+            .args([
+                "-in",
+                "-smt2",
+                &format!("-T:{seconds}"),
+                &format!("-memory:{HORN_MEGABYTES}"),
+            ])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()
+            .ok()?;
+        let written = child.stdin.take().map(|mut stdin| {
+            write!(
+                stdin,
+                "(set-option :rlimit {rlimit})\n{text}\n(get-info :rlimit)"
+            )
+        });
+        Some(Self {
+            child,
+            written: matches!(written, Some(Ok(()))),
+        })
     }
-    let answer = String::from_utf8_lossy(&output.stdout);
-    let mut answer = answer.trim();
-    let mut counted = None;
-    if let Some((before, last)) = answer.rsplit_once('\n').or(Some(("", answer)))
-        && let Some(count) = units(last.trim())
-    {
-        counted = Some(count);
-        answer = before.trim();
+
+    pub(super) fn finished(&mut self) -> bool {
+        !matches!(self.child.try_wait(), Ok(None))
     }
-    let reply = match answer {
-        "sat" => Reply::Sat(Vec::new()),
-        "unsat" => Reply::Unsat,
-        other => Reply::Unknown(other.to_owned()),
-    };
-    (reply, counted)
+
+    /// Whether the clauses are satisfiable, and the work z3 counted.
+    pub(super) fn reply(mut self) -> (Reply, u64) {
+        let mut printed = String::new();
+        let read = self
+            .child
+            .stdout
+            .take()
+            .map(|mut stdout| stdout.read_to_string(&mut printed));
+        if self.child.wait().is_err() || !matches!(read, Some(Ok(_))) {
+            return (Reply::Unknown("z3 did not finish".to_owned()), 0);
+        }
+        if !self.written {
+            return (
+                Reply::Unknown("z3 stopped reading the clauses".to_owned()),
+                0,
+            );
+        }
+        let mut answer = printed.trim();
+        let mut counted = 0;
+        if let Some((before, last)) = answer.rsplit_once('\n').or(Some(("", answer)))
+            && let Some(count) = units(last.trim())
+        {
+            counted = count;
+            answer = before.trim();
+        }
+        let reply = match answer {
+            "sat" => Reply::Sat(Vec::new()),
+            "unsat" => Reply::Unsat,
+            other => Reply::Unknown(other.to_owned()),
+        };
+        (reply, counted)
+    }
+}
+
+impl Drop for Asked {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
 }
 
 /// One relation per block between the two sides' entry states, satisfiable exactly when

@@ -215,10 +215,11 @@ a time, the application is checked as a whole:
   registers joined by copies, masks or renaming, from values kept within a mask, and from bounds
   that branches place on compared registers. On an edge with many candidates, a few states of
   the edge's premises are found first, with the first side's inputs guessed, and the candidates
-  false in them are dropped. The rest are tested together and then in halves, and those not
-  proved are dropped; when a model drops some of a group, the rest of the group is tested again at
-  once. The inference first runs with a tenth of the solver limits, and only an application left
-  unproved is checked again with the full limits.
+  false in them are dropped; the solver keeps the premises between these states and is sent only
+  the guesses. The rest are tested together and then in halves, and those not proved are dropped;
+  when a model drops some of a group, the rest of the group is tested again at once. The inference
+  first runs with a tenth of the solver limits, and only an application left unproved is checked
+  again with the full limits.
 - When Bitwuzla is installed, each word-level query goes to it first, with half a second at the
   first limits and five seconds at the full ones. Its proofs are taken, and so are its models
   during the inference, where they only drop candidates. A model for an obligation is left to Z3,

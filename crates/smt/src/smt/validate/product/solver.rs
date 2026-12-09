@@ -47,6 +47,10 @@ pub(crate) struct Solver {
     /// Whether a query is first asked with every product and quotient
     /// abstracted.
     pub(super) wholly: bool,
+    /// The query the sampling process holds, and how many guesses it has declared there.
+    held: Option<(Digest, usize)>,
+    /// The work z3 had counted at the last check since its last reset.
+    counted: u64,
 }
 
 const MISSES: usize = 8;
@@ -121,6 +125,8 @@ impl Solver {
             guessed: false,
             guesses: FxHashMap::default(),
             wholly: false,
+            held: None,
+            counted: 0,
         })
     }
 
@@ -170,8 +176,12 @@ impl Solver {
         let mut lines = self
             .request(&format!("{request}\n(get-info :rlimit)"))
             .ok_or("z3 stopped")?;
+        if request.starts_with("(reset)") {
+            self.counted = 0;
+        }
         if let Some(units) = lines.last().and_then(|line| units(line)) {
-            self.stats.units += units;
+            self.stats.units += units.saturating_sub(self.counted);
+            self.counted = units;
             lines.pop();
         }
         if lines.iter().any(|line| line.starts_with("(error")) {
@@ -501,25 +511,45 @@ impl Solver {
                 })
             })
             .collect();
+        // z3 keeps the query between the tries of one sample and between samples of the same
+        // query, so only the guesses are sent each time.
+        let key = digest(query, &rlimit.to_string());
+        let mut declared = match self.held {
+            Some((held, declared)) if held == key => declared,
+            _ => 0,
+        };
+        let mut load = if declared == 0 {
+            format!(
+                "(reset)\n(set-option :rlimit {rlimit})\n(set-option :produce-unsat-cores true)\n{query}"
+            )
+        } else {
+            String::new()
+        };
         // Each unsat core takes out at least one assumption; a few rounds
         // leave a consistent set or show sampling does not pay here.
         for _ in 0..5 {
-            let declared: String = hints
+            let first = declared;
+            let guesses: String = hints
                 .iter()
                 .enumerate()
                 .map(|(index, hint)| {
+                    let index = first + index;
                     format!("(declare-const guess{index} Bool)(assert (= guess{index} {hint}))\n")
                 })
                 .collect();
-            let assumed: Vec<String> = (0..hints.len())
+            let assumed: Vec<String> = (first..first + hints.len())
                 .map(|index| format!("guess{index}"))
                 .collect();
+            declared += hints.len().max(1);
+            self.held = None;
             let answer = self
                 .checked(&format!(
-                    "(reset)\n(set-option :rlimit {rlimit})\n(set-option :produce-unsat-cores true)\n{query}{declared}(check-sat-assuming ({}))",
+                    "{}{guesses}(check-sat-assuming ({}))",
+                    std::mem::take(&mut load),
                     assumed.join(" ")
                 ))
                 .ok()?;
+            self.held = Some((key, declared));
             match answer.as_str() {
                 "sat" => {
                     let values = booleans(
@@ -533,7 +563,8 @@ impl Solver {
                     let core = self.reply("(get-unsat-core)").ok()?;
                     let core: Vec<usize> = core
                         .split(|c: char| c.is_whitespace() || c == '(' || c == ')')
-                        .filter_map(|token| token.strip_prefix("guess")?.parse().ok())
+                        .filter_map(|token| token.strip_prefix("guess")?.parse::<usize>().ok())
+                        .filter_map(|index| index.checked_sub(first))
                         .collect();
                     if core.is_empty() {
                         return None;

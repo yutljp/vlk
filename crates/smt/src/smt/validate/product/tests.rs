@@ -2731,6 +2731,22 @@ fn samples_are_models_of_the_query() {
     }
     let contradicted = format!("{declared}(assert (and d0 (not d0)))\n");
     assert_eq!(solver.sample(&contradicted, 5_000_000, &["d0"], 0), None);
+    // The sampling process keeps a query between samples and takes another in between.
+    let other = format!("{declared}(assert (and (not d0) (= a0 (_ bv1 64))))\n");
+    for seed in 0..4 {
+        assert_eq!(
+            solver.sample(&other, 5_000_000, &["d0", "d1"], seed),
+            Some(vec![false, true])
+        );
+        assert_eq!(
+            solver.sample(&pinned, 5_000_000, &["d0", "d1"], seed),
+            Some(vec![true, false])
+        );
+        assert_eq!(
+            solver.sample(&pinned, 5_000_000, &["d0", "d1"], seed + 8),
+            Some(vec![true, false])
+        );
+    }
     // Sampling leaves the solver's own process able to use the tactics
     // that refuse unsat cores.
     let free = "(declare-const b1 (_ BitVec 64))\n\

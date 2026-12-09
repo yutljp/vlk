@@ -32,15 +32,16 @@ runs:
       uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
       with:
         context: docker
-        tags: |
-          vlk-reference
-          ${{ steps.pull.outputs.image }}
+        tags: ${{ steps.pull.outputs.image }}
         load: true
         push: ${{ inputs.publish == 'true' }}
         provenance: false
         sbom: false
         cache-from: type=gha
         cache-to: ${{ inputs.publish == 'true' && 'type=gha,mode=max' || '' }}
+    - if: steps.pull.outputs.pulled != 'true'
+      shell: bash
+      run: docker tag "${{ steps.pull.outputs.image }}" vlk-reference
     - if: inputs.publish == 'true'
       shell: bash
       env:

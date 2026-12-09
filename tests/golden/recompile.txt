@@ -1,15 +1,15 @@
 # functions left out:
 #   accesses memory: 546
-#   calls: 22021
+#   calls: 22005
 #   computes on floats or vectors: 17
-#   has an unsupported instruction: 9
+#   has an unsupported instruction: 11
 #   reads a register that is not a parameter: 126
 #   refers to data: 752
 #   requires an external machine-state source: 16
-#   returns no integer: 645
-#   returns nothing: 1182
-#   takes an argument that is no integer: 2373
-#   takes arguments on the stack: 229
+#   returns no integer: 649
+#   returns nothing: 1184
+#   takes an argument that is no integer: 2379
+#   takes arguments on the stack: 231
 # runs left out:
 #   step limit: 117
 #   takes a function's address: 108

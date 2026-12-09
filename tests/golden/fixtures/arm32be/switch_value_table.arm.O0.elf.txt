@@ -69,4 +69,4 @@ fn dispatch @ 0x200e4 (size 152)
   blk9 @ 0x20170:
     ret load32((sp + #0xfffffffffffffff4))
 -- card
-{"addr":"0x200e4","approxTokens":96,"blocks":10,"hardReasons":[],"name":"dispatch","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":152,"unsupported":0}
+{"addr":"0x200e4","approxTokens":240,"blocks":10,"hardReasons":[],"name":"dispatch","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":152,"unsupported":0}

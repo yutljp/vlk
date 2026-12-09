@@ -248,6 +248,7 @@ int32_t abi_hfa2_adjust(void) {
     *(uint64_t *)(sp - 0x20) = ((union { double value; uint64_t bits; }){ .value = ((union { uint64_t bits; double value; }){ .bits = v5 }).value + ((union { uint64_t bits; double value; }){ .bits = v6 }).value }).bits;
     uint32_t v1 = sp - 40;
     /* unsupported: undecodable ARM instruction at 0x2029c: incomplete decoder */
+    __builtin_trap();
 }
 -- signature
 int32_t ()
@@ -265,8 +266,9 @@ fn abi_hfa2_adjust @ 0x20270 (size 76)
     store64(fadd.d(d1, d2), (sp + #0xffffffffffffffe0))
     v1 = (sp + #0xffffffffffffffd8)
     unsupported: undecodable ARM instruction at 0x2029c: incomplete decoder
+    trap
 -- card
-{"addr":"0x20270","approxTokens":168,"blocks":1,"hardReasons":[],"name":"abi_hfa2_adjust","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":76,"unsupported":2}
+{"addr":"0x20270","approxTokens":210,"blocks":1,"hardReasons":[],"name":"abi_hfa2_adjust","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":76,"unsupported":2}
 
 == 0x202bc abi_hfa3_adjust
 -- decompile
@@ -290,6 +292,7 @@ int32_t abi_hfa3_adjust(void) {
     *(uint64_t *)(sp - 0x28) = ((union { double value; uint64_t bits; }){ .value = ((union { uint64_t bits; double value; }){ .bits = v6 }).value + ((union { uint64_t bits; double value; }){ .bits = v7 }).value }).bits;
     uint32_t v1 = sp - 56;
     /* unsupported: undecodable ARM instruction at 0x202ec: incomplete decoder */
+    __builtin_trap();
 }
 -- signature
 int32_t ()
@@ -308,8 +311,9 @@ fn abi_hfa3_adjust @ 0x202bc (size 88)
     store64(fadd.d(d2, d3), (sp + #0xffffffffffffffd8))
     v1 = (sp + #0xffffffffffffffc8)
     unsupported: undecodable ARM instruction at 0x202ec: incomplete decoder
+    trap
 -- card
-{"addr":"0x202bc","approxTokens":174,"blocks":1,"hardReasons":[],"name":"abi_hfa3_adjust","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":88,"unsupported":2}
+{"addr":"0x202bc","approxTokens":228,"blocks":1,"hardReasons":[],"name":"abi_hfa3_adjust","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":88,"unsupported":2}
 
 == 0x20314 abi_hfa4_adjust
 -- decompile
@@ -336,6 +340,7 @@ int32_t abi_hfa4_adjust(void) {
     *(uint64_t *)(sp - 0x50) = v9;
     *(uint64_t *)(sp - 0x30) = ((union { double value; uint64_t bits; }){ .value = ((union { uint64_t bits; double value; }){ .bits = v8 }).value + ((union { uint64_t bits; double value; }){ .bits = v9 }).value }).bits;
     /* unsupported: undecodable ARM instruction at 0x2034c: incomplete decoder */
+    __builtin_trap();
 }
 -- signature
 int32_t ()
@@ -356,8 +361,9 @@ fn abi_hfa4_adjust @ 0x20314 (size 108)
     store64(d4, (sp + #0xffffffffffffffb0))
     store64(fadd.d(d3, d4), (sp + #0xffffffffffffffd0))
     unsupported: undecodable ARM instruction at 0x2034c: incomplete decoder
+    trap
 -- card
-{"addr":"0x20314","approxTokens":186,"blocks":1,"hardReasons":[],"name":"abi_hfa4_adjust","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":108,"unsupported":2}
+{"addr":"0x20314","approxTokens":240,"blocks":1,"hardReasons":[],"name":"abi_hfa4_adjust","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":108,"unsupported":2}
 
 == 0x20380 abi_exhaust_five
 -- decompile

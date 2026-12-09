@@ -236,7 +236,15 @@ fn check(fixture: &Path, program: &vlk_program::program::Program, function: &Fun
         for (start, length) in tables {
             for word in (0..length.div_ceil(8)).map(|word| start + word * 8) {
                 if let Some(bytes) = program.image.read_vaddr(word, 8) {
-                    seeded.push((word, u64::from_le_bytes(bytes.try_into().expect("8 bytes"))));
+                    let bytes = bytes.try_into().expect("8 bytes");
+                    seeded.push((
+                        word,
+                        if program.image.byte_order() == Some(object::Endianness::Big) {
+                            u64::from_be_bytes(bytes)
+                        } else {
+                            u64::from_le_bytes(bytes)
+                        },
+                    ));
                 }
             }
         }

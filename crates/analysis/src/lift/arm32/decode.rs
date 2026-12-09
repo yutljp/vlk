@@ -18,6 +18,9 @@ pub(in crate::lift) enum Step {
         next: u64,
         target: Option<u64>,
     },
+    Undecodable {
+        text: String,
+    },
 }
 
 pub(super) fn signed(value: u32, bits: u32) -> i64 {
@@ -132,10 +135,24 @@ pub(super) fn decode(
                 ..Instruction::default()
             },
             Err(error) => {
-                return (
-                    decoded,
-                    Some(format!("undecodable ARM instruction at 0x{pc:x}: {error}")),
-                );
+                let text = format!("undecodable ARM instruction at 0x{pc:x}: {error}");
+                let len = match mode {
+                    ArmMode::Thumb if bytes.len() >= offset + 2 => {
+                        let first = u16::from_le_bytes([bytes[offset], bytes[offset + 1]]);
+                        if first >> 11 >= 0b11101 { 4 } else { 2 }
+                    }
+                    _ => 4,
+                };
+                if it != 0 || bytes.len() < offset + len {
+                    return (decoded, Some(text));
+                }
+                decoded.push(Decoded {
+                    pc,
+                    next: pc + len as u64,
+                    instruction: Step::Undecodable { text },
+                });
+                offset += len;
+                continue;
             }
         };
         let len = if instruction.thumb && !instruction.wide {

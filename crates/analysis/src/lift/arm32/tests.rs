@@ -597,3 +597,22 @@ fn mapping_symbols_skip_data_and_switch_instruction_sets() {
     assert_eq!(decoded.iter().map(|d| d.pc).collect::<Vec<_>>(), [0, 8, 10]);
     assert_eq!(image.arm_mode(1), ArmMode::Thumb);
 }
+
+#[test]
+fn decoding_goes_on_past_an_undecodable_instruction() {
+    // cmp r0, #2; bge 8; movs r0, #1; bx lr; vdup.32 q10, r0; movs r0, #2; bx lr
+    let halves = [
+        0x2802u16, 0xda01, 0x2001, 0x4770, 0xeea4, 0x0b90, 0x2002, 0x4770,
+    ];
+    let code: Vec<u8> = halves.iter().flat_map(|half| half.to_le_bytes()).collect();
+    let mut image = Image::from_code(Isa::Arm32, 0, code);
+    image.arm_modes.insert(0, ArmMode::Thumb);
+    let bytes = image.read_vaddr(0, 16).unwrap();
+    let (decoded, stop) = decode(&image, bytes, 0);
+    assert!(stop.is_none());
+    assert!(matches!(
+        decoded.iter().find(|d| d.pc == 8).map(|d| &d.instruction),
+        Some(Step::Undecodable { .. })
+    ));
+    assert!(decoded.iter().any(|d| d.pc == 12 && d.next == 14));
+}

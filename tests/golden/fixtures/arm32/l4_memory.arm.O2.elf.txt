@@ -4,13 +4,11 @@
 0x201bc 36 bump symtab,dwarf
 0x201e0 20 banner_first symtab,dwarf
 /* vlk prelude */
+#include <stdbool.h>
 #include <stdint.h>
 
 extern int g_counter; /* address: 0x301f8 */
 extern uint32_t banner; /* address: 0x301f4 */
-
-uint64_t sub_20190();
-uint64_t sub_201b0();
 /* end vlk prelude */
 
 == 0x20128 point_dot
@@ -34,15 +32,27 @@ fn point_dot @ 0x20128 (size 24)
 -- decompile
 /* vlk pseudo-C: array_sum @ 0x20140 */
 int array_sum(int *a, int n) {
-    if (n < 1) {
-        int32_t v1 = (uint32_t)(sub_201b0());
-        return v1;
+    uintptr_t v4;
+
+    if (n >= 1) {
+        int32_t v2 = 0;
+        if ((uint32_t)n >= 4) {
+            int32_t v3 = n & 0x7ffffffc;
+            /* unsupported: undecodable ARM instruction at 0x2015c: incomplete decoder */
+            __builtin_trap();
+        }
+        v4 = (uint32_t)(uintptr_t)a;
+        uint32_t v5 = n;
+        while (true) {
+            uint32_t v6 = *(uint32_t *)((uint32_t)v4);
+            v4 = (uint32_t)v4 + 4;
+            --v5;
+            v2 = v6 + v2;
+            if (v5 == 0) break;
+        }
+        return v2;
     }
-    if ((uint32_t)n < 4) {
-        return ((int32_t)(sub_20190((uint32_t)(uintptr_t)a, (uint32_t)n, 0)));
-    }
-    int32_t v5 = n & 0x7ffffffc;
-    /* unsupported: undecodable ARM instruction at 0x2015c: incomplete decoder */
+    return 0;
 }
 -- signature
 int (int * a, int n)
@@ -53,20 +63,34 @@ fn array_sum @ 0x20140 (size 124)
   blk0 @ 0x20140:
     brif ge r1, #0x1 -> 0x20148
   blk1 @ 0x20145:
-    v1:r0 = call 0x201b0
-    ret v1
+    br 0x201b0
   blk2 @ 0x20148:
+    v1 = #0x0
     v2 = #0x0
-    v3 = #0x0
     brif cs r1, #0x4 -> 0x20158
   blk3 @ 0x20155:
-    v4:r0, r1 = call 0x20190(r0, r1, #0x0)
-    ret v4
+    br 0x20190
   blk4 @ 0x20158:
-    v5 = (r1 & #0x7ffffffc)
+    v3 = (r1 & #0x7ffffffc)
     unsupported: undecodable ARM instruction at 0x2015c: incomplete decoder
+    trap
+  blk5 @ 0x20190:
+    v4 = r0
+    v5 = r1
+  blk6 @ 0x20198:
+    v6 = load32(v4)
+    v4 = ((v4 + #0x4) & #0xffffffff)
+    v5 = ((v5 - #0x1) & #0xffffffff)
+    v2 = ((v6 + v2) & #0xffffffff)
+    brif eq v5, #0x0 -> 0x201a8
+  blk7 @ 0x201a5:
+    br 0x20198
+  blk8 @ 0x201a8:
+    ret v2
+  blk9 @ 0x201b0:
+    ret #0x0
 -- card
-{"addr":"0x20140","approxTokens":144,"blocks":5,"hardReasons":[],"name":"array_sum","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":124,"unsupported":1}
+{"addr":"0x20140","approxTokens":240,"blocks":10,"hardReasons":[],"name":"array_sum","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":124,"unsupported":1}
 
 == 0x201bc bump
 -- decompile

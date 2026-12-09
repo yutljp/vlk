@@ -123,12 +123,7 @@ fn decode(
         Isa::I386 => Ok(x86(bytes, addr, max_lines, extent, 32)),
         Isa::X86_64 => Ok(x86(bytes, addr, max_lines, extent, 64)),
         Isa::AArch64 => Ok(aarch64(bytes, addr, max_lines, extent)),
-        Isa::Arm32
-            if matches!(
-                image.format,
-                crate::target::Format::Elf | crate::target::Format::Raw
-            ) && image.byte_order() == Some(object::Endianness::Little) =>
-        {
+        Isa::Arm32 if image.byte_order() == Some(object::Endianness::Little) || image.arm_be8 => {
             Ok(crate::lift::arm32_disassembly(
                 image, bytes, addr, max_lines,
             ))

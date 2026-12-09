@@ -1395,7 +1395,7 @@ impl Machine for Lifter<'_> {
     fn origin(&self, instruction: &Step, pc: u64) -> u64 {
         match instruction {
             Step::Execute { pc, .. } => *pc,
-            Step::Guard { .. } => pc,
+            Step::Guard { .. } | Step::Undecodable { .. } => pc,
         }
     }
 
@@ -1446,6 +1446,11 @@ impl Lifter<'_> {
                         false
                     }
                 }
+            }
+            Step::Undecodable { text } => {
+                self.out.stmts.push(Stmt::unsupported(text.clone()));
+                self.out.stmts.push(Stmt::Trap { at: None });
+                true
             }
         }
     }

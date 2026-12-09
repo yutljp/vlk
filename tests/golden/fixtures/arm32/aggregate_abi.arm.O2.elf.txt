@@ -81,6 +81,7 @@ fn abi_pair_adjust @ 0x20134 (size 48)
 /* vlk pseudo-C: abi_mixed_adjust @ 0x20164 */
 int32_t abi_mixed_adjust(void) {
     /* unsupported (2 steps): AAPCS32 multiword, floating-point or aggregate declaration, undecodable ARM instruction at 0x20168: incomplete decoder */
+    __builtin_trap();
 }
 -- signature
 int32_t ()
@@ -91,8 +92,9 @@ fn abi_mixed_adjust @ 0x20164 (size 40)
   blk0 @ 0x20164:
     unsupported: AAPCS32 multiword, floating-point or aggregate declaration
     unsupported: undecodable ARM instruction at 0x20168: incomplete decoder
+    trap
 -- card
-{"addr":"0x20164","approxTokens":108,"blocks":1,"hardReasons":[],"name":"abi_mixed_adjust","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":40,"unsupported":2}
+{"addr":"0x20164","approxTokens":156,"blocks":1,"hardReasons":[],"name":"abi_mixed_adjust","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":40,"unsupported":2}
 
 == 0x2018c abi_hfa1_adjust
 -- decompile

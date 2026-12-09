@@ -65,7 +65,13 @@ pub fn disassembly(image: &Image, bytes: &[u8], addr: u64, max: usize) -> Vec<Ra
                     if let Some(value) = image
                         .read_vaddr(reference.address, 4)
                         .and_then(|value| value.try_into().ok())
-                        .map(u32::from_le_bytes)
+                        .map(|value| {
+                            if image.byte_order() == Some(object::Endianness::Big) {
+                                u32::from_be_bytes(value)
+                            } else {
+                                u32::from_le_bytes(value)
+                            }
+                        })
                         && let Some(slot) = literal_values.get_mut(register)
                     {
                         *slot = Some(value);
@@ -80,7 +86,13 @@ pub fn disassembly(image: &Image, bytes: &[u8], addr: u64, max: usize) -> Vec<Ra
                     reference,
                 })
             }
-            _ => None,
+            Step::Undecodable { text } => Some(RawInstruction {
+                addr: d.pc,
+                end: d.next,
+                text: text.clone(),
+                reference: None,
+            }),
+            Step::Guard { .. } => None,
         })
         .take(max)
         .collect();

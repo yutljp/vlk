@@ -442,6 +442,11 @@ fn check_model(
     if !clauses || solver.expired() {
         return failed;
     }
+    // The check is made again taking no guesses, which mostly proves it and costs less than
+    // the clauses do when they stay undecided.
+    if matches!(failed, Verdict::NotProved { .. }) && solver.guessed && !solver.exact {
+        return failed;
+    }
     let horned = solver.horn(
         &horn(application, &first.checked, &product.registers),
         bounded_rlimit,

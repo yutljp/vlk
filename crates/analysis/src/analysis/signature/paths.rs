@@ -1,19 +1,17 @@
 use std::collections::{BTreeMap, VecDeque};
 
 use rustc_hash::{FxHashMap, FxHashSet};
+use vlk_types::types::Registers;
 
 use vlk_ir::ir::{Block, Expr, Stmt};
 
-type Writes = Vec<Vec<Option<FxHashSet<u16>>>>;
-type Entries = BTreeMap<Vec<(u16, u64)>, FxHashSet<u16>>;
+type Writes = Vec<Vec<Option<Registers>>>;
+type Entries = BTreeMap<Vec<(u16, u64)>, Registers>;
 
 /// Keeps boolean assignments separate at joins so a guarded read does not
 /// require an entry value when every path enabling it first writes it.
 /// Exceeding the state budget leaves the ordinary analysis in use.
-pub(super) fn definite_writes(
-    blocks: &[Block],
-    writes: &[Vec<rustc_hash::FxHashSet<u16>>],
-) -> Option<Writes> {
+pub(super) fn definite_writes(blocks: &[Block], writes: &[Vec<Registers>]) -> Option<Writes> {
     let mut guards = FxHashSet::default();
     for stmt in blocks.iter().flat_map(|block| &block.stmts) {
         if let Stmt::Assign {
@@ -34,7 +32,7 @@ pub(super) fn definite_writes(
         .map(|(index, block)| (block.start, index))
         .collect();
     let mut entering: Vec<Entries> = vec![BTreeMap::new(); blocks.len()];
-    entering[0].insert(Vec::new(), FxHashSet::default());
+    entering[0].insert(Vec::new(), Registers::default());
     let mut pending = VecDeque::from([(0, Vec::new())]);
     let mut result: Writes = blocks
         .iter()
@@ -46,13 +44,13 @@ pub(super) fn definite_writes(
         if visits > blocks.len().saturating_mul(64) {
             return None;
         }
-        let mut written = entering[index][&key].clone();
+        let mut written = entering[index][&key];
         let mut constants: FxHashMap<u16, u64> = key.into_iter().collect();
         let mut branch = None;
         for (position, stmt) in blocks[index].stmts.iter().enumerate() {
             match &mut result[index][position] {
-                Some(before) => before.retain(|register| written.contains(register)),
-                before @ None => *before = Some(written.clone()),
+                Some(before) => *before = before.intersection(written),
+                before @ None => *before = Some(written),
             }
             let assigned = match stmt {
                 Stmt::Assign { dest, value, .. } => {
@@ -68,9 +66,9 @@ pub(super) fn definite_writes(
                 }
                 _ => None,
             };
-            for register in &writes[index][position] {
-                constants.remove(register);
-                written.insert(*register);
+            for register in writes[index][position].iter() {
+                constants.remove(&register);
+                written.insert(register);
             }
             if let Some((register, value)) = assigned {
                 constants.insert(register, value);
@@ -112,15 +110,16 @@ pub(super) fn definite_writes(
         for next in successors {
             let changed = match entering[next].get_mut(&key) {
                 Some(before) => {
-                    let count = before.len();
-                    before.retain(|register| written.contains(register));
-                    count != before.len()
+                    let kept = before.intersection(written);
+                    let changed = kept != *before;
+                    *before = kept;
+                    changed
                 }
                 None => {
                     if entering[next].len() >= 16 {
                         return None;
                     }
-                    entering[next].insert(key.clone(), written.clone());
+                    entering[next].insert(key.clone(), written);
                     true
                 }
             };

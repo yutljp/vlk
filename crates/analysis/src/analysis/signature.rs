@@ -3,7 +3,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use vlk_base::target::Isa;
 use vlk_ir::ir::{Block, Expr, Operation, Stmt};
 use vlk_prototypes::prototypes::{Prototype, preferred};
-use vlk_types::types::{Access, CType, Convention, Param};
+use vlk_types::types::{Access, CType, Convention, Param, Registers};
 
 mod paths;
 mod stack;
@@ -959,7 +959,7 @@ fn register_inputs(
         Isa::X86_64 if go => Some(GO_CLOSURE_REGISTER),
         _ => None,
     };
-    let universe: FxHashSet<u16> = arguments
+    let universe: Registers = arguments
         .iter()
         .chain(float_arguments)
         .copied()
@@ -1010,25 +1010,25 @@ fn register_inputs(
         None
     };
     for (index, block) in blocks.iter().enumerate() {
-        let mut written = entry[index].clone();
+        let mut written = entry[index];
         for (position, stmt) in block.stmts.iter().enumerate() {
             if let Some(paths) = &path_writes {
-                let Some(before) = &paths[index][position] else {
+                let Some(before) = paths[index][position] else {
                     continue;
                 };
-                written.clone_from(before);
+                written = before;
             }
             // Results can pass incoming values through without an explicit read.
             if known_inputs && matches!(stmt, Stmt::Ret { .. }) {
                 for register in convention.results() {
-                    if !written.contains(register) {
+                    if !written.contains(*register) {
                         incoming.insert(*register);
                     }
                 }
             }
             if known_inputs && needed[index][position] {
                 for register in &registers[index][position].1 {
-                    if !written.contains(register) {
+                    if !written.contains(*register) {
                         incoming.insert(*register);
                     }
                 }
@@ -1135,7 +1135,7 @@ fn register_inputs(
                     }
                     for &source in stmt.declared_call_reads() {
                         used.insert(source);
-                        if !written.contains(&source) {
+                        if !written.contains(source) {
                             wide_inputs.insert(source);
                         }
                     }
@@ -1145,7 +1145,7 @@ fn register_inputs(
                             continue;
                         }
                         used.insert(source);
-                        if !written.contains(&source) && dest.width > 32 {
+                        if !written.contains(source) && dest.width > 32 {
                             wide_inputs.insert(source);
                         }
                     }
@@ -1153,7 +1153,7 @@ fn register_inputs(
                 _ => {}
             }
             for register in used {
-                if !written.contains(&register) {
+                if !written.contains(register) {
                     inputs.insert(register);
                     // A write of the low bits keeps the rest without reading it.
                     let operands = match stmt {
@@ -1178,14 +1178,22 @@ fn register_inputs(
                 }
             }
             match stmt {
-                Stmt::Assign { dest, .. } => {
-                    written.insert(dest.index);
-                }
+                Stmt::Assign { dest, .. } => written.insert(dest.index),
                 Stmt::Machine { outputs, .. } => {
-                    written.extend(outputs.iter().map(|output| output.index))
+                    for output in outputs {
+                        written.insert(output.index);
+                    }
                 }
-                Stmt::Call { .. } => written.extend(call_writes(stmt, go)),
-                Stmt::Unsupported { .. } => written.extend(float_arguments),
+                Stmt::Call { .. } => {
+                    for register in call_writes(stmt, go) {
+                        written.insert(register);
+                    }
+                }
+                Stmt::Unsupported { .. } => {
+                    for &register in float_arguments {
+                        written.insert(register);
+                    }
+                }
                 _ => {}
             }
         }
@@ -1230,11 +1238,11 @@ fn call_writes(stmt: &Stmt, go: bool) -> Vec<u16> {
 fn written_on_entry(
     blocks: &[Block],
     predecessors: &[Vec<usize>],
-    universe: FxHashSet<u16>,
+    universe: Registers,
     float_arguments: &[u16],
     go: bool,
-) -> Vec<FxHashSet<u16>> {
-    let writes: Vec<FxHashSet<u16>> = blocks
+) -> Vec<Registers> {
+    let writes: Vec<Registers> = blocks
         .iter()
         .map(|block| {
             block
@@ -1254,9 +1262,9 @@ fn written_on_entry(
                 .collect()
         })
         .collect();
-    let mut entry: Vec<FxHashSet<u16>> = vec![universe; blocks.len()];
+    let mut entry: Vec<Registers> = vec![universe; blocks.len()];
     if !entry.is_empty() {
-        entry[0] = FxHashSet::default();
+        entry[0] = Registers::default();
     }
     loop {
         let mut changed = false;
@@ -1268,13 +1276,10 @@ fn written_on_entry(
             if preds.is_empty() {
                 continue;
             }
-            let mut merged: Option<FxHashSet<u16>> = None;
+            let mut merged: Option<Registers> = None;
             for pred in preds {
-                let exit: FxHashSet<u16> = entry[*pred].union(&writes[*pred]).copied().collect();
-                merged = Some(match merged {
-                    None => exit,
-                    Some(current) => current.intersection(&exit).copied().collect(),
-                });
+                let exit = entry[*pred].union(writes[*pred]);
+                merged = Some(merged.map_or(exit, |current| current.intersection(exit)));
             }
             let merged = merged.unwrap_or_default();
             if merged != entry[index] {
@@ -1293,7 +1298,7 @@ fn definite_path_writes(
     blocks: &[Block],
     float_arguments: &[u16],
     go: bool,
-) -> Option<Vec<Vec<Option<FxHashSet<u16>>>>> {
+) -> Option<Vec<Vec<Option<Registers>>>> {
     let writes: Vec<Vec<_>> = blocks
         .iter()
         .map(|block| {
@@ -1303,7 +1308,13 @@ fn definite_path_writes(
                 .map(|stmt| match stmt {
                     Stmt::Call { .. } => call_writes(stmt, go).into_iter().collect(),
                     Stmt::Unsupported { .. } => float_arguments.iter().copied().collect(),
-                    _ => vlk_ir::ir::visit::statement_writes(stmt),
+                    _ => {
+                        let mut written = Registers::default();
+                        vlk_ir::ir::visit::for_each_write(stmt, |register| {
+                            written.insert(register);
+                        });
+                        written
+                    }
                 })
                 .collect()
         })

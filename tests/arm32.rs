@@ -19,7 +19,7 @@ fn every_arm32_fixture_function_has_valid_c_syntax() {
         .into_iter()
         .filter(|path| path.starts_with("arm32"))
         .collect();
-    assert_eq!(fixtures.len(), 96);
+    assert_eq!(fixtures.len(), 99);
     let scratch = common::root().join("target/arm32-syntax");
     std::fs::create_dir_all(&scratch).unwrap();
     let mut results = String::new();
@@ -576,5 +576,35 @@ fn extend_divide_bitfield_and_vfp_match_printed_c() {
             let status = Command::new(&executable).status().unwrap();
             assert!(status.success(), "{mode} {level}: {status}");
         }
+    }
+}
+
+#[test]
+fn windows_and_ios_thumb_code_decompiles_like_the_elf_build() {
+    for (fixture, prefix) in [
+        ("arm32/calls.windows.O0.dll", ""),
+        ("arm32/calls.windows.O2.dll", ""),
+        ("arm32/calls.ios.O2.macho", "_"),
+    ] {
+        let mut binary = Binary::open(&common::fixtures_dir().join(fixture)).unwrap();
+        assert_eq!(binary.image().isa, Isa::Arm32);
+        for name in ["twice", "square", "pick_op", "apply_table", "is_odd", "call_sum9"] {
+            let address = binary.find(&format!("{prefix}{name}")).unwrap().addr;
+            assert_eq!(address & 1, 0, "{fixture} {name}");
+            let code = binary.decompile(address, None, None).unwrap();
+            assert!(
+                !code.contains("unsupported") && !code.contains("vlk_jump_target"),
+                "{fixture} {name}:\n{code}"
+            );
+        }
+        if fixture.contains(".O0.") {
+            continue;
+        }
+        let address = binary.find(&format!("{prefix}apply_table")).unwrap().addr;
+        let code = binary.decompile(address, None, None).unwrap();
+        assert!(
+            code.contains("square(") && code.contains("twice("),
+            "{fixture}:\n{code}"
+        );
     }
 }

@@ -14,8 +14,11 @@ arm32/arith_mixed.thumb.O0.elf: 0
 arm32/arith_mixed.thumb.O2.elf: 1
 arm32/calls.arm.O0.elf: 0
 arm32/calls.arm.O2.elf: 0
+arm32/calls.ios.O2.macho: 0
 arm32/calls.thumb.O0.elf: 0
 arm32/calls.thumb.O2.elf: 0
+arm32/calls.windows.O0.dll: 0
+arm32/calls.windows.O2.dll: 0
 arm32/control.arm.O0.elf: 0
 arm32/control.arm.O2.elf: 0
 arm32/control.thumb.O0.elf: 0

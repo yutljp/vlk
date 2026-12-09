@@ -549,22 +549,31 @@ fn data_symbols(
 }
 
 /// Finds the instruction set mode of the code at each address of a 32-bit ARM
-/// file, from the low bit of its function symbols and from its mapping symbols.
+/// file, from the low bit or the Mach-O Thumb flag of its function symbols and
+/// from its mapping symbols.
 fn arm_modes(
     file: &ObjFile,
     bases: &FxHashMap<object::SectionIndex, u64>,
 ) -> BTreeMap<u64, ArmMode> {
     let mut arm_modes = BTreeMap::new();
+    // Windows runs Thumb code only.
+    let only_thumb = matches!(
+        file.format(),
+        object::BinaryFormat::Coff | object::BinaryFormat::Pe
+    );
+    if only_thumb {
+        arm_modes.insert(0, ArmMode::Thumb);
+    }
     for sym in file.symbols().chain(file.dynamic_symbols()) {
         let address = relocate::symbol_address(&sym, bases);
         if sym.kind() == object::SymbolKind::Text && !sym.is_undefined() {
+            let thumb = only_thumb
+                || address & 1 != 0
+                || matches!(sym.flags(), object::SymbolFlags::MachO { n_desc, .. }
+                    if n_desc.intersects(object::macho::N_ARM_THUMB_DEF));
             arm_modes.insert(
                 address & !1,
-                if address & 1 == 0 {
-                    ArmMode::Arm
-                } else {
-                    ArmMode::Thumb
-                },
+                if thumb { ArmMode::Thumb } else { ArmMode::Arm },
             );
         }
     }
@@ -638,7 +647,13 @@ fn symbol_functions(
                 }
                 object::read::NameOrOrdinal::Ordinal(_) => None,
             };
-            upsert(&mut functions, address, name, None, NameSource::Dynamic);
+            upsert(
+                &mut functions,
+                physical(address, arm),
+                name,
+                None,
+                NameSource::Dynamic,
+            );
         }
     }
     functions
@@ -653,20 +668,18 @@ fn entry_point(
     arm_modes: &mut BTreeMap<u64, ArmMode>,
     functions: &mut BTreeMap<u64, Function>,
 ) -> Option<u64> {
-    if arm && file.entry() != 0 {
-        arm_modes
-            .entry(file.entry() & !1)
-            .or_insert(if file.entry() & 1 == 0 {
-                ArmMode::Arm
-            } else {
-                ArmMode::Thumb
-            });
-    }
     let address = physical(file.entry(), arm);
     let entry = (file.entry() != 0
         && !(format_of(kind) == Format::Pe && address == file.relative_address_base()))
     .then_some(address);
     if let Some(entry) = entry {
+        if arm && format_of(kind) != Format::Pe {
+            arm_modes.entry(entry).or_insert(if file.entry() & 1 == 0 {
+                ArmMode::Arm
+            } else {
+                ArmMode::Thumb
+            });
+        }
         upsert(functions, entry, None, None, NameSource::Entry);
     }
     entry

@@ -22,5 +22,21 @@ mkdir -p "$ROOT/tests/raw_fixtures"
 for mode in arm thumb; do
     llvm-strip --strip-debug "$OUT/l0_arith.$mode.O2.elf" -o "$ROOT/tests/raw_fixtures/l0_arith.$mode.O2.nodebug.elf"
 done
+# Windows on ARM and 32-bit iOS run Thumb code. The Mach-O link needs a linker that still
+# takes -arch armv7, such as the one in the macOS command line tools.
+for optimization in O0 O2; do
+    base="$OUT/calls.windows.$optimization"
+    clang --target=thumbv7-windows-msvc "-$optimization" -fno-inline -c "$ROOT/tests/cases/c/calls.c" -o "$base.obj"
+    exports=$(llvm-nm --defined-only "$base.obj" | awk '$2 == "T" { printf " /export:%s", $3 }')
+    # shellcheck disable=SC2086
+    lld-link /nologo /machine:arm /dll /noentry /force:unresolved $exports "/out:$base.dll" "$base.obj" >/dev/null
+    rm -f "$base.obj" "$base.lib"
+    if command -v ld >/dev/null && ld -v 2>&1 | grep -q PROGRAM:ld; then
+        base="$OUT/calls.ios.$optimization"
+        clang --target=armv7-apple-ios9 "-$optimization" -fno-inline -c "$ROOT/tests/cases/c/calls.c" -o "$base.o"
+        ld -arch armv7 -static -e _call_sum9 -o "$base.macho" "$base.o"
+        rm "$base.o"
+    fi
+done
 clang --version | head -1 > "$OUT/toolchain.txt"
 ld.lld --version | head -1 >> "$OUT/toolchain.txt"

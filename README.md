@@ -45,11 +45,12 @@ int sum_until_zero(int *p, int n) {
 | x86-64 | ✓ | ✓ | ✓ |
 | AArch64 | ✓ | ✓ | ✓ |
 | x86-32 | ✓ | ✓ | |
-| ARM32 (A32/T32, little-endian) | ✓ | | |
+| ARM32 (A32/T32, little-endian) | ✓ | ✓ | ✓ |
 | MIPS32 (either byte order) | ✓ | | |
 | RISC-V RV64GC (little-endian) | ✓ | | |
 
-Headerless code and UPX-packed files are also accepted; see [input](docs/INPUT.md).
+Headerless code, members of static libraries and ZIP files (such as APKs), and UPX-packed files
+are also accepted; see [input](docs/INPUT.md).
 
 ## Installing
 

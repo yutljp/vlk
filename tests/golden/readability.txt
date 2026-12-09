@@ -14,8 +14,11 @@ arm32/arith_mixed.thumb.O0.elf: 29 lines, 3 prelude lines, 5 variables, 13 casts
 arm32/arith_mixed.thumb.O2.elf: 78 lines, 6 prelude lines, 17 variables, 35 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls
 arm32/calls.arm.O0.elf: 83 lines, 9 prelude lines, 10 variables, 26 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls
 arm32/calls.arm.O2.elf: 112 lines, 15 prelude lines, 18 variables, 39 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls
+arm32/calls.ios.O2.macho: 112 lines, 10 prelude lines, 17 variables, 25 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls
 arm32/calls.thumb.O0.elf: 80 lines, 7 prelude lines, 12 variables, 25 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls
 arm32/calls.thumb.O2.elf: 165 lines, 10 prelude lines, 26 variables, 53 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls
+arm32/calls.windows.O0.dll: 81 lines, 7 prelude lines, 9 variables, 17 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls
+arm32/calls.windows.O2.dll: 106 lines, 10 prelude lines, 12 variables, 31 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls
 arm32/control.arm.O0.elf: 132 lines, 5 prelude lines, 20 variables, 36 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls
 arm32/control.arm.O2.elf: 183 lines, 7 prelude lines, 41 variables, 39 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls
 arm32/control.thumb.O0.elf: 129 lines, 3 prelude lines, 18 variables, 34 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls

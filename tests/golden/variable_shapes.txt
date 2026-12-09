@@ -90,6 +90,17 @@ arm32/calls.arm.O2.elf 0x20274: 4if ( 4if (
 arm32/calls.arm.O2.elf 0x20288:
 arm32/calls.arm.O2.elf 0x202c0:
 arm32/calls.arm.O2.elf 0x20300: 4if ( 4if ( 4if ( 4if ( 4if (
+arm32/calls.ios.O2.macho 0x11e0:
+arm32/calls.ios.O2.macho 0x11e4:
+arm32/calls.ios.O2.macho 0x11e8: 4if (
+arm32/calls.ios.O2.macho 0x1206: 4if ( 8if ( 8if (
+arm32/calls.ios.O2.macho 0x122c:
+arm32/calls.ios.O2.macho 0x1240: 4if ( 4if ( 4if (
+arm32/calls.ios.O2.macho 0x12b0: 4if ( 4if (
+arm32/calls.ios.O2.macho 0x12be: 4if ( 4if (
+arm32/calls.ios.O2.macho 0x12cc:
+arm32/calls.ios.O2.macho 0x12ea:
+arm32/calls.ios.O2.macho 0x1320: 4if ( 4if ( 4if ( 4if ( 4if (
 arm32/calls.thumb.O0.elf 0x20140:
 arm32/calls.thumb.O0.elf 0x2014c:
 arm32/calls.thumb.O0.elf 0x20158: 4if (
@@ -112,6 +123,28 @@ arm32/calls.thumb.O2.elf 0x201f8: 4if ( 4if (
 arm32/calls.thumb.O2.elf 0x20208:
 arm32/calls.thumb.O2.elf 0x20228:
 arm32/calls.thumb.O2.elf 0x20254: 4if ( 8if ( 8else 12while ( 16if ( 12if ( 8if ( 12if (
+arm32/calls.windows.O0.dll 0x10001000:
+arm32/calls.windows.O0.dll 0x10001014:
+arm32/calls.windows.O0.dll 0x10001028: 4if (
+arm32/calls.windows.O0.dll 0x10001050:
+arm32/calls.windows.O0.dll 0x10001088:
+arm32/calls.windows.O0.dll 0x100010a2: 4if (
+arm32/calls.windows.O0.dll 0x100010d6: 4if (
+arm32/calls.windows.O0.dll 0x10001100: 4if (
+arm32/calls.windows.O0.dll 0x1000112a:
+arm32/calls.windows.O0.dll 0x10001180:
+arm32/calls.windows.O0.dll 0x100011b2: 4for (
+arm32/calls.windows.O2.dll 0x10001000:
+arm32/calls.windows.O2.dll 0x1000100c:
+arm32/calls.windows.O2.dll 0x10001018: 4if (
+arm32/calls.windows.O2.dll 0x1000103a: 4if ( 8if (
+arm32/calls.windows.O2.dll 0x10001078:
+arm32/calls.windows.O2.dll 0x10001090: 4if ( 4if (
+arm32/calls.windows.O2.dll 0x10001110: 4if (
+arm32/calls.windows.O2.dll 0x10001128: 4if (
+arm32/calls.windows.O2.dll 0x10001140:
+arm32/calls.windows.O2.dll 0x10001168:
+arm32/calls.windows.O2.dll 0x100011a0: 4if ( 4if ( 4if ( 4if ( 4if (
 arm32/control.arm.O0.elf 0x20114: 4for ( 8for ( 12if (
 arm32/control.arm.O0.elf 0x201cc: 4if (
 arm32/control.arm.O0.elf 0x20234: 4if ( 8switch ( 8case 12break; 8case 12break; 8case 8case 8default:

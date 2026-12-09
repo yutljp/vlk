@@ -12,8 +12,11 @@ arm32/arith_mixed.thumb.O0.elf: functions 4, complete lifts 4, syntax 4/4, does 
 arm32/arith_mixed.thumb.O2.elf: functions 4, complete lifts 4, syntax 4/4, does not lift 0
 arm32/calls.arm.O0.elf: functions 11, complete lifts 11, syntax 11/11, does not lift 0
 arm32/calls.arm.O2.elf: functions 11, complete lifts 9, syntax 11/11, does not lift 0
+arm32/calls.ios.O2.macho: functions 11, complete lifts 9, syntax 11/11, does not lift 0
 arm32/calls.thumb.O0.elf: functions 11, complete lifts 11, syntax 11/11, does not lift 0
 arm32/calls.thumb.O2.elf: functions 11, complete lifts 11, syntax 11/11, does not lift 0
+arm32/calls.windows.O0.dll: functions 11, complete lifts 11, syntax 11/11, does not lift 0
+arm32/calls.windows.O2.dll: functions 11, complete lifts 9, syntax 11/11, does not lift 0
 arm32/control.arm.O0.elf: functions 7, complete lifts 7, syntax 7/7, does not lift 0
 arm32/control.arm.O2.elf: functions 7, complete lifts 6, syntax 7/7, does not lift 0
 arm32/control.thumb.O0.elf: functions 7, complete lifts 7, syntax 7/7, does not lift 0

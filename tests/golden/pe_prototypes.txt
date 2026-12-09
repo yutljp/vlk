@@ -1,3 +1,20 @@
+arm32/calls.windows.O0.dll: imports 0/0
+  calls 0/6, lift failures 0
+  0x10001050:5: unknown
+  0x10001088:0: unknown
+  0x100010a2:7: unknown
+  0x100010d6:4: unknown
+  0x10001100:4: unknown
+  0x10001180:0: unknown
+arm32/calls.windows.O2.dll: imports 0/0
+  calls 0/7, lift failures 0
+  0x1000103a:6: unknown
+  0x1000103a:8: unknown
+  0x1000103a:10: unknown
+  0x10001078:0: unknown
+  0x10001110:1: unknown
+  0x10001128:1: unknown
+  0x10001168:0: unknown
 codeview/l4_memory.O0.dll: imports 0/0
   calls 0/0, lift failures 0
 codeview/l4_memory.O0.stripped.dll: imports 0/0

@@ -266,12 +266,12 @@ impl CallerFrame {
                 written[byte / 8] |= 1 << (byte % 8);
             }
         }
-        for register in vlk_ir::ir::visit::statement_writes(stmt) {
+        vlk_ir::ir::visit::for_each_write(stmt, |register| {
             held.remove(&register);
             if self.tracked(register) {
                 frame.remove(&register);
             }
-        }
+        });
         let mut insert = |destination, at| {
             if self.tracked(destination) {
                 frame.insert(destination, at);

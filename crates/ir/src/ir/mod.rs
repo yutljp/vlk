@@ -594,12 +594,11 @@ pub fn fallback_call_outputs(
     convention: Convention,
     clobbers: Option<Registers>,
 ) -> Vec<CallOutput> {
-    let changed = convention.clobbered_by(clobbers);
     convention
         .results()
         .iter()
         .copied()
-        .filter(|register| changed.contains(register))
+        .filter(|register| convention.clobbers_register(clobbers, *register))
         .map(|register| CallOutput {
             register,
             dest: RegRef {
@@ -953,11 +952,19 @@ impl Stmt {
 
     #[must_use]
     pub fn preserved_output_sources(&self) -> Vec<(usize, u16)> {
-        let changed = self.call_clobbers();
-        self.call_outputs()
+        let Stmt::Call {
+            outputs,
+            convention,
+            clobbers,
+            ..
+        } = self
+        else {
+            return Vec::new();
+        };
+        outputs
             .iter()
             .enumerate()
-            .filter(|(_, output)| !changed.contains(&output.register))
+            .filter(|(_, output)| !convention.clobbers_register(*clobbers, output.register))
             .map(|(index, output)| (index, output.register))
             .collect()
     }

@@ -337,6 +337,16 @@ impl Convention {
         }
     }
 
+    /// Whether a call may leave `register` changed: what [`Self::clobbered_by`]
+    /// holds, asked of one register without building the list.
+    #[must_use]
+    pub fn clobbers_register(self, known: Option<Registers>, register: u16) -> bool {
+        match known {
+            Some(known) => known.contains(register),
+            None => self.clobbered().contains(&register),
+        }
+    }
+
     /// Registers the convention keeps whatever the callee does: the stack
     /// pointer, and under Go's register ABI the goroutine, in r14 or x28,
     /// and on x86-64 the zero in xmm15.

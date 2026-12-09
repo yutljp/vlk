@@ -94,7 +94,7 @@ pub(super) fn float_readers(program: &Program) -> FxHashSet<u64> {
                 };
                 // A write of one half of the register keeps the other and
                 // so reads it: that is no use of what the call left.
-                if vlk_ir::ir::visit::statement_writes(stmt).contains(&slot) {
+                if vlk_ir::ir::visit::statement_writes_register(stmt, slot) {
                     called = None;
                     continue;
                 }

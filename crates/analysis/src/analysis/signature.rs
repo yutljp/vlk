@@ -1204,9 +1204,8 @@ fn call_writes(stmt: &Stmt, go: bool) -> Vec<u16> {
     // to change. Their summaries determine which entry values survive.
     match stmt {
         Stmt::Call { convention, .. } => {
-            let mut written: Vec<_> = vlk_ir::ir::visit::statement_writes(stmt)
-                .into_iter()
-                .collect();
+            let mut written = Vec::new();
+            vlk_ir::ir::visit::for_each_write(stmt, |register| written.push(register));
             if go || matches!(convention, Convention::Aapcs64 | Convention::Lp64) {
                 // Save/restore reads can otherwise introduce extra arguments.
                 written.extend(convention.clobbered().iter().copied().filter(|register| {

@@ -530,10 +530,10 @@ fn drop_stack_probes(blocks: &mut [Block], image: &Image) {
                     }
                 }
             }
-            for register in vlk_ir::ir::visit::statement_writes(stmt) {
+            vlk_ir::ir::visit::for_each_write(stmt, |register| {
                 slots.remove(&register);
                 addresses.remove(&register);
-            }
+            });
             if let Some((register, slot)) = slot {
                 slots.insert(register, slot);
             }

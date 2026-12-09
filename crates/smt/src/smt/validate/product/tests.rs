@@ -2625,6 +2625,53 @@ fn a_callee_passing_memory_keeps_no_frame_bytes() {
 }
 
 #[test]
+fn an_ilp32_callee_writes_only_the_stack_arguments_in_a_32_bit_frame() {
+    // A word stored to the frame and read back past a call, the stack pointer
+    // followed at `width` bits by a function with 32-bit addresses or not.
+    let sp = vlk_arch::arch::riscv64::SP;
+    let kept = |convention: Convention, count: usize, slot: i64, width: u8, narrow: bool| {
+        let address = raw_bin(BinOp::Add, Expr::reg(sp, width), Expr::Const(slot as u64));
+        let store = Stmt::Store {
+            at: None,
+            addr: address.clone(),
+            value: Expr::Const(7),
+            width: 4,
+        };
+        let load = Expr::Load {
+            addr: Box::new(address),
+            width: 4,
+            signed: false,
+        };
+        let calling = call_of(convention, Some(vec![Expr::Const(0); count]), None);
+        let mut application = application(
+            vec![block(
+                0,
+                vec![store.clone(), calling.clone(), assign(2, load), ret(r(2))],
+            )],
+            vec![block(
+                0,
+                vec![store, calling, assign(2, Expr::Const(7)), ret(r(2))],
+            )],
+        );
+        application.private_frame = Some(sp);
+        application.convention = convention;
+        application.narrow_stack = narrow.then_some(sp);
+        check(&application, 50_000_000, 1_000_000_000)
+    };
+    use Convention::{Ilp32, Lp64};
+    // Each argument takes at most two of the eight registers, so the fifth
+    // and later may reach the stack, eight bytes each at most.
+    assert_eq!(kept(Ilp32, 1, 4, 64, true), Verdict::Proved);
+    assert_eq!(kept(Ilp32, 4, 0, 64, true), Verdict::Proved);
+    assert_eq!(kept(Ilp32, 5, 8, 64, true), Verdict::Proved);
+    assert!(not_proved(&kept(Ilp32, 5, 4, 64, true)));
+    assert!(not_proved(&kept(Ilp32, 6, 8, 64, true)));
+    assert!(not_proved(&kept(Lp64, 1, 4, 64, false)));
+    // A stack pointer read narrower than the addresses is not the frame's.
+    assert!(not_proved(&kept(Ilp32, 1, 4, 32, false)));
+}
+
+#[test]
 fn a_rewrite_undefined_where_the_original_is_defined_is_refused() {
     let divided = assign(9, raw_bin(BinOp::DivU, r(1), r(2)));
     assert!(matches!(

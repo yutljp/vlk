@@ -288,14 +288,18 @@ The whole-function check assumes the following:
 - When the function before the pass never uses an address in its frame as a value, a callee writes
   nothing of the caller's frame at or above the end of its stack arguments: eight bytes for each
   argument, including those passed in registers, counted from where the convention places stack
-  arguments. This applies only to loads from the stack pointer plus a constant, and only where the
-  stack pointers of both sides place the byte past the arguments. A call with unknown arguments,
-  or one using Go's stack convention, may write any memory.
+  arguments. This applies only to loads from the stack pointer, read at the width of an address or
+  wider, plus a constant, and only where the stack pointers of both sides place the byte past the
+  arguments. A call with unknown arguments, or one using Go's stack convention, may write any
+  memory.
 - Between two functions of Go's register convention, the callee spills its register arguments to
   the bottom of the caller's frame, where the caller keeps nothing it reads after the call; only
   the arguments passed on the stack count toward the bytes the callee may write. The same holds
   between two functions of the AArch64 procedure call standard. A call with unknown arguments
-  between two such functions writes only the stack arguments in the caller's frame.
+  between two such functions writes only the stack arguments in the caller's frame. Under the
+  32-bit RISC-V convention register arguments have no place in the caller's frame either; an
+  argument takes at most two of the eight argument registers, so only arguments past the fourth
+  count.
 - When, in addition, the function moves its stack pointer only by adding constants, an atomic or a
   barrier writes nothing below the stack pointer's entry value that a load from the stack pointer
   plus a constant reads. This is not assumed when two edges bring the stack pointer to a block at

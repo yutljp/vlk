@@ -33,6 +33,8 @@ pub(super) struct Facts {
 pub(super) struct Layer {
     pub(super) memory: String,
     pub(super) inner: String,
+    /// The stack pointer and the pointer width: a 32-bit architecture may follow its stack
+    /// pointer at 64 bits.
     pub(super) sp: (u16, u8),
     pub(super) stack: (String, String),
     pub(super) kept: Kept,
@@ -93,7 +95,8 @@ impl Side {
             for byte in 0..u64::from(width) {
                 let at = format!("(bvadd {address} {})", constant(byte));
                 for layer in self.facts.layers.borrow().iter() {
-                    if !matches!(base, Expr::Reg { index, width } if (*index, *width) == layer.sp) {
+                    if !matches!(base, Expr::Reg { index, width } if *index == layer.sp.0 && *width >= layer.sp.1)
+                    {
                         continue;
                     }
                     let kept = |stack: &str| match &layer.kept {

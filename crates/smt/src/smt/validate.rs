@@ -424,6 +424,13 @@ fn record(
                             *register != sp && *register != vlk_arch::arch::powerpc::R31
                         })
                         .collect(),
+                    // The integer registers but sp and s0, which are followed
+                    // at full width.
+                    vlk_base::target::Isa::RiscV32 => (0..=vlk_arch::arch::riscv64::TP)
+                        .filter(|register| {
+                            *register != sp && *register != vlk_arch::arch::riscv64::S0
+                        })
+                        .collect(),
                     _ => BTreeSet::new(),
                 },
                 entry_pairs: ir

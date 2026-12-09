@@ -639,12 +639,15 @@ pub(super) fn run(
                     ) if !convention.go_assembly() => {
                         // A callee of Go's register convention spills its register arguments to the
                         // bottom of the caller's frame, where the caller keeps nothing it reads after the
-                        // call. AAPCS64 gives register arguments no place in the frame.
+                        // call. AAPCS64 gives register arguments no place in the frame, and
+                        // neither does ILP32, where an argument takes at most two registers.
                         let register_arguments_unread = standard(*convention)
                             || (application.convention.go_registers()
                                 && *convention == application.convention);
                         let written = if register_arguments_unread {
                             args.len().saturating_sub(convention.arguments().len())
+                        } else if *convention == vlk_types::types::Convention::Ilp32 {
+                            args.len().saturating_sub(convention.arguments().len() / 2)
                         } else {
                             args.len()
                         };

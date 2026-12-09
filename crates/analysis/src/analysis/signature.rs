@@ -722,84 +722,94 @@ fn parameter_types(
             }
         };
     let mut code_pointers: FxHashSet<u16> = FxHashSet::default();
-    origins.walk(blocks, &mut |stmt, origin| match stmt {
-        Stmt::Assign { dest, value, .. } => {
-            if let Some((addr, width)) = load_of(value) {
-                note(
-                    addr,
-                    width,
-                    Some(dest.index),
-                    None,
-                    origin,
-                    &mut pointer_elements,
-                );
-            } else {
-                note_integer_loads(value, origin, &mut pointer_elements);
-            }
-            if let Expr::Apply { op, args } = partial_write_source(value, dest.index) {
-                let read_as = vector_operand_type(*op);
-                for arg in args {
-                    if let Expr::Load { addr, width, .. } = arg
-                        && (read_as != Some(None)
-                            || op.argument_precision().map(|p| u32::from(p.bits()))
-                                == Some(u32::from(*width) * 8))
-                    {
-                        note(
-                            addr,
-                            *width,
-                            Some(dest.index),
-                            read_as,
-                            origin,
-                            &mut pointer_elements,
-                        );
+    // Arguments stored through, which no prototype's const may claim.
+    let mut stored: FxHashSet<u16> = FxHashSet::default();
+    let entry = origins.entries(blocks);
+    origins.visit(blocks, &entry, &mut |stmt, origin| {
+        if let Stmt::Store { addr, .. } = stmt
+            && let Some(target) = base_origin(addr, origin)
+        {
+            stored.insert(target);
+        }
+        match stmt {
+            Stmt::Assign { dest, value, .. } => {
+                if let Some((addr, width)) = load_of(value) {
+                    note(
+                        addr,
+                        width,
+                        Some(dest.index),
+                        None,
+                        origin,
+                        &mut pointer_elements,
+                    );
+                } else {
+                    note_integer_loads(value, origin, &mut pointer_elements);
+                }
+                if let Expr::Apply { op, args } = partial_write_source(value, dest.index) {
+                    let read_as = vector_operand_type(*op);
+                    for arg in args {
+                        if let Expr::Load { addr, width, .. } = arg
+                            && (read_as != Some(None)
+                                || op.argument_precision().map(|p| u32::from(p.bits()))
+                                    == Some(u32::from(*width) * 8))
+                        {
+                            note(
+                                addr,
+                                *width,
+                                Some(dest.index),
+                                read_as,
+                                origin,
+                                &mut pointer_elements,
+                            );
+                        }
                     }
                 }
             }
-        }
-        Stmt::Machine {
-            instruction: vlk_ir::ir::MachineInstruction::Atomic { width, .. },
-            inputs,
-            ..
-        } => {
-            if let Some(addr) = inputs.first() {
-                note(addr, *width, None, None, origin, &mut pointer_elements);
+            Stmt::Machine {
+                instruction: vlk_ir::ir::MachineInstruction::Atomic { width, .. },
+                inputs,
+                ..
+            } => {
+                if let Some(addr) = inputs.first() {
+                    note(addr, *width, None, None, origin, &mut pointer_elements);
+                }
             }
-        }
-        Stmt::Store {
-            addr, width, value, ..
-        } => {
-            let register = match value {
-                Expr::Reg { index, .. } => Some(*index),
-                Expr::Bin { lhs, .. } => match lhs.as_ref() {
+            Stmt::Store {
+                addr, width, value, ..
+            } => {
+                let register = match value {
                     Expr::Reg { index, .. } => Some(*index),
+                    Expr::Bin { lhs, .. } => match lhs.as_ref() {
+                        Expr::Reg { index, .. } => Some(*index),
+                        _ => None,
+                    },
                     _ => None,
-                },
-                _ => None,
-            };
-            note(addr, *width, register, None, origin, &mut pointer_elements);
-        }
-        Stmt::Brif { lhs, rhs, .. } => {
-            for value in [lhs, rhs] {
+                };
+                note(addr, *width, register, None, origin, &mut pointer_elements);
+            }
+            Stmt::Brif { lhs, rhs, .. } => {
+                for value in [lhs, rhs] {
+                    note_integer_loads(value, origin, &mut pointer_elements);
+                }
+            }
+            Stmt::Ret { value, .. } => {
                 note_integer_loads(value, origin, &mut pointer_elements);
             }
-        }
-        Stmt::Ret { value, .. } => {
-            note_integer_loads(value, origin, &mut pointer_elements);
-        }
-        // An argument the code calls or jumps through points at code.
-        Stmt::Call {
-            through: Some(Expr::Reg { index, .. }),
-            ..
-        }
-        | Stmt::BrIndirect {
-            target: Expr::Reg { index, .. },
-            ..
-        } => {
-            if let Some(param) = origin.get(index) {
-                code_pointers.insert(*param);
+            // An argument the code calls or jumps through points at code.
+            Stmt::Call {
+                through: Some(Expr::Reg { index, .. }),
+                ..
             }
+            | Stmt::BrIndirect {
+                target: Expr::Reg { index, .. },
+                ..
+            } => {
+                if let Some(param) = origin.get(index) {
+                    code_pointers.insert(*param);
+                }
+            }
+            _ => {}
         }
-        _ => {}
     });
     for param in params.iter_mut() {
         if let Some((_, element)) = pointer_elements.get(&param.index) {
@@ -814,9 +824,18 @@ fn parameter_types(
             crate::analysis::typing::settle_param(param, ty);
         }
     }
-    let text = strings::text(blocks, &origins, callees);
+    let byte_pointer = CType::pointer_to(CType::int(1, false));
+    let text = if params.iter().any(|param| param.ty == byte_pointer) {
+        let mut collector = strings::Collector::new(blocks, callees, origins.sp);
+        origins.visit(blocks, &entry, &mut |stmt, origin| {
+            collector.visit(stmt, origin, &origins);
+        });
+        collector.finish()
+    } else {
+        strings::Text::default()
+    };
     for param in params.iter_mut() {
-        if param.ty == CType::pointer_to(CType::int(1, false))
+        if param.ty == byte_pointer
             && text.strings.contains(&param.index)
             && !text.wide.contains(&param.index)
         {
@@ -826,7 +845,7 @@ fn parameter_types(
                 "const char"
             };
             param.ty = CType::pointer_to(CType::Named(element.to_owned()));
-        } else if text.stored.contains(&param.index)
+        } else if stored.contains(&param.index)
             && let CType::Pointer(target) = &mut param.ty
             && let CType::Named(name) = target.as_mut()
             && let Some(mutable) = name.strip_prefix("const ")
@@ -835,12 +854,16 @@ fn parameter_types(
         }
     }
 
-    signed_parameters(blocks, &origins)
+    signed_parameters(blocks, &origins, &entry)
 }
 
-fn signed_parameters(blocks: &[Block], origins: &Origins) -> FxHashSet<u16> {
+fn signed_parameters(
+    blocks: &[Block],
+    origins: &Origins,
+    entry: &[Option<FxHashMap<u16, u16>>],
+) -> FxHashSet<u16> {
     let mut signed_args: FxHashSet<u16> = FxHashSet::default();
-    origins.walk(blocks, &mut |stmt, origin| {
+    origins.visit(blocks, entry, &mut |stmt, origin| {
         let mut signed: FxHashSet<u16> = FxHashSet::default();
         match stmt {
             Stmt::Brif { cond, lhs, rhs, .. } => {
@@ -1486,12 +1509,16 @@ pub fn hand_on_strings(
     params: &mut [Param],
     strings: &dyn Fn(u64) -> u32,
 ) {
+    let candidate = |param: &Param| {
+        param.ty == CType::pointer_to(CType::int(1, false))
+            || param.ty == CType::pointer_to(CType::Void)
+    };
+    if !params.iter().any(candidate) {
+        return;
+    }
     let handed = handed_on(blocks, isa, params, strings);
     for param in params {
-        if handed.contains(&param.index)
-            && (param.ty == CType::pointer_to(CType::int(1, false))
-                || param.ty == CType::pointer_to(CType::Void))
-        {
+        if handed.contains(&param.index) && candidate(param) {
             param.ty = CType::pointer_to(CType::Named("char".to_owned()));
         }
     }
@@ -1696,9 +1723,37 @@ impl Origins {
         blocks: &[Block],
         visit: &mut dyn FnMut(&Stmt, &FxHashMap<u16, u16>),
     ) -> FoundOrigins {
-        let mut entry: Vec<Option<FxHashMap<u16, u16>>> = vec![None; blocks.len()];
         if blocks.is_empty() {
             return (self.global.clone(), FxHashMap::default());
+        }
+        let entry = self.entries(blocks);
+        self.walk_from(blocks, &entry, visit)
+    }
+
+    /// Visits each statement with its origins, without collecting what
+    /// spills hold.
+    fn visit(
+        &self,
+        blocks: &[Block],
+        entry: &[Option<FxHashMap<u16, u16>>],
+        visit: &mut dyn FnMut(&Stmt, &FxHashMap<u16, u16>),
+    ) {
+        for (index, block) in blocks.iter().enumerate() {
+            let Some(mut origin) = entry[index].clone() else {
+                continue;
+            };
+            for stmt in &block.stmts {
+                visit(stmt, &origin);
+                self.step(stmt, &mut origin, None);
+            }
+        }
+    }
+
+    /// The origins on entry to each block the entry reaches.
+    fn entries(&self, blocks: &[Block]) -> Vec<Option<FxHashMap<u16, u16>>> {
+        let mut entry: Vec<Option<FxHashMap<u16, u16>>> = vec![None; blocks.len()];
+        if blocks.is_empty() {
+            return entry;
         }
         let mut start = self.global.clone();
         start.extend(
@@ -1728,6 +1783,15 @@ impl Origins {
                 }
             }
         }
+        entry
+    }
+
+    fn walk_from(
+        &self,
+        blocks: &[Block],
+        entry: &[Option<FxHashMap<u16, u16>>],
+        visit: &mut dyn FnMut(&Stmt, &FxHashMap<u16, u16>),
+    ) -> FoundOrigins {
         let mut found = (self.global.clone(), FxHashMap::default());
         for (index, block) in blocks.iter().enumerate() {
             let Some(mut origin) = entry[index].clone() else {

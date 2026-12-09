@@ -277,7 +277,7 @@ pub(crate) fn split_variables_before_copy_coalescing(
         vlk_base::target::Isa::X86_64 => 0..16,
         vlk_base::target::Isa::I386 => 0..8,
         vlk_base::target::Isa::Arm32 => 0..13,
-        vlk_base::target::Isa::RiscV64 => 0..27,
+        vlk_base::target::Isa::RiscV32 | vlk_base::target::Isa::RiscV64 => 0..27,
         vlk_base::target::Isa::Mips32 => 0..33,
         vlk_base::target::Isa::Unsupported => 0..0,
     };

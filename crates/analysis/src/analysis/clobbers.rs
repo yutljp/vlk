@@ -780,6 +780,7 @@ pub(crate) fn clobbers_knowing(
         | Convention::Aapcs32 => 16,
         // The general registers; HI and LO follow them.
         Convention::O32 => vlk_arch::arch::mips32::HI,
+        Convention::Ilp32 => vlk_arch::arch::riscv64::F0,
         _ => 0,
     };
     let alignment = convention.entry_alignment().map_or(1, |alignment| {

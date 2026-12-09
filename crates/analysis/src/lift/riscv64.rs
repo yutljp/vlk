@@ -1,14 +1,16 @@
-//! RV64GC has no flags; a 32-bit result is kept sign-extended in its register, and a
-//! single is kept in the low half of a float register with the high half set.
+//! RISC-V has no flags. On RV64GC a 32-bit result is kept sign-extended in its register;
+//! on RV32GC each register holds 32 bits, zero-extended, except that sp, and s0 while it
+//! holds a frame address, are followed at full width for the stack analysis. A single is
+//! kept in the low half of a float register with the high half set.
 
 pub mod decode;
 pub mod text;
 
-use decode::{Alu, Atomic, Branch, FloatBinary, FloatCompare, Fused, Instruction, Op, Width};
+use decode::{Alu, Atomic, Branch, FloatBinary, FloatCompare, Fused, Instruction, Op, Width, Xlen};
 
 use super::calls::bare;
 use super::{Decoded, Machine};
-use vlk_arch::arch::riscv64::{F0, GP, RA, slot};
+use vlk_arch::arch::riscv64::{F0, GP, RA, S0, SP, slot};
 use vlk_ir::ir::{
     AtomicOp, BinOp, Cond, Expr, MachineInstruction, Operation, Ordering, RegRef, Rounding, Stmt,
 };
@@ -28,6 +30,7 @@ pub(super) struct Step {
 pub(super) struct Lifter<'a> {
     out: super::Emitter,
     image: &'a vlk_loader::loader::Image,
+    xlen: Xlen,
 }
 
 fn sign_extend_word(value: Expr) -> Expr {
@@ -42,6 +45,76 @@ fn sign_extend_word(value: Expr) -> Expr {
 
 fn low_word(value: Expr) -> Expr {
     Expr::bin(BinOp::And, value, Expr::constant(WORD))
+}
+
+/// `value` plus `offset`, a negative one read as a subtraction.
+fn offset_by(value: Expr, offset: i64) -> Expr {
+    if offset < 0 {
+        Expr::bin(BinOp::Sub, value, Expr::constant(offset.unsigned_abs()))
+    } else {
+        Expr::bin(BinOp::Add, value, Expr::constant(offset as u64))
+    }
+}
+
+/// What an RV32 register keeps of `value`: its low 32 bits, or the whole
+/// of a frame address that sp gives s0, or sp or s0 give sp.
+fn narrowed(index: u16, value: Expr) -> Expr {
+    let base = match &value {
+        Expr::Reg { index, width: 64 } => Some(*index),
+        Expr::Bin { lhs, .. } => match lhs.as_ref() {
+            Expr::Reg { index, width: 64 } => Some(*index),
+            _ => None,
+        },
+        _ => None,
+    };
+    let frame = match index {
+        SP => matches!(base, Some(SP | S0)),
+        S0 => base == Some(SP),
+        _ => false,
+    };
+    match value {
+        _ if frame => value,
+        Expr::Const(value) => Expr::constant(value & WORD),
+        value => low_word(value),
+    }
+}
+
+fn destination(xlen: Xlen, pc: u64, offset: i64) -> u64 {
+    xlen.wrap(pc.wrapping_add(offset as u64))
+}
+
+/// An operation on RV32's 32-bit operands, zero-extended; the register
+/// written keeps the low 32 bits of the result.
+fn narrow_alu(op: Alu, a: Expr, b: Expr) -> Expr {
+    let count = match b {
+        Expr::Const(count) => Expr::constant(count & 31),
+        ref b => Expr::bin(BinOp::And, b.clone(), Expr::constant(31)),
+    };
+    let extend = |value: Expr| Expr::SignExtend {
+        value: Box::new(value),
+        width: 4,
+    };
+    let high = |product: Expr| Expr::bin(BinOp::Shr, product, Expr::constant(32));
+    match op {
+        Alu::Add => Expr::bin(BinOp::Add, a, b),
+        Alu::Sub => Expr::bin(BinOp::Sub, a, b),
+        Alu::ShiftLeft => Expr::bin(BinOp::Shl, a, count),
+        Alu::Less => Expr::truth(Cond::Lt, a, b),
+        Alu::LessUnsigned => Expr::truth(Cond::Cc, a, b),
+        Alu::Xor => Expr::bin(BinOp::Xor, a, b),
+        Alu::ShiftRight => Expr::bin(BinOp::Shr, a, count),
+        Alu::ShiftRightArithmetic => Expr::bin(BinOp::Sar, a, count),
+        Alu::Or => Expr::bin(BinOp::Or, a, b),
+        Alu::And => Expr::bin(BinOp::And, a, b),
+        Alu::Multiply => Expr::bin(BinOp::Mul, a, b),
+        Alu::MultiplyHigh => high(Expr::bin(BinOp::Mul, extend(a), extend(b))),
+        Alu::MultiplyHighSignedUnsigned => high(Expr::bin(BinOp::Mul, extend(a), b)),
+        Alu::MultiplyHighUnsigned => high(Expr::bin(BinOp::Mul, a, b)),
+        Alu::Divide => Expr::bin(BinOp::DivS, a, b),
+        Alu::DivideUnsigned => Expr::bin(BinOp::DivU, a, b),
+        Alu::Remainder => Expr::bin(BinOp::ModS, a, b),
+        Alu::RemainderUnsigned => Expr::bin(BinOp::ModU, a, b),
+    }
 }
 
 fn choose(test: Expr, then: Expr, els: Expr) -> Expr {
@@ -163,20 +236,41 @@ impl<'a> Lifter<'a> {
         Self {
             out: super::Emitter::default(),
             image,
+            xlen: Xlen::of(image.isa),
         }
     }
 
+    fn narrow(&self) -> bool {
+        self.xlen == Xlen::Rv32
+    }
+
+    /// A register's value; on RV32 32 bits, but the whole of sp and s0.
     fn read(&self, register: u8) -> Expr {
         match slot(register) {
             None => Expr::constant(0),
             Some(GP) if let Some(address) = self.image.global_pointer => Expr::constant(address),
+            Some(index) if self.narrow() && !matches!(index, SP | S0) => Expr::reg(index, 32),
             Some(index) => Expr::reg(index, 64),
+        }
+    }
+
+    /// A register's value as an operand of an operation that is not an
+    /// addition: on RV32 its 32 bits, sp and s0 included.
+    fn operand(&self, register: u8) -> Expr {
+        match self.read(register) {
+            Expr::Reg { index, .. } if self.narrow() => Expr::reg(index, 32),
+            value => value,
         }
     }
 
     fn write(&mut self, register: u8, value: Expr) {
         let Some(index) = slot(register) else {
             return;
+        };
+        let value = if self.narrow() {
+            narrowed(index, value)
+        } else {
+            value
         };
         self.out.stmts.push(Stmt::Assign {
             dest: RegRef { index, width: 64 },
@@ -186,7 +280,17 @@ impl<'a> Lifter<'a> {
     }
 
     fn address(&self, base: u8, offset: i64) -> Expr {
-        Expr::bin(BinOp::Add, self.read(base), Expr::constant(offset as u64))
+        match slot(base) {
+            Some(index) if self.narrow() && !matches!(index, SP | S0) => {
+                low_word(offset_by(self.read(base), offset))
+            }
+            _ => Expr::bin(BinOp::Add, self.read(base), Expr::constant(offset as u64)),
+        }
+    }
+
+    /// Where a jump or branch at `pc` goes.
+    fn destination(&self, pc: u64, offset: i64) -> u64 {
+        destination(self.xlen, pc, offset)
     }
 
     fn read_float(register: u8, precision: Precision) -> Expr {
@@ -466,17 +570,21 @@ impl<'a> Lifter<'a> {
                     then: Box::new(Expr::constant(highest)),
                     els: Box::new(converted),
                 };
-                let value = if word { sign_extend_word(value) } else { value };
+                let value = if word && !self.narrow() {
+                    sign_extend_word(value)
+                } else {
+                    value
+                };
                 self.write(rd, value);
             }
             Op::IntToFloat { to, word, signed }
                 if rounds_to_nearest(mode) || (word && to == decode::Precision::Double) =>
             {
                 let to = precision(to);
-                let source = if word {
+                let source = if word && !self.narrow() {
                     low_word(self.read(rs1))
                 } else {
-                    self.read(rs1)
+                    self.operand(rs1)
                 };
                 let value = apply(
                     Operation::IntToFloat {
@@ -491,8 +599,10 @@ impl<'a> Lifter<'a> {
             Op::FloatBits(p) => {
                 let p = precision(p);
                 let value = match p {
-                    Precision::Double => Self::read_float(rs1, p),
-                    Precision::Single => sign_extend_word(Self::read_float(rs1, p)),
+                    Precision::Single if !self.narrow() => {
+                        sign_extend_word(Self::read_float(rs1, p))
+                    }
+                    _ => Self::read_float(rs1, p),
                 };
                 self.write(rd, value);
             }
@@ -500,6 +610,7 @@ impl<'a> Lifter<'a> {
                 let p = precision(p);
                 let value = match p {
                     Precision::Double => self.read(rs1),
+                    Precision::Single if self.narrow() => self.operand(rs1),
                     Precision::Single => low_word(self.read(rs1)),
                 };
                 self.write_float(rd, p, value);
@@ -576,7 +687,7 @@ impl<'a> Lifter<'a> {
                     (decode::Precision::Double, false, true) => "fcvt.d.l",
                     (decode::Precision::Double, false, false) => "fcvt.d.lu",
                 };
-                (mnemonic, vec![self.read(rs1)], to)
+                (mnemonic, vec![self.operand(rs1)], to)
             }
             _ => {
                 self.unsupported(instruction, pc, vec![F0 + u16::from(rd)]);
@@ -615,12 +726,13 @@ impl<'a> Lifter<'a> {
             width: 64,
         };
         let address = self.read(rs1);
+        let narrow = self.narrow();
         let extend = |width: Width, value: Expr| match width {
-            Width::Word => sign_extend_word(value),
+            Width::Word if !narrow => sign_extend_word(value),
             _ => value,
         };
         let operand = |width: Width, value: Expr| match width {
-            Width::Word => low_word(value),
+            Width::Word if !narrow => low_word(value),
             _ => value,
         };
         match op {
@@ -639,7 +751,7 @@ impl<'a> Lifter<'a> {
                 self.write(rd, extend(width, Expr::reg(output.index, 64)));
             }
             Op::StoreConditional(width) => {
-                let value = operand(width, self.read(rs2));
+                let value = operand(width, self.operand(rs2));
                 self.out.stmts.push(Stmt::Machine {
                     at: None,
                     instruction: MachineInstruction::ArmExclusive {
@@ -671,7 +783,7 @@ impl<'a> Lifter<'a> {
                     2 => Ordering::Acquire,
                     _ => Ordering::AcqRel,
                 };
-                let value = operand(width, self.read(rs2));
+                let value = operand(width, self.operand(rs2));
                 self.out.stmts.push(Stmt::Machine {
                     at: None,
                     instruction: MachineInstruction::Atomic {
@@ -711,13 +823,13 @@ impl<'a> Lifter<'a> {
                 self.write(rd, Expr::constant(imm as u64));
             }
             Op::Auipc => {
-                let value = pc.wrapping_add(imm as u64);
+                let value = self.destination(pc, imm);
                 self.write(rd, Expr::constant(value));
             }
             Op::Jal => {
                 let target = match self.image.relocations.get(&pc) {
                     Some(target) => *target,
-                    None => pc.wrapping_add(imm as u64),
+                    None => self.destination(pc, imm),
                 };
                 if rd == 0 {
                     // In an object a jump to itself is an unresolved
@@ -798,9 +910,9 @@ impl<'a> Lifter<'a> {
                 };
                 self.out.stmts.push(Stmt::Brif {
                     cond,
-                    lhs: self.read(rs1),
-                    rhs: self.read(rs2),
-                    target: pc.wrapping_add(imm as u64),
+                    lhs: self.operand(rs1),
+                    rhs: self.operand(rs2),
+                    target: self.destination(pc, imm),
                     at: None,
                 });
                 return true;
@@ -809,13 +921,16 @@ impl<'a> Lifter<'a> {
                 let value = Expr::Load {
                     addr: Box::new(self.address(rs1, imm)),
                     width: width.bytes(),
-                    signed: signed && width != Width::Double,
+                    signed: signed
+                        && width != Width::Double
+                        && !(self.narrow() && width == Width::Word),
                 };
                 self.write(rd, value);
             }
             Op::Store(width) => {
                 let value = match width {
                     Width::Double => self.read(rs2),
+                    _ if self.narrow() => self.operand(rs2),
                     _ => low_word(self.read(rs2)),
                 };
                 self.out.stmts.push(Stmt::Store {
@@ -824,6 +939,25 @@ impl<'a> Lifter<'a> {
                     width: width.bytes(),
                     at: None,
                 });
+            }
+            Op::Immediate { op, .. } if self.narrow() => {
+                let value = match op {
+                    Alu::Add if rs1 == 0 => Expr::constant(imm as u64 & WORD),
+                    Alu::Add if matches!(slot(rs1), Some(SP | S0)) => {
+                        Expr::bin(BinOp::Add, self.read(rs1), Expr::constant(imm as u64))
+                    }
+                    Alu::Add if imm == 0 => self.read(rs1),
+                    Alu::Add => offset_by(self.read(rs1), imm),
+                    _ => narrow_alu(op, self.operand(rs1), Expr::constant(imm as u64 & WORD)),
+                };
+                self.write(rd, value);
+            }
+            Op::Register { op, .. } if self.narrow() => {
+                let value = match op {
+                    Alu::Add | Alu::Sub => narrow_alu(op, self.read(rs1), self.read(rs2)),
+                    _ => narrow_alu(op, self.operand(rs1), self.operand(rs2)),
+                };
+                self.write(rd, value);
             }
             Op::Immediate { op, word } => {
                 let value = if word && op == Alu::Add && imm == 0 {
@@ -871,7 +1005,7 @@ impl<'a> Lifter<'a> {
                 } else if immediate {
                     vec![Expr::constant(u64::from(rs1))]
                 } else {
-                    vec![self.read(rs1)]
+                    vec![self.operand(rs1)]
                 };
                 let output = RegRef {
                     index: vlk_ir::ir::TEMP_BASE + 0x60,
@@ -915,23 +1049,35 @@ impl<'a> Lifter<'a> {
     }
 }
 
-fn branch_target(step: &Step, pc: u64) -> Option<u64> {
+fn branch_target(xlen: Xlen, step: &Step, pc: u64) -> Option<u64> {
     let instruction = &step.instruction;
     match instruction.op {
-        Op::Jal if instruction.rd == 0 => Some(pc.wrapping_add(instruction.imm as u64)),
+        Op::Jal if instruction.rd == 0 => Some(destination(xlen, pc, instruction.imm)),
         Op::Jalr if instruction.rd == 0 => step.far,
-        Op::Branch(_) => Some(pc.wrapping_add(instruction.imm as u64)),
+        Op::Branch(_) => Some(destination(xlen, pc, instruction.imm)),
         _ => None,
     }
 }
 
 pub(super) fn decode(bytes: &[u8], addr: u64) -> (Vec<Decoded<Step>>, Option<String>) {
+    decode_steps(bytes, addr, Xlen::Rv64)
+}
+
+pub(super) fn decode32(bytes: &[u8], addr: u64) -> (Vec<Decoded<Step>>, Option<String>) {
+    decode_steps(bytes, addr, Xlen::Rv32)
+}
+
+pub(super) fn decode_steps(
+    bytes: &[u8],
+    addr: u64,
+    xlen: Xlen,
+) -> (Vec<Decoded<Step>>, Option<String>) {
     let mut decoded = Vec::new();
     let mut offset = 0;
     let mut upper: Option<(u8, u64)> = None;
     while offset < bytes.len() {
         let pc = addr.wrapping_add(offset as u64);
-        let Some(instruction) = decode::decode(&bytes[offset..]) else {
+        let Some(instruction) = decode::decode(&bytes[offset..], xlen) else {
             return (
                 decoded,
                 Some(format!("undecodable instruction at 0x{pc:x}")),
@@ -947,14 +1093,14 @@ pub(super) fn decode(bytes: &[u8], addr: u64) -> (Vec<Decoded<Step>>, Option<Str
         let held = upper.take();
         let mut far = None;
         match instruction.op {
-            Op::Auipc => upper = Some((instruction.rd, pc.wrapping_add(instruction.imm as u64))),
-            Op::Lui => upper = Some((instruction.rd, instruction.imm as u64)),
+            Op::Auipc => upper = Some((instruction.rd, destination(xlen, pc, instruction.imm))),
+            Op::Lui => upper = Some((instruction.rd, destination(xlen, 0, instruction.imm))),
             Op::Jalr => {
                 if let Some((register, value)) = held
                     && register == instruction.rs1
                     && register != 0
                 {
-                    far = Some(value.wrapping_add(instruction.imm as u64));
+                    far = Some(destination(xlen, value, instruction.imm));
                 }
             }
             _ => {}
@@ -982,7 +1128,7 @@ impl Machine for Lifter<'_> {
         {
             return Some(*target);
         }
-        branch_target(step, pc)
+        branch_target(self.xlen, step, pc)
     }
 
     fn step(&mut self, instruction: &Step, pc: u64) -> bool {

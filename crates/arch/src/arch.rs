@@ -236,7 +236,7 @@ pub fn vector_half(isa: Isa, index: u16) -> Option<bool> {
         Isa::I386 | Isa::X86_64 => (x86::XMM0, 64),
         Isa::AArch64 => (aarch64::V0, 64),
         Isa::Arm32 => (arm32::D0, 32),
-        Isa::RiscV64 => {
+        Isa::RiscV32 | Isa::RiscV64 => {
             return (riscv64::F0..riscv64::F0 + 32)
                 .contains(&index)
                 .then_some(false);
@@ -260,7 +260,7 @@ pub fn frame_pointer(isa: Isa) -> u16 {
     match isa {
         Isa::AArch64 => 29,
         Isa::Arm32 => 11,
-        Isa::RiscV64 => riscv64::S0,
+        Isa::RiscV32 | Isa::RiscV64 => riscv64::S0,
         Isa::Mips32 => mips32::FP,
         Isa::I386 | Isa::X86_64 | Isa::Unsupported => 5,
     }
@@ -271,7 +271,7 @@ pub fn stack_pointer(isa: Isa) -> u16 {
     match isa {
         Isa::AArch64 => aarch64::SP,
         Isa::Arm32 => 13,
-        Isa::RiscV64 => riscv64::SP,
+        Isa::RiscV32 | Isa::RiscV64 => riscv64::SP,
         Isa::Mips32 => mips32::SP,
         Isa::I386 | Isa::X86_64 | Isa::Unsupported => x86::RSP,
     }
@@ -284,7 +284,7 @@ pub fn link_register(isa: Isa) -> Option<u16> {
     match isa {
         Isa::AArch64 => Some(aarch64::LR),
         Isa::Arm32 => Some(14),
-        Isa::RiscV64 => Some(riscv64::RA),
+        Isa::RiscV32 | Isa::RiscV64 => Some(riscv64::RA),
         Isa::Mips32 => Some(mips32::RA),
         Isa::I386 | Isa::X86_64 | Isa::Unsupported => None,
     }
@@ -313,7 +313,12 @@ pub fn narrow_registers(isa: Isa) -> std::ops::Range<u16> {
     match isa {
         Isa::I386 => 0..8,
         Isa::Arm32 => 0..16,
-        Isa::X86_64 | Isa::AArch64 | Isa::RiscV64 | Isa::Mips32 | Isa::Unsupported => 0..0,
+        Isa::X86_64
+        | Isa::AArch64
+        | Isa::RiscV32
+        | Isa::RiscV64
+        | Isa::Mips32
+        | Isa::Unsupported => 0..0,
     }
 }
 
@@ -321,7 +326,7 @@ pub fn narrow_registers(isa: Isa) -> std::ops::Range<u16> {
 #[must_use]
 pub fn pointer_bytes(isa: Isa) -> u8 {
     match isa {
-        Isa::I386 | Isa::Arm32 | Isa::Mips32 => 4,
+        Isa::I386 | Isa::Arm32 | Isa::RiscV32 | Isa::Mips32 => 4,
         Isa::X86_64 | Isa::AArch64 | Isa::RiscV64 | Isa::Unsupported => 8,
     }
 }

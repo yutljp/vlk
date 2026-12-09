@@ -1,20 +1,21 @@
 # functions left out:
-#   calls: 22141
+#   calls: 22204
 #   computes on floats or vectors: 216
-#   computes on registers alone: 2831
+#   computes on registers alone: 3058
 #   has an unsupported instruction: 11
-#   keeps the address of a local in memory: 6
+#   jumps indirectly: 4
+#   keeps the address of a local in memory: 9
 #   reads a register that is not a parameter: 326
 #   reads memory most significant byte first: 938
-#   refers to data: 1489
+#   refers to data: 1572
 #   requires an external machine-state source: 17
-#   returns no integer: 460
-#   takes an argument that is no integer: 196
-#   takes arguments on the stack: 235
+#   returns no integer: 488
+#   takes an argument that is no integer: 212
+#   takes arguments on the stack: 253
 # runs left out:
-#   reaches memory no page can map: 948
-#   reads a register that is not a parameter: 2227
-#   step limit: 2649
+#   reaches memory no page can map: 992
+#   reads a register that is not a parameter: 2422
+#   step limit: 2731
 #   switch without a matching case: 72
 #   takes a function's address: 108
 # arm32/arith_mixed.arm.O0.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (22 runs), 0 differ

@@ -233,7 +233,11 @@ fn needed_assignments(
     if registers.is_empty()
         || !matches!(
             convention,
-            Convention::SysV | Convention::Win64 | Convention::Aapcs64 | Convention::Lp64
+            Convention::SysV
+                | Convention::Win64
+                | Convention::Aapcs64
+                | Convention::Lp64
+                | Convention::Ilp32
         )
     {
         return needed;
@@ -576,7 +580,7 @@ pub fn recover_with(
         {
             stack_arguments(blocks, landing_pads, isa, convention)
         }
-        (_, Isa::I386 | Isa::RiscV64 | Isa::Mips32) => {
+        (_, Isa::I386 | Isa::RiscV32 | Isa::RiscV64 | Isa::Mips32) => {
             stack_arguments(blocks, landing_pads, isa, convention)
         }
         (true, Isa::X86_64) => stack_arguments(blocks, landing_pads, isa, convention),
@@ -1016,7 +1020,7 @@ fn register_inputs(
 
     let returns_argument = !matches!(
         convention,
-        Convention::Aapcs64 | Convention::Aapcs32 | Convention::Lp64
+        Convention::Aapcs64 | Convention::Aapcs32 | Convention::Lp64 | Convention::Ilp32
     ) && arguments.contains(&vlk_arch::arch::RETURN);
     let effects = blocks.iter().flat_map(|block| &block.stmts).any(|stmt| {
         matches!(stmt, Stmt::Store { .. } | Stmt::Call { .. })
@@ -1113,16 +1117,20 @@ fn register_inputs(
                         },
                     ..
                 } if !convention.go_registers()
-                    && (matches!(convention, Convention::Aapcs64 | Convention::Lp64)
-                        || !(returns_argument && effects)) =>
+                    && (matches!(
+                        convention,
+                        Convention::Aapcs64 | Convention::Lp64 | Convention::Ilp32
+                    ) || !(returns_argument && effects)) =>
                 {
                     if let Some(first) = args.first() {
                         reads(first, &mut used);
                     }
                 }
                 Stmt::Ret { value, .. }
-                    if matches!(convention, Convention::Aapcs64 | Convention::Lp64)
-                        || !(returns_argument && effects) =>
+                    if matches!(
+                        convention,
+                        Convention::Aapcs64 | Convention::Lp64 | Convention::Ilp32
+                    ) || !(returns_argument && effects) =>
                 {
                     reads(value, &mut used)
                 }
@@ -1258,7 +1266,12 @@ fn call_writes(stmt: &Stmt, go: bool) -> Vec<u16> {
         Stmt::Call { convention, .. } => {
             let mut written = Vec::new();
             vlk_ir::ir::visit::for_each_write(stmt, |register| written.push(register));
-            if go || matches!(convention, Convention::Aapcs64 | Convention::Lp64) {
+            if go
+                || matches!(
+                    convention,
+                    Convention::Aapcs64 | Convention::Lp64 | Convention::Ilp32
+                )
+            {
                 // Save/restore reads can otherwise introduce extra arguments.
                 written.extend(convention.clobbered().iter().copied().filter(|register| {
                     !stmt

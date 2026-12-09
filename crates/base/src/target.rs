@@ -36,6 +36,8 @@ pub enum Isa {
     AArch64,
     #[serde(rename = "arm32")]
     Arm32,
+    #[serde(rename = "riscv32")]
+    RiscV32,
     #[serde(rename = "riscv64")]
     RiscV64,
     #[serde(rename = "mips32")]
@@ -51,6 +53,7 @@ impl fmt::Display for Isa {
             Isa::I386 => "i386",
             Isa::AArch64 => "aarch64",
             Isa::Arm32 => "arm32",
+            Isa::RiscV32 => "riscv32",
             Isa::RiscV64 => "riscv64",
             Isa::Mips32 => "mips32",
             Isa::Unsupported => "unsupported",

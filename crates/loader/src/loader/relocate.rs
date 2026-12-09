@@ -124,7 +124,10 @@ pub(super) fn apply(
                 .and_then(|section| section.name())
                 .is_ok_and(|name| name.starts_with(".debug"))
     };
-    let riscv = file.architecture() == object::Architecture::Riscv64;
+    let riscv = matches!(
+        file.architecture(),
+        object::Architecture::Riscv32 | object::Architecture::Riscv64
+    );
     let high_parts = if riscv {
         riscv_high_parts(file, bases)
     } else {
@@ -426,6 +429,7 @@ pub(super) fn apply_dynamic(file: &ObjFile, bytes: &mut Cow<'_, [u8]>) {
         object::Architecture::X86_64 => (8, &[1, 6, 7]),
         object::Architecture::Aarch64 => (1027, &[257, 1025, 1026]),
         object::Architecture::Arm => (23, &[21]),
+        object::Architecture::Riscv32 => (3, &[1, 5]),
         object::Architecture::Riscv64 => (3, &[2, 5]),
         _ => return,
     };

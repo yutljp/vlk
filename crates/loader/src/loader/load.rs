@@ -399,7 +399,7 @@ fn branch_relocations(
                 relocation_symbols.entry(address).or_insert(name);
             }
             let typed_branch = has_branch_type(isa, file, &relocation);
-            if isa == Isa::RiscV64 && !typed_branch {
+            if matches!(isa, Isa::RiscV32 | Isa::RiscV64) && !typed_branch {
                 continue;
             }
             if !typed_branch
@@ -491,7 +491,7 @@ fn has_branch_type(isa: Isa, file: &ObjFile, relocation: &object::Relocation) ->
                 | object::elf::R_ARM_THM_JUMP24
                 | object::elf::R_ARM_PC24
         ),
-        Isa::RiscV64 => match r_type {
+        Isa::RiscV32 | Isa::RiscV64 => match r_type {
             object::elf::R_RISCV_JAL | object::elf::R_RISCV_RVC_JUMP => true,
             // A RISC-V call is two instructions with one relocation at the first: applied for a
             // symbol the object defines; otherwise the first gets the symbol's place.
@@ -1046,6 +1046,7 @@ pub fn isa_of(arch: object::Architecture) -> Isa {
         object::Architecture::I386 => Isa::I386,
         object::Architecture::Aarch64 => Isa::AArch64,
         object::Architecture::Arm => Isa::Arm32,
+        object::Architecture::Riscv32 => Isa::RiscV32,
         object::Architecture::Riscv64 => Isa::RiscV64,
         object::Architecture::Mips => Isa::Mips32,
         _ => Isa::Unsupported,

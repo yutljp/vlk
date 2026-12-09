@@ -1,6 +1,34 @@
-//! Decoding of RV64GC: the base integer instructions with the M, A, F, D,
-//! C, Zicsr and Zifencei extensions. A compressed instruction decodes as
-//! the instruction it stands for, two bytes long.
+//! Decoding of RV64GC and RV32GC: the base integer instructions with the M,
+//! A, F, D, C, Zicsr and Zifencei extensions. A compressed instruction
+//! decodes as the instruction it stands for, two bytes long.
+
+/// The width of the integer registers. RV32 has no doubleword integer
+/// loads, stores or conversions, no word forms, and shifts by at most 31.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Xlen {
+    Rv32,
+    Rv64,
+}
+
+impl Xlen {
+    #[must_use]
+    pub fn of(isa: vlk_base::target::Isa) -> Self {
+        if isa == vlk_base::target::Isa::RiscV32 {
+            Self::Rv32
+        } else {
+            Self::Rv64
+        }
+    }
+
+    /// A value as a register of this width holds it.
+    #[must_use]
+    pub fn wrap(self, value: u64) -> u64 {
+        match self {
+            Self::Rv32 => value & 0xffff_ffff,
+            Self::Rv64 => value,
+        }
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Width {
@@ -296,20 +324,51 @@ fn multiply(function: u32) -> Alu {
     }
 }
 
-pub fn decode(bytes: &[u8]) -> Option<Instruction> {
+pub fn decode(bytes: &[u8], xlen: Xlen) -> Option<Instruction> {
     let Some(&[first, second]) = bytes.first_chunk::<2>() else {
         return None;
     };
     let low = u16::from_le_bytes([first, second]);
-    match length(low) {
-        Some(2) => decode_compressed(u32::from(low)).map(Instruction::compressed),
+    let instruction = match length(low) {
+        Some(2) => match decode_compressed(u32::from(low), xlen) {
+            Some(instruction) => instruction.compressed(),
+            None => return None,
+        },
         Some(_) => {
             let Some(&word) = bytes.first_chunk::<4>() else {
                 return None;
             };
-            decode_word(u32::from_le_bytes(word))
+            match decode_word(u32::from_le_bytes(word)) {
+                Some(instruction) => instruction,
+                None => return None,
+            }
         }
-        None => None,
+        None => return None,
+    };
+    (xlen == Xlen::Rv64 || rv32(&instruction)).then_some(instruction)
+}
+
+/// Whether RV32 has the instruction: none of the doubleword integer forms,
+/// and shift amounts below 32.
+fn rv32(instruction: &Instruction) -> bool {
+    match instruction.op {
+        Op::Load { width, signed } => match width {
+            Width::Double => false,
+            Width::Word => signed,
+            Width::Byte | Width::Half => true,
+        },
+        Op::Store(width)
+        | Op::LoadReserved(width)
+        | Op::StoreConditional(width)
+        | Op::Atomic { width, .. } => width != Width::Double,
+        Op::Immediate { word: true, .. } | Op::Register { word: true, .. } => false,
+        Op::Immediate {
+            op: Alu::ShiftLeft | Alu::ShiftRight | Alu::ShiftRightArithmetic,
+            ..
+        } => instruction.imm < 32,
+        Op::FloatToInt { word, .. } | Op::IntToFloat { word, .. } => word,
+        Op::FloatBits(precision) | Op::BitsToFloat(precision) => precision == Precision::Single,
+        _ => true,
     }
 }
 
@@ -613,7 +672,7 @@ fn decode_word(word: u32) -> Option<Instruction> {
     })
 }
 
-fn decode_compressed(word: u32) -> Option<Instruction> {
+fn decode_compressed(word: u32, xlen: Xlen) -> Option<Instruction> {
     if word == 0 {
         return None;
     }
@@ -627,6 +686,17 @@ fn decode_compressed(word: u32) -> Option<Instruction> {
     let shift = i64::from(bits(word, 12, 12) << 5 | other);
     let word_offset = bits(word, 12, 10) << 3 | bits(word, 6, 6) << 2 | bits(word, 5, 5) << 6;
     let double_offset = bits(word, 12, 10) << 3 | bits(word, 6, 5) << 6;
+    let jump_offset = sign_extend(
+        bits(word, 12, 12) << 11
+            | bits(word, 11, 11) << 4
+            | bits(word, 10, 9) << 8
+            | bits(word, 8, 8) << 10
+            | bits(word, 7, 7) << 6
+            | bits(word, 6, 6) << 7
+            | bits(word, 5, 3) << 1
+            | bits(word, 2, 2) << 5,
+        12,
+    );
     let add = Op::Immediate {
         op: Alu::Add,
         word: false,
@@ -658,6 +728,10 @@ fn decode_compressed(word: u32) -> Option<Instruction> {
             .rd(near_other)
             .rs1(near)
             .imm(i64::from(word_offset)),
+        (0, 3) if xlen == Xlen::Rv32 => Instruction::new(Op::FloatLoad(Precision::Single))
+            .rd(near_other)
+            .rs1(near)
+            .imm(i64::from(word_offset)),
         (0, 3) => Instruction::new(load(Width::Double))
             .rd(near_other)
             .rs1(near)
@@ -670,11 +744,16 @@ fn decode_compressed(word: u32) -> Option<Instruction> {
             .rs1(near)
             .rs2(near_other)
             .imm(i64::from(word_offset)),
+        (0, 7) if xlen == Xlen::Rv32 => Instruction::new(Op::FloatStore(Precision::Single))
+            .rs1(near)
+            .rs2(near_other)
+            .imm(i64::from(word_offset)),
         (0, 7) => Instruction::new(Op::Store(Width::Double))
             .rs1(near)
             .rs2(near_other)
             .imm(i64::from(double_offset)),
         (1, 0) => Instruction::new(add).rd(full).rs1(full).imm(immediate),
+        (1, 1) if xlen == Xlen::Rv32 => Instruction::new(Op::Jal).rd(1).imm(jump_offset),
         (1, 1) if full != 0 => Instruction::new(Op::Immediate {
             op: Alu::Add,
             word: true,
@@ -738,17 +817,7 @@ fn decode_compressed(word: u32) -> Option<Instruction> {
                 Instruction::new(op).rd(near).rs1(near).rs2(near_other)
             }
         },
-        (1, 5) => {
-            let offset = bits(word, 12, 12) << 11
-                | bits(word, 11, 11) << 4
-                | bits(word, 10, 9) << 8
-                | bits(word, 8, 8) << 10
-                | bits(word, 7, 7) << 6
-                | bits(word, 6, 6) << 7
-                | bits(word, 5, 3) << 1
-                | bits(word, 2, 2) << 5;
-            Instruction::new(Op::Jal).imm(sign_extend(offset, 12))
-        }
+        (1, 5) => Instruction::new(Op::Jal).imm(jump_offset),
         (1, 6 | 7) => {
             let offset = bits(word, 12, 12) << 8
                 | bits(word, 11, 10) << 3
@@ -771,6 +840,13 @@ fn decode_compressed(word: u32) -> Option<Instruction> {
         .rd(full)
         .rs1(full)
         .imm(shift),
+        (2, 3) if xlen == Xlen::Rv32 => {
+            let offset = bits(word, 12, 12) << 5 | bits(word, 6, 4) << 2 | bits(word, 3, 2) << 6;
+            Instruction::new(Op::FloatLoad(Precision::Single))
+                .rd(full)
+                .rs1(SP)
+                .imm(i64::from(offset))
+        }
         (2, 1 | 3) => {
             let offset = bits(word, 12, 12) << 5 | bits(word, 6, 5) << 3 | bits(word, 4, 2) << 6;
             let op = if function == 1 {
@@ -800,6 +876,13 @@ fn decode_compressed(word: u32) -> Option<Instruction> {
                 .rs1(full)
                 .rs2(other),
         },
+        (2, 7) if xlen == Xlen::Rv32 => {
+            let offset = bits(word, 12, 9) << 2 | bits(word, 8, 7) << 6;
+            Instruction::new(Op::FloatStore(Precision::Single))
+                .rs1(SP)
+                .rs2(other)
+                .imm(i64::from(offset))
+        }
         (2, 5 | 7) => {
             let offset = bits(word, 12, 10) << 3 | bits(word, 9, 7) << 6;
             let op = if function == 5 {

@@ -158,7 +158,9 @@ pub(super) fn stubs(file: &ObjFile) -> Vec<(u64, String)> {
             object::Architecture::I386 => x86_slots_mode(bytes, section.address(), 32, got),
             object::Architecture::X86_64 => x86_slots(bytes, section.address()),
             object::Architecture::Aarch64 => aarch64_slots(bytes, section.address()),
-            object::Architecture::Riscv64 => riscv64_slots(bytes, section.address()),
+            object::Architecture::Riscv32 | object::Architecture::Riscv64 => {
+                riscv_slots(bytes, section.address(), file.is_64())
+            }
             object::Architecture::Arm if file.is_little_endian() => {
                 for (at, slot) in arm_slots(bytes, section.address()) {
                     if let Some(import) = slots.get(&slot) {
@@ -180,9 +182,10 @@ pub(super) fn stubs(file: &ObjFile) -> Vec<(u64, String)> {
     stubs
 }
 
-/// `(stub address, slot)` for each `auipc t3` followed by the `ld t3` that
-/// reads the slot and the `jalr t1, t3` through it.
-fn riscv64_slots(bytes: &[u8], base: u64) -> Vec<(u64, u64)> {
+/// `(stub address, slot)` for each `auipc t3` followed by the `ld t3`, or on
+/// RV32 the `lw t3`, that reads the slot and the `jalr t1, t3` through it.
+fn riscv_slots(bytes: &[u8], base: u64, wide: bool) -> Vec<(u64, u64)> {
+    let load_bits = if wide { 0xe_3e03 } else { 0xe_2e03 };
     let words: Vec<u32> = bytes
         .as_chunks::<4>()
         .0
@@ -194,7 +197,7 @@ fn riscv64_slots(bytes: &[u8], base: u64) -> Vec<(u64, u64)> {
         let [upper, load, jump] = instructions else {
             continue;
         };
-        if upper & 0xfff != 0xe17 || load & 0xf_ffff != 0xe_3e03 || *jump != 0x000e_0367 {
+        if upper & 0xfff != 0xe17 || load & 0xf_ffff != load_bits || *jump != 0x000e_0367 {
             continue;
         }
         let pc = base.wrapping_add(index as u64 * 4);

@@ -9,6 +9,7 @@ mod arm32;
 mod avx512;
 mod i386;
 mod mips32;
+mod riscv32;
 mod riscv64;
 #[cfg(any(
     all(target_arch = "aarch64", target_os = "macos"),

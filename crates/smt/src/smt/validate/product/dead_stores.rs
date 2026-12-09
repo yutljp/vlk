@@ -335,7 +335,7 @@ fn link_register(convention: vlk_types::types::Convention) -> Option<u16> {
         Convention::Aapcs64 | Convention::GoArm64 | Convention::GoAbi0Arm64 => {
             Some(vlk_arch::arch::aarch64::LR)
         }
-        Convention::Lp64 => Some(vlk_arch::arch::riscv64::RA),
+        Convention::Lp64 | Convention::Ilp32 => Some(vlk_arch::arch::riscv64::RA),
         Convention::O32 => Some(vlk_arch::arch::mips32::RA),
         _ => None,
     }

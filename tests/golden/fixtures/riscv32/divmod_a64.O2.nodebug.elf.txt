@@ -1,0 +1,503 @@
+# riscv32/divmod_a64.O2.nodebug.elf: elf riscv32 no entry, 25 functions, 0 lift failures, 0 unsupported, 0 gotos
+0x11300 16 udiv3 symtab,unwind
+0x11310 16 udiv10 symtab,unwind
+0x11320 4 udiv64 symtab,unwind
+0x11324 68 hdiv3 symtab,unwind
+0x11368 78 hdiv10 symtab,unwind
+0x113b6 20 sdiv3 symtab,unwind
+0x113ca 22 sdiv10 symtab,unwind
+0x113e0 12 sdiv16 symtab,unwind
+0x113ec 26 ldiv16 symtab,unwind
+0x11406 28 smod3 symtab,unwind
+0x11422 24 umod3 symtab,unwind
+0x1143a 26 umod10 symtab,unwind
+0x11454 32 smod10 symtab,unwind
+0x11474 18 lmod10 symtab,unwind
+0x11486 52 umod10b symtab,unwind
+0x114ba 30 lmod16 symtab,unwind
+0x114d8 14 smod4 symtab,unwind
+0x114e6 6 negate symtab,unwind
+0x114ec 4 is_neg symtab,unwind
+0x114f0 6 is_zero symtab,unwind
+0x114f6 6 is_pos symtab,unwind
+0x114fc 6 lnegate symtab,unwind
+0x11502 18 lmod3 symtab,unwind
+0x11514 18 ldiv3 symtab,unwind
+0x11526 18 ldiv10 symtab,unwind
+/* vlk prelude */
+#include <stdint.h>
+
+uint64_t sub_1147c();
+uint64_t sub_1150a();
+uint64_t sub_1151c();
+uint64_t sub_1152e();
+/* end vlk prelude */
+
+== 0x11300 udiv3
+-- decompile
+/* vlk pseudo-C: udiv3 @ 0x11300 */
+uint32_t udiv3(uint32_t a0) {
+    return (uint64_t)a0 * 0xaaaaaaab >> 32 >> 1;
+}
+-- signature
+uint32_t (uint32_t a0)
+-- references
+
+-- ir
+fn udiv3 @ 0x11300 (size 16)
+  blk0 @ 0x11300:
+    ret (((a0 * #0xaaaaaaab) >> #0x20) >> #0x1)
+-- card
+{"addr":"0x11300","approxTokens":126,"blocks":1,"hardReasons":[],"name":"udiv3","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":16,"unsupported":0}
+
+== 0x11310 udiv10
+-- decompile
+/* vlk pseudo-C: udiv10 @ 0x11310 */
+uint32_t udiv10(uint32_t a0) {
+    return (uint64_t)a0 * 0xcccccccd >> 32 >> 3;
+}
+-- signature
+uint32_t (uint32_t a0)
+-- references
+
+-- ir
+fn udiv10 @ 0x11310 (size 16)
+  blk0 @ 0x11310:
+    ret (((a0 * #0xcccccccd) >> #0x20) >> #0x3)
+-- card
+{"addr":"0x11310","approxTokens":126,"blocks":1,"hardReasons":[],"name":"udiv10","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":16,"unsupported":0}
+
+== 0x11320 udiv64
+-- decompile
+/* vlk pseudo-C: udiv64 @ 0x11320 */
+uint32_t udiv64(uint32_t a0) {
+    return a0 >> 6;
+}
+-- signature
+uint32_t (uint32_t a0)
+-- references
+
+-- ir
+fn udiv64 @ 0x11320 (size 4)
+  blk0 @ 0x11320:
+    ret (a0 >> #0x6)
+-- card
+{"addr":"0x11320","approxTokens":108,"blocks":1,"hardReasons":[],"name":"udiv64","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":4,"unsupported":0}
+
+== 0x11324 hdiv3
+-- decompile
+/* vlk pseudo-C: hdiv3 @ 0x11324 */
+uint32_t hdiv3(uint32_t a0, uint32_t a1) {
+    uint32_t v1 = a0 + a1;
+    uint32_t v6 = v1 + (v1 < a0);
+    uint32_t v3 = (uint64_t)v6 * 0xaaaaaaab >> 32;
+    return (a0 - (v6 - ((v3 & 0xfffffffe) + (v3 >> 1)))) * 0xaaaaaaab;
+}
+-- signature
+uint32_t (uint32_t a0, uint32_t a1)
+-- references
+
+-- ir
+fn hdiv3 @ 0x11324 (size 68)
+  blk0 @ 0x11324:
+    v1 = (a0 + a1)
+    v1 = (v1 + select cc v1, a0 ? #0x1, #0x0)
+    v3 = ((v1 * #0xaaaaaaab) >> #0x20)
+    ret (((a0 - (v1 - ((v3 & #0xfffffffe) + (v3 >> #0x1)))) * #0xaaaaaaab) & #0xffffffff)
+-- card
+{"addr":"0x11324","approxTokens":222,"blocks":1,"hardReasons":[],"name":"hdiv3","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":68,"unsupported":0}
+
+== 0x11368 hdiv10
+-- decompile
+/* vlk pseudo-C: hdiv10 @ 0x11368 */
+uint32_t hdiv10(uint32_t a0, uint32_t a1) {
+    uint32_t v2 = a0 >> 1 | a1 << 31;
+    uint32_t v3 = v2 + (a1 >> 1);
+    uint32_t v8 = v3 + (v3 < v2);
+    uint32_t v5 = (uint64_t)v8 * 0xcccccccd >> 32;
+    return (v2 - (v8 - ((v5 & 0xfffffffc) + (v5 >> 2)))) * 0xcccccccd;
+}
+-- signature
+uint32_t (uint32_t a0, uint32_t a1)
+-- references
+
+-- ir
+fn hdiv10 @ 0x11368 (size 78)
+  blk0 @ 0x11368:
+    v2 = ((a0 >> #0x1) | ((a1 << #0x1f) & #0xffffffff))
+    v3 = (v2 + (a1 >> #0x1))
+    v3 = (v3 + select cc v3, v2 ? #0x1, #0x0)
+    v5 = ((v3 * #0xcccccccd) >> #0x20)
+    ret (((v2 - (v3 - ((v5 & #0xfffffffc) + (v5 >> #0x2)))) * #0xcccccccd) & #0xffffffff)
+-- card
+{"addr":"0x11368","approxTokens":240,"blocks":1,"hardReasons":[],"name":"hdiv10","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":78,"unsupported":0}
+
+== 0x113b6 sdiv3
+-- decompile
+/* vlk pseudo-C: sdiv3 @ 0x113b6 */
+int32_t sdiv3(int32_t a0) {
+    uint32_t v1 = (uint64_t)((int64_t)a0 * 0x55555556) >> 32;
+    return v1 + (v1 >> 31);
+}
+-- signature
+int32_t (int32_t a0)
+-- references
+
+-- ir
+fn sdiv3 @ 0x113b6 (size 20)
+  blk0 @ 0x113b6:
+    v1 = ((sext32(a0) * sext32(#0x55555556)) >> #0x20)
+    ret ((v1 + (v1 >> #0x1f)) & #0xffffffff)
+-- card
+{"addr":"0x113b6","approxTokens":132,"blocks":1,"hardReasons":[],"name":"sdiv3","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":20,"unsupported":0}
+
+== 0x113ca sdiv10
+-- decompile
+/* vlk pseudo-C: sdiv10 @ 0x113ca */
+int32_t sdiv10(int32_t a0) {
+    int32_t v1 = (uint64_t)((int64_t)a0 * 0x66666667) >> 32;
+    return (v1 >> 2) + ((uint32_t)v1 >> 31);
+}
+-- signature
+int32_t (int32_t a0)
+-- references
+
+-- ir
+fn sdiv10 @ 0x113ca (size 22)
+  blk0 @ 0x113ca:
+    v1 = ((sext32(a0) * sext32(#0x66666667)) >> #0x20)
+    ret (((v1 >>> #0x2) + (v1 >> #0x1f)) & #0xffffffff)
+-- card
+{"addr":"0x113ca","approxTokens":138,"blocks":1,"hardReasons":[],"name":"sdiv10","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":22,"unsupported":0}
+
+== 0x113e0 sdiv16
+-- decompile
+/* vlk pseudo-C: sdiv16 @ 0x113e0 */
+int32_t sdiv16(int32_t a0) {
+    return (int32_t)(a0 + ((uint32_t)(a0 >> 31) >> 28)) >> 4;
+}
+-- signature
+int32_t (int32_t a0)
+-- references
+
+-- ir
+fn sdiv16 @ 0x113e0 (size 12)
+  blk0 @ 0x113e0:
+    ret (((a0 + ((a0 >>> #0x1f) >> #0x1c)) & #0xffffffff) >>> #0x4)
+-- card
+{"addr":"0x113e0","approxTokens":126,"blocks":1,"hardReasons":[],"name":"sdiv16","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":12,"unsupported":0}
+
+== 0x113ec ldiv16
+-- decompile
+/* vlk pseudo-C: ldiv16 @ 0x113ec */
+int32_t ldiv16(uint32_t a0, int32_t a1) {
+    uint32_t v1 = ((uint32_t)(a1 >> 31) >> 28) + a0;
+    return ((uint32_t)a1 + (v1 < a0)) << 28 | v1 >> 4;
+}
+-- signature
+int32_t (uint32_t a0, int32_t a1)
+-- references
+
+-- ir
+fn ldiv16 @ 0x113ec (size 26)
+  blk0 @ 0x113ec:
+    v1 = (((a1 >>> #0x1f) >> #0x1c) + a0)
+    ret (((((a1 + select cc v1, a0 ? #0x1, #0x0) & #0xffffffff) << #0x1c) & #0xffffffff) | (v1 >> #0x4))
+-- card
+{"addr":"0x113ec","approxTokens":156,"blocks":1,"hardReasons":[],"name":"ldiv16","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":26,"unsupported":0}
+
+== 0x11406 smod3
+-- decompile
+/* vlk pseudo-C: smod3 @ 0x11406 */
+int32_t smod3(int32_t a0) {
+    uint32_t v1 = (uint64_t)((int64_t)a0 * 0x55555556) >> 32;
+    v1 += (v1 >> 31);
+    return a0 - v1 - (v1 << 1);
+}
+-- signature
+int32_t (int32_t a0)
+-- references
+
+-- ir
+fn smod3 @ 0x11406 (size 28)
+  blk0 @ 0x11406:
+    v1 = ((sext32(a0) * sext32(#0x55555556)) >> #0x20)
+    v1 = ((v1 + (v1 >> #0x1f)) & #0xffffffff)
+    ret (((a0 - v1) - (v1 << #0x1)) & #0xffffffff)
+-- card
+{"addr":"0x11406","approxTokens":150,"blocks":1,"hardReasons":[],"name":"smod3","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":28,"unsupported":0}
+
+== 0x11422 umod3
+-- decompile
+/* vlk pseudo-C: umod3 @ 0x11422 */
+uint32_t umod3(uint32_t a0) {
+    uint32_t v1 = (uint64_t)a0 * 0xaaaaaaab >> 32;
+    return a0 - ((v1 & 0xfffffffe) + (v1 >> 1));
+}
+-- signature
+uint32_t (uint32_t a0)
+-- references
+
+-- ir
+fn umod3 @ 0x11422 (size 24)
+  blk0 @ 0x11422:
+    v1 = ((a0 * #0xaaaaaaab) >> #0x20)
+    ret ((a0 - ((v1 & #0xfffffffe) + (v1 >> #0x1))) & #0xffffffff)
+-- card
+{"addr":"0x11422","approxTokens":144,"blocks":1,"hardReasons":[],"name":"umod3","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":24,"unsupported":0}
+
+== 0x1143a umod10
+-- decompile
+/* vlk pseudo-C: umod10 @ 0x1143a */
+uint32_t umod10(uint32_t a0) {
+    uint32_t v1 = (uint64_t)a0 * 0xcccccccd >> 32;
+    return a0 - (v1 & 0xfffffff8) - (v1 >> 3 << 1);
+}
+-- signature
+uint32_t (uint32_t a0)
+-- references
+
+-- ir
+fn umod10 @ 0x1143a (size 26)
+  blk0 @ 0x1143a:
+    v1 = ((a0 * #0xcccccccd) >> #0x20)
+    ret (((a0 - (v1 & #0xfffffff8)) - ((v1 >> #0x3) << #0x1)) & #0xffffffff)
+-- card
+{"addr":"0x1143a","approxTokens":150,"blocks":1,"hardReasons":[],"name":"umod10","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":26,"unsupported":0}
+
+== 0x11454 smod10
+-- decompile
+/* vlk pseudo-C: smod10 @ 0x11454 */
+int32_t smod10(int32_t a0) {
+    uint32_t v1 = (uint64_t)((int64_t)a0 * 0x66666667) >> 32;
+    v1 = ((int32_t)v1 >> 2) + (v1 >> 31);
+    return a0 - ((v1 << 3) + (v1 << 1));
+}
+-- signature
+int32_t (int32_t a0)
+-- references
+
+-- ir
+fn smod10 @ 0x11454 (size 32)
+  blk0 @ 0x11454:
+    v1 = ((sext32(a0) * sext32(#0x66666667)) >> #0x20)
+    v1 = (((v1 >>> #0x2) + (v1 >> #0x1f)) & #0xffffffff)
+    ret ((a0 - (((v1 << #0x3) & #0xffffffff) + ((v1 << #0x1) & #0xffffffff))) & #0xffffffff)
+-- card
+{"addr":"0x11454","approxTokens":162,"blocks":1,"hardReasons":[],"name":"smod10","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":32,"unsupported":0}
+
+== 0x11474 lmod10
+-- decompile
+/* vlk pseudo-C: lmod10 @ 0x11474 */
+int32_t lmod10(int64_t a0, int64_t a1) {
+    return ((int32_t)(sub_1147c((uint32_t)a0, (uint32_t)a1, 10, 0)));
+}
+-- signature
+int32_t (int64_t a0, int64_t a1)
+-- references
+
+-- ir
+fn lmod10 @ 0x11474 (size 18)
+  blk0 @ 0x11474:
+    v3:a0, a1, fa0, fa1 = call 0x1147c(a0, a1, #0xa, #0x0)
+    ret v3
+-- card
+{"addr":"0x11474","approxTokens":144,"blocks":1,"hardReasons":[],"name":"lmod10","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":18,"unsupported":0}
+
+== 0x11486 umod10b
+-- decompile
+/* vlk pseudo-C: umod10b @ 0x11486 */
+int32_t umod10b(uint32_t a0, uint32_t a1) {
+    uint32_t v1 = a1 << 31 | a0 >> 1;
+    uint32_t v3 = (a1 >> 1) + v1;
+    v3 += (v3 < v1);
+    uint32_t v11 = (uint64_t)v3 * 0xcccccccd >> 32;
+    return a0 & 0x1 | (v3 - ((v11 & 0xfffffffc) + (v11 >> 2))) << 1;
+}
+-- signature
+int32_t (uint32_t a0, uint32_t a1)
+-- references
+
+-- ir
+fn umod10b @ 0x11486 (size 52)
+  blk0 @ 0x11486:
+    v1 = (((a1 << #0x1f) & #0xffffffff) | (a0 >> #0x1))
+    v3 = (((a1 >> #0x1) + v1) & #0xffffffff)
+    v3 = ((v3 + select cc v3, v1 ? #0x1, #0x0) & #0xffffffff)
+    v1 = ((v3 * #0xcccccccd) >> #0x20)
+    ret ((a0 & #0x1) | ((((v3 - ((v1 & #0xfffffffc) + (v1 >> #0x2))) & #0xffffffff) << #0x1) & #0xffffffff))
+-- card
+{"addr":"0x11486","approxTokens":210,"blocks":1,"hardReasons":[],"name":"umod10b","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":52,"unsupported":0}
+
+== 0x114ba lmod16
+-- decompile
+/* vlk pseudo-C: lmod16 @ 0x114ba */
+int32_t lmod16(uint32_t a0, int32_t a1) {
+    return a0 - (((uint32_t)(a1 >> 31) >> 28) + a0 & 0xfffffff0);
+}
+-- signature
+int32_t (uint32_t a0, int32_t a1)
+-- references
+
+-- ir
+fn lmod16 @ 0x114ba (size 30)
+  blk0 @ 0x114ba:
+    ret ((a0 - ((((a1 >>> #0x1f) >> #0x1c) + a0) & #0xfffffff0)) & #0xffffffff)
+-- card
+{"addr":"0x114ba","approxTokens":162,"blocks":1,"hardReasons":[],"name":"lmod16","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":30,"unsupported":0}
+
+== 0x114d8 smod4
+-- decompile
+/* vlk pseudo-C: smod4 @ 0x114d8 */
+int32_t smod4(int32_t a0) {
+    return a0 - (((uint32_t)(a0 >> 31) >> 30) + a0 & 0xfffffffc);
+}
+-- signature
+int32_t (int32_t a0)
+-- references
+
+-- ir
+fn smod4 @ 0x114d8 (size 14)
+  blk0 @ 0x114d8:
+    ret ((a0 - ((((a0 >>> #0x1f) >> #0x1e) + a0) & #0xfffffffc)) & #0xffffffff)
+-- card
+{"addr":"0x114d8","approxTokens":132,"blocks":1,"hardReasons":[],"name":"smod4","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":14,"unsupported":0}
+
+== 0x114e6 negate
+-- decompile
+/* vlk pseudo-C: negate @ 0x114e6 */
+int32_t negate(uint32_t a0) {
+    return -a0;
+}
+-- signature
+int32_t (uint32_t a0)
+-- references
+
+-- ir
+fn negate @ 0x114e6 (size 6)
+  blk0 @ 0x114e6:
+    ret ((#0x0 - a0) & #0xffffffff)
+-- card
+{"addr":"0x114e6","approxTokens":108,"blocks":1,"hardReasons":[],"name":"negate","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":6,"unsupported":0}
+
+== 0x114ec is_neg
+-- decompile
+/* vlk pseudo-C: is_neg @ 0x114ec */
+int32_t is_neg(int32_t a0) {
+    return (uint32_t)a0 >> 31;
+}
+-- signature
+int32_t (int32_t a0)
+-- references
+
+-- ir
+fn is_neg @ 0x114ec (size 4)
+  blk0 @ 0x114ec:
+    ret (a0 >> #0x1f)
+-- card
+{"addr":"0x114ec","approxTokens":108,"blocks":1,"hardReasons":[],"name":"is_neg","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":4,"unsupported":0}
+
+== 0x114f0 is_zero
+-- decompile
+/* vlk pseudo-C: is_zero @ 0x114f0 */
+uint32_t is_zero(uint32_t a0) {
+    return a0 < 1;
+}
+-- signature
+uint32_t (uint32_t a0)
+-- references
+
+-- ir
+fn is_zero @ 0x114f0 (size 6)
+  blk0 @ 0x114f0:
+    ret select cc a0, #0x1 ? #0x1, #0x0
+-- card
+{"addr":"0x114f0","approxTokens":108,"blocks":1,"hardReasons":[],"name":"is_zero","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":6,"unsupported":0}
+
+== 0x114f6 is_pos
+-- decompile
+/* vlk pseudo-C: is_pos @ 0x114f6 */
+int32_t is_pos(int32_t a0) {
+    return 0 < a0;
+}
+-- signature
+int32_t (int32_t a0)
+-- references
+
+-- ir
+fn is_pos @ 0x114f6 (size 6)
+  blk0 @ 0x114f6:
+    ret select lt #0x0, a0 ? #0x1, #0x0
+-- card
+{"addr":"0x114f6","approxTokens":108,"blocks":1,"hardReasons":[],"name":"is_pos","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":6,"unsupported":0}
+
+== 0x114fc lnegate
+-- decompile
+/* vlk pseudo-C: lnegate @ 0x114fc */
+int32_t lnegate(uint32_t a0) {
+    return -a0;
+}
+-- signature
+int32_t (uint32_t a0)
+-- references
+
+-- ir
+fn lnegate @ 0x114fc (size 6)
+  blk0 @ 0x114fc:
+    ret ((#0x0 - a0) & #0xffffffff)
+-- card
+{"addr":"0x114fc","approxTokens":108,"blocks":1,"hardReasons":[],"name":"lnegate","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":6,"unsupported":0}
+
+== 0x11502 lmod3
+-- decompile
+/* vlk pseudo-C: lmod3 @ 0x11502 */
+int32_t lmod3(int64_t a0, int64_t a1) {
+    return ((int32_t)(sub_1150a((uint32_t)a0, (uint32_t)a1, 3, 0)));
+}
+-- signature
+int32_t (int64_t a0, int64_t a1)
+-- references
+
+-- ir
+fn lmod3 @ 0x11502 (size 18)
+  blk0 @ 0x11502:
+    v3:a0, a1, fa0, fa1 = call 0x1150a(a0, a1, #0x3, #0x0)
+    ret v3
+-- card
+{"addr":"0x11502","approxTokens":144,"blocks":1,"hardReasons":[],"name":"lmod3","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":18,"unsupported":0}
+
+== 0x11514 ldiv3
+-- decompile
+/* vlk pseudo-C: ldiv3 @ 0x11514 */
+int32_t ldiv3(int64_t a0, int64_t a1) {
+    return ((int32_t)(sub_1151c((uint32_t)a0, (uint32_t)a1, 3, 0)));
+}
+-- signature
+int32_t (int64_t a0, int64_t a1)
+-- references
+
+-- ir
+fn ldiv3 @ 0x11514 (size 18)
+  blk0 @ 0x11514:
+    v3:a0, a1, fa0, fa1 = call 0x1151c(a0, a1, #0x3, #0x0)
+    ret v3
+-- card
+{"addr":"0x11514","approxTokens":144,"blocks":1,"hardReasons":[],"name":"ldiv3","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":18,"unsupported":0}
+
+== 0x11526 ldiv10
+-- decompile
+/* vlk pseudo-C: ldiv10 @ 0x11526 */
+int32_t ldiv10(int64_t a0, int64_t a1) {
+    return ((int32_t)(sub_1152e((uint32_t)a0, (uint32_t)a1, 10, 0)));
+}
+-- signature
+int32_t (int64_t a0, int64_t a1)
+-- references
+
+-- ir
+fn ldiv10 @ 0x11526 (size 18)
+  blk0 @ 0x11526:
+    v3:a0, a1, fa0, fa1 = call 0x1152e(a0, a1, #0xa, #0x0)
+    ret v3
+-- card
+{"addr":"0x11526","approxTokens":144,"blocks":1,"hardReasons":[],"name":"ldiv10","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":18,"unsupported":0}

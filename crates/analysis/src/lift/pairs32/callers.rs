@@ -289,7 +289,7 @@ fn entry_state(
     if let Some((params, _)) = super::declared_types(image, function.addr)
         && matches!(
             crate::lift::convention_of(image, function.addr),
-            Convention::Cdecl | Convention::Aapcs32 | Convention::O32
+            Convention::Cdecl | Convention::Aapcs32 | Convention::O32 | Convention::Ilp32
         )
         && let Some(locations) = super::locations(image.isa, &params)
     {
@@ -347,7 +347,7 @@ fn argument_pairs(
             };
             state.load(Value::Frame(offset), 4)
         };
-        if (!super::aligned_pairs(image.isa) || word % 2 == 0)
+        if super::pair_starts(image.isa) >> word & 1 == 1
             && let Some(object) = if high_first {
                 pair(read(word + 1), read(word))
             } else {
@@ -450,7 +450,10 @@ fn collect(program: &Program) -> FxHashMap<u64, CallEvidence> {
                         let (pairs, sources) = if complete
                             && matches!(
                                 convention,
-                                Convention::Cdecl | Convention::Aapcs32 | Convention::O32
+                                Convention::Cdecl
+                                    | Convention::Aapcs32
+                                    | Convention::O32
+                                    | Convention::Ilp32
                             ) {
                             argument_pairs(image, &state, *kind, *convention)
                         } else {

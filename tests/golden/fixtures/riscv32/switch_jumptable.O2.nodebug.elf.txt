@@ -1,0 +1,197 @@
+# riscv32/switch_jumptable.O2.nodebug.elf: elf riscv32 no entry, 1 functions, 0 lift failures, 0 unsupported, 0 gotos
+0x11148 550 d7 symtab,unwind
+/* vlk prelude */
+#include <stdint.h>
+
+extern uint32_t g; /* address: 0x12370 */
+/* end vlk prelude */
+
+== 0x11148 d7
+-- decompile
+/* vlk pseudo-C: d7 @ 0x11148 */
+/* ref: 0x100f4 .rodata */
+/* ref: 0x12370 .bss */
+int32_t d7(uint32_t a0) {
+    int32_t v4;
+
+    if (9 < a0) {
+        v4 = -1;
+    } else {
+        v4 = *(uint32_t *)((a0 << 2) + 0x100f4);
+        switch (a0) {
+        case 0:
+            v4 = g;
+            break;
+        case 1:
+            g = g;
+            v4 = g + 1;
+            break;
+        case 2:
+            g = g;
+            g += 1;
+            v4 = g + 2;
+            break;
+        case 3:
+            g = g;
+            g += 1;
+            g += 2;
+            v4 = g + 3;
+            break;
+        case 4:
+            g = g;
+            g += 1;
+            g += 2;
+            g += 3;
+            v4 = g + 4;
+            break;
+        case 5:
+            g = g;
+            g += 1;
+            g += 2;
+            g += 3;
+            g += 4;
+            v4 = g + 5;
+            break;
+        case 6:
+            g = g;
+            g += 1;
+            g += 2;
+            g += 3;
+            g += 4;
+            g += 5;
+            v4 = g + 6;
+            break;
+        case 7:
+            g = g;
+            g += 1;
+            g += 2;
+            g += 3;
+            g += 4;
+            g += 5;
+            g += 6;
+            v4 = g + 7;
+            break;
+        case 8:
+            g = g;
+            g += 1;
+            g += 2;
+            g += 3;
+            g += 4;
+            g += 5;
+            g += 6;
+            g += 7;
+            v4 = g + 8;
+            break;
+        case 9:
+            g = g;
+            g += 1;
+            g += 2;
+            g += 3;
+            g += 4;
+            g += 5;
+            g += 6;
+            g += 7;
+            g += 8;
+            v4 = g + 9;
+            break;
+        default:
+            __builtin_unreachable();
+        }
+    }
+    g = v4;
+    return g;
+}
+-- signature
+int32_t (uint32_t a0)
+-- references
+0x100f4 .rodata
+0x12370 .bss
+-- ir
+fn d7 @ 0x11148 (size 550)
+  blk0 @ 0x11148:
+    brif cc #0x9, a0 -> 0x1130c
+  blk1 @ 0x11152:
+    v4 = load32((((a0 << #0x2) + #0x100f4) & #0xffffffff))
+    switch a0 [0->0x11164, 1->0x11282, 2->0x111f8, 3->0x11212, 4->0x1116a, 5->0x11292, 6->0x112ca, 7->0x11236, 8->0x11310, 9->0x11198] default <none>
+  blk2 @ 0x11164:
+    v4 = load32(#0x12370)
+    br 0x11364
+  blk3 @ 0x1116a:
+    store32(load32(#0x12370), #0x12370)
+    store32((load32(#0x12370) + #0x1), #0x12370)
+    store32((load32(#0x12370) + #0x2), #0x12370)
+    store32((load32(#0x12370) + #0x3), #0x12370)
+    v4 = ((load32(#0x12370) + #0x4) & #0xffffffff)
+    br 0x11364
+  blk4 @ 0x11198:
+    store32(load32(#0x12370), #0x12370)
+    store32((load32(#0x12370) + #0x1), #0x12370)
+    store32((load32(#0x12370) + #0x2), #0x12370)
+    store32((load32(#0x12370) + #0x3), #0x12370)
+    store32((load32(#0x12370) + #0x4), #0x12370)
+    store32((load32(#0x12370) + #0x5), #0x12370)
+    store32((load32(#0x12370) + #0x6), #0x12370)
+    store32((load32(#0x12370) + #0x7), #0x12370)
+    store32((load32(#0x12370) + #0x8), #0x12370)
+    v4 = ((load32(#0x12370) + #0x9) & #0xffffffff)
+    br 0x11364
+  blk5 @ 0x111f8:
+    store32(load32(#0x12370), #0x12370)
+    store32((load32(#0x12370) + #0x1), #0x12370)
+    v4 = ((load32(#0x12370) + #0x2) & #0xffffffff)
+    br 0x11364
+  blk6 @ 0x11212:
+    store32(load32(#0x12370), #0x12370)
+    store32((load32(#0x12370) + #0x1), #0x12370)
+    store32((load32(#0x12370) + #0x2), #0x12370)
+    v4 = ((load32(#0x12370) + #0x3) & #0xffffffff)
+    br 0x11364
+  blk7 @ 0x11236:
+    store32(load32(#0x12370), #0x12370)
+    store32((load32(#0x12370) + #0x1), #0x12370)
+    store32((load32(#0x12370) + #0x2), #0x12370)
+    store32((load32(#0x12370) + #0x3), #0x12370)
+    store32((load32(#0x12370) + #0x4), #0x12370)
+    store32((load32(#0x12370) + #0x5), #0x12370)
+    store32((load32(#0x12370) + #0x6), #0x12370)
+    v4 = ((load32(#0x12370) + #0x7) & #0xffffffff)
+    br 0x11364
+  blk8 @ 0x11282:
+    store32(load32(#0x12370), #0x12370)
+    v4 = ((load32(#0x12370) + #0x1) & #0xffffffff)
+    br 0x11364
+  blk9 @ 0x11292:
+    store32(load32(#0x12370), #0x12370)
+    store32((load32(#0x12370) + #0x1), #0x12370)
+    store32((load32(#0x12370) + #0x2), #0x12370)
+    store32((load32(#0x12370) + #0x3), #0x12370)
+    store32((load32(#0x12370) + #0x4), #0x12370)
+    v4 = ((load32(#0x12370) + #0x5) & #0xffffffff)
+    br 0x11364
+  blk10 @ 0x112ca:
+    store32(load32(#0x12370), #0x12370)
+    store32((load32(#0x12370) + #0x1), #0x12370)
+    store32((load32(#0x12370) + #0x2), #0x12370)
+    store32((load32(#0x12370) + #0x3), #0x12370)
+    store32((load32(#0x12370) + #0x4), #0x12370)
+    store32((load32(#0x12370) + #0x5), #0x12370)
+    v4 = ((load32(#0x12370) + #0x6) & #0xffffffff)
+    br 0x11364
+  blk11 @ 0x1130c:
+    v4 = #0xffffffff
+    br 0x11364
+  blk12 @ 0x11310:
+    store32(load32(#0x12370), #0x12370)
+    store32((load32(#0x12370) + #0x1), #0x12370)
+    store32((load32(#0x12370) + #0x2), #0x12370)
+    store32((load32(#0x12370) + #0x3), #0x12370)
+    store32((load32(#0x12370) + #0x4), #0x12370)
+    store32((load32(#0x12370) + #0x5), #0x12370)
+    store32((load32(#0x12370) + #0x6), #0x12370)
+    store32((load32(#0x12370) + #0x7), #0x12370)
+    v4 = ((load32(#0x12370) + #0x8) & #0xffffffff)
+  blk13 @ 0x11364:
+    store32(v4, #0x12370)
+    ret load32(#0x12370)
+-- card
+{"addr":"0x11148","approxTokens":240,"blocks":14,"hardReasons":[],"name":"d7","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":550,"unsupported":0}

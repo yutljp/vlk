@@ -49,7 +49,7 @@ pub(super) fn library_call_numbers(isa: Isa) -> Option<LibraryCallNumbers> {
         Isa::X86_64 => (101, 110, 157, 10),
         Isa::I386 => (26, 64, 172, 125),
         Isa::AArch64 => (117, 173, 167, 226),
-        Isa::Arm32 | Isa::RiscV64 | Isa::Mips32 | Isa::Unsupported => return None,
+        Isa::Arm32 | Isa::RiscV32 | Isa::RiscV64 | Isa::Mips32 | Isa::Unsupported => return None,
     };
     Some(LibraryCallNumbers {
         ptrace,

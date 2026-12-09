@@ -2,6 +2,7 @@ use rustc_hash::FxHashMap;
 
 use super::patch_aarch64;
 use object::elf;
+use vlk_analysis::lift::riscv64::decode::Xlen;
 
 fn patched(instruction: u32, pc: u64, value: u64, r_type: elf::RelocationType) -> u32 {
     let mut bytes = instruction.to_le_bytes().to_vec();
@@ -52,7 +53,7 @@ fn a_call_relocation_encodes_the_displacement() {
 /// after a RISC-V relocation of `r_type` to `value`.
 fn riscv_patched(bytes: &mut [u8], pc: u64, value: u64, r_type: elf::RelocationType) -> i64 {
     super::patch_riscv(bytes, 0, pc, value, r_type, &FxHashMap::default());
-    vlk_analysis::lift::riscv64::decode::decode(bytes)
+    vlk_analysis::lift::riscv64::decode::decode(bytes, Xlen::Rv64)
         .unwrap()
         .imm
 }
@@ -99,7 +100,7 @@ fn riscv_branches_and_jumps_encode_the_displacement() {
 
 #[test]
 fn riscv_address_pairs_reach_the_target() {
-    let decode = vlk_analysis::lift::riscv64::decode::decode;
+    let decode = |bytes: &[u8]| vlk_analysis::lift::riscv64::decode::decode(bytes, Xlen::Rv64);
     for displacement in [
         -0x12345i64,
         -0x801,

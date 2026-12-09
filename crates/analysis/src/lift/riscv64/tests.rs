@@ -1,5 +1,6 @@
 use rustc_hash::FxHashSet;
 
+use super::decode::Xlen;
 use super::{decode, function_starts, text};
 use vlk_base::target::Isa;
 use vlk_eval::eval;
@@ -59,17 +60,20 @@ fn instructions_decode_to_their_usual_text() {
         (&[0x73, 0x00, 0x00, 0x00], "ecall"),
         (&[0x2f, 0xa5, 0xc5, 0x00], "amoadd.w a0, a2, (a1)"),
     ] {
-        let instruction = decode::decode(bytes).unwrap();
+        let instruction = decode::decode(bytes, Xlen::Rv64).unwrap();
         assert_eq!(usize::from(instruction.length), bytes.len());
         assert_eq!(text::text(&instruction, 0x1000), expected);
     }
     assert_eq!(
-        text::text(&decode::decode(&jal(0, -8).to_le_bytes()).unwrap(), 0x1000),
+        text::text(
+            &decode::decode(&jal(0, -8).to_le_bytes(), Xlen::Rv64).unwrap(),
+            0x1000
+        ),
         "j 0xff8"
     );
     assert_eq!(
         text::text(
-            &decode::decode(&beqz(10, 12).to_le_bytes()).unwrap(),
+            &decode::decode(&beqz(10, 12).to_le_bytes(), Xlen::Rv64).unwrap(),
             0x1000
         ),
         "beqz a0, 0x100c"
@@ -89,7 +93,7 @@ fn words_no_extension_defines_do_not_decode() {
         &[0x33],
         &[],
     ] {
-        assert_eq!(decode::decode(bytes), None, "{bytes:x?}");
+        assert_eq!(decode::decode(bytes, Xlen::Rv64), None, "{bytes:x?}");
     }
 }
 
@@ -106,7 +110,7 @@ fn a_function_starts_after_a_return_unless_its_own_branch_goes_there() {
         addi(10, 10, 2),
         RET,
     ]);
-    assert_eq!(function_starts(&bytes, 0x1000), [0x1014]);
+    assert_eq!(function_starts(&bytes, 0x1000, Xlen::Rv64), [0x1014]);
 }
 
 #[test]
@@ -130,7 +134,7 @@ fn a_tail_called_function_starts_where_another_function_jumps() {
         RET,
     ]);
     assert_eq!(
-        function_starts(&bytes, 0x1000),
+        function_starts(&bytes, 0x1000, Xlen::Rv64),
         [0x1004, 0x100c, 0x1014, 0x101c]
     );
 }
@@ -140,20 +144,23 @@ fn a_frame_opened_after_a_call_starts_a_function() {
     // f: jal ra, +16 (a call that does not return); g: addi sp, sp, -16;
     // addi sp, sp, 16; ret; h: ret
     let bytes = code(&[jal(1, 16), addi(2, 2, -16), addi(2, 2, 16), RET, RET]);
-    assert_eq!(function_starts(&bytes, 0x1000), [0x1004, 0x1010]);
+    assert_eq!(
+        function_starts(&bytes, 0x1000, Xlen::Rv64),
+        [0x1004, 0x1010]
+    );
     // After a call that returns, the frame is closed, not opened.
     let bytes = code(&[jal(1, 16), addi(2, 2, 16), RET, NOP, RET]);
-    assert_eq!(function_starts(&bytes, 0x1000), [0x1010]);
+    assert_eq!(function_starts(&bytes, 0x1000, Xlen::Rv64), [0x1010]);
 }
 
 #[test]
 fn a_jump_table_dispatch_does_not_end_its_function() {
     // add a5, a5, a4; jr a5; the cases follow.
     let dispatch = code(&[0x00e7_87b3, 0x0007_8067, addi(10, 0, 1), RET]);
-    assert_eq!(function_starts(&dispatch, 0x1000), [0u64; 0]);
+    assert_eq!(function_starts(&dispatch, 0x1000, Xlen::Rv64), [0u64; 0]);
     // ld a5, 0(a0); jr a5 is a tail call.
     let tail = code(&[0x0005_3783, 0x0007_8067, addi(10, 0, 1), RET]);
-    assert_eq!(function_starts(&tail, 0x1000), [0x1008]);
+    assert_eq!(function_starts(&tail, 0x1000, Xlen::Rv64), [0x1008]);
 }
 
 #[test]
@@ -344,5 +351,32 @@ fn a_static_rounding_mode_makes_a_machine_statement() {
         "fcvt.s.w ft0, %1, rup; fmv.x.w %0, ft0",
     ] {
         assert!(printed.contains(expected), "{printed}");
+    }
+}
+
+#[test]
+fn rv32_decodes_its_own_compressed_forms_and_no_rv64_ones() {
+    for (bytes, rv32, rv64) in [
+        (&[0x01, 0x28][..], "jal 0x1010", "sext.w a6, a6"),
+        (&[0xc8, 0x61], "flw fa0, 0x4(a1)", "ld a0, 0x80(a1)"),
+        (&[0xc8, 0xe1], "fsw fa0, 0x4(a1)", "sd a0, 0x80(a1)"),
+        (&[0x22, 0x65], "flw fa0, 0x8(sp)", "ld a0, 0x8(sp)"),
+        (&[0x2a, 0xe4], "fsw fa0, 0x8(sp)", "sd a0, 0x8(sp)"),
+    ] {
+        let text_of = |xlen| text::text(&decode::decode(bytes, xlen).unwrap(), 0x1000);
+        assert_eq!(text_of(Xlen::Rv32), rv32, "{bytes:x?}");
+        assert_eq!(text_of(Xlen::Rv64), rv64, "{bytes:x?}");
+    }
+    for bytes in [
+        // ld, lwu, addw, slli by 32, fcvt.l.d and fmv.x.d.
+        &[0x03, 0xb5, 0x05, 0x00][..],
+        &[0x03, 0xe5, 0x05, 0x00],
+        &[0x2d, 0x9d],
+        &[0x02, 0x15],
+        &[0x53, 0x75, 0x25, 0xc2],
+        &[0x53, 0x05, 0x05, 0xe2],
+    ] {
+        assert!(decode::decode(bytes, Xlen::Rv64).is_some(), "{bytes:x?}");
+        assert_eq!(decode::decode(bytes, Xlen::Rv32), None, "{bytes:x?}");
     }
 }

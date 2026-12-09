@@ -710,8 +710,12 @@ fn branches(image: &Image) -> FxHashMap<u64, Vec<u64>> {
                         .push(site);
                 }
             }
-            Isa::RiscV64 => {
-                for (site, target) in crate::lift::riscv64::direct_transfers(bytes, section.vaddr) {
+            Isa::RiscV32 | Isa::RiscV64 => {
+                for (site, target) in crate::lift::riscv64::direct_transfers(
+                    bytes,
+                    section.vaddr,
+                    crate::lift::riscv64::decode::Xlen::of(image.isa),
+                ) {
                     out.entry(target).or_default().push(site);
                 }
             }

@@ -28,7 +28,11 @@ fn check_word_pairs(debug: bool) {
         "target/pairs32-inferred-tests"
     });
     std::fs::create_dir_all(&scratch).expect("create fixture directory");
-    for (target, mode) in TARGETS {
+    for (target, mode) in TARGETS
+        .into_iter()
+        .chain([("riscv32-linux-gnu", "-march=rv32gc")])
+    {
+        let riscv = target.starts_with("riscv32");
         for level in ["-O0", "-O2"] {
             let tag = format!("{target}{mode}{level}");
             let object = scratch.join(format!("{tag}.o"));
@@ -58,6 +62,10 @@ fn check_word_pairs(debug: bool) {
                     .arg(&object),
                 None,
             );
+            if riscv && !output.status.success() {
+                vlk_base::skip_test("the RV32 word pair check: no compiler for the target on PATH");
+                break;
+            }
             assert!(
                 output.status.success(),
                 "{}",
@@ -67,6 +75,8 @@ fn check_word_pairs(debug: bool) {
             let helpers_object = scratch.join(format!("{tag}-helpers.o"));
             let body = if target.starts_with("i386") {
                 "mov 4(%esp), %eax\nmov 8(%esp), %edx\nret"
+            } else if riscv {
+                "ret"
             } else {
                 "bx lr"
             };
@@ -105,6 +115,8 @@ fn check_word_pairs(debug: bool) {
                     "-m",
                     if target.starts_with("i386") {
                         "elf_i386"
+                    } else if riscv {
+                        "elf32lriscv"
                     } else {
                         "armelf_linux_eabi"
                     },

@@ -45,6 +45,7 @@ pub(super) fn declaration(program: &Program, address: u64, depth: u8) -> Option<
             vlk_types::types::Convention::Cdecl
                 | vlk_types::types::Convention::Aapcs32
                 | vlk_types::types::Convention::O32
+                | vlk_types::types::Convention::Ilp32
         )
     {
         return None;
@@ -86,6 +87,8 @@ pub struct Value {
     known_bits: u64,
     boolean: bool,
     carry: bool,
+    /// The parameter words a carry compares.
+    carry_words: u64,
     high: bool,
     narrow: bool,
 }
@@ -136,6 +139,7 @@ impl Value {
             known_bits: self.bits() & other.bits(),
             boolean: self.boolean && other.boolean,
             carry: self.carry && other.carry,
+            carry_words: self.carry_words & other.carry_words,
             high: self.high && other.high,
             narrow: self.narrow && other.narrow,
         }
@@ -189,12 +193,7 @@ impl Evidence {
                 (low, high)
             };
             let pairs = first.inputs & (second.inputs >> 1) & !(first.inputs >> 1);
-            let aligned = if super::aligned_pairs(self.isa) {
-                0x5555_5555_5555_5555
-            } else {
-                u64::MAX
-            };
-            let proven = pairs & aligned;
+            let proven = pairs & super::pair_starts(self.isa);
             self.pairs |= proven;
             return proven;
         }
@@ -292,9 +291,9 @@ impl Evidence {
                 value.inputs |= a.inputs | b.inputs;
 
                 value.known &= a.known && b.known;
-                // MIPS has no carry flag: the carry of a sum is the sum
-                // compared, unsigned, with one of its operands.
-                if self.isa == Isa::Mips32
+                // MIPS and RISC-V have no carry flag: the carry of a sum is
+                // the sum compared, unsigned, with one of its operands.
+                if matches!(self.isa, Isa::Mips32 | Isa::RiscV32)
                     && matches!(
                         cond,
                         vlk_ir::ir::Cond::Cc
@@ -308,6 +307,10 @@ impl Evidence {
                     )
                 {
                     value.carry = true;
+                    value.carry_words = [a.word, b.word]
+                        .into_iter()
+                        .flatten()
+                        .fold(0, |words, word| words | 1 << word);
                 }
                 value
             }
@@ -530,6 +533,18 @@ impl Evidence {
         if carry {
             self.pair(right, left);
         }
+        // The carry out of low words joins the sum of the words above them.
+        if matches!(op, BinOp::Add | BinOp::Sub) && !self.high_first {
+            let sides = [(right, left), (left, right)];
+            for (carry, other) in &sides[..if *op == BinOp::Add { 2 } else { 1 }] {
+                let highs = carry.carry_words << 1 & other.inputs & !carry.carry_words;
+                for word in 1..32 {
+                    if highs & 1 << word != 0 {
+                        self.pair(Value::input(word - 1), Value::input(word));
+                    }
+                }
+            }
+        }
         let mut products = 0;
         let mut high_products = 0;
         let mut multiplication = false;
@@ -567,9 +582,30 @@ impl Evidence {
             }
         }
         let shifted_word = left.word.map_or(0, |word| 1 << word);
+        // A word shifted twice the same way, as in `x >> 1 >> (~n & 31)`,
+        // is still that word shifted.
+        let shifted = |earlier: u64| {
+            if earlier == 0 {
+                (shifted_word, right.inputs, right.constant)
+            } else {
+                (
+                    earlier,
+                    left.count_inputs | right.inputs,
+                    left.shift
+                        .zip(right.constant)
+                        .and_then(|(a, b)| a.checked_add(b)),
+                )
+            }
+        };
         let (left_shifts, right_shifts, count_inputs, shift) = match op {
-            BinOp::Shl => (shifted_word, 0, right.inputs, right.constant),
-            BinOp::Shr | BinOp::Sar => (0, shifted_word, right.inputs, right.constant),
+            BinOp::Shl => {
+                let (words, counts, shift) = shifted(left.left_shifts);
+                (words, 0, counts, shift)
+            }
+            BinOp::Shr | BinOp::Sar => {
+                let (words, counts, shift) = shifted(left.right_shifts);
+                (0, words, counts, shift)
+            }
             BinOp::Or => (
                 left.left_shifts | right.left_shifts,
                 left.right_shifts | right.right_shifts,
@@ -598,6 +634,8 @@ impl Evidence {
                 }
             }
         }
+        let keeps_carry =
+            left.carry && right.constant.is_some() && matches!(op, BinOp::And | BinOp::Xor);
         Value {
             inputs: left.inputs | right.inputs,
             wide_words: None,
@@ -616,7 +654,8 @@ impl Evidence {
             frame,
             known: known_bits == u64::MAX,
             known_bits,
-            carry: left.carry && right.constant.is_some() && matches!(op, BinOp::And | BinOp::Xor),
+            carry: keeps_carry,
+            carry_words: if keeps_carry { left.carry_words } else { 0 },
             boolean: constant.is_some_and(|value| value <= 1)
                 || (*op == BinOp::And && (left.constant == Some(1) || right.constant == Some(1)))
                 || (matches!(op, BinOp::And | BinOp::Or | BinOp::Xor)
@@ -950,8 +989,7 @@ fn infer(program: &Program, address: u64, size: u64, depth: u8) -> Option<Declar
     let mut params = Vec::new();
     let mut index = 0;
     while index < words {
-        if super::aligned_pairs(image.isa)
-            && index % 2 == 1
+        if super::pair_starts(image.isa) >> index & 1 == 0
             && evidence.reads & (1 << index) == 0
             && evidence.pairs & (1 << (index + 1)) != 0
         {

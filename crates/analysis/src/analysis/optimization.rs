@@ -260,9 +260,9 @@ fn registers_to_split(ir: &FunctionIr) -> Vec<u16> {
         )
         .is_empty();
     let general: Vec<u16> = match ir.isa {
-        vlk_base::target::Isa::AArch64 | vlk_base::target::Isa::RiscV64 => {
-            (0..=30).collect::<Vec<u16>>()
-        }
+        vlk_base::target::Isa::AArch64
+        | vlk_base::target::Isa::RiscV32
+        | vlk_base::target::Isa::RiscV64 => (0..=30).collect::<Vec<u16>>(),
         vlk_base::target::Isa::Mips32 => (0..=32)
             .chain(vlk_arch::arch::mips32::FLAG0..vlk_arch::arch::mips32::FLAG0 + 8)
             .collect(),

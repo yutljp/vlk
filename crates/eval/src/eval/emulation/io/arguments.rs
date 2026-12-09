@@ -108,7 +108,7 @@ impl Arguments {
                 slot: 4,
                 alignment: 4,
             },
-            Isa::Arm32 => Variadic::Linear {
+            Isa::Arm32 | Isa::RiscV32 => Variadic::Linear {
                 next: base,
                 slot: 4,
                 alignment: 8,
@@ -167,7 +167,10 @@ impl Arguments {
             return load(runner, location, width);
         }
         let pointer_bytes = vlk_arch::arch::pointer_bytes(runner.program.image.isa);
-        if width == 8 && pointer_bytes == 4 && runner.program.image.isa == Isa::Arm32 {
+        if width == 8
+            && pointer_bytes == 4
+            && matches!(runner.program.image.isa, Isa::Arm32 | Isa::RiscV32)
+        {
             self.index = (self.index + 1) & !1;
         }
         let value = match runner.argument(self.index, self.convention, self.kind) {

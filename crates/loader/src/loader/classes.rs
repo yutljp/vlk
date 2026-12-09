@@ -87,7 +87,13 @@ impl Image {
         self.classes.get_or_init(|| {
             if !matches!(
                 self.isa,
-                Isa::I386 | Isa::X86_64 | Isa::Arm32 | Isa::AArch64 | Isa::RiscV64 | Isa::Mips32
+                Isa::I386
+                    | Isa::X86_64
+                    | Isa::Arm32
+                    | Isa::AArch64
+                    | Isa::RiscV32
+                    | Isa::RiscV64
+                    | Isa::Mips32
             ) || self.byte_order() != Some(object::Endianness::Little)
                 || self.go
             {

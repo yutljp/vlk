@@ -205,7 +205,9 @@ fn pointer_factory_to(
                 .flat_map(u32::to_le_bytes)
                 .collect(),
         ),
-        Isa::Arm32 | Isa::I386 | Isa::RiscV64 | Isa::Mips32 | Isa::Unsupported => unreachable!(),
+        Isa::Arm32 | Isa::I386 | Isa::RiscV32 | Isa::RiscV64 | Isa::Mips32 | Isa::Unsupported => {
+            unreachable!()
+        }
     };
     let target = called.unwrap_or(target);
     let mut code = vec![0; 0x90];
@@ -261,7 +263,9 @@ fn constant_factory(isa: Isa, value: u32) -> Vec<u8> {
             .into_iter()
             .flat_map(u32::to_le_bytes)
             .collect(),
-        Isa::Arm32 | Isa::I386 | Isa::RiscV64 | Isa::Mips32 | Isa::Unsupported => unreachable!(),
+        Isa::Arm32 | Isa::I386 | Isa::RiscV32 | Isa::RiscV64 | Isa::Mips32 | Isa::Unsupported => {
+            unreachable!()
+        }
     }
 }
 

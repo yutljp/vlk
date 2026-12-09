@@ -128,7 +128,7 @@ fn decode(
                 image, bytes, addr, max_lines,
             ))
         }
-        Isa::RiscV64 => Ok(riscv64(image, bytes, addr, max_lines, extent)),
+        Isa::RiscV32 | Isa::RiscV64 => Ok(riscv64(image, bytes, addr, max_lines, extent)),
         Isa::Mips32 => Ok(mips32(
             bytes,
             addr,
@@ -311,7 +311,8 @@ fn riscv64(
     max_lines: usize,
     extent: Extent,
 ) -> Vec<RawInstruction> {
-    use crate::lift::riscv64::decode::{Alu, Op, decode};
+    use crate::lift::riscv64::decode::{Alu, Op, Xlen, decode};
+    let xlen = Xlen::of(image.isa);
     let mut lines = Vec::new();
     let mut offset = 0;
     // The register an `auipc` or `lui` left the upper part of an address
@@ -321,7 +322,7 @@ fn riscv64(
         let Some(pc) = addr.checked_add(offset as u64) else {
             break;
         };
-        let Some(instruction) = decode(&bytes[offset..]) else {
+        let Some(instruction) = decode(&bytes[offset..], xlen) else {
             lines.push(RawInstruction {
                 addr: pc,
                 end: pc,
@@ -338,20 +339,24 @@ fn riscv64(
             _ if register == 3 => image.global_pointer,
             _ => None,
         };
-        let offset_from =
-            |register: u8| base(register).map(|value| value.wrapping_add(instruction.imm as u64));
+        let offset_from = |register: u8| {
+            base(register).map(|value| xlen.wrap(value.wrapping_add(instruction.imm as u64)))
+        };
         let mut next_upper = None;
         let reference = match instruction.op {
             Op::Jal | Op::Branch(_) => Some(Reference {
-                address: pc.wrapping_add(instruction.imm as u64),
+                address: xlen.wrap(pc.wrapping_add(instruction.imm as u64)),
                 kind: ReferenceKind::Branch,
             }),
             Op::Auipc => {
-                next_upper = Some((instruction.rd, pc.wrapping_add(instruction.imm as u64)));
+                next_upper = Some((
+                    instruction.rd,
+                    xlen.wrap(pc.wrapping_add(instruction.imm as u64)),
+                ));
                 None
             }
             Op::Lui => {
-                next_upper = Some((instruction.rd, instruction.imm as u64));
+                next_upper = Some((instruction.rd, xlen.wrap(instruction.imm as u64)));
                 None
             }
             Op::Immediate {
@@ -369,7 +374,7 @@ fn riscv64(
             }
             Op::Jalr => match upper {
                 Some((held, value)) if held == instruction.rs1 => Some(Reference {
-                    address: value.wrapping_add(instruction.imm as u64),
+                    address: xlen.wrap(value.wrapping_add(instruction.imm as u64)),
                     kind: ReferenceKind::Branch,
                 }),
                 _ => None,

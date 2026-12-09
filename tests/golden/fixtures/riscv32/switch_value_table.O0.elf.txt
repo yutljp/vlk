@@ -1,0 +1,70 @@
+# riscv32/switch_value_table.O0.elf: elf riscv32 no entry, 1 functions, 0 lift failures, 0 unsupported, 0 gotos
+0x11128 92 dispatch symtab,dwarf,unwind
+/* vlk prelude */
+#include <stdint.h>
+/* end vlk prelude */
+
+== 0x11128 dispatch
+-- decompile
+/* vlk pseudo-C: dispatch @ 0x11128 */
+/* ref: 0x100d4 .rodata */
+int dispatch(int x) {
+    uint32_t local_0; /* [sp-14] */
+
+    uint32_t v1 = (uint32_t)x - 10;
+    local_0 = v1;
+    if (4 >= v1) {
+        int32_t v15 = *(uint32_t *)((local_0 << 2) + 0x100d4);
+        switch (local_0 + 10) {
+        case 10:
+            return 1;
+        case 11:
+            return 3;
+        case 12:
+            return 7;
+        case 13:
+            return 9;
+        case 14:
+            return 11;
+        default:
+            break;
+        }
+    }
+    return 0;
+}
+-- signature
+int (int x)
+-- references
+0x100d4 .rodata
+-- ir
+fn dispatch @ 0x11128 (size 92)
+  blk0 @ 0x11128:
+    store32(a0, (sp + #0xfffffffffffffff0))
+    v1 = (load32((sp + #0xfffffffffffffff0)) - #0xa)
+    store32(v1, (sp + #0xffffffffffffffec))
+    brif cc #0x4, v1 -> 0x11174
+  blk1 @ 0x11140:
+    v1 = load32((((load32((sp + #0xffffffffffffffec)) << #0x2) + #0x100d4) & #0xffffffff))
+    switch (load32((sp + #0xffffffffffffffec)) + #0xa) [10->0x11156, 11->0x1115c, 12->0x11162, 13->0x11168, 14->0x1116e] default 0x11174
+  blk2 @ 0x11156:
+    store32(#0x1, (sp + #0xfffffffffffffff4))
+    br 0x1117a
+  blk3 @ 0x1115c:
+    store32(#0x3, (sp + #0xfffffffffffffff4))
+    br 0x1117a
+  blk4 @ 0x11162:
+    store32(#0x7, (sp + #0xfffffffffffffff4))
+    br 0x1117a
+  blk5 @ 0x11168:
+    store32(#0x9, (sp + #0xfffffffffffffff4))
+    br 0x1117a
+  blk6 @ 0x1116e:
+    store32(#0xb, (sp + #0xfffffffffffffff4))
+    br 0x1117a
+  blk7 @ 0x11174:
+    store32(#0x0, (sp + #0xfffffffffffffff4))
+    br 0x1117a
+  blk8 @ 0x1117a:
+    ret load32((sp + #0xfffffffffffffff4))
+-- card
+{"addr":"0x11128","approxTokens":240,"blocks":9,"hardReasons":[],"name":"dispatch","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":92,"unsupported":0}

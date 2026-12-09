@@ -12,7 +12,9 @@ pub(super) fn float_return_slot(isa: vlk_base::target::Isa) -> Option<u16> {
     match isa {
         vlk_base::target::Isa::X86_64 => Some(vlk_arch::arch::x86::XMM0),
         vlk_base::target::Isa::AArch64 => Some(vlk_arch::arch::aarch64::V0),
-        vlk_base::target::Isa::RiscV64 => Some(vlk_arch::arch::riscv64::FA0),
+        vlk_base::target::Isa::RiscV32 | vlk_base::target::Isa::RiscV64 => {
+            Some(vlk_arch::arch::riscv64::FA0)
+        }
         vlk_base::target::Isa::Mips32 => Some(vlk_arch::arch::mips32::F0),
         vlk_base::target::Isa::Arm32
         | vlk_base::target::Isa::I386

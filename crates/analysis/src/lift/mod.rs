@@ -427,13 +427,17 @@ fn lift_bytes(
             }
             Ok(blocks)
         }
-        Isa::RiscV64 => lift_continuing(
+        Isa::RiscV32 | Isa::RiscV64 => lift_continuing(
             program,
             summaries,
             || execution::Located::new(riscv64::Lifter::new(image), mode),
             addr,
             bytes,
-            &riscv64::decode,
+            if image.isa == Isa::RiscV32 {
+                &riscv64::decode32
+            } else {
+                &riscv64::decode
+            },
             extra_targets,
         ),
         Isa::Mips32 => lift_continuing(
@@ -505,7 +509,12 @@ fn drop_stack_probes(blocks: &mut [Block], image: &Image) {
                 vlk_base::target::Format::MachO => match image.isa {
                     Isa::X86_64 => name == Some("____chkstk_darwin"),
                     Isa::AArch64 => name == Some("___chkstk_darwin"),
-                    Isa::Arm32 | Isa::I386 | Isa::RiscV64 | Isa::Mips32 | Isa::Unsupported => false,
+                    Isa::Arm32
+                    | Isa::I386
+                    | Isa::RiscV32
+                    | Isa::RiscV64
+                    | Isa::Mips32
+                    | Isa::Unsupported => false,
                 },
                 vlk_base::target::Format::Pe if image.isa == vlk_base::target::Isa::X86_64 => {
                     name == Some("__chkstk")

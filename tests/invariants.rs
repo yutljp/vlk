@@ -434,7 +434,7 @@ fn unassigned_reads(ir: &FunctionIr, isa: Isa) -> FxHashSet<u16> {
         Isa::I386 => &[0, 3, 4, 5, 6, 7, 16, 17],
         // s0-s11, ra, sp, gp and tp; fa0-fa7, which carry floating-point
         // arguments, and the callee-saved fs0-fs11.
-        Isa::RiscV64 => &[
+        Isa::RiscV32 | Isa::RiscV64 => &[
             15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 40, 41, 42, 43, 44, 45,
             46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59,
         ],

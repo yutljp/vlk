@@ -75,8 +75,9 @@ fn scan(image: &Image, value: Option<u64>, deadline: Option<Instant>) -> Result<
                     return Err(error);
                 }
             }
-            Isa::RiscV64 => {
-                if let Err(error) = scan_riscv64(bytes, section.vaddr, deadline, &mut add) {
+            Isa::RiscV32 | Isa::RiscV64 => {
+                let xlen = crate::lift::riscv64::decode::Xlen::of(image.isa);
+                if let Err(error) = scan_riscv64(bytes, section.vaddr, xlen, deadline, &mut add) {
                     return Err(error);
                 }
             }
@@ -182,6 +183,7 @@ fn scan_aarch64(
 fn scan_riscv64(
     bytes: &[u8],
     base: u64,
+    xlen: crate::lift::riscv64::decode::Xlen,
     deadline: Option<Instant>,
     add: &mut impl FnMut(u64, usize, u64),
 ) -> Result<()> {
@@ -199,7 +201,7 @@ fn scan_riscv64(
         let Some(pc) = base.checked_add(offset as u64) else {
             break;
         };
-        let Some(instruction) = decode(&bytes[offset..]) else {
+        let Some(instruction) = decode(&bytes[offset..], xlen) else {
             upper = None;
             offset += 2;
             continue;
@@ -208,11 +210,11 @@ fn scan_riscv64(
         let held = upper.take();
         match instruction.op {
             Op::Lui => {
-                add(pc, 1, instruction.imm as u64);
+                add(pc, 1, xlen.wrap(instruction.imm as u64));
                 upper = Some((instruction.rd, instruction.imm));
             }
             Op::Immediate { op, word } => {
-                add(pc, 2, instruction.imm as u64);
+                add(pc, 2, xlen.wrap(instruction.imm as u64));
                 if op == Alu::Add
                     && let Some((register, high)) = held
                     && register == instruction.rs1
@@ -224,7 +226,7 @@ fn scan_riscv64(
                         if word {
                             u64::from(sum as u32)
                         } else {
-                            sum as u64
+                            xlen.wrap(sum as u64)
                         },
                     );
                 }

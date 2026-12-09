@@ -55,9 +55,9 @@ impl Scan for AArch64 {
     }
 }
 
-struct RiscV64;
+struct RiscV(super::riscv64::decode::Xlen);
 
-impl Scan for RiscV64 {
+impl Scan for RiscV {
     // RISC-V and MIPS images often carry no unwind entries, so the names
     // they export do not stand for the functions inside.
     fn scans_beside_exports(&self) -> bool {
@@ -65,7 +65,7 @@ impl Scan for RiscV64 {
     }
 
     fn function_starts(&self, _: &Image, bytes: &[u8], base: u64) -> Vec<u64> {
-        super::riscv64::function_starts(bytes, base)
+        super::riscv64::function_starts(bytes, base, self.0)
     }
 
     fn opens(&self, bytes: &[u8]) -> bool {
@@ -110,7 +110,8 @@ pub fn scan(isa: Isa) -> Option<&'static dyn Scan> {
         Isa::X86_64 => Some(&X86(64)),
         Isa::I386 => Some(&X86(32)),
         Isa::AArch64 => Some(&AArch64),
-        Isa::RiscV64 => Some(&RiscV64),
+        Isa::RiscV32 => Some(&RiscV(super::riscv64::decode::Xlen::Rv32)),
+        Isa::RiscV64 => Some(&RiscV(super::riscv64::decode::Xlen::Rv64)),
         Isa::Mips32 => Some(&Mips32),
         Isa::Arm32 | Isa::Unsupported => None,
     }

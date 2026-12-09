@@ -199,7 +199,9 @@ pub fn read<'a>(
                     .get(usize::from(register.0))
                     .copied(),
                 Isa::AArch64 if register.0 < 31 => Some(register.0),
-                Isa::RiscV64 if register.0 < 32 => vlk_arch::arch::riscv64::slot(register.0 as u8),
+                Isa::RiscV32 | Isa::RiscV64 if register.0 < 32 => {
+                    vlk_arch::arch::riscv64::slot(register.0 as u8)
+                }
                 _ => None,
             };
             if let Some(register) = register {

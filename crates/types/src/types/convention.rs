@@ -9,6 +9,9 @@ pub enum Convention {
     /// The RISC-V convention with 64-bit integers and floats in registers:
     /// integers in a0 to a7 and floats in fa0 to fa7.
     Lp64,
+    /// The RISC-V convention with 32-bit integers, and floats up to doubles
+    /// in fa0 to fa7; a 64-bit integer takes two registers, low word first.
+    Ilp32,
     /// The 32-bit MIPS convention: four integer arguments in a0 to a3, the
     /// rest on the stack past the 16 bytes kept for those four.
     O32,
@@ -64,7 +67,7 @@ impl Convention {
     pub fn entry_alignment(self) -> Option<EntryAlignment> {
         let (residue, modulus) = match self {
             Self::SysV | Self::Win64 => (8, 16),
-            Self::Aapcs64 | Self::Lp64 => (0, 16),
+            Self::Aapcs64 | Self::Lp64 | Self::Ilp32 => (0, 16),
             Self::Aapcs32 | Self::O32 => (0, 8),
             Self::Cdecl | Self::Stdcall | Self::Fastcall | Self::Thiscall => (0, 4),
             Self::GoAmd64
@@ -88,6 +91,7 @@ impl Convention {
             Isa::AArch64 if go => Self::GoArm64,
             Isa::AArch64 => Self::Aapcs64,
             Isa::Arm32 => Self::Aapcs32,
+            Isa::RiscV32 => Self::Ilp32,
             Isa::RiscV64 => Self::Lp64,
             Isa::Mips32 => Self::O32,
             Isa::I386 => Self::Cdecl,
@@ -103,7 +107,7 @@ impl Convention {
             Self::Cdecl | Self::Stdcall => &[],
             Self::Fastcall => &[1, 2],
             Self::Thiscall => &[1],
-            Self::Aapcs64 | Self::Lp64 => &[0, 1, 2, 3, 4, 5, 6, 7],
+            Self::Aapcs64 | Self::Lp64 | Self::Ilp32 => &[0, 1, 2, 3, 4, 5, 6, 7],
             Self::Aapcs32 => &[0, 1, 2, 3],
             Self::O32 => &[2, 3, 4, 5],
             Self::SysV => &[7, 6, 2, 1, 8, 9],
@@ -149,7 +153,7 @@ impl Convention {
             Self::Cdecl | Self::Stdcall | Self::Fastcall | Self::Thiscall => Some(4),
             Self::SysV => Some(8),
             Self::Win64 => Some(40),
-            Self::Aapcs64 | Self::Aapcs32 | Self::Lp64 => Some(0),
+            Self::Aapcs64 | Self::Aapcs32 | Self::Lp64 | Self::Ilp32 => Some(0),
             Self::O32 => Some(16),
             Self::GoAbi0 | Self::GoAbi0Arm64 | Self::GoAmd64 | Self::GoArm64 => Some(8),
             Self::SyscallI386
@@ -169,6 +173,7 @@ impl Convention {
             Self::Aapcs32
             | Self::Aapcs64
             | Self::Lp64
+            | Self::Ilp32
             | Self::O32
             | Self::SyscallI386
             | Self::SyscallX86
@@ -187,7 +192,7 @@ impl Convention {
     pub fn float_arguments(self) -> &'static [u16] {
         match self {
             Self::Aapcs64 => &[32, 34, 36, 38, 40, 42, 44, 46],
-            Self::Lp64 => &[42, 43, 44, 45, 46, 47, 48, 49],
+            Self::Lp64 | Self::Ilp32 => &[42, 43, 44, 45, 46, 47, 48, 49],
             // f12 and f14.
             Self::O32 => &[40, 41],
             Self::SysV => &[18, 20, 22, 24, 26, 28, 30, 32],
@@ -284,6 +289,7 @@ impl Convention {
             | Self::Thiscall
             | Self::Aapcs32
             | Self::Lp64
+            | Self::Ilp32
             | Self::O32
             | Self::SyscallMips
             | Self::Win64
@@ -312,7 +318,7 @@ impl Convention {
             Self::Aapcs32 => &[0, 1],
             // v0 and v1; f0 and f2.
             Self::O32 => &[0, 1, 34, 35],
-            Self::Lp64 => &[0, 1, 42, 43],
+            Self::Lp64 | Self::Ilp32 => &[0, 1, 42, 43],
             Self::GoAmd64 => &[0, 3, 1, 7, 6, 8, 9, 10, 11, 18, 20, 22, 24],
             Self::GoArm64 => &[
                 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 32, 34, 36, 38,
@@ -358,7 +364,7 @@ impl Convention {
             Self::Aapcs32 => &[13],
             Self::Aapcs64 | Self::SyscallArm | Self::GoAbi0Arm64 => &[31],
             // And gp and tp, which no function changes.
-            Self::Lp64 | Self::SyscallRiscv => &[28, 29, 30],
+            Self::Lp64 | Self::Ilp32 | Self::SyscallRiscv => &[28, 29, 30],
             Self::O32 | Self::SyscallMips => &[28],
             Self::GoArm64 => &[28, 31],
             Self::SysV
@@ -411,7 +417,7 @@ impl Convention {
             ],
             // a0 to a7, t0 to t6 and ra; ft0 to ft7, fa0 to fa7 and ft8 to
             // ft11.
-            Self::Lp64 => &[
+            Self::Lp64 | Self::Ilp32 => &[
                 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 27, 32, 33, 34, 35, 36, 37, 38,
                 39, 42, 43, 44, 45, 46, 47, 48, 49, 60, 61, 62, 63,
             ],
@@ -462,6 +468,7 @@ impl CallKind {
             (Isa::AArch64, Convention::Aapcs64 | Convention::GoArm64 | Convention::GoAbi0Arm64)
             | (Isa::Arm32, Convention::Aapcs32)
             | (Isa::RiscV64, Convention::Lp64)
+            | (Isa::RiscV32, Convention::Ilp32)
             | (Isa::Mips32, Convention::O32) => false,
             (
                 Isa::I386,
@@ -479,7 +486,7 @@ impl CallKind {
                 | Convention::GoAbi0,
             ) => false,
             (Isa::AArch64, Convention::SyscallArm)
-            | (Isa::RiscV64, Convention::SyscallRiscv)
+            | (Isa::RiscV32 | Isa::RiscV64, Convention::SyscallRiscv)
             | (Isa::Mips32, Convention::SyscallMips)
             | (Isa::I386, Convention::SyscallI386)
             | (Isa::X86_64, Convention::SyscallX86) => true,

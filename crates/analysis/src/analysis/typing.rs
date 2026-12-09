@@ -1140,7 +1140,7 @@ fn place_parameters(types: &vlk_loader::loader::dwarf::FunctionTypes, ir: &mut F
     }
     if matches!(
         convention,
-        Convention::Cdecl | Convention::Aapcs32 | Convention::O32
+        Convention::Cdecl | Convention::Aapcs32 | Convention::O32 | Convention::Ilp32
     ) && types
         .params
         .iter()
@@ -1170,6 +1170,7 @@ fn place_parameters(types: &vlk_loader::loader::dwarf::FunctionTypes, ir: &mut F
         Convention::Aapcs32
         | Convention::Aapcs64
         | Convention::Lp64
+        | Convention::Ilp32
         | Convention::GoAmd64
         | Convention::GoArm64 => 0,
         Convention::SyscallI386

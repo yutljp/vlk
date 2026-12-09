@@ -32,6 +32,10 @@ pub enum RawArchitecture {
     #[serde(rename = "riscv64")]
     #[value(name = "riscv64")]
     Riscv64,
+    /// 32-bit RISC-V (RV32GC), using the ILP32D calling convention.
+    #[serde(rename = "riscv32")]
+    #[value(name = "riscv32")]
+    Riscv32,
     /// 32-bit little-endian MIPS (MIPS32 release 2), using the o32
     /// calling convention.
     #[serde(rename = "mips32")]
@@ -104,6 +108,7 @@ impl RawArchitecture {
             RawArchitecture::Aarch64 => Isa::AArch64,
             RawArchitecture::Arm32 | RawArchitecture::Thumb => Isa::Arm32,
             RawArchitecture::Riscv64 => Isa::RiscV64,
+            RawArchitecture::Riscv32 => Isa::RiscV32,
             RawArchitecture::Mips32 => Isa::Mips32,
         }
     }
@@ -112,7 +117,7 @@ impl RawArchitecture {
     fn instruction_alignment(self) -> u64 {
         match self {
             RawArchitecture::Aarch64 | RawArchitecture::Arm32 | RawArchitecture::Mips32 => 4,
-            RawArchitecture::Thumb | RawArchitecture::Riscv64 => 2,
+            RawArchitecture::Thumb | RawArchitecture::Riscv64 | RawArchitecture::Riscv32 => 2,
             RawArchitecture::X86_64 | RawArchitecture::I386 => 1,
         }
     }

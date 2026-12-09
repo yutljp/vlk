@@ -108,7 +108,11 @@ pub(crate) enum Location {
 }
 
 pub(super) fn register_words(isa: Isa) -> u16 {
-    if isa == Isa::I386 { 0 } else { 4 }
+    match isa {
+        Isa::I386 => 0,
+        Isa::RiscV32 => 8,
+        _ => 4,
+    }
 }
 
 pub(super) fn argument_register(isa: Isa, word: u16) -> u16 {
@@ -126,39 +130,41 @@ pub(super) fn stack_first(isa: Isa) -> i64 {
     }
 }
 
-pub(super) fn aligned_pairs(isa: Isa) -> bool {
-    isa != Isa::I386
+/// The argument words, registers first and then the stack's, at which a
+/// 64-bit value may begin, one bit each: any on i386, and on RISC-V any
+/// register; elsewhere every second, as the stack's are aligned to eight.
+pub(super) fn pair_starts(isa: Isa) -> u64 {
+    match isa {
+        Isa::I386 => u64::MAX,
+        Isa::RiscV32 => 0x5555_5555_5555_55ff,
+        _ => 0x5555_5555_5555_5555,
+    }
 }
 
 pub(crate) fn locations(isa: Isa, params: &[CType]) -> Option<Vec<(Location, bool)>> {
-    let mut register = 0u16;
-    let mut stack = stack_first(isa);
+    let registers = register_words(isa);
+    let mut word = 0u16;
     let mut result = Vec::new();
     for ty in params {
         if !supported(ty) || *ty == CType::Void {
             return None;
         }
         let pair = wide(ty);
-        if aligned_pairs(isa) && pair {
-            register = (register + 1) & !1;
+        if pair && pair_starts(isa) >> (word % 64) & 1 == 0 {
+            word += 1;
         }
-        let words = if pair { 2 } else { 1 };
-        if register < register_words(isa) {
-            result.push((Location::Register(argument_register(isa, register)), pair));
-            register += words;
-        } else {
-            if aligned_pairs(isa) && pair {
-                let Some(aligned) = stack.checked_add(7) else {
-                    return None;
-                };
-                stack = aligned & !7;
-            }
-            result.push((Location::Stack(stack), pair));
-            let Some(next) = stack.checked_add(i64::from(words) * 4) else {
+        if word < registers {
+            // RISC-V passes the high word of a value that starts in the last
+            // register on the stack, which no location here names.
+            if pair && word + 1 == registers {
                 return None;
-            };
-            stack = next;
+            }
+            result.push((Location::Register(argument_register(isa, word)), pair));
+        } else {
+            let offset = stack_first(isa) + i64::from(word - registers) * 4;
+            result.push((Location::Stack(offset), pair));
         }
+        word = word.checked_add(if pair { 2 } else { 1 })?;
     }
     Some(result)
 }
@@ -223,6 +229,7 @@ pub(super) fn call(program: &Program, target: Option<u64>, stmt: &mut Stmt) -> b
         vlk_types::types::Convention::Cdecl
             | vlk_types::types::Convention::Aapcs32
             | vlk_types::types::Convention::O32
+            | vlk_types::types::Convention::Ilp32
     ) {
         return false;
     }

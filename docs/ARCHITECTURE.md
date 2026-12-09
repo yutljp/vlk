@@ -59,7 +59,7 @@ an `Image`: the sections, the functions with their names and sizes, data symbols
 
 ## Lifting ([crates/analysis/src/lift/](../crates/analysis/src/lift/))
 
-The lifters for x86-32, x86-64, AArch64, ARM32, 64-bit RISC-V and 32-bit MIPS translate each
+The lifters for x86-32, x86-64, AArch64, ARM32, 32- and 64-bit RISC-V and 32-bit MIPS translate each
 instruction into IR statements. Supported instructions are translated exactly, including flags,
 partial register writes, vector (SIMD) operations and atomic operations. Instructions that read
 machine state C cannot express (for example `cpuid` or `rdtsc`) are printed as compiler
@@ -96,6 +96,9 @@ instruction set, such as where functions start in code without symbols, is in
   as inline assembly. Other extensions (bit manipulation, vectors) do not decode. Division by
   zero is left undefined as in C. Go's own calling convention, aggregates passed by value and the
   register saves of variadic functions are not modeled, and no library signatures are bundled.
+  RV32GC shares the decoder and lifter. Registers hold 32-bit values, and calls follow ILP32D:
+  a 64-bit integer takes two registers in a row, or the last register and the first stack word,
+  and is aligned to eight bytes on the stack.
 - **MIPS** handles MIPS32 release 2 integer and floating-point instructions in little- and
   big-endian ELF executables, shared objects, relocatable objects and raw code. A branch and its
   delay slot are lifted together, the slot first. The two halves of an unaligned word access

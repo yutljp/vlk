@@ -607,6 +607,7 @@ pub fn fallback_call_outputs(
                 // is 64 bits wide there too.
                 width: if convention == Convention::Aapcs32
                     || (convention == Convention::O32 && register < vlk_arch::arch::mips32::F0)
+                    || (convention == Convention::Ilp32 && register < vlk_arch::arch::riscv64::F0)
                 {
                     32
                 } else {

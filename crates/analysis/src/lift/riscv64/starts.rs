@@ -1,5 +1,5 @@
-use super::decode::{Alu, Instruction, Op};
-use super::{Step, decode};
+use super::decode::{Alu, Instruction, Op, Xlen};
+use super::{Step, decode_steps, destination};
 use crate::lift::Decoded;
 
 /// The address the startup code at the image's entry leaves in gp: the
@@ -16,7 +16,7 @@ pub(crate) fn global_pointer_at_entry(image: &vlk_loader::loader::Image) -> Opti
         return None;
     };
     let mut upper = None;
-    for step in decode(bytes, entry).0 {
+    for step in decode_steps(bytes, entry, Xlen::of(image.isa)).0 {
         let Instruction {
             op, rd, rs1, imm, ..
         } = step.instruction.instruction;
@@ -36,11 +36,12 @@ pub(crate) fn global_pointer_at_entry(image: &vlk_loader::loader::Image) -> Opti
 
 /// The instructions of `bytes` taken one after another; where one does not
 /// decode, two bytes are skipped and None stands for the gap.
-pub(super) fn sweep(bytes: &[u8], base: u64) -> Vec<Option<Decoded<Step>>> {
+pub(super) fn sweep(bytes: &[u8], base: u64, xlen: Xlen) -> Vec<Option<Decoded<Step>>> {
     let mut out = Vec::new();
     let mut offset = 0;
     while offset + 1 < bytes.len() {
-        let (decoded, stop) = decode(&bytes[offset..], base.wrapping_add(offset as u64));
+        let (decoded, stop) =
+            decode_steps(&bytes[offset..], base.wrapping_add(offset as u64), xlen);
         for step in decoded {
             offset += usize::from(step.instruction.instruction.length);
             out.push(Some(step));
@@ -57,8 +58,8 @@ pub(super) fn sweep(bytes: &[u8], base: u64) -> Vec<Option<Decoded<Step>>> {
 /// Function starts in code without symbols: call targets, and the first instruction
 /// after a return, jump, trap or data unless a branch of the same function goes to it.
 /// A jump from another function is a tail call, so its target starts one too.
-pub(crate) fn function_starts(bytes: &[u8], base: u64) -> Vec<u64> {
-    let steps = sweep(bytes, base);
+pub(crate) fn function_starts(bytes: &[u8], base: u64, xlen: Xlen) -> Vec<u64> {
+    let steps = sweep(bytes, base, xlen);
     let inside = |address: u64| address >= base && address - base < bytes.len() as u64;
     let mut jumps: rustc_hash::FxHashMap<u64, Vec<u64>> = rustc_hash::FxHashMap::default();
     let mut starts = std::collections::BTreeSet::new();
@@ -68,11 +69,11 @@ pub(crate) fn function_starts(bytes: &[u8], base: u64) -> Vec<u64> {
     for step in steps.iter().flatten() {
         let Instruction { op, rd, imm, .. } = step.instruction.instruction;
         if matches!(op, Op::Branch(_)) {
-            let target = step.pc.wrapping_add(imm as u64);
+            let target = destination(xlen, step.pc, imm);
             spans.push((step.pc.min(target), step.pc.max(target)));
         }
         let target = match op {
-            Op::Jal | Op::Branch(_) => Some(step.pc.wrapping_add(imm as u64)),
+            Op::Jal | Op::Branch(_) => Some(destination(xlen, step.pc, imm)),
             Op::Jalr => step.instruction.far,
             _ => None,
         };
@@ -191,7 +192,7 @@ pub(crate) fn opens(bytes: &[u8]) -> bool {
 
 /// Every direct call and jump in `bytes`, as its address and its target:
 /// a `jal`, and an `auipc` with the `jalr` through its register after it.
-pub(crate) fn direct_transfers(bytes: &[u8], base: u64) -> Vec<(u64, u64)> {
+pub(crate) fn direct_transfers(bytes: &[u8], base: u64, xlen: Xlen) -> Vec<(u64, u64)> {
     let mut out = Vec::new();
     let mut offset = 0;
     let mut upper: Option<(u8, u64)> = None;
@@ -199,20 +200,20 @@ pub(crate) fn direct_transfers(bytes: &[u8], base: u64) -> Vec<(u64, u64)> {
         let pc = base.wrapping_add(offset as u64);
         // Data among the code is stepped over two bytes at a time, the
         // alignment of every instruction.
-        let Some(instruction) = decode::decode(&bytes[offset..]) else {
+        let Some(instruction) = super::decode::decode(&bytes[offset..], xlen) else {
             upper = None;
             offset += 2;
             continue;
         };
         let held = upper.take();
         match instruction.op {
-            Op::Jal => out.push((pc, pc.wrapping_add(instruction.imm as u64))),
-            Op::Auipc => upper = Some((instruction.rd, pc.wrapping_add(instruction.imm as u64))),
+            Op::Jal => out.push((pc, destination(xlen, pc, instruction.imm))),
+            Op::Auipc => upper = Some((instruction.rd, destination(xlen, pc, instruction.imm))),
             Op::Jalr => {
                 if let Some((register, value)) = held
                     && register == instruction.rs1
                 {
-                    out.push((pc, value.wrapping_add(instruction.imm as u64)));
+                    out.push((pc, destination(xlen, value, instruction.imm)));
                 }
             }
             _ => {}

@@ -352,6 +352,7 @@ impl Image {
                 | Isa::X86_64
                 | Isa::AArch64
                 | Isa::Arm32
+                | Isa::RiscV32
                 | Isa::RiscV64
                 | Isa::Mips32 => Some(object::Endianness::Little),
                 Isa::Unsupported => None,

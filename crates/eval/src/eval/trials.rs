@@ -86,7 +86,7 @@ pub fn convention(image: &Image) -> Convention<'static> {
             arguments: &[],
             clobbered: &[0, 1, 2],
         },
-        Isa::RiscV64 => Convention {
+        Isa::RiscV32 | Isa::RiscV64 => Convention {
             arguments: &[0, 1, 2, 3, 4, 5, 6, 7],
             clobbered: &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 27],
         },
@@ -132,8 +132,8 @@ pub fn registers(image: &Image, trial: u64) -> Vec<(u16, u64)> {
                 1 => BOUNDARY_VALUES[pick as usize % BOUNDARY_VALUES.len()],
                 _ => pick,
             };
-            // The MIPS lifter keeps each 32-bit register zero-extended.
-            let value = if image.isa == Isa::Mips32 {
+            // The MIPS and RV32 lifters keep each 32-bit register zero-extended.
+            let value = if matches!(image.isa, Isa::Mips32 | Isa::RiscV32) {
                 value & 0xffff_ffff
             } else {
                 value
@@ -159,13 +159,15 @@ pub fn entry_state(image: &Image) -> Vec<(u16, u64)> {
 }
 
 /// The first core register of a logical integer parameter held in two
-/// registers: on ARM32 one of r0 to r3, on MIPS one of a0 to a3.
+/// registers: on ARM32 one of r0 to r3, on MIPS one of a0 to a3, on RV32
+/// one of a0 to a7.
 #[must_use]
 pub fn register_pair(ir: &vlk_ir::ir::FunctionIr, param: &vlk_types::types::Param) -> Option<u16> {
     let first = vlk_analysis::lift::pairs32::PARAMETER_BASE;
     let registers = match ir.isa {
         Isa::Arm32 => first..first + 4,
         Isa::Mips32 => first + 2..first + 6,
+        Isa::RiscV32 => first..first + 8,
         _ => return None,
     };
     if registers.contains(&param.index) && vlk_analysis::lift::pairs32::wide(&param.ty) {

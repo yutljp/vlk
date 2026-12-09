@@ -153,7 +153,7 @@ fn damaged_zip_files_are_errors() {
             "cut at {cut}"
         );
     }
-    let mut corrupt = package.clone();
+    let mut corrupt = package;
     corrupt[40..60].fill(0xff);
     assert!(select(&corrupt, Some("lib/x.so")).is_err());
 }

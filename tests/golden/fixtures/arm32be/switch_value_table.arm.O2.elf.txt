@@ -1,0 +1,52 @@
+# arm32be/switch_value_table.arm.O2.elf: elf arm32 no entry, 1 functions, 0 lift failures, 0 unsupported, 0 gotos
+0x200ec 32 dispatch symtab,dwarf
+/* vlk prelude */
+#include <stdint.h>
+/* end vlk prelude */
+
+== 0x200ec dispatch
+-- decompile
+/* vlk pseudo-C: dispatch @ 0x200ec */
+int dispatch(int x) {
+    uintptr_t v2;
+
+    v2 = 0;
+    uint32_t v1 = (uint32_t)x - 10;
+    uint32_t v4 = 4;
+    if (v1 <= 4) {
+        v2 = -65568;
+    }
+    if (v1 <= v4) {
+        v2 = 0x20104 + (uint32_t)v2;
+    }
+    if (v1 > v4) {
+        return v2;
+    }
+    int32_t v5 = *(uint8_t *)((uint64_t)(uint32_t)v2 + v1);
+    return v5;
+}
+-- signature
+int (int x)
+-- references
+
+-- ir
+fn dispatch @ 0x200ec (size 32)
+  blk0 @ 0x200ec:
+    v2 = #0x0
+    v1 = (r0 - #0xa)
+    v4 = #0x4
+    brif hi v1, #0x4 -> 0x200fc
+  blk1 @ 0x200f9:
+    v2 = #0xfffeffe0
+  blk2 @ 0x200fc:
+    brif hi v1, v4 -> 0x20100
+  blk3 @ 0x200fd:
+    v2 = ((#0x20104 + v2) & #0xffffffff)
+  blk4 @ 0x20100:
+    brif hi v1, v4 -> 0x20104
+  blk5 @ 0x20101:
+    v2 = load8((v2 + v1))
+  blk6 @ 0x20104:
+    ret v2
+-- card
+{"addr":"0x200ec","approxTokens":96,"blocks":7,"hardReasons":[],"name":"dispatch","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":32,"unsupported":0}

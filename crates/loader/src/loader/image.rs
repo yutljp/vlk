@@ -188,6 +188,10 @@ pub struct Image {
     /// The byte order of the file's data, which its debug information
     /// is read in; None when unknown.
     pub(super) byte_order: Option<object::Endianness>,
+    /// Big-endian ARM code whose instructions are little-endian (`BE8`), as
+    /// on version 6 and later of the architecture; older big-endian code
+    /// stores them big-endian.
+    pub arm_be8: bool,
     pub entry: Option<u64>,
     /// The regular symbol table has no named, defined code symbols.
     pub stripped: bool,
@@ -339,6 +343,7 @@ impl Image {
             literal_sections: Vec::new(),
             literal_relocations: Default::default(),
             constant_sections: Vec::new(),
+            arm_be8: false,
             byte_order: match isa {
                 Isa::I386
                 | Isa::X86_64

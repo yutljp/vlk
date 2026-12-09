@@ -1,0 +1,131 @@
+# arm32be/l1_branch.arm.O0.elf: elf arm32 no entry, 3 functions, 0 lift failures, 0 unsupported, 0 gotos
+0x200f4 84 classify symtab,dwarf
+0x20148 100 clamp symtab,dwarf
+0x201ac 84 sign_of symtab,dwarf
+/* vlk prelude */
+#include <stdint.h>
+/* end vlk prelude */
+
+== 0x200f4 classify
+-- decompile
+/* vlk pseudo-C: classify @ 0x200f4 */
+int classify(int x) {
+    if (x < 0) {
+        return -1;
+    }
+    if (x == 0) {
+        return 0;
+    }
+    return 1;
+}
+-- signature
+int (int x)
+-- references
+
+-- ir
+fn classify @ 0x200f4 (size 84)
+  blk0 @ 0x200f4:
+    brif lt r0, #0x0 -> 0x20110
+  blk1 @ 0x2010d:
+    br 0x2011c
+  blk2 @ 0x20110:
+    v1 = #0xffffffff
+    br 0x2013c
+  blk3 @ 0x2011c:
+    brif eq r0, #0x0 -> 0x20128
+  blk4 @ 0x20125:
+    br 0x20134
+  blk5 @ 0x20128:
+    v1 = #0x0
+    br 0x2013c
+  blk6 @ 0x20134:
+    v1 = #0x1
+  blk7 @ 0x2013c:
+    ret v1
+-- card
+{"addr":"0x200f4","approxTokens":96,"blocks":8,"hardReasons":[],"name":"classify","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":84,"unsupported":0}
+
+== 0x20148 clamp
+-- decompile
+/* vlk pseudo-C: clamp @ 0x20148 */
+int clamp(int x, int lo, int hi) {
+    if (x < lo) {
+        return lo;
+    }
+    if (x > hi) {
+        return hi;
+    }
+    return x;
+}
+-- signature
+int (int x, int lo, int hi)
+-- references
+
+-- ir
+fn clamp @ 0x20148 (size 100)
+  blk0 @ 0x20148:
+    brif lt r0, r1 -> 0x20170
+  blk1 @ 0x2016d:
+    br 0x2017c
+  blk2 @ 0x20170:
+    v1 = r1
+    br 0x201a0
+  blk3 @ 0x2017c:
+    brif gt r0, r2 -> 0x2018c
+  blk4 @ 0x20189:
+    br 0x20198
+  blk5 @ 0x2018c:
+    v1 = r2
+    br 0x201a0
+  blk6 @ 0x20198:
+    v1 = r0
+  blk7 @ 0x201a0:
+    ret v1
+-- card
+{"addr":"0x20148","approxTokens":96,"blocks":8,"hardReasons":[],"name":"clamp","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":100,"unsupported":0}
+
+== 0x201ac sign_of
+-- decompile
+/* vlk pseudo-C: sign_of @ 0x201ac */
+int sign_of(int x) {
+    if (x > 0) {
+        return 1;
+    }
+    int32_t v1 = 0;
+    if (x < 0) {
+        v1 = 1;
+    }
+    int32_t v2 = -1;
+    if (v1 == 0) {
+        v2 = 0;
+    }
+    return v2;
+}
+-- signature
+int (int x)
+-- references
+
+-- ir
+fn sign_of @ 0x201ac (size 84)
+  blk0 @ 0x201ac:
+    brif gt r0, #0x0 -> 0x201c8
+  blk1 @ 0x201c5:
+    br 0x201d4
+  blk2 @ 0x201c8:
+    v2 = #0x1
+    br 0x201f4
+  blk3 @ 0x201d4:
+    v1 = #0x0
+    brif ge r0, #0x0 -> 0x201e4
+  blk4 @ 0x201e1:
+    v1 = #0x1
+  blk5 @ 0x201e4:
+    v2 = #0xffffffff
+    brif ne v1, #0x0 -> 0x201f0
+  blk6 @ 0x201ed:
+    v2 = #0x0
+  blk7 @ 0x201f0:
+  blk8 @ 0x201f4:
+    ret v2
+-- card
+{"addr":"0x201ac","approxTokens":96,"blocks":9,"hardReasons":[],"name":"sign_of","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":84,"unsupported":0}

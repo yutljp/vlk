@@ -677,6 +677,650 @@ arm32/tail_indirect.thumb.O0.elf 0x200ec:
 arm32/tail_indirect.thumb.O0.elf 0x20100:
 arm32/tail_indirect.thumb.O2.elf 0x200ec:
 arm32/tail_indirect.thumb.O2.elf 0x200f4:
+arm32be/aggregate_abi.arm.O0.elf 0x20134:
+arm32be/aggregate_abi.arm.O0.elf 0x201bc:
+arm32be/aggregate_abi.arm.O0.elf 0x20238:
+arm32be/aggregate_abi.arm.O0.elf 0x20270:
+arm32be/aggregate_abi.arm.O0.elf 0x202bc:
+arm32be/aggregate_abi.arm.O0.elf 0x20314:
+arm32be/aggregate_abi.arm.O0.elf 0x20380:
+arm32be/aggregate_abi.arm.O0.elf 0x20508:
+arm32be/aggregate_abi.arm.O0.elf 0x20704:
+arm32be/aggregate_abi.arm.O0.elf 0x207ac:
+arm32be/aggregate_abi.arm.O0.elf 0x20934:
+arm32be/aggregate_abi.arm.O2.elf 0x20134:
+arm32be/aggregate_abi.arm.O2.elf 0x20164:
+arm32be/aggregate_abi.arm.O2.elf 0x2018c:
+arm32be/aggregate_abi.arm.O2.elf 0x20194:
+arm32be/aggregate_abi.arm.O2.elf 0x2019c:
+arm32be/aggregate_abi.arm.O2.elf 0x201a4:
+arm32be/aggregate_abi.arm.O2.elf 0x201ac:
+arm32be/aggregate_abi.arm.O2.elf 0x20280:
+arm32be/aggregate_abi.arm.O2.elf 0x2038c:
+arm32be/aggregate_abi.arm.O2.elf 0x203c4:
+arm32be/aggregate_abi.arm.O2.elf 0x20498:
+arm32be/aggregate_abi.thumb.O0.elf 0x20134:
+arm32be/aggregate_abi.thumb.O0.elf 0x20184:
+arm32be/aggregate_abi.thumb.O0.elf 0x201dc:
+arm32be/aggregate_abi.thumb.O0.elf 0x20210:
+arm32be/aggregate_abi.thumb.O0.elf 0x20260:
+arm32be/aggregate_abi.thumb.O0.elf 0x202b4:
+arm32be/aggregate_abi.thumb.O0.elf 0x20318:
+arm32be/aggregate_abi.thumb.O0.elf 0x20420:
+arm32be/aggregate_abi.thumb.O0.elf 0x20570:
+arm32be/aggregate_abi.thumb.O0.elf 0x205d4:
+arm32be/aggregate_abi.thumb.O0.elf 0x206dc:
+arm32be/aggregate_abi.thumb.O2.elf 0x20134:
+arm32be/aggregate_abi.thumb.O2.elf 0x20154:
+arm32be/aggregate_abi.thumb.O2.elf 0x20178:
+arm32be/aggregate_abi.thumb.O2.elf 0x2018c:
+arm32be/aggregate_abi.thumb.O2.elf 0x201b0:
+arm32be/aggregate_abi.thumb.O2.elf 0x201e0:
+arm32be/aggregate_abi.thumb.O2.elf 0x20218:
+arm32be/aggregate_abi.thumb.O2.elf 0x202cc:
+arm32be/aggregate_abi.thumb.O2.elf 0x203c8:
+arm32be/aggregate_abi.thumb.O2.elf 0x203f8:
+arm32be/aggregate_abi.thumb.O2.elf 0x204ac:
+arm32be/alt_names.arm.O0.elf 0x200ec:
+arm32be/alt_names.arm.O0.elf 0x20120: 4for (
+arm32be/alt_names.arm.O2.elf 0x200ec:
+arm32be/alt_names.arm.O2.elf 0x200f8: 4if ( 4if (
+arm32be/alt_names.thumb.O0.elf 0x200ec:
+arm32be/alt_names.thumb.O0.elf 0x20104: 4for (
+arm32be/alt_names.thumb.O2.elf 0x200ec:
+arm32be/alt_names.thumb.O2.elf 0x200f4: 4if ( 4if (
+arm32be/arith_mixed.arm.O0.elf 0x200fc:
+arm32be/arith_mixed.arm.O0.elf 0x20130: 4for (
+arm32be/arith_mixed.arm.O0.elf 0x20194:
+arm32be/arith_mixed.arm.O0.elf 0x201c0: 4for (
+arm32be/arith_mixed.arm.O2.elf 0x200fc:
+arm32be/arith_mixed.arm.O2.elf 0x20108: 4if ( 4if (
+arm32be/arith_mixed.arm.O2.elf 0x20154:
+arm32be/arith_mixed.arm.O2.elf 0x20160: 4if ( 4if (
+arm32be/arith_mixed.thumb.O0.elf 0x200fc:
+arm32be/arith_mixed.thumb.O0.elf 0x20114: 4for (
+arm32be/arith_mixed.thumb.O0.elf 0x20144:
+arm32be/arith_mixed.thumb.O0.elf 0x20154: 4for (
+arm32be/arith_mixed.thumb.O2.elf 0x200fc:
+arm32be/arith_mixed.thumb.O2.elf 0x20104: 4if ( 4if (
+arm32be/arith_mixed.thumb.O2.elf 0x2013c:
+arm32be/arith_mixed.thumb.O2.elf 0x20144: 4if ( 4if ( 8if ( 12while ( 16if ( 12if ( 8else 8if ( 12if ( 12if (
+arm32be/calls.arm.O0.elf 0x20174:
+arm32be/calls.arm.O0.elf 0x20194:
+arm32be/calls.arm.O0.elf 0x201b8: 4if ( 4if (
+arm32be/calls.arm.O0.elf 0x20200:
+arm32be/calls.arm.O0.elf 0x20260:
+arm32be/calls.arm.O0.elf 0x2028c: 4if (
+arm32be/calls.arm.O0.elf 0x202e4: 4if (
+arm32be/calls.arm.O0.elf 0x20328: 4if (
+arm32be/calls.arm.O0.elf 0x2036c:
+arm32be/calls.arm.O0.elf 0x203e8:
+arm32be/calls.arm.O0.elf 0x2043c: 4for (
+arm32be/calls.arm.O2.elf 0x20140:
+arm32be/calls.arm.O2.elf 0x20148:
+arm32be/calls.arm.O2.elf 0x20150: 4if (
+arm32be/calls.arm.O2.elf 0x20178: 4if (
+arm32be/calls.arm.O2.elf 0x201ac:
+arm32be/calls.arm.O2.elf 0x201d0: 4if ( 4if (
+arm32be/calls.arm.O2.elf 0x20270: 4if ( 4if (
+arm32be/calls.arm.O2.elf 0x20284: 4if ( 4if (
+arm32be/calls.arm.O2.elf 0x20298:
+arm32be/calls.arm.O2.elf 0x202d0:
+arm32be/calls.arm.O2.elf 0x20310: 4if ( 4if ( 4if ( 4if ( 4if (
+arm32be/calls.thumb.O0.elf 0x20140:
+arm32be/calls.thumb.O0.elf 0x2014c:
+arm32be/calls.thumb.O0.elf 0x20158: 4if (
+arm32be/calls.thumb.O0.elf 0x20178:
+arm32be/calls.thumb.O0.elf 0x201ac:
+arm32be/calls.thumb.O0.elf 0x201c0: 4if (
+arm32be/calls.thumb.O0.elf 0x201f0: 4if (
+arm32be/calls.thumb.O0.elf 0x20214: 4if (
+arm32be/calls.thumb.O0.elf 0x20238:
+arm32be/calls.thumb.O0.elf 0x2027c:
+arm32be/calls.thumb.O0.elf 0x202a8: 4while (
+arm32be/calls.thumb.O2.elf 0x20134:
+arm32be/calls.thumb.O2.elf 0x20138:
+arm32be/calls.thumb.O2.elf 0x2013c: 4if (
+arm32be/calls.thumb.O2.elf 0x20158: 4if (
+arm32be/calls.thumb.O2.elf 0x2017c:
+arm32be/calls.thumb.O2.elf 0x20188: 4if ( 4if ( 8if ( 8else 12while ( 16if ( 12if ( 8if ( 12if ( 12if (
+arm32be/calls.thumb.O2.elf 0x201e8: 4if ( 4if (
+arm32be/calls.thumb.O2.elf 0x201f8: 4if ( 4if (
+arm32be/calls.thumb.O2.elf 0x20208:
+arm32be/calls.thumb.O2.elf 0x20228:
+arm32be/calls.thumb.O2.elf 0x20254: 4if ( 8if ( 8else 12while ( 16if ( 12if ( 8if ( 12if (
+arm32be/control.arm.O0.elf 0x20114: 4for ( 8for ( 12if (
+arm32be/control.arm.O0.elf 0x201cc: 4if (
+arm32be/control.arm.O0.elf 0x20234: 4if ( 8switch ( 8case 12break; 8case 12break; 8case 8case 8default:
+arm32be/control.arm.O0.elf 0x202c4: 4if ( 8if ( 12if ( 16if (
+arm32be/control.arm.O0.elf 0x20360: 4if ( 8if ( 12if ( 16if (
+arm32be/control.arm.O0.elf 0x203f4: 4for ( 8if ( 8else
+arm32be/control.arm.O0.elf 0x2047c: 4for ( 8for ( 12if (
+arm32be/control.arm.O2.elf 0x20118: 4if ( 4if ( 8for ( 12for ( 16if ( 16if ( 16if ( 20break; 12if (
+arm32be/control.arm.O2.elf 0x20168: 4if ( 8if (
+arm32be/control.arm.O2.elf 0x2019c: 4if ( 4if ( 4if (
+arm32be/control.arm.O2.elf 0x201bc: 4if ( 8if ( 8if ( 12if ( 12if ( 4if ( 4if ( 8if ( 8if (
+arm32be/control.arm.O2.elf 0x20200: 4if ( 8if ( 12if (
+arm32be/control.arm.O2.elf 0x20240: 4if ( 4if (
+arm32be/control.arm.O2.elf 0x202c8: 4if ( 8do { 12if ( 16for ( 20if ( 20if ( 24break; 8while (
+arm32be/control.thumb.O0.elf 0x20114: 4for ( 8for ( 12if (
+arm32be/control.thumb.O0.elf 0x20178: 4if ( 4if (
+arm32be/control.thumb.O0.elf 0x201b4: 4if ( 8switch ( 8case 12break; 8case 12break; 8case 8case 8default:
+arm32be/control.thumb.O0.elf 0x201fc: 4if ( 8if ( 12if ( 16if (
+arm32be/control.thumb.O0.elf 0x2024c: 4if ( 4if ( 8if (
+arm32be/control.thumb.O0.elf 0x202a0: 4for ( 8if ( 8else
+arm32be/control.thumb.O0.elf 0x202e8: 4for ( 8for ( 12if (
+arm32be/control.thumb.O2.elf 0x20118: 4if ( 4if ( 8if ( 8else 12do { 16if ( 16else 20for ( 24if ( 24if ( 24if ( 24if ( 24if ( 28break; 20if ( 24goto 16if ( 16if ( 16if ( 20if ( 20if ( 20if ( 24if ( 24if ( 16if ( 16else 20for ( 24if ( 24if ( 24if ( 24if ( 24if ( 28break; 20if ( 24goto 16if ( 20if ( 20if ( 20if ( 24if ( 24if ( 12while ( 12if ( 8if ( 8else 12for ( 16if ( 16if ( 16if ( 16if ( 16if ( 16if ( 16if ( 16if ( 16if ( 20break; 8if ( 8if ( 8if ( 12if ( 12if ( 12if ( 12if (
+arm32be/control.thumb.O2.elf 0x202bc: 4if ( 8if (
+arm32be/control.thumb.O2.elf 0x202d8: 4if ( 4if ( 4if ( 4if (
+arm32be/control.thumb.O2.elf 0x202ec: 4if ( 8if ( 8if ( 12if ( 12if ( 4if ( 4if ( 8if ( 8if (
+arm32be/control.thumb.O2.elf 0x2031c: 4if ( 8if ( 12if ( 12if (
+arm32be/control.thumb.O2.elf 0x20348: 4if ( 4if ( 8if ( 12while ( 16if ( 12if ( 8else 8if ( 12if (
+arm32be/control.thumb.O2.elf 0x203d0: 4if ( 4if ( 8do { 12if ( 16for ( 20if ( 24if ( 28break; 24if ( 24if ( 28if ( 28if ( 32if ( 32if ( 36break; 32continue; 28break; 24break; 8while (
+arm32be/divmod_a64.arm.O0.elf 0x201a4:
+arm32be/divmod_a64.arm.O0.elf 0x201c8:
+arm32be/divmod_a64.arm.O0.elf 0x201ec:
+arm32be/divmod_a64.arm.O0.elf 0x20210:
+arm32be/divmod_a64.arm.O0.elf 0x20270:
+arm32be/divmod_a64.arm.O0.elf 0x202dc:
+arm32be/divmod_a64.arm.O0.elf 0x20300:
+arm32be/divmod_a64.arm.O0.elf 0x20324:
+arm32be/divmod_a64.arm.O0.elf 0x20348:
+arm32be/divmod_a64.arm.O0.elf 0x20384:
+arm32be/divmod_a64.arm.O0.elf 0x203b8:
+arm32be/divmod_a64.arm.O0.elf 0x203ec:
+arm32be/divmod_a64.arm.O0.elf 0x20420:
+arm32be/divmod_a64.arm.O0.elf 0x20458:
+arm32be/divmod_a64.arm.O0.elf 0x20490:
+arm32be/divmod_a64.arm.O0.elf 0x204e8:
+arm32be/divmod_a64.arm.O0.elf 0x20524:
+arm32be/divmod_a64.arm.O0.elf 0x20550:
+arm32be/divmod_a64.arm.O0.elf 0x20574: 4if (
+arm32be/divmod_a64.arm.O0.elf 0x205a0: 4if (
+arm32be/divmod_a64.arm.O0.elf 0x205cc: 4if (
+arm32be/divmod_a64.arm.O0.elf 0x205f8:
+arm32be/divmod_a64.arm.O0.elf 0x2061c:
+arm32be/divmod_a64.arm.O0.elf 0x20654:
+arm32be/divmod_a64.arm.O0.elf 0x20684:
+arm32be/divmod_a64.arm.O2.elf 0x201a4:
+arm32be/divmod_a64.arm.O2.elf 0x201b8:
+arm32be/divmod_a64.arm.O2.elf 0x201cc:
+arm32be/divmod_a64.arm.O2.elf 0x201d4:
+arm32be/divmod_a64.arm.O2.elf 0x20218:
+arm32be/divmod_a64.arm.O2.elf 0x20268:
+arm32be/divmod_a64.arm.O2.elf 0x2027c:
+arm32be/divmod_a64.arm.O2.elf 0x20294:
+arm32be/divmod_a64.arm.O2.elf 0x202a4:
+arm32be/divmod_a64.arm.O2.elf 0x202c0:
+arm32be/divmod_a64.arm.O2.elf 0x202dc:
+arm32be/divmod_a64.arm.O2.elf 0x202f8:
+arm32be/divmod_a64.arm.O2.elf 0x20314:
+arm32be/divmod_a64.arm.O2.elf 0x20334:
+arm32be/divmod_a64.arm.O2.elf 0x20350:
+arm32be/divmod_a64.arm.O2.elf 0x20388:
+arm32be/divmod_a64.arm.O2.elf 0x203a4:
+arm32be/divmod_a64.arm.O2.elf 0x203b8:
+arm32be/divmod_a64.arm.O2.elf 0x203c0:
+arm32be/divmod_a64.arm.O2.elf 0x203c8:
+arm32be/divmod_a64.arm.O2.elf 0x203d4: 4if (
+arm32be/divmod_a64.arm.O2.elf 0x203e8:
+arm32be/divmod_a64.arm.O2.elf 0x203f0:
+arm32be/divmod_a64.arm.O2.elf 0x2040c:
+arm32be/divmod_a64.arm.O2.elf 0x20420:
+arm32be/divmod_a64.thumb.O0.elf 0x201a4:
+arm32be/divmod_a64.thumb.O0.elf 0x201bc:
+arm32be/divmod_a64.thumb.O0.elf 0x201d4:
+arm32be/divmod_a64.thumb.O0.elf 0x201e0:
+arm32be/divmod_a64.thumb.O0.elf 0x20224:
+arm32be/divmod_a64.thumb.O0.elf 0x20274:
+arm32be/divmod_a64.thumb.O0.elf 0x20290:
+arm32be/divmod_a64.thumb.O0.elf 0x202ac:
+arm32be/divmod_a64.thumb.O0.elf 0x202c0:
+arm32be/divmod_a64.thumb.O0.elf 0x202e0:
+arm32be/divmod_a64.thumb.O0.elf 0x20300:
+arm32be/divmod_a64.thumb.O0.elf 0x20320:
+arm32be/divmod_a64.thumb.O0.elf 0x20340:
+arm32be/divmod_a64.thumb.O0.elf 0x20364:
+arm32be/divmod_a64.thumb.O0.elf 0x20380:
+arm32be/divmod_a64.thumb.O0.elf 0x203bc:
+arm32be/divmod_a64.thumb.O0.elf 0x203dc:
+arm32be/divmod_a64.thumb.O0.elf 0x203f4:
+arm32be/divmod_a64.thumb.O0.elf 0x20400:
+arm32be/divmod_a64.thumb.O0.elf 0x2040c:
+arm32be/divmod_a64.thumb.O0.elf 0x2041c: 4if (
+arm32be/divmod_a64.thumb.O0.elf 0x20430:
+arm32be/divmod_a64.thumb.O0.elf 0x2043c:
+arm32be/divmod_a64.thumb.O0.elf 0x20458:
+arm32be/divmod_a64.thumb.O0.elf 0x20470:
+arm32be/divmod_a64.thumb.O2.elf 0x201a4:
+arm32be/divmod_a64.thumb.O2.elf 0x201b4:
+arm32be/divmod_a64.thumb.O2.elf 0x201c4:
+arm32be/divmod_a64.thumb.O2.elf 0x201c8:
+arm32be/divmod_a64.thumb.O2.elf 0x20200:
+arm32be/divmod_a64.thumb.O2.elf 0x20244:
+arm32be/divmod_a64.thumb.O2.elf 0x20258:
+arm32be/divmod_a64.thumb.O2.elf 0x2026c:
+arm32be/divmod_a64.thumb.O2.elf 0x20278:
+arm32be/divmod_a64.thumb.O2.elf 0x2028c:
+arm32be/divmod_a64.thumb.O2.elf 0x202a4:
+arm32be/divmod_a64.thumb.O2.elf 0x202bc:
+arm32be/divmod_a64.thumb.O2.elf 0x202d4:
+arm32be/divmod_a64.thumb.O2.elf 0x202f0:
+arm32be/divmod_a64.thumb.O2.elf 0x20300:
+arm32be/divmod_a64.thumb.O2.elf 0x20330:
+arm32be/divmod_a64.thumb.O2.elf 0x20344:
+arm32be/divmod_a64.thumb.O2.elf 0x20354:
+arm32be/divmod_a64.thumb.O2.elf 0x20358:
+arm32be/divmod_a64.thumb.O2.elf 0x2035c:
+arm32be/divmod_a64.thumb.O2.elf 0x20364: 4if (
+arm32be/divmod_a64.thumb.O2.elf 0x20370:
+arm32be/divmod_a64.thumb.O2.elf 0x20374:
+arm32be/divmod_a64.thumb.O2.elf 0x20384:
+arm32be/divmod_a64.thumb.O2.elf 0x20390:
+arm32be/divmod_x64.arm.O0.elf 0x2016c:
+arm32be/divmod_x64.arm.O0.elf 0x2019c:
+arm32be/divmod_x64.arm.O0.elf 0x201cc:
+arm32be/divmod_x64.arm.O0.elf 0x2022c:
+arm32be/divmod_x64.arm.O0.elf 0x20298:
+arm32be/divmod_x64.arm.O0.elf 0x202bc:
+arm32be/divmod_x64.arm.O0.elf 0x202e0:
+arm32be/divmod_x64.arm.O0.elf 0x2031c:
+arm32be/divmod_x64.arm.O0.elf 0x20350:
+arm32be/divmod_x64.arm.O0.elf 0x20384:
+arm32be/divmod_x64.arm.O0.elf 0x203a4:
+arm32be/divmod_x64.arm.O0.elf 0x203d0:
+arm32be/divmod_x64.arm.O0.elf 0x2040c:
+arm32be/divmod_x64.arm.O0.elf 0x20448:
+arm32be/divmod_x64.arm.O0.elf 0x20480:
+arm32be/divmod_x64.arm.O0.elf 0x204d8:
+arm32be/divmod_x64.arm.O0.elf 0x204fc:
+arm32be/divmod_x64.arm.O0.elf 0x20538:
+arm32be/divmod_x64.arm.O2.elf 0x2016c:
+arm32be/divmod_x64.arm.O2.elf 0x20180:
+arm32be/divmod_x64.arm.O2.elf 0x20194:
+arm32be/divmod_x64.arm.O2.elf 0x201d8:
+arm32be/divmod_x64.arm.O2.elf 0x20228:
+arm32be/divmod_x64.arm.O2.elf 0x2023c:
+arm32be/divmod_x64.arm.O2.elf 0x2024c:
+arm32be/divmod_x64.arm.O2.elf 0x20268:
+arm32be/divmod_x64.arm.O2.elf 0x20284:
+arm32be/divmod_x64.arm.O2.elf 0x202a0:
+arm32be/divmod_x64.arm.O2.elf 0x202a8:
+arm32be/divmod_x64.arm.O2.elf 0x202bc:
+arm32be/divmod_x64.arm.O2.elf 0x202d8:
+arm32be/divmod_x64.arm.O2.elf 0x202f4:
+arm32be/divmod_x64.arm.O2.elf 0x20310:
+arm32be/divmod_x64.arm.O2.elf 0x20348:
+arm32be/divmod_x64.arm.O2.elf 0x20358:
+arm32be/divmod_x64.arm.O2.elf 0x20374:
+arm32be/divmod_x64.thumb.O0.elf 0x2016c:
+arm32be/divmod_x64.thumb.O0.elf 0x20184:
+arm32be/divmod_x64.thumb.O0.elf 0x2019c:
+arm32be/divmod_x64.thumb.O0.elf 0x201e0:
+arm32be/divmod_x64.thumb.O0.elf 0x20230:
+arm32be/divmod_x64.thumb.O0.elf 0x20248:
+arm32be/divmod_x64.thumb.O0.elf 0x2025c:
+arm32be/divmod_x64.thumb.O0.elf 0x2027c:
+arm32be/divmod_x64.thumb.O0.elf 0x2029c:
+arm32be/divmod_x64.thumb.O0.elf 0x202bc:
+arm32be/divmod_x64.thumb.O0.elf 0x202cc:
+arm32be/divmod_x64.thumb.O0.elf 0x202e4:
+arm32be/divmod_x64.thumb.O0.elf 0x20304:
+arm32be/divmod_x64.thumb.O0.elf 0x20324:
+arm32be/divmod_x64.thumb.O0.elf 0x20340:
+arm32be/divmod_x64.thumb.O0.elf 0x2037c:
+arm32be/divmod_x64.thumb.O0.elf 0x20390:
+arm32be/divmod_x64.thumb.O0.elf 0x203b0:
+arm32be/divmod_x64.thumb.O2.elf 0x2016c:
+arm32be/divmod_x64.thumb.O2.elf 0x20178:
+arm32be/divmod_x64.thumb.O2.elf 0x20184:
+arm32be/divmod_x64.thumb.O2.elf 0x201bc:
+arm32be/divmod_x64.thumb.O2.elf 0x20200:
+arm32be/divmod_x64.thumb.O2.elf 0x20210:
+arm32be/divmod_x64.thumb.O2.elf 0x2021c:
+arm32be/divmod_x64.thumb.O2.elf 0x20230:
+arm32be/divmod_x64.thumb.O2.elf 0x20248:
+arm32be/divmod_x64.thumb.O2.elf 0x20260:
+arm32be/divmod_x64.thumb.O2.elf 0x20268:
+arm32be/divmod_x64.thumb.O2.elf 0x20278:
+arm32be/divmod_x64.thumb.O2.elf 0x2028c:
+arm32be/divmod_x64.thumb.O2.elf 0x202a0:
+arm32be/divmod_x64.thumb.O2.elf 0x202b0:
+arm32be/divmod_x64.thumb.O2.elf 0x202e0:
+arm32be/divmod_x64.thumb.O2.elf 0x202ec:
+arm32be/divmod_x64.thumb.O2.elf 0x20300:
+arm32be/float.arm.O0.elf 0x20108: 4while ( 8if ( 4if (
+arm32be/float.arm.O0.elf 0x201b0:
+arm32be/float.arm.O0.elf 0x201e8:
+arm32be/float.arm.O0.elf 0x2020c:
+arm32be/float.arm.O0.elf 0x20234: 4if ( 4if ( 4if (
+arm32be/float.arm.O2.elf 0x20104: 4if (
+arm32be/float.arm.O2.elf 0x2013c:
+arm32be/float.arm.O2.elf 0x20148:
+arm32be/float.arm.O2.elf 0x20154:
+arm32be/float.arm.O2.elf 0x20160: 4if ( 4if (
+arm32be/float.thumb.O0.elf 0x20104: 4while ( 4if (
+arm32be/float.thumb.O0.elf 0x20180:
+arm32be/float.thumb.O0.elf 0x201a4:
+arm32be/float.thumb.O0.elf 0x201b8:
+arm32be/float.thumb.O0.elf 0x201d4: 4if ( 8if (
+arm32be/float.thumb.O2.elf 0x20104: 4if ( 8if ( 8else 12for ( 16if ( 20break; 12if ( 16goto 8if ( 12if ( 4else 4if ( 4if (
+arm32be/float.thumb.O2.elf 0x201d4:
+arm32be/float.thumb.O2.elf 0x201f0:
+arm32be/float.thumb.O2.elf 0x201f8:
+arm32be/float.thumb.O2.elf 0x20208: 4if ( 4if (
+arm32be/integers.arm.O0.elf 0x20124:
+arm32be/integers.arm.O0.elf 0x20150:
+arm32be/integers.arm.O0.elf 0x2017c:
+arm32be/integers.arm.O0.elf 0x201ac: 4if ( 8if (
+arm32be/integers.arm.O0.elf 0x20204:
+arm32be/integers.arm.O0.elf 0x2024c: 4while (
+arm32be/integers.arm.O0.elf 0x202a0:
+arm32be/integers.arm.O0.elf 0x202ec: 4if ( 4else 4if (
+arm32be/integers.arm.O0.elf 0x20360: 4if (
+arm32be/integers.arm.O2.elf 0x20124:
+arm32be/integers.arm.O2.elf 0x20130:
+arm32be/integers.arm.O2.elf 0x20138:
+arm32be/integers.arm.O2.elf 0x20148: 4if ( 4if (
+arm32be/integers.arm.O2.elf 0x20168:
+arm32be/integers.arm.O2.elf 0x20174: 4if ( 4if ( 8while ( 12if (
+arm32be/integers.arm.O2.elf 0x2019c:
+arm32be/integers.arm.O2.elf 0x201a4: 4if ( 4if (
+arm32be/integers.arm.O2.elf 0x201b8: 4if (
+arm32be/integers.thumb.O0.elf 0x20124:
+arm32be/integers.thumb.O0.elf 0x20140:
+arm32be/integers.thumb.O0.elf 0x20158:
+arm32be/integers.thumb.O0.elf 0x20170: 4if ( 8if (
+arm32be/integers.thumb.O0.elf 0x201a4:
+arm32be/integers.thumb.O0.elf 0x201b8: 4while (
+arm32be/integers.thumb.O0.elf 0x201e0:
+arm32be/integers.thumb.O0.elf 0x20204: 4if ( 4else 4if (
+arm32be/integers.thumb.O0.elf 0x20244: 4if (
+arm32be/integers.thumb.O2.elf 0x20124:
+arm32be/integers.thumb.O2.elf 0x2012c:
+arm32be/integers.thumb.O2.elf 0x20130:
+arm32be/integers.thumb.O2.elf 0x2013c: 4if ( 4if (
+arm32be/integers.thumb.O2.elf 0x20158:
+arm32be/integers.thumb.O2.elf 0x20160: 4if ( 4if ( 8while ( 12if ( 12if ( 12if ( 12if ( 12if ( 12if (
+arm32be/integers.thumb.O2.elf 0x20198:
+arm32be/integers.thumb.O2.elf 0x2019c: 4if ( 4if (
+arm32be/integers.thumb.O2.elf 0x201ac: 4if (
+arm32be/l0_arith.arm.O0.elf 0x200fc:
+arm32be/l0_arith.arm.O0.elf 0x20130:
+arm32be/l0_arith.arm.O0.elf 0x20158: 4if (
+arm32be/l0_arith.arm.O0.elf 0x2019c:
+arm32be/l0_arith.arm.O2.elf 0x200fc:
+arm32be/l0_arith.arm.O2.elf 0x20108:
+arm32be/l0_arith.arm.O2.elf 0x20114: 4if (
+arm32be/l0_arith.arm.O2.elf 0x20120:
+arm32be/l0_arith.thumb.O0.elf 0x200fc:
+arm32be/l0_arith.thumb.O0.elf 0x20114:
+arm32be/l0_arith.thumb.O0.elf 0x20124: 4if (
+arm32be/l0_arith.thumb.O0.elf 0x20148:
+arm32be/l0_arith.thumb.O2.elf 0x200fc:
+arm32be/l0_arith.thumb.O2.elf 0x20104:
+arm32be/l0_arith.thumb.O2.elf 0x2010c: 4if (
+arm32be/l0_arith.thumb.O2.elf 0x20114:
+arm32be/l1_branch.arm.O0.elf 0x200f4: 4if ( 4if (
+arm32be/l1_branch.arm.O0.elf 0x20148: 4if ( 4if (
+arm32be/l1_branch.arm.O0.elf 0x201ac: 4if ( 4if ( 4if (
+arm32be/l1_branch.arm.O2.elf 0x200f4: 4if ( 4if (
+arm32be/l1_branch.arm.O2.elf 0x20104: 4if ( 4if (
+arm32be/l1_branch.arm.O2.elf 0x2011c: 4if ( 4if (
+arm32be/l1_branch.thumb.O0.elf 0x200f4: 4if ( 4if (
+arm32be/l1_branch.thumb.O0.elf 0x20124: 4if ( 4if (
+arm32be/l1_branch.thumb.O0.elf 0x20158: 4if (
+arm32be/l1_branch.thumb.O2.elf 0x200f4: 4if ( 4if (
+arm32be/l1_branch.thumb.O2.elf 0x20104: 4if ( 4if (
+arm32be/l1_branch.thumb.O2.elf 0x20114: 4if ( 4if (
+arm32be/l2_loop.arm.O0.elf 0x2011c: 4for (
+arm32be/l2_loop.arm.O0.elf 0x2018c: 4while ( 8if (
+arm32be/l2_loop.arm.O0.elf 0x201ec: 4for ( 8if ( 8else
+arm32be/l2_loop.arm.O0.elf 0x20270: 4for ( 8if (
+arm32be/l2_loop.arm.O2.elf 0x2011c: 4if ( 8while ( 12if (
+arm32be/l2_loop.arm.O2.elf 0x2015c: 4if ( 4while ( 8if (
+arm32be/l2_loop.arm.O2.elf 0x20188: 4if ( 8for ( 12if ( 12if ( 12if (
+arm32be/l2_loop.arm.O2.elf 0x201cc: 4if ( 8while ( 12if (
+arm32be/l2_loop.thumb.O0.elf 0x2011c: 4for (
+arm32be/l2_loop.thumb.O0.elf 0x20158: 4for ( 8if (
+arm32be/l2_loop.thumb.O0.elf 0x2018c: 4for ( 8if (
+arm32be/l2_loop.thumb.O0.elf 0x201d4: 4for ( 8if (
+arm32be/l2_loop.thumb.O2.elf 0x2011c: 4if ( 4if ( 8if ( 8else 12while ( 16if ( 12if ( 8if ( 12if ( 12if ( 12if (
+arm32be/l2_loop.thumb.O2.elf 0x2018c: 4if ( 4if ( 4else 8while ( 12if ( 8if ( 4if ( 8if ( 8if (
+arm32be/l2_loop.thumb.O2.elf 0x201f4: 4if ( 4if ( 8if ( 8else 12while ( 16if ( 12if ( 8if ( 12if ( 12if (
+arm32be/l2_loop.thumb.O2.elf 0x20284: 4if ( 4if ( 8while ( 12if ( 12if ( 12if ( 12if ( 12if ( 12if ( 12if (
+arm32be/l4_memory.arm.O0.elf 0x20128:
+arm32be/l4_memory.arm.O0.elf 0x20170: 4for (
+arm32be/l4_memory.arm.O0.elf 0x201dc:
+arm32be/l4_memory.arm.O0.elf 0x2020c:
+arm32be/l4_memory.arm.O2.elf 0x20128:
+arm32be/l4_memory.arm.O2.elf 0x20140: 4if ( 4if (
+arm32be/l4_memory.arm.O2.elf 0x201bc:
+arm32be/l4_memory.arm.O2.elf 0x201e0:
+arm32be/l4_memory.thumb.O0.elf 0x20128:
+arm32be/l4_memory.thumb.O0.elf 0x20144: 4for (
+arm32be/l4_memory.thumb.O0.elf 0x2017c:
+arm32be/l4_memory.thumb.O0.elf 0x2018c:
+arm32be/l4_memory.thumb.O2.elf 0x20128:
+arm32be/l4_memory.thumb.O2.elf 0x20134: 4if ( 4if ( 8if ( 12while ( 16if ( 12if ( 8else 8if ( 12if ( 12if (
+arm32be/l4_memory.thumb.O2.elf 0x201a0:
+arm32be/l4_memory.thumb.O2.elf 0x201b0:
+arm32be/l5_switch.arm.O0.elf 0x2018c: 4if ( 4switch ( 4case 4case 4case 4case 4case 4case 4case 4case 4case 4case 4case 4case 4case 4case 4case 4case 4default:
+arm32be/l5_switch.arm.O0.elf 0x202ac:
+arm32be/l5_switch.arm.O0.elf 0x202dc:
+arm32be/l5_switch.arm.O0.elf 0x2030c:
+arm32be/l5_switch.arm.O0.elf 0x2033c:
+arm32be/l5_switch.arm.O0.elf 0x2036c:
+arm32be/l5_switch.arm.O0.elf 0x2039c:
+arm32be/l5_switch.arm.O0.elf 0x203cc:
+arm32be/l5_switch.arm.O0.elf 0x203fc:
+arm32be/l5_switch.arm.O0.elf 0x2042c:
+arm32be/l5_switch.arm.O0.elf 0x2045c:
+arm32be/l5_switch.arm.O0.elf 0x2048c:
+arm32be/l5_switch.arm.O0.elf 0x204bc:
+arm32be/l5_switch.arm.O0.elf 0x204ec:
+arm32be/l5_switch.arm.O0.elf 0x2051c:
+arm32be/l5_switch.arm.O0.elf 0x2054c:
+arm32be/l5_switch.arm.O0.elf 0x2057c:
+arm32be/l5_switch.arm.O0.elf 0x205ac: 4if ( 8if ( 12if (
+arm32be/l5_switch.arm.O2.elf 0x2018c: 4if ( 8switch ( 8case 8case 8case 8case 8case 8case 8case 8case 8case 8case 8case 8case 8case 8case 8case 8case 8default:
+arm32be/l5_switch.arm.O2.elf 0x2029c:
+arm32be/l5_switch.arm.O2.elf 0x202c0:
+arm32be/l5_switch.arm.O2.elf 0x202e4:
+arm32be/l5_switch.arm.O2.elf 0x20308:
+arm32be/l5_switch.arm.O2.elf 0x2032c:
+arm32be/l5_switch.arm.O2.elf 0x20350:
+arm32be/l5_switch.arm.O2.elf 0x20374:
+arm32be/l5_switch.arm.O2.elf 0x20398:
+arm32be/l5_switch.arm.O2.elf 0x203bc:
+arm32be/l5_switch.arm.O2.elf 0x203e0:
+arm32be/l5_switch.arm.O2.elf 0x20404:
+arm32be/l5_switch.arm.O2.elf 0x20428:
+arm32be/l5_switch.arm.O2.elf 0x2044c:
+arm32be/l5_switch.arm.O2.elf 0x20470:
+arm32be/l5_switch.arm.O2.elf 0x20494:
+arm32be/l5_switch.arm.O2.elf 0x204b8:
+arm32be/l5_switch.arm.O2.elf 0x204dc: 4if ( 4if ( 8if ( 8if ( 12if ( 12if (
+arm32be/l5_switch.thumb.O0.elf 0x2018c: 4if ( 4switch ( 4case 4case 4case 4case 4case 4case 4case 4case 4case 4case 4case 4case 4case 4case 4case 4case 4default:
+arm32be/l5_switch.thumb.O0.elf 0x20230:
+arm32be/l5_switch.thumb.O0.elf 0x20240:
+arm32be/l5_switch.thumb.O0.elf 0x20254:
+arm32be/l5_switch.thumb.O0.elf 0x20264:
+arm32be/l5_switch.thumb.O0.elf 0x20278:
+arm32be/l5_switch.thumb.O0.elf 0x20288:
+arm32be/l5_switch.thumb.O0.elf 0x2029c:
+arm32be/l5_switch.thumb.O0.elf 0x202ac:
+arm32be/l5_switch.thumb.O0.elf 0x202c0:
+arm32be/l5_switch.thumb.O0.elf 0x202d0:
+arm32be/l5_switch.thumb.O0.elf 0x202e4:
+arm32be/l5_switch.thumb.O0.elf 0x202f4:
+arm32be/l5_switch.thumb.O0.elf 0x20308:
+arm32be/l5_switch.thumb.O0.elf 0x20318:
+arm32be/l5_switch.thumb.O0.elf 0x2032c:
+arm32be/l5_switch.thumb.O0.elf 0x2033c:
+arm32be/l5_switch.thumb.O0.elf 0x20350: 4if ( 8if ( 12if (
+arm32be/l5_switch.thumb.O2.elf 0x2018c: 4if ( 4switch ( 4case 4case 4case 4case 4case 4case 4case 4case 4case 4case 4case 4case 4case 4case 4case 4case 4default:
+arm32be/l5_switch.thumb.O2.elf 0x20238:
+arm32be/l5_switch.thumb.O2.elf 0x20248:
+arm32be/l5_switch.thumb.O2.elf 0x2025c:
+arm32be/l5_switch.thumb.O2.elf 0x2026c:
+arm32be/l5_switch.thumb.O2.elf 0x20280:
+arm32be/l5_switch.thumb.O2.elf 0x20290:
+arm32be/l5_switch.thumb.O2.elf 0x202a4:
+arm32be/l5_switch.thumb.O2.elf 0x202b4:
+arm32be/l5_switch.thumb.O2.elf 0x202c8:
+arm32be/l5_switch.thumb.O2.elf 0x202d8:
+arm32be/l5_switch.thumb.O2.elf 0x202ec:
+arm32be/l5_switch.thumb.O2.elf 0x202fc:
+arm32be/l5_switch.thumb.O2.elf 0x20310:
+arm32be/l5_switch.thumb.O2.elf 0x20320:
+arm32be/l5_switch.thumb.O2.elf 0x20334:
+arm32be/l5_switch.thumb.O2.elf 0x20344:
+arm32be/l5_switch.thumb.O2.elf 0x20358: 4if ( 4if ( 8if ( 8if ( 12if ( 12if (
+arm32be/l6_abi.arm.O0.elf 0x20104:
+arm32be/l6_abi.arm.O0.elf 0x20134:
+arm32be/l6_abi.arm.O0.elf 0x20158:
+arm32be/l6_abi.arm.O0.elf 0x20184:
+arm32be/l6_abi.arm.O0.elf 0x201dc:
+arm32be/l6_abi.arm.O2.elf 0x20104:
+arm32be/l6_abi.arm.O2.elf 0x20120:
+arm32be/l6_abi.arm.O2.elf 0x20128:
+arm32be/l6_abi.arm.O2.elf 0x20134:
+arm32be/l6_abi.arm.O2.elf 0x20158:
+arm32be/l6_abi.thumb.O0.elf 0x20104:
+arm32be/l6_abi.thumb.O0.elf 0x20118:
+arm32be/l6_abi.thumb.O0.elf 0x2012c:
+arm32be/l6_abi.thumb.O0.elf 0x20140:
+arm32be/l6_abi.thumb.O0.elf 0x2016c:
+arm32be/l6_abi.thumb.O2.elf 0x20104:
+arm32be/l6_abi.thumb.O2.elf 0x20114:
+arm32be/l6_abi.thumb.O2.elf 0x2011c:
+arm32be/l6_abi.thumb.O2.elf 0x20124:
+arm32be/l6_abi.thumb.O2.elf 0x20138:
+arm32be/loops.arm.O0.elf 0x200fc: 4while (
+arm32be/loops.arm.O0.elf 0x20150: 4for (
+arm32be/loops.arm.O0.elf 0x201ac: 4for ( 8if (
+arm32be/loops.arm.O0.elf 0x20230: 4for ( 8if ( 8if ( 8else
+arm32be/loops.arm.O2.elf 0x200fc: 4if ( 4if ( 8while ( 12if (
+arm32be/loops.arm.O2.elf 0x20124: 4if ( 4if (
+arm32be/loops.arm.O2.elf 0x20154: 4if ( 8while ( 12if ( 12if (
+arm32be/loops.arm.O2.elf 0x20190: 4if ( 8while ( 12if ( 12if (
+arm32be/loops.thumb.O0.elf 0x200fc: 4while (
+arm32be/loops.thumb.O0.elf 0x20128: 4for (
+arm32be/loops.thumb.O0.elf 0x20158: 4for ( 8if (
+arm32be/loops.thumb.O0.elf 0x2019c: 4for ( 8if ( 8if ( 8else
+arm32be/loops.thumb.O2.elf 0x200fc: 4if ( 4if ( 8while ( 12if ( 12if ( 12if ( 12if (
+arm32be/loops.thumb.O2.elf 0x20138: 4if ( 4if (
+arm32be/loops.thumb.O2.elf 0x2015c: 4if ( 4if ( 8while ( 12if ( 12if ( 12if ( 12if ( 12if ( 12if ( 12if ( 12if (
+arm32be/loops.thumb.O2.elf 0x201c8: 4if ( 4if ( 8while ( 12if ( 12if ( 12if ( 16break; 12if ( 12if ( 16break; 12if ( 16break; 12if ( 12if (
+arm32be/memory.arm.O0.elf 0x2013c: 4for (
+arm32be/memory.arm.O0.elf 0x201a4: 4for (
+arm32be/memory.arm.O0.elf 0x20200: 4for (
+arm32be/memory.arm.O0.elf 0x2024c:
+arm32be/memory.arm.O0.elf 0x20290:
+arm32be/memory.arm.O0.elf 0x202dc:
+arm32be/memory.arm.O0.elf 0x2030c:
+arm32be/memory.arm.O0.elf 0x20348:
+arm32be/memory.arm.O2.elf 0x2013c: 4if ( 4if ( 4if (
+arm32be/memory.arm.O2.elf 0x201ac: 4if (
+arm32be/memory.arm.O2.elf 0x201b8:
+arm32be/memory.arm.O2.elf 0x201bc:
+arm32be/memory.arm.O2.elf 0x201dc:
+arm32be/memory.arm.O2.elf 0x201fc:
+arm32be/memory.arm.O2.elf 0x20208:
+arm32be/memory.arm.O2.elf 0x20218:
+arm32be/memory.thumb.O0.elf 0x2013c: 4for (
+arm32be/memory.thumb.O0.elf 0x2016c: 4for (
+arm32be/memory.thumb.O0.elf 0x201a0: 4for (
+arm32be/memory.thumb.O0.elf 0x201c4:
+arm32be/memory.thumb.O0.elf 0x201ec:
+arm32be/memory.thumb.O0.elf 0x20218:
+arm32be/memory.thumb.O0.elf 0x2022c:
+arm32be/memory.thumb.O0.elf 0x20248:
+arm32be/memory.thumb.O2.elf 0x2013c: 4if ( 8if ( 12while ( 16if ( 12if ( 8if ( 12if (
+arm32be/memory.thumb.O2.elf 0x201a8: 4if (
+arm32be/memory.thumb.O2.elf 0x201bc:
+arm32be/memory.thumb.O2.elf 0x201c0:
+arm32be/memory.thumb.O2.elf 0x201dc:
+arm32be/memory.thumb.O2.elf 0x201f8:
+arm32be/memory.thumb.O2.elf 0x20200:
+arm32be/memory.thumb.O2.elf 0x20208:
+arm32be/strings.arm.O0.elf 0x20118:
+arm32be/strings.arm.O2.elf 0x20118:
+arm32be/strings.thumb.O0.elf 0x20118:
+arm32be/strings.thumb.O2.elf 0x20118:
+arm32be/struct_arrays.arm.O0.elf 0x200f4:
+arm32be/struct_arrays.arm.O0.elf 0x20144:
+arm32be/struct_arrays.arm.O0.elf 0x201a0: 4for ( 8if (
+arm32be/struct_arrays.arm.O2.elf 0x200f4:
+arm32be/struct_arrays.arm.O2.elf 0x2010c:
+arm32be/struct_arrays.arm.O2.elf 0x20120: 4if ( 8for ( 12if ( 12if (
+arm32be/struct_arrays.thumb.O0.elf 0x200f4:
+arm32be/struct_arrays.thumb.O0.elf 0x20114:
+arm32be/struct_arrays.thumb.O0.elf 0x20140: 4for ( 8if (
+arm32be/struct_arrays.thumb.O2.elf 0x200f4:
+arm32be/struct_arrays.thumb.O2.elf 0x20108:
+arm32be/struct_arrays.thumb.O2.elf 0x2011c: 4if ( 4if ( 8if ( 8else 12for ( 16if ( 16if ( 16if ( 16if ( 16if ( 20break; 12if ( 8if ( 8if ( 12if ( 12if ( 16if (
+arm32be/structs.arm.O0.elf 0x2011c:
+arm32be/structs.arm.O0.elf 0x20160: 4for (
+arm32be/structs.arm.O0.elf 0x201f0:
+arm32be/structs.arm.O0.elf 0x20240:
+arm32be/structs.arm.O0.elf 0x20294:
+arm32be/structs.arm.O0.elf 0x202d4:
+arm32be/structs.arm.O0.elf 0x202f0: 4if (
+arm32be/structs.arm.O0.elf 0x20344:
+arm32be/structs.arm.O2.elf 0x2011c:
+arm32be/structs.arm.O2.elf 0x20134: 4if ( 8while ( 12if (
+arm32be/structs.arm.O2.elf 0x20164:
+arm32be/structs.arm.O2.elf 0x2017c:
+arm32be/structs.arm.O2.elf 0x20198:
+arm32be/structs.arm.O2.elf 0x201a8:
+arm32be/structs.arm.O2.elf 0x201b0: 4if (
+arm32be/structs.arm.O2.elf 0x201c4:
+arm32be/structs.thumb.O0.elf 0x2011c:
+arm32be/structs.thumb.O0.elf 0x20134: 4for (
+arm32be/structs.thumb.O0.elf 0x20178:
+arm32be/structs.thumb.O0.elf 0x201a0:
+arm32be/structs.thumb.O0.elf 0x201c8:
+arm32be/structs.thumb.O0.elf 0x201e4:
+arm32be/structs.thumb.O0.elf 0x201f0: 4if (
+arm32be/structs.thumb.O0.elf 0x20220:
+arm32be/structs.thumb.O2.elf 0x2011c:
+arm32be/structs.thumb.O2.elf 0x2012c: 4if ( 4if ( 8if ( 12while ( 16if ( 12if ( 8else 8if ( 12if (
+arm32be/structs.thumb.O2.elf 0x201d0:
+arm32be/structs.thumb.O2.elf 0x201e0:
+arm32be/structs.thumb.O2.elf 0x201f0:
+arm32be/structs.thumb.O2.elf 0x201f8:
+arm32be/structs.thumb.O2.elf 0x201fc: 4if (
+arm32be/structs.thumb.O2.elf 0x2020c:
+arm32be/switch_jumptable.arm.O0.elf 0x20104: 4if ( 4switch ( 4case 8for ( 4case 8for ( 4case 8for ( 4case 8for ( 4case 8for ( 4case 8for ( 4case 8for ( 4case 8for ( 4case 8for ( 4case 8for ( 4default:
+arm32be/switch_jumptable.arm.O2.elf 0x20104: 4if ( 8switch ( 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8default: 4else
+arm32be/switch_jumptable.thumb.O0.elf 0x20104: 4if ( 4switch ( 4case 8for ( 4case 8for ( 4case 8for ( 4case 8for ( 4case 8for ( 4case 8for ( 4case 8for ( 4case 8for ( 4case 8for ( 4case 8for ( 4default:
+arm32be/switch_jumptable.thumb.O2.elf 0x20104: 4if ( 8switch ( 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8default: 4else
+arm32be/switch_value_table.arm.O0.elf 0x200e4: 4if ( 4switch ( 4case 4case 4case 4case 4case 4default:
+arm32be/switch_value_table.arm.O2.elf 0x200ec: 4if ( 4if ( 4if (
+arm32be/switch_value_table.thumb.O0.elf 0x200e4: 4if ( 4switch ( 4case 4case 4case 4case 4case 4default:
+arm32be/switch_value_table.thumb.O2.elf 0x200ec: 4if ( 4if ( 4if ( 4if (
+arm32be/tail_calls.arm.O0.elf 0x200f4:
+arm32be/tail_calls.arm.O0.elf 0x20124:
+arm32be/tail_calls.arm.O0.elf 0x20148:
+arm32be/tail_calls.arm.O2.elf 0x200f4:
+arm32be/tail_calls.arm.O2.elf 0x20110:
+arm32be/tail_calls.arm.O2.elf 0x20118:
+arm32be/tail_calls.thumb.O0.elf 0x200f4:
+arm32be/tail_calls.thumb.O0.elf 0x20108:
+arm32be/tail_calls.thumb.O0.elf 0x2011c:
+arm32be/tail_calls.thumb.O2.elf 0x200f4:
+arm32be/tail_calls.thumb.O2.elf 0x20104:
+arm32be/tail_calls.thumb.O2.elf 0x2010c:
+arm32be/tail_indirect.arm.O0.elf 0x200ec:
+arm32be/tail_indirect.arm.O0.elf 0x20118:
+arm32be/tail_indirect.arm.O2.elf 0x200ec:
+arm32be/tail_indirect.arm.O2.elf 0x200f8:
+arm32be/tail_indirect.thumb.O0.elf 0x200ec:
+arm32be/tail_indirect.thumb.O0.elf 0x20100:
+arm32be/tail_indirect.thumb.O2.elf 0x200ec:
+arm32be/tail_indirect.thumb.O2.elf 0x200f4:
 arm64.o 0x0:
 arm64.o 0xc: 4if (
 arm64.o 0x50:

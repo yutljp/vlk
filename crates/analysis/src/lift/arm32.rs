@@ -53,7 +53,7 @@ pub(super) fn lift_in_mode(
     mode: super::execution::Mode,
 ) -> Result<Vec<Block>, LiftError> {
     let image = &program.image;
-    if image.byte_order() != Some(object::Endianness::Little)
+    if (image.byte_order() != Some(object::Endianness::Little) && !image.arm_be8)
         || addr > u64::from(u32::MAX)
         || addr
             .checked_add(bytes.len() as u64)

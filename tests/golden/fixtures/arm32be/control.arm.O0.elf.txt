@@ -1,0 +1,427 @@
+# arm32be/control.arm.O0.elf: elf arm32 no entry, 7 functions, 0 lift failures, 0 unsupported, 0 gotos
+0x20114 184 matrix_trace symtab,dwarf
+0x201cc 104 cleanup_on_error symtab,dwarf
+0x20234 144 fallthrough symtab,dwarf
+0x202c4 156 sparse symtab,dwarf
+0x20360 148 short_circuit symtab,dwarf
+0x203f4 136 skip_negatives symtab,dwarf
+0x2047c 204 find_pair symtab,dwarf
+/* vlk prelude */
+#include <stdint.h>
+
+uint64_t sub_20218();
+/* end vlk prelude */
+
+== 0x20114 matrix_trace
+-- decompile
+/* vlk pseudo-C: matrix_trace @ 0x20114 */
+int matrix_trace(int *m, int n) {
+    uint32_t local_0; /* [sp-c] */
+    uint32_t result; /* [sp-14] */
+    int32_t i; /* [sp-18] */
+    int32_t j; /* [sp-1c] */
+
+    local_0 = (uint32_t)(uintptr_t)m;
+    result = 0;
+    for (i = 0; i < n; i++) {
+        for (j = 0; j < n; j++) {
+            if (i == j) {
+                result += *(uint32_t *)(local_0 + ((j + (uint32_t)i * n) << 2));
+            }
+        }
+    }
+    return result;
+}
+-- signature
+int (int * m, int n)
+-- references
+
+-- ir
+fn matrix_trace @ 0x20114 (size 184)
+  blk0 @ 0x20114:
+    store32(r0, (sp + #0xfffffffffffffff4))
+    store32(r1, (sp + #0xfffffffffffffff0))
+    store32(#0x0, (sp + #0xffffffffffffffec))
+    store32(#0x0, (sp + #0xffffffffffffffe8))
+  blk1 @ 0x20138:
+    brif lt load32((sp + #0xffffffffffffffe8)), load32((sp + #0xfffffffffffffff0)) -> 0x20148
+  blk2 @ 0x20145:
+    br 0x201c0
+  blk3 @ 0x20148:
+    store32(#0x0, (sp + #0xffffffffffffffe4))
+  blk4 @ 0x20150:
+    brif lt load32((sp + #0xffffffffffffffe4)), load32((sp + #0xfffffffffffffff0)) -> 0x20160
+  blk5 @ 0x2015d:
+    br 0x201ac
+  blk6 @ 0x20160:
+    brif eq load32((sp + #0xffffffffffffffe8)), load32((sp + #0xffffffffffffffe4)) -> 0x20170
+  blk7 @ 0x2016d:
+    br 0x20198
+  blk8 @ 0x20170:
+    store32((load32((sp + #0xffffffffffffffec)) + load32(((load32((sp + #0xfffffffffffffff4)) + (((load32((sp + #0xffffffffffffffe4)) + (load32((sp + #0xffffffffffffffe8)) * load32((sp + #0xfffffffffffffff0)))) & #0xffffffff) << #0x2)) & #0xffffffff))), (sp + #0xffffffffffffffec))
+  blk9 @ 0x20198:
+    br 0x2019c
+  blk10 @ 0x2019c:
+    store32((load32((sp + #0xffffffffffffffe4)) + #0x1), (sp + #0xffffffffffffffe4))
+    br 0x20150
+  blk11 @ 0x201ac:
+    br 0x201b0
+  blk12 @ 0x201b0:
+    store32((load32((sp + #0xffffffffffffffe8)) + #0x1), (sp + #0xffffffffffffffe8))
+    br 0x20138
+  blk13 @ 0x201c0:
+    ret load32((sp + #0xffffffffffffffec))
+-- card
+{"addr":"0x20114","approxTokens":96,"blocks":14,"hardReasons":[],"name":"matrix_trace","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":184,"unsupported":0}
+
+== 0x201cc cleanup_on_error
+-- decompile
+/* vlk pseudo-C: cleanup_on_error @ 0x201cc */
+int cleanup_on_error(int a, int b, int *out) {
+    uint32_t local_0; /* [sp-14] */
+    uint32_t result; /* [sp-18] */
+
+    local_0 = (uint32_t)(uintptr_t)out;
+    result = 0xffffffff;
+    if (a < 0 || b == 0) {
+        return result;
+    }
+    int32_t v3 = (uint32_t)(sub_20218((uint32_t)a, (uint32_t)b));
+    *(uint32_t *)(local_0) = v3;
+    return 0;
+}
+-- signature
+int (int a, int b, int * out)
+-- references
+
+-- ir
+fn cleanup_on_error @ 0x201cc (size 104)
+  blk0 @ 0x201cc:
+    store32(r2, (sp + #0xffffffffffffffec))
+    store32(#0xffffffff, (sp + #0xffffffffffffffe8))
+    brif lt r0, #0x0 -> 0x201f8
+  blk1 @ 0x201f5:
+    br 0x201fc
+  blk2 @ 0x201f8:
+    br 0x20228
+  blk3 @ 0x201fc:
+    brif eq r1, #0x0 -> 0x20208
+  blk4 @ 0x20205:
+    br 0x2020c
+  blk5 @ 0x20208:
+    br 0x20228
+  blk6 @ 0x2020c:
+    v3:r0, r1 = call 0x20218(r0, r1)
+    store32(v3, load32((sp + #0xffffffffffffffec)))
+    store32(#0x0, (sp + #0xffffffffffffffe8))
+  blk7 @ 0x20228:
+    ret load32((sp + #0xffffffffffffffe8))
+-- card
+{"addr":"0x201cc","approxTokens":96,"blocks":8,"hardReasons":[],"name":"cleanup_on_error","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":104,"unsupported":0}
+
+== 0x20234 fallthrough
+-- decompile
+/* vlk pseudo-C: fallthrough @ 0x20234 */
+int fallthrough(int x) {
+    uint32_t result; /* [sp-10] */
+
+    result = 0;
+    if ((uint32_t)x <= 3) {
+        int32_t v3 = *(uint32_t *)((0x2026c + ((uint64_t)x << 2)) & 0xffffffff);
+        switch (x) {
+        case 0:
+            result += 1;
+            break;
+        case 1:
+            break;
+        case 2:
+            return result + 4;
+        case 3:
+            return 8;
+        default:
+            __builtin_unreachable();
+        }
+        result += 2;
+        return result + 4;
+    }
+    return -1;
+}
+-- signature
+int (int x)
+-- references
+
+-- ir
+fn fallthrough @ 0x20234 (size 144)
+  blk0 @ 0x20234:
+    store32(r0, (sp + #0xfffffffffffffff4))
+    store32(#0x0, (sp + #0xfffffffffffffff0))
+    v1 = load32((sp + #0xfffffffffffffff4))
+    store32(v1, (sp + #0xffffffffffffffec))
+    brif ls v1, #0x3 -> 0x2025c
+  blk1 @ 0x20259:
+    br 0x202b0
+  blk2 @ 0x2025c:
+    v3 = load32(((#0x2026c + (load32((sp + #0xffffffffffffffec)) << #0x2)) & #0xffffffff))
+    switch load32((sp + #0xffffffffffffffec)) [0->0x2027c, 1->0x20288, 2->0x20294, 3->0x202a4] default <none>
+  blk3 @ 0x2027c:
+    store32((load32((sp + #0xfffffffffffffff0)) + #0x1), (sp + #0xfffffffffffffff0))
+  blk4 @ 0x20288:
+    store32((load32((sp + #0xfffffffffffffff0)) + #0x2), (sp + #0xfffffffffffffff0))
+  blk5 @ 0x20294:
+    store32((load32((sp + #0xfffffffffffffff0)) + #0x4), (sp + #0xfffffffffffffff0))
+    br 0x202b8
+  blk6 @ 0x202a4:
+    store32(#0x8, (sp + #0xfffffffffffffff0))
+    br 0x202b8
+  blk7 @ 0x202b0:
+    store32(#0xffffffff, (sp + #0xfffffffffffffff0))
+  blk8 @ 0x202b8:
+    ret load32((sp + #0xfffffffffffffff0))
+-- card
+{"addr":"0x20234","approxTokens":96,"blocks":9,"hardReasons":[],"name":"fallthrough","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":144,"unsupported":0}
+
+== 0x202c4 sparse
+-- decompile
+/* vlk pseudo-C: sparse @ 0x202c4 */
+int sparse(int x) {
+    if (x != 1) {
+        if (x != 100) {
+            if (x != 1000) {
+                if (x != 10000) {
+                    return 0;
+                }
+                return 40;
+            }
+            return 30;
+        }
+        return 20;
+    }
+    return 10;
+}
+-- signature
+int (int x)
+-- references
+
+-- ir
+fn sparse @ 0x202c4 (size 156)
+  blk0 @ 0x202c4:
+    v1 = r0
+    brif ne v1, #0x1 -> 0x202e4
+  blk1 @ 0x202e1:
+    br 0x2031c
+  blk2 @ 0x202e4:
+    br 0x202e8
+  blk3 @ 0x202e8:
+    brif ne v1, #0x64 -> 0x202f4
+  blk4 @ 0x202f1:
+    br 0x20328
+  blk5 @ 0x202f4:
+    br 0x202f8
+  blk6 @ 0x202f8:
+    brif ne v1, #0x3e8 -> 0x20304
+  blk7 @ 0x20301:
+    br 0x20334
+  blk8 @ 0x20304:
+    br 0x20308
+  blk9 @ 0x20308:
+    brif ne v1, #0x2710 -> 0x20318
+  blk10 @ 0x20315:
+    br 0x20340
+  blk11 @ 0x20318:
+    br 0x2034c
+  blk12 @ 0x2031c:
+    v2 = #0xa
+    br 0x20354
+  blk13 @ 0x20328:
+    v2 = #0x14
+    br 0x20354
+  blk14 @ 0x20334:
+    v2 = #0x1e
+    br 0x20354
+  blk15 @ 0x20340:
+    v2 = #0x28
+    br 0x20354
+  blk16 @ 0x2034c:
+    v2 = #0x0
+  blk17 @ 0x20354:
+    ret v2
+-- card
+{"addr":"0x202c4","approxTokens":96,"blocks":18,"hardReasons":[],"name":"sparse","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":156,"unsupported":0}
+
+== 0x20360 short_circuit
+-- decompile
+/* vlk pseudo-C: short_circuit @ 0x20360 */
+int short_circuit(int *p, int n) {
+    uint32_t result; /* [sp-14] */
+    uint32_t local_1; /* [sp-18] */
+
+    result = 0;
+    if ((uint32_t)(uintptr_t)p != 0) {
+        result = 0;
+        if (n > 0) {
+            int32_t v2 = *(uint32_t *)((uint32_t)(uintptr_t)p);
+            local_1 = 1;
+            if (v2 != 1) {
+                int32_t v3 = 0;
+                if (*(uint32_t *)((uint32_t)(uintptr_t)p + (((uint32_t)n - 0x1) << 2)) == 1) {
+                    v3 = 1;
+                }
+                local_1 = v3;
+            }
+            result = local_1;
+            return result & 0x1;
+        }
+        return result & 0x1;
+    }
+    return result & 0x1;
+}
+-- signature
+int (int * p, int n)
+-- references
+
+-- ir
+fn short_circuit @ 0x20360 (size 148)
+  blk0 @ 0x20360:
+    store32(#0x0, (sp + #0xffffffffffffffec))
+    brif ne r0, #0x0 -> 0x2038c
+  blk1 @ 0x20389:
+    br 0x203e4
+  blk2 @ 0x2038c:
+    store32(#0x0, (sp + #0xffffffffffffffec))
+    brif gt r1, #0x0 -> 0x203a0
+  blk3 @ 0x2039d:
+    br 0x203e4
+  blk4 @ 0x203a0:
+    v2 = load32(r0)
+    store32(#0x1, (sp + #0xffffffffffffffe8))
+    brif ne v2, #0x1 -> 0x203b8
+  blk5 @ 0x203b5:
+    br 0x203dc
+  blk6 @ 0x203b8:
+    v3 = #0x0
+    brif ne load32(((r0 + ((r1 - #0x1) << #0x2)) & #0xffffffff)), #0x1 -> 0x203d8
+  blk7 @ 0x203d5:
+    v3 = #0x1
+  blk8 @ 0x203d8:
+    store32(v3, (sp + #0xffffffffffffffe8))
+  blk9 @ 0x203dc:
+    store32(load32((sp + #0xffffffffffffffe8)), (sp + #0xffffffffffffffec))
+  blk10 @ 0x203e4:
+    ret (load32((sp + #0xffffffffffffffec)) & #0x1)
+-- card
+{"addr":"0x20360","approxTokens":96,"blocks":11,"hardReasons":[],"name":"short_circuit","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":148,"unsupported":0}
+
+== 0x203f4 skip_negatives
+-- decompile
+/* vlk pseudo-C: skip_negatives @ 0x203f4 */
+int skip_negatives(int *p, int n) {
+    uint32_t local_0; /* [sp-c] */
+    uint32_t result; /* [sp-14] */
+    int32_t i; /* [sp-18] */
+
+    local_0 = (uint32_t)(uintptr_t)p;
+    result = 0;
+    for (i = 0; i < n; i++) {
+        if (*(int32_t *)((local_0 + ((uint64_t)i << 2)) & 0xffffffff) < 0) {
+        } else {
+            result += *(uint32_t *)((local_0 + ((uint64_t)i << 2)) & 0xffffffff);
+        }
+    }
+    return result;
+}
+-- signature
+int (int * p, int n)
+-- references
+
+-- ir
+fn skip_negatives @ 0x203f4 (size 136)
+  blk0 @ 0x203f4:
+    store32(r0, (sp + #0xfffffffffffffff4))
+    store32(r1, (sp + #0xfffffffffffffff0))
+    store32(#0x0, (sp + #0xffffffffffffffec))
+    store32(#0x0, (sp + #0xffffffffffffffe8))
+  blk1 @ 0x20418:
+    brif lt load32((sp + #0xffffffffffffffe8)), load32((sp + #0xfffffffffffffff0)) -> 0x20428
+  blk2 @ 0x20425:
+    br 0x20470
+  blk3 @ 0x20428:
+    brif lt load32(((load32((sp + #0xfffffffffffffff4)) + (load32((sp + #0xffffffffffffffe8)) << #0x2)) & #0xffffffff)), #0x0 -> 0x20440
+  blk4 @ 0x2043d:
+    br 0x20444
+  blk5 @ 0x20440:
+    br 0x20460
+  blk6 @ 0x20444:
+    store32((load32((sp + #0xffffffffffffffec)) + load32(((load32((sp + #0xfffffffffffffff4)) + (load32((sp + #0xffffffffffffffe8)) << #0x2)) & #0xffffffff))), (sp + #0xffffffffffffffec))
+  blk7 @ 0x20460:
+    store32((load32((sp + #0xffffffffffffffe8)) + #0x1), (sp + #0xffffffffffffffe8))
+    br 0x20418
+  blk8 @ 0x20470:
+    ret load32((sp + #0xffffffffffffffec))
+-- card
+{"addr":"0x203f4","approxTokens":96,"blocks":9,"hardReasons":[],"name":"skip_negatives","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":136,"unsupported":0}
+
+== 0x2047c find_pair
+-- decompile
+/* vlk pseudo-C: find_pair @ 0x2047c */
+int find_pair(int *p, int n, int target) {
+    uintptr_t v1;
+    uint32_t local_0; /* [sp-10] */
+    int32_t i; /* [sp-1c] */
+    int32_t j; /* [sp-20] */
+
+    local_0 = (uint32_t)(uintptr_t)p;
+    for (i = 0; i < n; i++) {
+        for (j = (uint32_t)i + 1; j < n; j++) {
+            v1 = local_0;
+            if (*(uint32_t *)((v1 + ((uint64_t)i << 2)) & 0xffffffff) + *(uint32_t *)((v1 + ((uint64_t)j << 2)) & 0xffffffff) == target) {
+                return (uint32_t)i * n + j;
+            }
+        }
+    }
+    return -1;
+}
+-- signature
+int (int * p, int n, int target)
+-- references
+
+-- ir
+fn find_pair @ 0x2047c (size 204)
+  blk0 @ 0x2047c:
+    store32(r0, (sp + #0xfffffffffffffff0))
+    store32(r1, (sp + #0xffffffffffffffec))
+    store32(r2, (sp + #0xffffffffffffffe8))
+    store32(#0x0, (sp + #0xffffffffffffffe4))
+  blk1 @ 0x2049c:
+    brif lt load32((sp + #0xffffffffffffffe4)), load32((sp + #0xffffffffffffffec)) -> 0x204ac
+  blk2 @ 0x204a9:
+    br 0x20534
+  blk3 @ 0x204ac:
+    store32((load32((sp + #0xffffffffffffffe4)) + #0x1), (sp + #0xffffffffffffffe0))
+  blk4 @ 0x204b8:
+    brif lt load32((sp + #0xffffffffffffffe0)), load32((sp + #0xffffffffffffffec)) -> 0x204c8
+  blk5 @ 0x204c5:
+    br 0x20520
+  blk6 @ 0x204c8:
+    v1 = load32((sp + #0xfffffffffffffff0))
+    brif eq ((load32(((v1 + (load32((sp + #0xffffffffffffffe4)) << #0x2)) & #0xffffffff)) + load32(((v1 + (load32((sp + #0xffffffffffffffe0)) << #0x2)) & #0xffffffff))) & #0xffffffff), load32((sp + #0xffffffffffffffe8)) -> 0x204f0
+  blk7 @ 0x204ed:
+    br 0x2050c
+  blk8 @ 0x204f0:
+    store32(((load32((sp + #0xffffffffffffffe4)) * load32((sp + #0xffffffffffffffec))) + load32((sp + #0xffffffffffffffe0))), (sp + #0xfffffffffffffff4))
+    br 0x2053c
+  blk9 @ 0x2050c:
+    br 0x20510
+  blk10 @ 0x20510:
+    store32((load32((sp + #0xffffffffffffffe0)) + #0x1), (sp + #0xffffffffffffffe0))
+    br 0x204b8
+  blk11 @ 0x20520:
+    br 0x20524
+  blk12 @ 0x20524:
+    store32((load32((sp + #0xffffffffffffffe4)) + #0x1), (sp + #0xffffffffffffffe4))
+    br 0x2049c
+  blk13 @ 0x20534:
+    store32(#0xffffffff, (sp + #0xfffffffffffffff4))
+  blk14 @ 0x2053c:
+    ret load32((sp + #0xfffffffffffffff4))
+-- card
+{"addr":"0x2047c","approxTokens":96,"blocks":15,"hardReasons":[],"name":"find_pair","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":204,"unsupported":0}

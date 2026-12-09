@@ -15,12 +15,25 @@ const HEADER: &str = "#include <stdint.h>\n#include <stdbool.h>\n#include <stdde
 
 #[test]
 fn every_arm32_fixture_function_has_valid_c_syntax() {
+    fixture_functions_have_valid_c_syntax("arm32", 99);
+}
+
+#[test]
+fn every_big_endian_arm32_fixture_function_has_valid_c_syntax() {
+    fixture_functions_have_valid_c_syntax("arm32be", 96);
+}
+
+#[allow(
+    clippy::unwrap_used,
+    reason = "The body of both syntax tests, which call it with their fixture set."
+)]
+fn fixture_functions_have_valid_c_syntax(directory: &str, count: usize) {
     let fixtures: Vec<_> = common::fixtures()
         .into_iter()
-        .filter(|path| path.starts_with("arm32"))
+        .filter(|path| path.starts_with(directory))
         .collect();
-    assert_eq!(fixtures.len(), 99);
-    let scratch = common::root().join("target/arm32-syntax");
+    assert_eq!(fixtures.len(), count);
+    let scratch = common::root().join(format!("target/{directory}-syntax"));
     std::fs::create_dir_all(&scratch).unwrap();
     let mut results = String::new();
     let mut failures = Vec::new();
@@ -122,12 +135,15 @@ fn every_arm32_fixture_function_has_valid_c_syntax() {
         .unwrap();
     }
     std::fs::write(scratch.join("failures.txt"), failures.join("\n")).unwrap();
-    let difference =
-        common::check_expected(&common::root().join("tests/golden/arm32.txt"), &results);
+    let difference = common::check_expected(
+        &common::root().join(format!("tests/golden/{directory}.txt")),
+        &results,
+    );
     assert!(
         failures.is_empty(),
-        "{} syntax failures; see target/arm32-syntax/failures.txt",
-        failures.len()
+        "{} syntax failures; see {}",
+        failures.len(),
+        scratch.join("failures.txt").display()
     );
     assert!(difference.is_none(), "{}", difference.unwrap_or_default());
 }

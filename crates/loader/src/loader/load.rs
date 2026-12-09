@@ -157,6 +157,9 @@ pub fn load(
         } else {
             object::Endianness::Big
         }),
+        arm_be8: arm
+            && matches!(file.flags(), object::FileFlags::Elf { e_flags, .. }
+                if e_flags.contains(object::elf::EF_ARM_BE8)),
         entry,
         stripped,
         bytes: match relocated {

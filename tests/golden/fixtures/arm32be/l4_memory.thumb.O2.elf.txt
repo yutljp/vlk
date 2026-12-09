@@ -1,0 +1,197 @@
+# arm32be/l4_memory.thumb.O2.elf: elf arm32 no entry, 4 functions, 0 lift failures, 0 unsupported, 0 gotos
+0x20128 12 point_dot symtab,dwarf
+0x20134 108 array_sum symtab,dwarf
+0x201a0 16 bump symtab,dwarf
+0x201b0 14 banner_first symtab,dwarf
+/* vlk prelude */
+#include <stdbool.h>
+#include <stdint.h>
+
+struct S1 { uint32_t f_0; uint32_t f_4; };
+struct S2 { uint32_t f_0; uint32_t f_4; uint32_t f_8; };
+
+extern int g_counter; /* address: 0x301c4 */
+extern uint32_t banner; /* address: 0x301c0 */
+/* end vlk prelude */
+
+== 0x20128 point_dot
+-- decompile
+/* vlk pseudo-C: point_dot @ 0x20128 */
+int point_dot(struct point *a, struct point *b) {
+    struct S1 *v1 = (struct S1 *)a;
+    return *(uint32_t *)((uint32_t)(uintptr_t)b) * v1->f_0 + *(uint32_t *)((uint64_t)(uint32_t)(uintptr_t)b + 0x4) * v1->f_4;
+}
+-- signature
+int (struct point * a, struct point * b)
+-- references
+
+-- ir
+fn point_dot @ 0x20128 (size 12)
+  blk0 @ 0x20128:
+    v1 = r0
+    ret (((load32(r1) * load32(v1)) + (load32((r1 + #0x4)) * load32((v1 + #0x4)))) & #0xffffffff)
+-- card
+{"accesses":["a +0x0:uint32_t, +0x4:uint32_t"],"addr":"0x20128","approxTokens":96,"blocks":1,"hardReasons":[],"name":"point_dot","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":12,"structureLayouts":[{"elementSize":null,"fields":[{"offset":"0x0","size":4,"type":"uint32_t"},{"offset":"0x4","size":4,"type":"uint32_t"}],"minimumSize":8,"name":"S1","sourceFields":null,"sourceSize":null}],"structures":["struct S1 { uint32_t f_0; uint32_t f_4; };"],"unsupported":0}
+
+== 0x20134 array_sum
+-- decompile
+/* vlk pseudo-C: array_sum @ 0x20134 */
+int array_sum(int *a, int n) {
+    uintptr_t v7;
+    uintptr_t v15;
+    int32_t v19;
+
+    int32_t v1 = n;
+    int32_t v2 = 1;
+    if (n < 1) {
+        a = 0x0;
+    }
+    if (v1 >= v2) {
+        int32_t v18 = n & 0x3;
+        uint32_t v5 = (uint32_t)n >> 2;
+        uint32_t v6 = 0;
+        if ((((uint32_t)n >> 2 == 0 ? 0x40 : 0x0) | (uint32_t)n >> 1 & 0x1 ^ 0x1) >> 6 == 0) {
+            v7 = (uint32_t)(uintptr_t)a - 16;
+            int32_t v8 = -(v5 << 2);
+            v19 = 0;
+            while (true) {
+                uint32_t v10 = *(uint32_t *)((uint32_t)v7 + 16);
+                v7 = (uint32_t)v7 + 16;
+                v6 -= 4;
+                v19 += v10;
+                struct S2 *v12 = (struct S2 *)((uint32_t)v7 + 4);
+                v19 += v12->f_0;
+                v19 += v12->f_4;
+                v19 += v12->f_8;
+                if (v8 == v6) break;
+            }
+            if (v18 == 0) {
+                return v19;
+            }
+            v6 = -v6;
+        } else {
+            v19 = 0;
+        }
+        v19 += *(uint32_t *)((uint32_t)(uintptr_t)a + (v6 << 2));
+        if (v18 != 1) {
+            v15 = (uint32_t)(uintptr_t)a + (v6 << 2);
+            v19 += *(uint32_t *)((uint32_t)v15 + 4);
+            int32_t v20 = 2;
+            if (v18 != 2) {
+                v15 = *(uint32_t *)((uint32_t)v15 + 8);
+            }
+            if (v18 == v20) {
+                return v19;
+            }
+            v19 = (uint32_t)v19 + v15;
+            return v19;
+        }
+        return v19;
+    }
+    return (uint32_t)(uintptr_t)a;
+}
+-- signature
+int (int * a, int n)
+-- references
+
+-- ir
+fn array_sum @ 0x20134 (size 108)
+  blk0 @ 0x20134:
+    v1 = r1
+    v2 = #0x1
+    brif ge r1, #0x1 -> 0x2013a
+  blk1 @ 0x20139:
+    r0 = #0x0
+  blk2 @ 0x2013a:
+    brif ge v1, v2 -> 0x2013c
+  blk3 @ 0x2013b:
+    ret r0
+  blk4 @ 0x2013c:
+    v1 = (r1 & #0x3)
+    v5 = (r1 >> #0x2)
+    v6 = #0x0
+    brif eq ((select eq (r1 >> #0x2), #0x0 ? #0x40, #0x0 | (((r1 >> #0x1) & #0x1) ^ #0x1)) >> #0x6), #0x0 -> 0x20148
+  blk5 @ 0x20147:
+    br 0x2017c
+  blk6 @ 0x20148:
+    v7 = (r0 - #0x10)
+    v8 = ((#0x0 - (v5 << #0x2)) & #0xffffffff)
+    v5 = #0x0
+  blk7 @ 0x20158:
+    v10 = load32(((v7 + #0x10) & #0xffffffff))
+    v7 = (v7 + #0x10)
+    v6 = ((v6 - #0x4) & #0xffffffff)
+    v5 = ((v5 + v10) & #0xffffffff)
+    v12 = ((v7 + #0x4) & #0xffffffff)
+    v5 = ((v5 + load32(v12)) & #0xffffffff)
+    v5 = ((v5 + load32((v12 + #0x4))) & #0xffffffff)
+    v5 = ((v5 + load32((v12 + #0x8))) & #0xffffffff)
+    brif eq v8, v6 -> 0x2016e
+  blk8 @ 0x2016d:
+    br 0x20158
+  blk9 @ 0x2016e:
+    brif ne v1, #0x0 -> 0x20178
+  blk10 @ 0x20177:
+    br 0x2019c
+  blk11 @ 0x20178:
+    v6 = ((#0x0 - v6) & #0xffffffff)
+    br 0x2017e
+  blk12 @ 0x2017c:
+    v5 = #0x0
+  blk13 @ 0x2017e:
+    v5 = ((v5 + load32(((r0 + (v6 << #0x2)) & #0xffffffff))) & #0xffffffff)
+    brif ne v1, #0x1 -> 0x2018a
+  blk14 @ 0x20189:
+    br 0x2019c
+  blk15 @ 0x2018a:
+    v15 = ((r0 + (v6 << #0x2)) & #0xffffffff)
+    v5 = ((v5 + load32(((v15 + #0x4) & #0xffffffff))) & #0xffffffff)
+    v2 = #0x2
+    brif eq v1, #0x2 -> 0x2019a
+  blk16 @ 0x20199:
+    v15 = load32(((v15 + #0x8) & #0xffffffff))
+  blk17 @ 0x2019a:
+    brif eq v1, v2 -> 0x2019c
+  blk18 @ 0x2019b:
+    v5 = ((v5 + v15) & #0xffffffff)
+  blk19 @ 0x2019c:
+    ret v5
+-- card
+{"addr":"0x20134","approxTokens":96,"blocks":20,"hardReasons":[],"name":"array_sum","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":108,"structureLayouts":[{"elementSize":null,"fields":[{"offset":"0x0","size":4,"type":"uint32_t"},{"offset":"0x4","size":4,"type":"uint32_t"},{"offset":"0x8","size":4,"type":"uint32_t"}],"minimumSize":12,"name":"S1","sourceFields":null,"sourceSize":null}],"structures":["struct S1 { uint32_t f_0; uint32_t f_4; uint32_t f_8; };"],"unsupported":0}
+
+== 0x201a0 bump
+-- decompile
+/* vlk pseudo-C: bump @ 0x201a0 */
+/* ref: 0x301c4 .bss */
+void bump(void) {
+    g_counter += 1;
+}
+-- signature
+void ()
+-- references
+0x301c4 .bss
+-- ir
+fn bump @ 0x201a0 (size 16)
+  blk0 @ 0x201a0:
+    store32((load32(#0x301c4) + #0x1), #0x301c4)
+    ret #0x0
+-- card
+{"addr":"0x201a0","approxTokens":96,"blocks":1,"hardReasons":[],"name":"bump","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":16,"unsupported":0}
+
+== 0x201b0 banner_first
+-- decompile
+/* vlk pseudo-C: banner_first @ 0x201b0 */
+/* ref: 0x301c0 -> 0x1011c "test ladder" */
+int banner_first(void) {
+    return *(uint8_t *)(banner);
+}
+-- signature
+int ()
+-- references
+0x301c0 -> 0x1011c "test ladder"
+-- ir
+fn banner_first @ 0x201b0 (size 14)
+  blk0 @ 0x201b0:
+    ret (load8(load32(#0x301c0)) & #0xffffffff)
+-- card
+{"addr":"0x201b0","approxTokens":96,"blocks":1,"hardReasons":[],"name":"banner_first","nameHints":["test_ladder"],"nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":14,"strings":["test ladder"],"unsupported":0}

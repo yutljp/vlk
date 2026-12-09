@@ -77,7 +77,9 @@ pub fn literal(image: &Image, addr: &Expr, width: u8, signed: bool) -> Option<Ex
         return None;
     };
     let mut value = 0;
+    let big = image.byte_order() == Some(object::Endianness::Big);
     for (index, byte) in bytes.iter().enumerate() {
+        let index = if big { bytes.len() - 1 - index } else { index };
         value |= u64::from(*byte) << (index * 8);
     }
     Some(if signed {

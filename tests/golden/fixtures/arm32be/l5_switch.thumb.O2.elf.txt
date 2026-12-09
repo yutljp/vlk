@@ -1,0 +1,547 @@
+# arm32be/l5_switch.thumb.O2.elf: elf arm32 no entry, 18 functions, 0 lift failures, 0 unsupported, 0 gotos
+0x2018c 172 dense symtab,dwarf
+0x20238 16 c0 symtab,dwarf
+0x20248 18 c1 symtab,dwarf
+0x2025c 16 c2 symtab,dwarf
+0x2026c 18 c3 symtab,dwarf
+0x20280 16 c4 symtab,dwarf
+0x20290 18 c5 symtab,dwarf
+0x202a4 16 c6 symtab,dwarf
+0x202b4 18 c7 symtab,dwarf
+0x202c8 16 c8 symtab,dwarf
+0x202d8 18 c9 symtab,dwarf
+0x202ec 16 c10 symtab,dwarf
+0x202fc 18 c11 symtab,dwarf
+0x20310 16 c12 symtab,dwarf
+0x20320 18 c13 symtab,dwarf
+0x20334 16 c14 symtab,dwarf
+0x20344 18 c15 symtab,dwarf
+0x20358 32 sparse symtab,dwarf
+/* vlk prelude */
+#include <stdint.h>
+
+extern uint32_t g_sink; /* address: 0x30378 */
+
+void c0();
+void c1();
+void c10();
+void c11();
+void c12();
+void c13();
+void c14();
+void c15();
+void c2();
+void c3();
+void c4();
+void c5();
+void c6();
+void c7();
+void c8();
+void c9();
+/* end vlk prelude */
+
+== 0x2018c dense
+-- decompile
+/* vlk pseudo-C: dense @ 0x2018c */
+/* ref: 0x30378 .bss */
+int dense(int x) {
+    uint32_t v1 = (uint32_t)x - 10;
+    if (v1 > 15) {
+        g_sink = 0;
+        return g_sink;
+    }
+    switch (v1) {
+    case 0:
+        c0();
+        return g_sink;
+    case 1:
+        c1();
+        return g_sink;
+    case 2:
+        c2();
+        return g_sink;
+    case 3:
+        c3();
+        return g_sink;
+    case 4:
+        c4();
+        return g_sink;
+    case 5:
+        c5();
+        return g_sink;
+    case 6:
+        c6();
+        return g_sink;
+    case 7:
+        c7();
+        return g_sink;
+    case 8:
+        c8();
+        return g_sink;
+    case 9:
+        c9();
+        return g_sink;
+    case 10:
+        c10();
+        return g_sink;
+    case 11:
+        c11();
+        return g_sink;
+    case 12:
+        c12();
+        return g_sink;
+    case 13:
+        c13();
+        return g_sink;
+    case 14:
+        c14();
+        return g_sink;
+    case 15:
+        c15();
+        return g_sink;
+    default:
+        __builtin_unreachable();
+    }
+}
+-- signature
+int (int x)
+-- references
+0x30378 .bss
+-- ir
+fn dense @ 0x2018c (size 172)
+  blk0 @ 0x2018c:
+    v1 = ((r0 - #0xa) & #0xffffffff)
+    brif ls v1, #0xf -> 0x2019c
+  blk1 @ 0x2019b:
+    br 0x20230
+  blk2 @ 0x2019c:
+    switch v1 [0->0x201b0, 1->0x20200, 2->0x201e0, 3->0x201f0, 4->0x201c8, 5->0x20208, 6->0x20218, 7->0x201f8, 8->0x20228, 9->0x201d8, 10->0x20220, 11->0x201c0, 12->0x201d0, 13->0x20210, 14->0x201b8, 15->0x201e8] default <none>
+  blk3 @ 0x201b0:
+    r0, r1 = call 0x20238()
+    ret load32(#0x30378)
+  blk4 @ 0x201b8:
+    r0, r1 = call 0x20334()
+    ret load32(#0x30378)
+  blk5 @ 0x201c0:
+    r0, r1 = call 0x202fc()
+    ret load32(#0x30378)
+  blk6 @ 0x201c8:
+    r0, r1 = call 0x20280()
+    ret load32(#0x30378)
+  blk7 @ 0x201d0:
+    r0, r1 = call 0x20310()
+    ret load32(#0x30378)
+  blk8 @ 0x201d8:
+    r0, r1 = call 0x202d8()
+    ret load32(#0x30378)
+  blk9 @ 0x201e0:
+    r0, r1 = call 0x2025c()
+    ret load32(#0x30378)
+  blk10 @ 0x201e8:
+    r0, r1 = call 0x20344()
+    ret load32(#0x30378)
+  blk11 @ 0x201f0:
+    r0, r1 = call 0x2026c()
+    ret load32(#0x30378)
+  blk12 @ 0x201f8:
+    r0, r1 = call 0x202b4()
+    ret load32(#0x30378)
+  blk13 @ 0x20200:
+    r0, r1 = call 0x20248()
+    ret load32(#0x30378)
+  blk14 @ 0x20208:
+    r0, r1 = call 0x20290()
+    ret load32(#0x30378)
+  blk15 @ 0x20210:
+    r0, r1 = call 0x20320()
+    ret load32(#0x30378)
+  blk16 @ 0x20218:
+    r0, r1 = call 0x202a4()
+    ret load32(#0x30378)
+  blk17 @ 0x20220:
+    r0, r1 = call 0x202ec()
+    ret load32(#0x30378)
+  blk18 @ 0x20228:
+    r0, r1 = call 0x202c8()
+    ret load32(#0x30378)
+  blk19 @ 0x20230:
+    store32(#0x0, #0x30378)
+    ret load32(#0x30378)
+-- card
+{"addr":"0x2018c","approxTokens":96,"blocks":20,"hardReasons":[],"name":"dense","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":172,"unsupported":0}
+
+== 0x20238 c0
+-- decompile
+/* vlk pseudo-C: c0 @ 0x20238 */
+/* ref: 0x30378 .bss */
+void c0(void) {
+    g_sink += 11;
+}
+-- signature
+void ()
+-- references
+0x30378 .bss
+-- ir
+fn c0 @ 0x20238 (size 16)
+  blk0 @ 0x20238:
+    store32((load32(#0x30378) + #0xb), #0x30378)
+    ret #0x0
+-- card
+{"addr":"0x20238","approxTokens":96,"blocks":1,"hardReasons":[],"name":"c0","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":16,"unsupported":0}
+
+== 0x20248 c1
+-- decompile
+/* vlk pseudo-C: c1 @ 0x20248 */
+/* ref: 0x30378 .bss */
+void c1(void) {
+    g_sink ^= 18;
+}
+-- signature
+void ()
+-- references
+0x30378 .bss
+-- ir
+fn c1 @ 0x20248 (size 18)
+  blk0 @ 0x20248:
+    store32((load32(#0x30378) ^ #0x12), #0x30378)
+    ret #0x0
+-- card
+{"addr":"0x20248","approxTokens":96,"blocks":1,"hardReasons":[],"name":"c1","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":18,"unsupported":0}
+
+== 0x2025c c2
+-- decompile
+/* vlk pseudo-C: c2 @ 0x2025c */
+/* ref: 0x30378 .bss */
+void c2(void) {
+    g_sink -= 25;
+}
+-- signature
+void ()
+-- references
+0x30378 .bss
+-- ir
+fn c2 @ 0x2025c (size 16)
+  blk0 @ 0x2025c:
+    store32((load32(#0x30378) - #0x19), #0x30378)
+    ret #0x0
+-- card
+{"addr":"0x2025c","approxTokens":96,"blocks":1,"hardReasons":[],"name":"c2","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":16,"unsupported":0}
+
+== 0x2026c c3
+-- decompile
+/* vlk pseudo-C: c3 @ 0x2026c */
+/* ref: 0x30378 .bss */
+void c3(void) {
+    g_sink |= 32;
+}
+-- signature
+void ()
+-- references
+0x30378 .bss
+-- ir
+fn c3 @ 0x2026c (size 18)
+  blk0 @ 0x2026c:
+    store32((load32(#0x30378) | #0x20), #0x30378)
+    ret #0x0
+-- card
+{"addr":"0x2026c","approxTokens":96,"blocks":1,"hardReasons":[],"name":"c3","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":18,"unsupported":0}
+
+== 0x20280 c4
+-- decompile
+/* vlk pseudo-C: c4 @ 0x20280 */
+/* ref: 0x30378 .bss */
+void c4(void) {
+    g_sink += 39;
+}
+-- signature
+void ()
+-- references
+0x30378 .bss
+-- ir
+fn c4 @ 0x20280 (size 16)
+  blk0 @ 0x20280:
+    store32((load32(#0x30378) + #0x27), #0x30378)
+    ret #0x0
+-- card
+{"addr":"0x20280","approxTokens":96,"blocks":1,"hardReasons":[],"name":"c4","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":16,"unsupported":0}
+
+== 0x20290 c5
+-- decompile
+/* vlk pseudo-C: c5 @ 0x20290 */
+/* ref: 0x30378 .bss */
+void c5(void) {
+    g_sink ^= 46;
+}
+-- signature
+void ()
+-- references
+0x30378 .bss
+-- ir
+fn c5 @ 0x20290 (size 18)
+  blk0 @ 0x20290:
+    store32((load32(#0x30378) ^ #0x2e), #0x30378)
+    ret #0x0
+-- card
+{"addr":"0x20290","approxTokens":96,"blocks":1,"hardReasons":[],"name":"c5","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":18,"unsupported":0}
+
+== 0x202a4 c6
+-- decompile
+/* vlk pseudo-C: c6 @ 0x202a4 */
+/* ref: 0x30378 .bss */
+void c6(void) {
+    g_sink -= 53;
+}
+-- signature
+void ()
+-- references
+0x30378 .bss
+-- ir
+fn c6 @ 0x202a4 (size 16)
+  blk0 @ 0x202a4:
+    store32((load32(#0x30378) - #0x35), #0x30378)
+    ret #0x0
+-- card
+{"addr":"0x202a4","approxTokens":96,"blocks":1,"hardReasons":[],"name":"c6","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":16,"unsupported":0}
+
+== 0x202b4 c7
+-- decompile
+/* vlk pseudo-C: c7 @ 0x202b4 */
+/* ref: 0x30378 .bss */
+void c7(void) {
+    g_sink |= 60;
+}
+-- signature
+void ()
+-- references
+0x30378 .bss
+-- ir
+fn c7 @ 0x202b4 (size 18)
+  blk0 @ 0x202b4:
+    store32((load32(#0x30378) | #0x3c), #0x30378)
+    ret #0x0
+-- card
+{"addr":"0x202b4","approxTokens":96,"blocks":1,"hardReasons":[],"name":"c7","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":18,"unsupported":0}
+
+== 0x202c8 c8
+-- decompile
+/* vlk pseudo-C: c8 @ 0x202c8 */
+/* ref: 0x30378 .bss */
+void c8(void) {
+    g_sink += 67;
+}
+-- signature
+void ()
+-- references
+0x30378 .bss
+-- ir
+fn c8 @ 0x202c8 (size 16)
+  blk0 @ 0x202c8:
+    store32((load32(#0x30378) + #0x43), #0x30378)
+    ret #0x0
+-- card
+{"addr":"0x202c8","approxTokens":96,"blocks":1,"hardReasons":[],"name":"c8","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":16,"unsupported":0}
+
+== 0x202d8 c9
+-- decompile
+/* vlk pseudo-C: c9 @ 0x202d8 */
+/* ref: 0x30378 .bss */
+void c9(void) {
+    g_sink ^= 74;
+}
+-- signature
+void ()
+-- references
+0x30378 .bss
+-- ir
+fn c9 @ 0x202d8 (size 18)
+  blk0 @ 0x202d8:
+    store32((load32(#0x30378) ^ #0x4a), #0x30378)
+    ret #0x0
+-- card
+{"addr":"0x202d8","approxTokens":96,"blocks":1,"hardReasons":[],"name":"c9","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":18,"unsupported":0}
+
+== 0x202ec c10
+-- decompile
+/* vlk pseudo-C: c10 @ 0x202ec */
+/* ref: 0x30378 .bss */
+void c10(void) {
+    g_sink -= 81;
+}
+-- signature
+void ()
+-- references
+0x30378 .bss
+-- ir
+fn c10 @ 0x202ec (size 16)
+  blk0 @ 0x202ec:
+    store32((load32(#0x30378) - #0x51), #0x30378)
+    ret #0x0
+-- card
+{"addr":"0x202ec","approxTokens":96,"blocks":1,"hardReasons":[],"name":"c10","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":16,"unsupported":0}
+
+== 0x202fc c11
+-- decompile
+/* vlk pseudo-C: c11 @ 0x202fc */
+/* ref: 0x30378 .bss */
+void c11(void) {
+    g_sink |= 88;
+}
+-- signature
+void ()
+-- references
+0x30378 .bss
+-- ir
+fn c11 @ 0x202fc (size 18)
+  blk0 @ 0x202fc:
+    store32((load32(#0x30378) | #0x58), #0x30378)
+    ret #0x0
+-- card
+{"addr":"0x202fc","approxTokens":96,"blocks":1,"hardReasons":[],"name":"c11","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":18,"unsupported":0}
+
+== 0x20310 c12
+-- decompile
+/* vlk pseudo-C: c12 @ 0x20310 */
+/* ref: 0x30378 .bss */
+void c12(void) {
+    g_sink += 95;
+}
+-- signature
+void ()
+-- references
+0x30378 .bss
+-- ir
+fn c12 @ 0x20310 (size 16)
+  blk0 @ 0x20310:
+    store32((load32(#0x30378) + #0x5f), #0x30378)
+    ret #0x0
+-- card
+{"addr":"0x20310","approxTokens":96,"blocks":1,"hardReasons":[],"name":"c12","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":16,"unsupported":0}
+
+== 0x20320 c13
+-- decompile
+/* vlk pseudo-C: c13 @ 0x20320 */
+/* ref: 0x30378 .bss */
+void c13(void) {
+    g_sink ^= 102;
+}
+-- signature
+void ()
+-- references
+0x30378 .bss
+-- ir
+fn c13 @ 0x20320 (size 18)
+  blk0 @ 0x20320:
+    store32((load32(#0x30378) ^ #0x66), #0x30378)
+    ret #0x0
+-- card
+{"addr":"0x20320","approxTokens":96,"blocks":1,"hardReasons":[],"name":"c13","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":18,"unsupported":0}
+
+== 0x20334 c14
+-- decompile
+/* vlk pseudo-C: c14 @ 0x20334 */
+/* ref: 0x30378 .bss */
+void c14(void) {
+    g_sink -= 109;
+}
+-- signature
+void ()
+-- references
+0x30378 .bss
+-- ir
+fn c14 @ 0x20334 (size 16)
+  blk0 @ 0x20334:
+    store32((load32(#0x30378) - #0x6d), #0x30378)
+    ret #0x0
+-- card
+{"addr":"0x20334","approxTokens":96,"blocks":1,"hardReasons":[],"name":"c14","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":16,"unsupported":0}
+
+== 0x20344 c15
+-- decompile
+/* vlk pseudo-C: c15 @ 0x20344 */
+/* ref: 0x30378 .bss */
+void c15(void) {
+    g_sink |= 116;
+}
+-- signature
+void ()
+-- references
+0x30378 .bss
+-- ir
+fn c15 @ 0x20344 (size 18)
+  blk0 @ 0x20344:
+    store32((load32(#0x30378) | #0x74), #0x30378)
+    ret #0x0
+-- card
+{"addr":"0x20344","approxTokens":96,"blocks":1,"hardReasons":[],"name":"c15","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":18,"unsupported":0}
+
+== 0x20358 sparse
+-- decompile
+/* vlk pseudo-C: sparse @ 0x20358 */
+int sparse(int x) {
+    int32_t v1 = x;
+    int32_t v2 = 1;
+    if (x == 1) {
+        x = 100;
+    }
+    if (v1 != v2) {
+        int32_t v7 = x;
+        int32_t v8 = 300;
+        if (x == 300) {
+            x = 300;
+        }
+        if (v7 != v8) {
+            int32_t v9 = x;
+            int32_t v10 = 50;
+            if (x != 50) {
+                x = -1;
+            }
+            if (v9 != v10) {
+                return x;
+            }
+            int32_t v11 = 7;
+            return v11;
+        }
+        return x;
+    }
+    return x;
+}
+-- signature
+int (int x)
+-- references
+
+-- ir
+fn sparse @ 0x20358 (size 32)
+  blk0 @ 0x20358:
+    v1 = r0
+    v2 = #0x1
+    brif ne r0, #0x1 -> 0x2035e
+  blk1 @ 0x2035d:
+    r0 = #0x64
+  blk2 @ 0x2035e:
+    brif ne v1, v2 -> 0x20360
+  blk3 @ 0x2035f:
+    ret r0
+  blk4 @ 0x20360:
+    v1 = r0
+    v2 = #0x12c
+    brif ne r0, #0x12c -> 0x2036a
+  blk5 @ 0x20367:
+    r0 = #0x12c
+  blk6 @ 0x2036a:
+    brif ne v1, v2 -> 0x2036c
+  blk7 @ 0x2036b:
+    ret r0
+  blk8 @ 0x2036c:
+    v1 = r0
+    v2 = #0x32
+    brif eq r0, #0x32 -> 0x20374
+  blk9 @ 0x20371:
+    r0 = #0xffffffff
+  blk10 @ 0x20374:
+    brif ne v1, v2 -> 0x20376
+  blk11 @ 0x20375:
+    r0 = #0x7
+  blk12 @ 0x20376:
+    ret r0
+-- card
+{"addr":"0x20358","approxTokens":96,"blocks":13,"hardReasons":[],"name":"sparse","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":32,"unsupported":0}

@@ -539,7 +539,9 @@ fn guard_divisions(expr: &mut Expr, isa: vlk_base::target::Isa) {
     }
     let quotient = matches!(op, BinOp::DivS | BinOp::DivU);
     let value = match isa {
-        vlk_base::target::Isa::Mips32 => Expr::apply(Operation::Undefined, Vec::new()),
+        vlk_base::target::Isa::Mips32 | vlk_base::target::Isa::Mips64 => {
+            Expr::apply(Operation::Undefined, Vec::new())
+        }
         _ if !quotient => lhs.as_ref().clone(),
         vlk_base::target::Isa::RiscV64 => Expr::Const(vlk_ir::ir::semantics::mask(
             vlk_ir::ir::semantics::operand_width(lhs, rhs),
@@ -1450,68 +1452,70 @@ mod tests {
         };
         // The byte stored first is the high one when memory holds the most
         // significant byte first, and the low one otherwise.
-        for (big_endian, first, last) in [(true, 24, 0), (false, 0, 24)] {
-            let verdict = |offset, shift| {
+        for isa in [Isa::Mips32, Isa::Mips64] {
+            for (big_endian, first, last) in [(true, 24, 0), (false, 0, 24)] {
+                let verdict = |offset, shift| {
+                    whole_verdict(
+                        isa,
+                        big_endian,
+                        [
+                            vec![store.clone(), ret(load(offset, 1, false))],
+                            vec![store.clone(), ret(byte(shift))],
+                        ],
+                    )
+                };
+                assert!(matches!(verdict(0, first), product::Verdict::Proved));
+                assert!(matches!(verdict(3, last), product::Verdict::Proved));
+                assert!(matches!(
+                    verdict(0, last),
+                    product::Verdict::NotProved { .. }
+                ));
+            }
+            // A value loaded whole reads back what was stored, and a signed
+            // halfword takes its sign from the byte it reads first.
+            let word = |big_endian, value| {
                 whole_verdict(
-                    Isa::Mips32,
+                    isa,
                     big_endian,
                     [
-                        vec![store.clone(), ret(load(offset, 1, false))],
-                        vec![store.clone(), ret(byte(shift))],
+                        vec![store.clone(), ret(value)],
+                        vec![
+                            store.clone(),
+                            ret(raw_bin(BinOp::And, r(1), Expr::Const(0xffff_ffff))),
+                        ],
                     ],
                 )
             };
-            assert!(matches!(verdict(0, first), product::Verdict::Proved));
-            assert!(matches!(verdict(3, last), product::Verdict::Proved));
             assert!(matches!(
-                verdict(0, last),
+                word(true, load(0, 4, false)),
+                product::Verdict::Proved
+            ));
+            let halfword = |big_endian, shift| {
+                whole_verdict(
+                    isa,
+                    big_endian,
+                    [
+                        vec![store.clone(), ret(load(0, 2, true))],
+                        vec![
+                            store.clone(),
+                            ret(Expr::SignExtend {
+                                value: Box::new(raw_bin(
+                                    BinOp::Or,
+                                    raw_bin(BinOp::Shl, byte(shift), Expr::Const(8)),
+                                    byte(shift - 8),
+                                )),
+                                width: 2,
+                            }),
+                        ],
+                    ],
+                )
+            };
+            assert!(matches!(halfword(true, 24), product::Verdict::Proved));
+            assert!(matches!(
+                halfword(false, 24),
                 product::Verdict::NotProved { .. }
             ));
         }
-        // A value loaded whole reads back what was stored, and a signed
-        // halfword takes its sign from the byte it reads first.
-        let word = |big_endian, value| {
-            whole_verdict(
-                Isa::Mips32,
-                big_endian,
-                [
-                    vec![store.clone(), ret(value)],
-                    vec![
-                        store.clone(),
-                        ret(raw_bin(BinOp::And, r(1), Expr::Const(0xffff_ffff))),
-                    ],
-                ],
-            )
-        };
-        assert!(matches!(
-            word(true, load(0, 4, false)),
-            product::Verdict::Proved
-        ));
-        let halfword = |big_endian, shift| {
-            whole_verdict(
-                Isa::Mips32,
-                big_endian,
-                [
-                    vec![store.clone(), ret(load(0, 2, true))],
-                    vec![
-                        store.clone(),
-                        ret(Expr::SignExtend {
-                            value: Box::new(raw_bin(
-                                BinOp::Or,
-                                raw_bin(BinOp::Shl, byte(shift), Expr::Const(8)),
-                                byte(shift - 8),
-                            )),
-                            width: 2,
-                        }),
-                    ],
-                ],
-            )
-        };
-        assert!(matches!(halfword(true, 24), product::Verdict::Proved));
-        assert!(matches!(
-            halfword(false, 24),
-            product::Verdict::NotProved { .. }
-        ));
     }
 
     #[test]
@@ -1566,11 +1570,13 @@ mod tests {
         }
         // MIPS leaves the result unpredictable, so any value refines it,
         // but the function goes on past it: what follows is compared.
-        assert!(proved(verdict_on(
-            Isa::Mips32,
-            division(BinOp::DivU),
-            when_zero(Expr::Const(7), BinOp::DivU)
-        )));
+        for isa in [Isa::Mips32, Isa::Mips64] {
+            assert!(proved(verdict_on(
+                isa,
+                division(BinOp::DivU),
+                when_zero(Expr::Const(7), BinOp::DivU)
+            )));
+        }
         let exploited = Expr::Select {
             cond: Cond::Eq,
             lhs: Box::new(r(2)),
@@ -1581,6 +1587,7 @@ mod tests {
         for (isa, kept) in [
             (Isa::X86_64, true),
             (Isa::Mips32, false),
+            (Isa::Mips64, false),
             (Isa::AArch64, false),
         ] {
             let verdict = verdict_returning(

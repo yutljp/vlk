@@ -47,6 +47,7 @@ int sum_until_zero(int *p, int n) {
 | x86-32 | ✓ | ✓ | |
 | ARM32 (A32/T32; ELF in either byte order) | ✓ | ✓ | ✓ |
 | MIPS32 (either byte order) | ✓ | | |
+| MIPS64 (n64; either byte order) | ✓ | | |
 | RISC-V RV64GC (little-endian) | ✓ | | |
 | RISC-V RV32GC (little-endian) | ✓ | | |
 

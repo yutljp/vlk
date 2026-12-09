@@ -238,6 +238,7 @@ fn needed_assignments(
                 | Convention::Aapcs64
                 | Convention::Lp64
                 | Convention::Ilp32
+                | Convention::N64
         )
     {
         return needed;
@@ -493,7 +494,10 @@ pub fn recover_with(
     } else {
         float_count
     };
-    if convention == Convention::Win64 {
+    // Under the Windows x64 and n64 conventions each argument has a place, and takes the
+    // general or the float register of that place.
+    let positional = matches!(convention, Convention::Win64 | Convention::N64);
+    if positional {
         for (position, register) in arguments.iter().enumerate().take(float_count).skip(count) {
             params.push(Param {
                 index: *register,
@@ -503,11 +507,11 @@ pub fn recover_with(
         }
     }
     for (position, register) in float_arguments[..float_count].iter().enumerate() {
-        if convention == Convention::Win64 && !inputs.contains(register) {
+        if positional && !inputs.contains(register) {
             continue;
         }
         let narrow = !wide_inputs.contains(register);
-        let shared = convention == Convention::Win64 && !inputs.contains(&arguments[position]);
+        let shared = positional && !inputs.contains(&arguments[position]);
         let param = Param {
             index: *register,
             name: format!("a{}", if shared { position } else { params.len() }),
@@ -580,7 +584,7 @@ pub fn recover_with(
         {
             stack_arguments(blocks, landing_pads, isa, convention)
         }
-        (_, Isa::I386 | Isa::RiscV32 | Isa::RiscV64 | Isa::Mips32) => {
+        (_, Isa::I386 | Isa::RiscV32 | Isa::RiscV64 | Isa::Mips32 | Isa::Mips64) => {
             stack_arguments(blocks, landing_pads, isa, convention)
         }
         (true, Isa::X86_64) => stack_arguments(blocks, landing_pads, isa, convention),

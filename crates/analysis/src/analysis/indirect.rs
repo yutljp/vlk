@@ -721,6 +721,7 @@ fn returned_by(program: &Program, addr: u64) -> Option<u64> {
             | Convention::Win64
             | Convention::Aapcs64
             | Convention::Lp64
+            | Convention::N64
             | Convention::GoAmd64
             | Convention::GoArm64
     ) {
@@ -863,7 +864,7 @@ pub(crate) fn resolve(blocks: &mut [Block], pads: &[(u64, Vec<(u64, u64)>)], pro
     let indirect = |stmt: &Stmt| {
         matches!(stmt, Stmt::Call { target: None, through: Some(through), convention, .. }
             if !stmt.has_declared_call()
-                && !matches!(convention, Convention::SyscallI386 | Convention::SyscallX86 | Convention::SyscallArm | Convention::SyscallRiscv | Convention::SyscallMips)
+                && !matches!(convention, Convention::SyscallI386 | Convention::SyscallX86 | Convention::SyscallArm | Convention::SyscallRiscv | Convention::SyscallMips | Convention::SyscallMips64)
                 && vlk_prototypes::prototypes::import_name(image, through).is_none())
     };
     if !blocks.iter().flat_map(|block| &block.stmts).any(indirect) {
@@ -919,9 +920,7 @@ pub(crate) fn resolve(blocks: &mut [Block], pads: &[(u64, Vec<(u64, u64)>)], pro
         match decision {
             Decision::Direct(target, found) => {
                 let mut call = crate::lift::call(kind, image, &summaries, Some(target));
-                if image.isa == vlk_base::target::Isa::Mips32
-                    && kind == vlk_types::types::CallKind::Invoke
-                {
+                if image.isa.mips() && kind == vlk_types::types::CallKind::Invoke {
                     crate::lift::mips32::count_from_block_format(
                         image,
                         &summaries,

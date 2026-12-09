@@ -22,12 +22,24 @@ pub(crate) fn system_call_arguments(
         Some(_) if name == Some("futex") && operation.map(|op| op & 0x7f) == Some(0) => 4,
         // The MIPS kernel takes no address for pipe: it returns the two
         // descriptors in v0 and v1.
-        _ if convention == Convention::SyscallMips && name == Some("pipe") => 0,
+        _ if matches!(
+            convention,
+            Convention::SyscallMips | Convention::SyscallMips64
+        ) && name == Some("pipe") =>
+        {
+            0
+        }
         Some(arity) => arity,
-        // A MIPS system call takes four arguments in registers at most:
-        // one whose count is not known is given them all, so that a
+        // A MIPS system call takes its arguments in a few registers at
+        // most: one whose count is not known is given them all, so that a
         // function that only makes the call keeps its parameters.
-        None if convention == Convention::SyscallMips => registers.len() - 1,
+        None if matches!(
+            convention,
+            Convention::SyscallMips | Convention::SyscallMips64
+        ) =>
+        {
+            registers.len() - 1
+        }
         None => return None,
     };
     registers.get(1..(arity + 1).min(registers.len()))

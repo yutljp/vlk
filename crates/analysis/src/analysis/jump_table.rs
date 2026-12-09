@@ -61,11 +61,7 @@ fn recover_once(
             .section_at(address)
             .is_some_and(|section| section.read_only && !section.executable)
     };
-    let held = held_constants(
-        blocks,
-        known,
-        (image.isa == vlk_base::target::Isa::Mips32).then_some(&read_only),
-    );
+    let held = held_constants(blocks, known, image.isa.mips().then_some(&read_only));
     let mut recovered = Vec::new();
     for (index, block) in blocks.iter().enumerate() {
         let Some(Stmt::BrIndirect { target, .. }) = block.stmts.last() else {
@@ -584,6 +580,7 @@ pub(crate) fn referenced_addresses(image: &Image) -> rustc_hash::FxHashSet<u64> 
             | vlk_base::target::Isa::RiscV32
             | vlk_base::target::Isa::RiscV64
             | vlk_base::target::Isa::Mips32
+            | vlk_base::target::Isa::Mips64
             | vlk_base::target::Isa::Unsupported => {}
         }
     }
@@ -644,7 +641,7 @@ struct Table {
 impl Table {
     fn entry_bytes(&self) -> u64 {
         match self.entry {
-            Entry::Absolute => 8,
+            Entry::Absolute | Entry::Offset64 => 8,
             Entry::Absolute32 => 4,
             Entry::Offset32 | Entry::Wrapped32 => 4,
             Entry::Byte => 1,
@@ -653,7 +650,7 @@ impl Table {
 
     fn read_case(&self, image: &Image, position: u64) -> Option<u64> {
         let offset = match self.entry {
-            Entry::Absolute => {
+            Entry::Absolute | Entry::Offset64 => {
                 let Some(at) = entry_address(self.start, position, 8) else {
                     return None;
                 };
@@ -749,6 +746,12 @@ fn recognize(
         )),
         image,
     ));
+    // MIPS64 code adds a table's page and its offset in two steps.
+    let resolved = if image.isa == vlk_base::target::Isa::Mips64 {
+        join_sums(resolved)
+    } else {
+        resolved
+    };
     let pattern = table_pattern(&resolved).or_else(|| scaled_before(&resolved, checked_block));
     let Some((base, start, index, scale, entry)) = pattern else {
         return None;
@@ -853,6 +856,8 @@ enum Entry {
     Wrapped32,
     Absolute,
     Absolute32,
+    /// A doubleword added to a base, as MIPS64 code adds one to gp.
+    Offset64,
 }
 
 fn fixed_entries(expr: Expr, image: &Image) -> Expr {
@@ -875,7 +880,7 @@ fn fixed_entries(expr: Expr, image: &Image) -> Expr {
                 },
                 _ => None,
             };
-            if width == 4
+            if width == vlk_arch::arch::pointer_bytes(image.isa)
                 && let Some(value) = address.and_then(|address| image.fixed_table_entry(address))
             {
                 return Expr::Const(value);
@@ -984,6 +989,50 @@ fn flatten(expr: Expr) -> Expr {
             signed,
         } => Expr::Load {
             addr: Box::new(flatten(*addr)),
+            width,
+            signed,
+        },
+        other => other,
+    }
+}
+
+/// Joins the constants of nested 64-bit sums: `(x + a) + b` becomes `x + (a + b)`.
+fn join_sums(expr: Expr) -> Expr {
+    match expr {
+        Expr::Bin {
+            op: BinOp::Add,
+            lhs,
+            rhs,
+        } => {
+            let (lhs, rhs) = (join_sums(*lhs), join_sums(*rhs));
+            match (lhs, rhs) {
+                (
+                    Expr::Bin {
+                        op: BinOp::Add,
+                        lhs: inner,
+                        rhs: first,
+                    },
+                    Expr::Const(second),
+                ) => match *first {
+                    Expr::Const(first) => {
+                        Expr::bin(BinOp::Add, *inner, Expr::Const(first.wrapping_add(second)))
+                    }
+                    first => Expr::bin(
+                        BinOp::Add,
+                        Expr::bin(BinOp::Add, *inner, first),
+                        Expr::Const(second),
+                    ),
+                },
+                (lhs, rhs) => Expr::bin(BinOp::Add, lhs, rhs),
+            }
+        }
+        Expr::Bin { op, lhs, rhs } => Expr::bin(op, join_sums(*lhs), join_sums(*rhs)),
+        Expr::Load {
+            addr,
+            width,
+            signed,
+        } => Expr::Load {
+            addr: Box::new(join_sums(*addr)),
             width,
             signed,
         },
@@ -1268,6 +1317,11 @@ fn table_pattern(expr: &Expr) -> Option<(u64, u64, Expr, i64, Entry)> {
         && let (Some(table), Some(index)) = (table_address(addr), index_expression(addr))
     {
         return Some((base, table, index, 0, Entry::Offset32));
+    }
+    if let Expr::Load { addr, width: 8, .. } = entry
+        && let (Some(table), Some(index)) = (table_address(addr), index_expression(addr))
+    {
+        return Some((base, table, index, 0, Entry::Offset64));
     }
 
     Option::None

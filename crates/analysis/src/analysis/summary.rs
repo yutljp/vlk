@@ -1001,9 +1001,13 @@ fn argument_count(
     convention: vlk_types::types::Convention,
     registers: &[u16],
 ) -> usize {
-    // Under o32 a float argument takes the place of general registers,
-    // so the registers a call reads run up to the last one named.
-    if convention == vlk_types::types::Convention::O32 {
+    // Under o32 a float argument takes the place of general registers, and
+    // under n64 each argument has its place in either kind, so the registers
+    // a call reads run up to the last one named.
+    if matches!(
+        convention,
+        vlk_types::types::Convention::O32 | vlk_types::types::Convention::N64
+    ) {
         return registers
             .iter()
             .rposition(|register| {

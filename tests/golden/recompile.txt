@@ -1,18 +1,18 @@
 # functions left out:
-#   accesses memory: 580
-#   calls: 22068
+#   accesses memory: 590
+#   calls: 22166
 #   computes on floats or vectors: 17
 #   has an unsupported instruction: 11
 #   jumps indirectly: 2
 #   reads a register that is not a parameter: 126
-#   refers to data: 798
+#   refers to data: 872
 #   requires an external machine-state source: 16
-#   returns no integer: 679
-#   returns nothing: 1231
-#   takes an argument that is no integer: 2439
-#   takes arguments on the stack: 249
+#   returns no integer: 737
+#   returns nothing: 1365
+#   takes an argument that is no integer: 2609
+#   takes arguments on the stack: 273
 # runs left out:
-#   step limit: 147
+#   step limit: 167
 #   takes a function's address: 132
 # alt.o: 2 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
 # arm32/alt_names.arm.O0.elf: 2 functions, 2 qualify, 2 compile, 0 do not, 2 compared (23 runs), 0 differ
@@ -535,6 +535,106 @@
 # mips32be/tail_indirect.O0.elf: 2 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
 # mips32be/tail_indirect.O2.elf: 2 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
 # mips32be/tail_indirect.O2.nodebug.elf: 2 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
+# mips64/aggregate_abi.O2.nodebug.elf: 11 functions, 3 qualify, 3 compile, 0 do not, 3 compared (36 runs), 0 differ
+# mips64/alt_names.O0.elf: 2 functions, 2 qualify, 2 compile, 0 do not, 2 compared (23 runs), 0 differ
+# mips64/alt_names.O2.elf: 2 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# mips64/alt_names.O2.nodebug.elf: 2 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# mips64/arith_mixed.O0.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (23 runs), 0 differ
+# mips64/arith_mixed.O2.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# mips64/arith_mixed.O2.nodebug.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# mips64/calls.O0.elf: 11 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# mips64/calls.O2.elf: 11 functions, 3 qualify, 3 compile, 0 do not, 3 compared (35 runs), 0 differ
+# mips64/calls.O2.nodebug.elf: 11 functions, 3 qualify, 3 compile, 0 do not, 3 compared (33 runs), 0 differ
+# mips64/calls.O2.o: 11 functions, 3 qualify, 3 compile, 0 do not, 3 compared (33 runs), 0 differ
+# mips64/control.O0.elf: 7 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
+# mips64/control.O2.elf: 7 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
+# mips64/control.O2.nodebug.elf: 7 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
+# mips64/divmod_a64.O0.elf: 25 functions, 25 qualify, 25 compile, 0 do not, 25 compared (300 runs), 0 differ
+# mips64/divmod_a64.O2.elf: 25 functions, 25 qualify, 25 compile, 0 do not, 25 compared (300 runs), 0 differ
+# mips64/divmod_a64.O2.nodebug.elf: 25 functions, 25 qualify, 25 compile, 0 do not, 25 compared (300 runs), 0 differ
+# mips64/divmod_x64.O0.elf: 18 functions, 18 qualify, 18 compile, 0 do not, 18 compared (216 runs), 0 differ
+# mips64/divmod_x64.O2.elf: 18 functions, 18 qualify, 18 compile, 0 do not, 18 compared (216 runs), 0 differ
+# mips64/divmod_x64.O2.nodebug.elf: 18 functions, 18 qualify, 18 compile, 0 do not, 18 compared (216 runs), 0 differ
+# mips64/instruction_addresses.O0.elf: 5 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
+# mips64/instruction_addresses.O2.elf: 5 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
+# mips64/instruction_addresses.O2.nodebug.elf: 5 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
+# mips64/integers.O0.elf: 10 functions, 10 qualify, 10 compile, 0 do not, 10 compared (120 runs), 0 differ
+# mips64/integers.O2.elf: 10 functions, 10 qualify, 10 compile, 0 do not, 10 compared (120 runs), 0 differ
+# mips64/integers.O2.nodebug.elf: 10 functions, 10 qualify, 10 compile, 0 do not, 10 compared (120 runs), 0 differ
+# mips64/l0_arith.O0.elf: 4 functions, 4 qualify, 4 compile, 0 do not, 4 compared (48 runs), 0 differ
+# mips64/l0_arith.O2.elf: 4 functions, 4 qualify, 4 compile, 0 do not, 4 compared (48 runs), 0 differ
+# mips64/l0_arith.O2.nodebug.elf: 4 functions, 4 qualify, 4 compile, 0 do not, 4 compared (48 runs), 0 differ
+# mips64/l1_branch.O0.elf: 3 functions, 3 qualify, 3 compile, 0 do not, 3 compared (36 runs), 0 differ
+# mips64/l1_branch.O2.elf: 3 functions, 3 qualify, 3 compile, 0 do not, 3 compared (36 runs), 0 differ
+# mips64/l1_branch.O2.nodebug.elf: 3 functions, 3 qualify, 3 compile, 0 do not, 3 compared (36 runs), 0 differ
+# mips64/l5_switch.O0.elf: 18 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
+# mips64/l5_switch.O2.elf: 18 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
+# mips64/l5_switch.O2.nodebug.elf: 18 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
+# mips64/l6_abi.O0.elf: 5 functions, 3 qualify, 3 compile, 0 do not, 3 compared (36 runs), 0 differ
+# mips64/l6_abi.O2.elf: 5 functions, 3 qualify, 3 compile, 0 do not, 3 compared (36 runs), 0 differ
+# mips64/l6_abi.O2.nodebug.elf: 5 functions, 3 qualify, 3 compile, 0 do not, 3 compared (36 runs), 0 differ
+# mips64/loops.O0.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (23 runs), 0 differ
+# mips64/loops.O2.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# mips64/loops.O2.nodebug.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# mips64/memory.O2.nodebug.elf: 8 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
+# mips64/memory.O2.o: 8 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
+# mips64/structs.O2.nodebug.elf: 8 functions, 4 qualify, 4 compile, 0 do not, 4 compared (48 runs), 0 differ
+# mips64/tail_calls.O0.elf: 3 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# mips64/tail_calls.O2.elf: 3 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# mips64/tail_calls.O2.nodebug.elf: 3 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# mips64/tail_indirect.O0.elf: 2 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
+# mips64/tail_indirect.O2.elf: 2 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
+# mips64/tail_indirect.O2.nodebug.elf: 2 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
+# mips64be/aggregate_abi.O2.nodebug.elf: 11 functions, 3 qualify, 3 compile, 0 do not, 3 compared (36 runs), 0 differ
+# mips64be/alt_names.O0.elf: 2 functions, 2 qualify, 2 compile, 0 do not, 2 compared (23 runs), 0 differ
+# mips64be/alt_names.O2.elf: 2 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# mips64be/alt_names.O2.nodebug.elf: 2 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# mips64be/arith_mixed.O0.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (23 runs), 0 differ
+# mips64be/arith_mixed.O2.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# mips64be/arith_mixed.O2.nodebug.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# mips64be/calls.O0.elf: 11 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# mips64be/calls.O2.elf: 11 functions, 3 qualify, 3 compile, 0 do not, 3 compared (35 runs), 0 differ
+# mips64be/calls.O2.nodebug.elf: 11 functions, 3 qualify, 3 compile, 0 do not, 3 compared (33 runs), 0 differ
+# mips64be/calls.O2.o: 11 functions, 3 qualify, 3 compile, 0 do not, 3 compared (33 runs), 0 differ
+# mips64be/control.O0.elf: 7 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
+# mips64be/control.O2.elf: 7 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
+# mips64be/control.O2.nodebug.elf: 7 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
+# mips64be/divmod_a64.O0.elf: 25 functions, 25 qualify, 25 compile, 0 do not, 25 compared (300 runs), 0 differ
+# mips64be/divmod_a64.O2.elf: 25 functions, 25 qualify, 25 compile, 0 do not, 25 compared (300 runs), 0 differ
+# mips64be/divmod_a64.O2.nodebug.elf: 25 functions, 25 qualify, 25 compile, 0 do not, 25 compared (300 runs), 0 differ
+# mips64be/divmod_x64.O0.elf: 18 functions, 18 qualify, 18 compile, 0 do not, 18 compared (216 runs), 0 differ
+# mips64be/divmod_x64.O2.elf: 18 functions, 18 qualify, 18 compile, 0 do not, 18 compared (216 runs), 0 differ
+# mips64be/divmod_x64.O2.nodebug.elf: 18 functions, 18 qualify, 18 compile, 0 do not, 18 compared (216 runs), 0 differ
+# mips64be/instruction_addresses.O0.elf: 5 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
+# mips64be/instruction_addresses.O2.elf: 5 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
+# mips64be/instruction_addresses.O2.nodebug.elf: 5 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
+# mips64be/integers.O0.elf: 10 functions, 10 qualify, 10 compile, 0 do not, 10 compared (120 runs), 0 differ
+# mips64be/integers.O2.elf: 10 functions, 10 qualify, 10 compile, 0 do not, 10 compared (120 runs), 0 differ
+# mips64be/integers.O2.nodebug.elf: 10 functions, 10 qualify, 10 compile, 0 do not, 10 compared (120 runs), 0 differ
+# mips64be/l0_arith.O0.elf: 4 functions, 4 qualify, 4 compile, 0 do not, 4 compared (48 runs), 0 differ
+# mips64be/l0_arith.O2.elf: 4 functions, 4 qualify, 4 compile, 0 do not, 4 compared (48 runs), 0 differ
+# mips64be/l0_arith.O2.nodebug.elf: 4 functions, 4 qualify, 4 compile, 0 do not, 4 compared (48 runs), 0 differ
+# mips64be/l1_branch.O0.elf: 3 functions, 3 qualify, 3 compile, 0 do not, 3 compared (36 runs), 0 differ
+# mips64be/l1_branch.O2.elf: 3 functions, 3 qualify, 3 compile, 0 do not, 3 compared (36 runs), 0 differ
+# mips64be/l1_branch.O2.nodebug.elf: 3 functions, 3 qualify, 3 compile, 0 do not, 3 compared (36 runs), 0 differ
+# mips64be/l5_switch.O0.elf: 18 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
+# mips64be/l5_switch.O2.elf: 18 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
+# mips64be/l5_switch.O2.nodebug.elf: 18 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
+# mips64be/l6_abi.O0.elf: 5 functions, 3 qualify, 3 compile, 0 do not, 3 compared (36 runs), 0 differ
+# mips64be/l6_abi.O2.elf: 5 functions, 3 qualify, 3 compile, 0 do not, 3 compared (36 runs), 0 differ
+# mips64be/l6_abi.O2.nodebug.elf: 5 functions, 3 qualify, 3 compile, 0 do not, 3 compared (36 runs), 0 differ
+# mips64be/loops.O0.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (23 runs), 0 differ
+# mips64be/loops.O2.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# mips64be/loops.O2.nodebug.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# mips64be/memory.O2.nodebug.elf: 8 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
+# mips64be/memory.O2.o: 8 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
+# mips64be/structs.O2.nodebug.elf: 8 functions, 4 qualify, 4 compile, 0 do not, 4 compared (48 runs), 0 differ
+# mips64be/tail_calls.O0.elf: 3 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# mips64be/tail_calls.O2.elf: 3 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# mips64be/tail_calls.O2.nodebug.elf: 3 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# mips64be/tail_indirect.O0.elf: 2 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
+# mips64be/tail_indirect.O2.elf: 2 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
+# mips64be/tail_indirect.O2.nodebug.elf: 2 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
 # objc_arm64_O0: 9 functions, 5 qualify, 5 compile, 0 do not, 5 compared (60 runs), 0 differ
 # objc_arm64_O0_stripped: 9 functions, 5 qualify, 5 compile, 0 do not, 5 compared (60 runs), 0 differ
 # objc_arm64_O2: 9 functions, 5 qualify, 5 compile, 0 do not, 5 compared (60 runs), 0 differ

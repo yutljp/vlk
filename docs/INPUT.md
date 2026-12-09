@@ -13,16 +13,16 @@ vlk -D --raw-arch x86_64 --load-address 0x7000 code.bin 0x7000
 ```
 
 `--raw-arch` accepts `x86_64`, `i386`, `aarch64`, `arm32` (A32), `thumb` (T32), `riscv32`
-(RV32GC), `riscv64` (RV64GC) and `mips32` (MIPS32). The file must have no recognized object header. Its bytes occupy
+(RV32GC), `riscv64` (RV64GC), `mips32` (MIPS32) and `mips64` (MIPS64). The file must have no recognized object header. Its bytes occupy
 one readable, executable region named `raw`, starting at `--load-address`. Repeat
 `--entry ADDRESS` to supply function entries; without entries, the load address is the entry.
 Prologue discovery also runs. ARM entries with bit zero set select Thumb. ARM, AArch64, RISC-V
 and MIPS load addresses must be instruction-aligned, and a 32-bit mapping must fit the 32-bit
 address space.
 
-The default byte order is little endian; `--raw-byte-order big` is accepted only for `mips32`.
+The default byte order is little endian; `--raw-byte-order big` is accepted only for `mips32` and `mips64`.
 Calling conventions are System V on x86-64, cdecl on i386, AAPCS64 on AArch64, AAPCS32 on
-ARM32 and Thumb, ILP32D on RV32, LP64D on RV64, and o32 on MIPS. No operating system or import table is
+ARM32 and Thumb, ILP32D on RV32, LP64D on RV64, o32 on MIPS32, and n64 on MIPS64. No operating system or import table is
 inferred, so relocations and external code and data must already be resolved in the image.
 
 Scripts use the same options through `vlk.open`:

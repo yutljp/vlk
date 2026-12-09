@@ -439,7 +439,7 @@ fn unassigned_reads(ir: &FunctionIr, isa: Isa) -> FxHashSet<u16> {
             46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59,
         ],
         // s0-s7, gp, sp, fp and ra.
-        Isa::Mips32 => &[16, 17, 18, 19, 20, 21, 22, 23, 27, 28, 29, 30],
+        Isa::Mips32 | Isa::Mips64 => &[16, 17, 18, 19, 20, 21, 22, 23, 27, 28, 29, 30],
         Isa::Unsupported => &[],
     };
     read.retain(|register| !written.contains(register) && !exempt.contains(register));

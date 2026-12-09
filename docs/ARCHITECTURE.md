@@ -59,7 +59,7 @@ an `Image`: the sections, the functions with their names and sizes, data symbols
 
 ## Lifting ([crates/analysis/src/lift/](../crates/analysis/src/lift/))
 
-The lifters for x86-32, x86-64, AArch64, ARM32, 32- and 64-bit RISC-V and 32-bit MIPS translate each
+The lifters for x86-32, x86-64, AArch64, ARM32, 32- and 64-bit RISC-V and 32- and 64-bit MIPS translate each
 instruction into IR statements. Supported instructions are translated exactly, including flags,
 partial register writes, vector (SIMD) operations and atomic operations. Instructions that read
 machine state C cannot express (for example `cpuid` or `rdtsc`) are printed as compiler
@@ -113,6 +113,11 @@ instruction set, such as where functions start in code without symbols, is in
   writes of it are printed as inline assembly. Other coprocessors' instructions are printed as
   `unsupported`, conditional traps are left out, and additions that trap on overflow are treated
   as wrapping. The solver's memory model is little-endian only.
+  MIPS64 release 2 shares the decoder and lifter. Word operations sign-extend their results to
+  64 bits, and the float registers are 64 bits wide. Calls follow n64: eight arguments in `a0` to
+  `a7` or, for a float, in `f12` to `f19` at the same position, the rest on the stack in
+  doubleword slots, and results in `v0` or `f0`. An object file's table holds doubleword entries,
+  and gp is set to the table's start.
 
 In images without symbols, RISC-V and MIPS functions start at call targets and after returns,
 jumps and traps.

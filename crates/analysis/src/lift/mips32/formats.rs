@@ -9,19 +9,26 @@ pub(super) fn count_from_format(
     image: &vlk_loader::loader::Image,
     made: &mut Stmt,
     named: usize,
-    address: Option<u32>,
+    address: Option<u64>,
 ) {
     if let Some(address) = address
-        && let Some(format) = crate::ssa::c_string(image, u64::from(address))
-        && let Stmt::Call { kind, args, .. } = made
+        && let Some(format) = crate::ssa::c_string(image, address)
+        && let Stmt::Call {
+            kind,
+            args,
+            convention,
+            ..
+        } = made
     {
-        let (words, skipped) = crate::analysis::variadic::o32_argument_words(&format, named);
+        let (words, skipped) =
+            crate::analysis::variadic::argument_words(*convention, &format, named);
+        let registers = convention.arguments().len();
         *args = arguments(
             *kind,
-            Convention::O32,
+            *convention,
             image.isa,
-            Some(words.min(4)),
-            words.saturating_sub(4),
+            Some(words.min(registers)),
+            words.saturating_sub(registers),
         );
         if let Some(args) = args {
             for word in skipped.into_iter().rev() {
@@ -42,17 +49,20 @@ pub(crate) fn count_from_block_format(
 ) {
     let Stmt::Call {
         target: Some(target),
-        convention: Convention::O32,
+        convention: convention @ (Convention::O32 | Convention::N64),
         ..
     } = made
     else {
         return;
     };
     let named = usize::from(summaries(*target).further_from);
-    if !(1..=4).contains(&named) {
+    let Some(&register) = named
+        .checked_sub(1)
+        .and_then(|last| convention.arguments().get(last))
+    else {
         return;
-    }
-    let format = left_in(before, Convention::O32.arguments()[named - 1]);
+    };
+    let format = left_in(before, register);
     count_from_format(image, made, named, format);
 }
 
@@ -66,30 +76,32 @@ pub(in crate::lift) fn count_format(
 ) {
     let Stmt::Call {
         target: Some(target),
-        convention: Convention::O32,
+        convention: convention @ (Convention::O32 | Convention::N64),
         ..
     } = made
     else {
         return;
     };
     let named = usize::from(summaries(*target).further_from);
-    if !(1..=4).contains(&named) {
+    let Some(&register) = named
+        .checked_sub(1)
+        .and_then(|last| convention.arguments().get(last))
+    else {
         return;
-    }
-    let format = held(Convention::O32.arguments()[named - 1])
-        .and_then(|address| u32::try_from(address).ok());
+    };
+    let format = held(register);
     count_from_format(image, made, named, format);
 }
 
 /// The address the statements leave whole in `register`, where the last
 /// write of it is a constant.
-fn left_in(stmts: &[Stmt], register: u16) -> Option<u32> {
+fn left_in(stmts: &[Stmt], register: u16) -> Option<u64> {
     stmts.iter().fold(None, |held, stmt| match stmt {
         Stmt::Assign {
             dest,
             value: Expr::Const(value),
             ..
-        } if dest.index == register => u32::try_from(*value).ok(),
+        } if dest.index == register => Some(*value),
         other if vlk_ir::ir::visit::statement_writes(other).contains(&register) => None,
         _ => held,
     })
@@ -123,16 +135,15 @@ pub(in crate::lift) fn split_shared_calls(
         let call = shared.stmts.iter().enumerate().find_map(|(at, stmt)| {
             let Stmt::Call {
                 target: Some(target),
-                convention: Convention::O32,
+                convention: convention @ (Convention::O32 | Convention::N64),
                 ..
             } = stmt
             else {
                 return None;
             };
             let named = usize::from(summaries(*target).further_from);
-            (1..=4)
-                .contains(&named)
-                .then(|| (at, Convention::O32.arguments()[named - 1]))
+            let register = convention.arguments().get(named.checked_sub(1)?)?;
+            Some((at, *register))
         });
         let Some((at, register)) = call.filter(|(at, register)| {
             ends && shared.stmts.len() <= COPIED
@@ -145,7 +156,7 @@ pub(in crate::lift) fn split_shared_calls(
         };
         let start = shared.start;
         let jumps_here = |block: &vlk_ir::ir::Block| matches!(block.stmts.last(), Some(Stmt::Br { target: Some(target), .. }) if *target == start);
-        let setting: Vec<(usize, u32)> = blocks
+        let setting: Vec<(usize, u64)> = blocks
             .iter()
             .enumerate()
             .filter(|(other, block)| *other != index && jumps_here(block))

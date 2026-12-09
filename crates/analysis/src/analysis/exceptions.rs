@@ -27,7 +27,7 @@ pub(super) fn receive_exceptions(
         vlk_base::target::Isa::AArch64
         | vlk_base::target::Isa::RiscV32
         | vlk_base::target::Isa::RiscV64 => (0, 1),
-        vlk_base::target::Isa::Mips32 => (2, 3),
+        vlk_base::target::Isa::Mips32 | vlk_base::target::Isa::Mips64 => (2, 3),
         vlk_base::target::Isa::Arm32 | vlk_base::target::Isa::Unsupported => return,
     };
     for block in blocks

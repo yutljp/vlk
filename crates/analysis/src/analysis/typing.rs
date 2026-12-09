@@ -1171,6 +1171,7 @@ fn place_parameters(types: &vlk_loader::loader::dwarf::FunctionTypes, ir: &mut F
         | Convention::Aapcs64
         | Convention::Lp64
         | Convention::Ilp32
+        | Convention::N64
         | Convention::GoAmd64
         | Convention::GoArm64 => 0,
         Convention::SyscallI386
@@ -1178,6 +1179,7 @@ fn place_parameters(types: &vlk_loader::loader::dwarf::FunctionTypes, ir: &mut F
         | Convention::SyscallArm
         | Convention::SyscallRiscv
         | Convention::SyscallMips
+        | Convention::SyscallMips64
         | Convention::GoWriteBarrier => return,
         Convention::GoAbi0 | Convention::GoAbi0Arm64 => 8,
     };
@@ -1223,7 +1225,9 @@ fn place_parameters(types: &vlk_loader::loader::dwarf::FunctionTypes, ir: &mut F
                     Some(integers[at])
                 }
             }
-            Convention::Win64 => (index < 4).then(|| {
+            // Each argument has its place, in a general or a float
+            // register of that place.
+            Convention::Win64 | Convention::N64 => (index < integers.len()).then(|| {
                 if float {
                     floats[index]
                 } else {

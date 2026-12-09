@@ -129,11 +129,15 @@ pub(super) fn value(known: &Facts, expr: &Expr, image: &Image, rules: &Rules) ->
             (Some(lhs), Some(rhs)) => vlk_ir::ir::semantics::scalar(*op, lhs, rhs, 64),
             _ => None,
         },
-        Expr::Load { addr, width: 4, .. } if rules.folds => match slot(rules.frame, addr) {
-            Some(slot) => known.slots.get(&slot).copied(),
-            None => value(known, addr, image, rules)
-                .and_then(|address| image.fixed_table_entry(address)),
-        },
+        Expr::Load { addr, width, .. }
+            if rules.folds && *width == vlk_arch::arch::pointer_bytes(image.isa) =>
+        {
+            match slot(rules.frame, addr) {
+                Some(slot) => known.slots.get(&slot).copied(),
+                None => value(known, addr, image, rules)
+                    .and_then(|address| image.fixed_table_entry(address)),
+            }
+        }
         _ => None,
     }
 }
@@ -181,8 +185,12 @@ pub(super) fn apply(known: &mut Facts, stmt: &Stmt, image: &Image, rules: &Rules
             ..
         } if rules.folds => match slot(rules.frame, addr) {
             Some(slot) => {
-                match value(known, stored, image, rules).filter(|_| *width == 4) {
-                    Some(value) => known.slots.insert(slot, value & 0xffff_ffff),
+                let bytes = vlk_arch::arch::pointer_bytes(image.isa);
+                match value(known, stored, image, rules).filter(|_| *width == bytes) {
+                    Some(value) => known.slots.insert(
+                        slot,
+                        value & vlk_ir::ir::semantics::mask(u32::from(bytes) * 8),
+                    ),
                     None => known.slots.remove(&slot),
                 };
             }

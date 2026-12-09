@@ -2650,6 +2650,7 @@ impl State {
             vlk_types::types::Convention::SysV
                 | vlk_types::types::Convention::Aapcs64
                 | vlk_types::types::Convention::Lp64
+                | vlk_types::types::Convention::N64
                 | vlk_types::types::Convention::Cdecl
                 | vlk_types::types::Convention::Stdcall
                 | vlk_types::types::Convention::Fastcall

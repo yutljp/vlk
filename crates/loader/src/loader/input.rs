@@ -41,6 +41,10 @@ pub enum RawArchitecture {
     #[serde(rename = "mips32")]
     #[value(name = "mips32")]
     Mips32,
+    /// 64-bit MIPS (MIPS64 release 2), using the n64 calling convention.
+    #[serde(rename = "mips64")]
+    #[value(name = "mips64")]
+    Mips64,
 }
 
 /// Byte order requested for a raw image.
@@ -52,7 +56,7 @@ pub enum ByteOrder {
     /// Least significant byte first.
     #[default]
     Little,
-    /// Most significant byte first; for mips32 only.
+    /// Most significant byte first; for mips32 and mips64 only.
     Big,
 }
 
@@ -110,13 +114,17 @@ impl RawArchitecture {
             RawArchitecture::Riscv64 => Isa::RiscV64,
             RawArchitecture::Riscv32 => Isa::RiscV32,
             RawArchitecture::Mips32 => Isa::Mips32,
+            RawArchitecture::Mips64 => Isa::Mips64,
         }
     }
 
     /// The number of bytes every instruction address is a multiple of.
     fn instruction_alignment(self) -> u64 {
         match self {
-            RawArchitecture::Aarch64 | RawArchitecture::Arm32 | RawArchitecture::Mips32 => 4,
+            RawArchitecture::Aarch64
+            | RawArchitecture::Arm32
+            | RawArchitecture::Mips32
+            | RawArchitecture::Mips64 => 4,
             RawArchitecture::Thumb | RawArchitecture::Riscv64 | RawArchitecture::Riscv32 => 2,
             RawArchitecture::X86_64 | RawArchitecture::I386 => 1,
         }
@@ -142,9 +150,14 @@ pub(super) fn load_raw(
     scan: &dyn Fn(vlk_base::target::Isa) -> Option<&'static dyn super::Scan>,
     restore: impl FnOnce(&mut Image) -> bool,
 ) -> Result<Image> {
-    if options.byte_order != ByteOrder::Little && options.arch != RawArchitecture::Mips32 {
+    if options.byte_order != ByteOrder::Little
+        && !matches!(
+            options.arch,
+            RawArchitecture::Mips32 | RawArchitecture::Mips64
+        )
+    {
         return Err(Error::Raw(
-            "big-endian code is supported for mips32 only".to_owned(),
+            "big-endian code is supported for mips32 and mips64 only".to_owned(),
         ));
     }
     let bytes = match bytes::Bytes::read(path) {

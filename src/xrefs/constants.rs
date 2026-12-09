@@ -81,11 +81,11 @@ fn scan(image: &Image, value: Option<u64>, deadline: Option<Instant>) -> Result<
                     return Err(error);
                 }
             }
-            Isa::Mips32 => {
+            Isa::Mips32 | Isa::Mips64 => {
                 if let Err(error) = scan_mips32(
                     bytes,
                     section.vaddr,
-                    image.byte_order() == Some(object::Endianness::Big),
+                    crate::lift::mips32::decode::Variant::of(image),
                     deadline,
                     &mut add,
                 ) {
@@ -243,7 +243,7 @@ fn scan_riscv64(
 fn scan_mips32(
     bytes: &[u8],
     base: u64,
-    big: bool,
+    variant: crate::lift::mips32::decode::Variant,
     deadline: Option<Instant>,
     add: &mut impl FnMut(u64, usize, u64),
 ) -> Result<()> {
@@ -259,10 +259,14 @@ fn scan_mips32(
             break;
         };
         let held = upper.take();
-        let Some(instruction) = decode(word, big) else {
+        let Some(instruction) = decode(word, variant) else {
             continue;
         };
-        match instruction.op {
+        let op = match instruction.op {
+            Op::DoubleImmediate => Op::Immediate(Alu::Add),
+            op => op,
+        };
+        match op {
             Op::Lui => {
                 add(pc, 1, instruction.imm as u64);
                 upper = Some((instruction.rt, instruction.imm));

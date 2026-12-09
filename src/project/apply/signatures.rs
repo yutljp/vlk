@@ -25,6 +25,7 @@ pub(super) fn apply(
                     | crate::types::Convention::Win64
                     | crate::types::Convention::Aapcs64
                     | crate::types::Convention::Lp64
+                    | crate::types::Convention::N64
             )
         {
             return Err(error(

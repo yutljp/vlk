@@ -305,7 +305,8 @@ pub(crate) fn fold_fixed_entries(
         for child in vlk_ir::ir::visit::children_mut(expr) {
             fold(child, image);
         }
-        if let Expr::Load { addr, width: 4, .. } = expr
+        if let Expr::Load { addr, width, .. } = expr
+            && *width == vlk_arch::arch::pointer_bytes(image.isa)
             && let Expr::Const(address) = addr.as_ref()
             && let Some(value) = image.fixed_table_entry(*address)
         {

@@ -1,0 +1,177 @@
+# mips64/l2_loop.O2.elf: elf mips64 no entry, 4 functions, 0 lift failures, 0 unsupported, 0 gotos
+0x20210 64 sum_while symtab,dwarf
+0x20250 60 count_down symtab,dwarf
+0x20290 80 sum_skip_odd symtab,dwarf
+0x202e0 60 find_first symtab,dwarf
+/* vlk prelude */
+#include <stdint.h>
+
+extern uint32_t sink; /* address: 0x30340 */
+/* end vlk prelude */
+
+== 0x20210 sum_while
+-- decompile
+/* vlk pseudo-C: sum_while @ 0x20210 */
+/* ref: 0x30340 .bss */
+int sum_while(int n) {
+    if (n <= 0) {
+        return 0;
+    }
+    int32_t v1 = 0;
+    int32_t v2 = 0;
+    do {
+        v1 = (uint32_t)v2 + v1;
+        v2 = (uint32_t)v2 + 1;
+        sink = v1;
+    } while (n != v2);
+    return v1;
+}
+-- signature
+int (int n)
+-- references
+0x30340 .bss
+-- ir
+fn sum_while @ 0x20210 (size 64)
+  blk0 @ 0x20210:
+    brif le a0, #0x0 -> 0x20244
+  blk1 @ 0x2021c:
+    v1 = #0x0
+    v2 = #0x0
+  blk2 @ 0x2022c:
+    v1 = (v2 + v1)
+    v2 = (v2 + #0x1)
+    store32(v1, #0x30340)
+    brif ne a0, sext32(v2) -> 0x2022c
+  blk3 @ 0x2023c:
+    ret sext32(v1)
+  blk4 @ 0x20244:
+    ret #0x0
+-- card
+{"addr":"0x20210","approxTokens":174,"blocks":5,"hardReasons":[],"name":"sum_while","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":64,"unsupported":0}
+
+== 0x20250 count_down
+-- decompile
+/* vlk pseudo-C: count_down @ 0x20250 */
+/* ref: 0x30340 .bss */
+/* struct: n +0x0:uint32_t */
+int count_down(int n) {
+    uint32_t v2 = 1;
+    int64_t v3 = (n >= 2 ? n : 1);
+    int64_t v4 = v3;
+    do {
+        sink = v2;
+        v4 = (int32_t)(int64_t)((uint64_t)v4 - 1);
+        ++v2;
+    } while (v4 != 0);
+    return v3;
+}
+-- signature
+int (int n)
+-- references
+0x30340 .bss
+-- ir
+fn count_down @ 0x20250 (size 60)
+  blk0 @ 0x20250:
+    v2 = #0x1
+    v3 = select eq select lt a0, #0x2 ? #0x1, #0x0, #0x0 ? a0, #0x1
+    v4 = v3
+  blk1 @ 0x20274:
+    store32(v2, #0x30340)
+    v4 = sext32((v4 - #0x1))
+    v2 = (v2 + #0x1)
+    brif ne v4, #0x0 -> 0x20274
+  blk2 @ 0x20284:
+    ret sext32(v3)
+-- card
+{"accesses":["n +0x0:uint32_t"],"addr":"0x20250","approxTokens":186,"blocks":3,"hardReasons":[],"name":"count_down","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":60,"unsupported":0}
+
+== 0x20290 sum_skip_odd
+-- decompile
+/* vlk pseudo-C: sum_skip_odd @ 0x20290 */
+/* ref: 0x30340 .bss */
+int sum_skip_odd(int n) {
+    if (n <= 0) {
+        return 0;
+    }
+    int32_t v1 = 0;
+    int32_t i = 0;
+    do {
+        if ((i & 0x1) != 0) {
+            v1 = (uint32_t)v1 + i;
+            sink = v1;
+        }
+        i = (uint32_t)i + 1;
+    } while (n != i);
+    return v1;
+}
+-- signature
+int (int n)
+-- references
+0x30340 .bss
+-- ir
+fn sum_skip_odd @ 0x20290 (size 80)
+  blk0 @ 0x20290:
+    brif le a0, #0x0 -> 0x202d4
+  blk1 @ 0x2029c:
+    v1 = #0x0
+    v2 = #0x0
+    br 0x202bc
+  blk2 @ 0x202b0:
+    v2 = (v2 + #0x1)
+    brif eq a0, sext32(v2) -> 0x202d8
+  blk3 @ 0x202bc:
+    brif eq (sext32(v2) & #0x1), #0x0 -> 0x202b0
+  blk4 @ 0x202c8:
+    v1 = (v1 + v2)
+    store32(v1, #0x30340)
+    br 0x202b0
+  blk5 @ 0x202d4:
+    v1 = #0x0
+  blk6 @ 0x202d8:
+    ret sext32(v1)
+-- card
+{"addr":"0x20290","approxTokens":216,"blocks":7,"hardReasons":[],"name":"sum_skip_odd","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":80,"unsupported":0}
+
+== 0x202e0 find_first
+-- decompile
+/* vlk pseudo-C: find_first @ 0x202e0 */
+int find_first(int *p, int n, int v) {
+    if (n <= 0) {
+        return -1;
+    }
+    uint64_t v2 = n;
+    int32_t v3 = 0;
+    while (*p != v) {
+        --v2;
+        ++p;
+        v3 = (uint32_t)v3 + 1;
+        if (v2 == 0) {
+            return -1;
+        }
+    }
+    return v3;
+}
+-- signature
+int (int * p, int n, int v)
+-- references
+
+-- ir
+fn find_first @ 0x202e0 (size 60)
+  blk0 @ 0x202e0:
+    brif le a1, #0x0 -> 0x2030c
+  blk1 @ 0x202e8:
+    v2 = sext32(a1)
+    v3 = #0x0
+  blk2 @ 0x202f0:
+    brif eq load32(a0)s, a2 -> 0x20314
+  blk3 @ 0x202fc:
+    v2 = (v2 - #0x1)
+    a0 = (a0 + #0x4)
+    v3 = (v3 + #0x1)
+    brif ne v2, #0x0 -> 0x202f0
+  blk4 @ 0x2030c:
+    ret #0xffffffffffffffff
+  blk5 @ 0x20314:
+    ret sext32(v3)
+-- card
+{"addr":"0x202e0","approxTokens":174,"blocks":6,"hardReasons":[],"name":"find_first","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":60,"unsupported":0}

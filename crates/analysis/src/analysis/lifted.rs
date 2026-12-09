@@ -179,7 +179,7 @@ pub(super) fn recover_tables(
 ) -> Vec<jump_table::Recovered> {
     let image = &program.image;
     let mut tables = jump_table::recover(blocks, program, extent.clone());
-    if image.isa == vlk_base::target::Isa::Mips32 {
+    if image.isa.mips() {
         for _ in 0..4 {
             let known: Vec<(u64, Vec<u64>)> = tables
                 .iter()
@@ -488,7 +488,7 @@ pub(super) fn lift_function(program: &Program, function: &Function) -> Result<Li
     let switched: FxHashSet<u64> = tables.iter().map(|table| table.block_start).collect();
     tail_calls_through_pointers(&mut blocks, &switched, image);
     indirect::resolve(&mut blocks, &landing_pads, program);
-    if image.isa == Isa::Mips32 {
+    if image.isa.mips() {
         keep_registers_read_after_calls(&mut blocks);
     }
     let types = vlk_loader::loader::dwarf::function_types(image, function.addr);

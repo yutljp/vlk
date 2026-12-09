@@ -440,16 +440,20 @@ fn lift_bytes(
             },
             extra_targets,
         ),
-        Isa::Mips32 => lift_continuing(
+        Isa::Mips32 | Isa::Mips64 => lift_continuing(
             program,
             summaries,
             || execution::Located::new(mips32::Lifter::new(image, addr), mode),
             addr,
             bytes,
-            if image.byte_order() == Some(object::Endianness::Big) {
-                &mips32::decode_big
-            } else {
-                &mips32::decode
+            match (
+                image.isa == Isa::Mips64,
+                image.byte_order() == Some(object::Endianness::Big),
+            ) {
+                (false, false) => &mips32::decode,
+                (false, true) => &mips32::decode_big,
+                (true, false) => &mips32::decode64,
+                (true, true) => &mips32::decode64_big,
             },
             extra_targets,
         ),
@@ -514,6 +518,7 @@ fn drop_stack_probes(blocks: &mut [Block], image: &Image) {
                     | Isa::RiscV32
                     | Isa::RiscV64
                     | Isa::Mips32
+                    | Isa::Mips64
                     | Isa::Unsupported => false,
                 },
                 vlk_base::target::Format::Pe if image.isa == vlk_base::target::Isa::X86_64 => {

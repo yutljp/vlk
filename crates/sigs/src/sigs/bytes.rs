@@ -491,7 +491,7 @@ fn fills_call(isa: Isa, bytes: &[u8], call: &DirectCall, relocation: &object::Re
                 && relocation.has_implicit_addend()
                 && relocation.addend() == 0
         }
-        Isa::RiscV32 | Isa::RiscV64 | Isa::Mips32 | Isa::Unsupported => false,
+        Isa::RiscV32 | Isa::RiscV64 | Isa::Mips32 | Isa::Mips64 | Isa::Unsupported => false,
     }
 }
 

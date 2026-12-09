@@ -266,6 +266,9 @@ fn registers_to_split(ir: &FunctionIr) -> Vec<u16> {
         vlk_base::target::Isa::Mips32 => (0..=32)
             .chain(vlk_arch::arch::mips32::FLAG0..vlk_arch::arch::mips32::FLAG0 + 8)
             .collect(),
+        vlk_base::target::Isa::Mips64 => (0..=32)
+            .chain(vlk_arch::arch::mips64::FLAG0..vlk_arch::arch::mips64::FLAG0 + 8)
+            .collect(),
         _ => (0..16).collect(),
     };
     general
@@ -409,7 +412,7 @@ fn settle_frame(
     passes::checked("analysis::fold_constant_data", ir, |ir| {
         super::constant_data::fold_constant_data(ir, image)
     });
-    if ir.isa == vlk_base::target::Isa::Mips32 {
+    if ir.isa.mips() {
         passes::checked("lift::mips32::fold_fixed_entries", ir, |ir| {
             crate::lift::mips32::fold_fixed_entries(ir, image)
         });
@@ -542,7 +545,7 @@ fn record_callees(ir: &mut FunctionIr, program: &Program) {
         .filter_map(|stmt| match stmt {
             vlk_ir::ir::Stmt::Call {
                 target: Some(target),
-                convention: vlk_types::types::Convention::O32,
+                convention: vlk_types::types::Convention::O32 | vlk_types::types::Convention::N64,
                 ..
             } => Some(*target),
             _ => None,

@@ -90,7 +90,7 @@ impl Scan for Mips32 {
         super::mips32::function_starts(
             bytes,
             base,
-            image.byte_order() == Some(object::Endianness::Big),
+            super::mips32::decode::Variant::of(image),
             &image.code_addresses_in_data(),
         )
     }
@@ -112,7 +112,7 @@ pub fn scan(isa: Isa) -> Option<&'static dyn Scan> {
         Isa::AArch64 => Some(&AArch64),
         Isa::RiscV32 => Some(&RiscV(super::riscv64::decode::Xlen::Rv32)),
         Isa::RiscV64 => Some(&RiscV(super::riscv64::decode::Xlen::Rv64)),
-        Isa::Mips32 => Some(&Mips32),
+        Isa::Mips32 | Isa::Mips64 => Some(&Mips32),
         Isa::Arm32 | Isa::Unsupported => None,
     }
 }

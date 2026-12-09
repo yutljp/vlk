@@ -50,7 +50,7 @@ fn statement(
     let mut trimmed = false;
     if let Stmt::Call {
         target: Some(target),
-        convention: Convention::O32,
+        convention: convention @ (Convention::O32 | Convention::N64),
         args: Some(args),
         ..
     } = stmt
@@ -63,8 +63,11 @@ fn statement(
         }
         && let Some(text) = strings.get(&address)
     {
-        let (words, skipped) =
-            vlk_analysis::analysis::variadic::o32_argument_words(text, usize::from(*named));
+        let (words, skipped) = vlk_analysis::analysis::variadic::argument_words(
+            *convention,
+            text,
+            usize::from(*named),
+        );
         // Each argument printed is one word while none was skipped.
         if skipped.is_empty() && words < args.len() {
             args.truncate(words);

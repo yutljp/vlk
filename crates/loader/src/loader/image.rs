@@ -309,11 +309,11 @@ impl Image {
         self.byte_order
     }
 
-    /// The address a 32-bit MIPS image keeps in the entry of its global
-    /// offset table at `address`: fixed before the image runs, unless the
-    /// entry names an import.
+    /// The address a MIPS image keeps in the entry of its global offset
+    /// table at `address`: fixed before the image runs, unless the entry
+    /// names an import.
     pub fn fixed_table_entry(&self, address: u64) -> Option<u64> {
-        if self.isa != Isa::Mips32
+        if !self.isa.mips()
             || self.imports.contains_key(&address)
             || !self
                 .section_at(address)
@@ -321,7 +321,8 @@ impl Image {
         {
             return None;
         }
-        let Some(bytes) = self.read_vaddr(address, 4) else {
+        let bytes = if self.isa == Isa::Mips64 { 8 } else { 4 };
+        let Some(bytes) = self.read_vaddr(address, bytes) else {
             return None;
         };
         Some(self.value(bytes)).filter(|value| *value != 0)
@@ -354,7 +355,8 @@ impl Image {
                 | Isa::Arm32
                 | Isa::RiscV32
                 | Isa::RiscV64
-                | Isa::Mips32 => Some(object::Endianness::Little),
+                | Isa::Mips32
+                | Isa::Mips64 => Some(object::Endianness::Little),
                 Isa::Unsupported => None,
             },
             entry: None,

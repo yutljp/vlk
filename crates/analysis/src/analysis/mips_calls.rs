@@ -5,14 +5,14 @@ use rustc_hash::FxHashSet;
 pub(super) fn keep_registers_read_after_calls(blocks: &mut [vlk_ir::ir::Block]) {
     use vlk_ir::ir::Stmt;
     use vlk_types::types::{CallKind, Convention, Registers};
-    // a0 to a3, t0 to t9 and at.
+    // The argument and temporary registers, and at.
     let candidates: Registers = (2..=15).chain([24]).collect();
     let unknown = |stmt: &Stmt| {
         matches!(
             stmt,
             Stmt::Call {
                 kind: CallKind::Invoke,
-                convention: Convention::O32,
+                convention: Convention::O32 | Convention::N64,
                 ..
             }
         ) && !stmt.has_declared_call()

@@ -234,6 +234,10 @@ pub fn reg_name(isa: Isa, index: u16, width: u8) -> String {
             Some(name) => (*name).to_owned(),
             None => format!("reg{index}"),
         },
+        Isa::Mips64 => match vlk_arch::arch::mips64::NAMES.get(usize::from(index)) {
+            Some(name) => (*name).to_owned(),
+            None => format!("reg{index}"),
+        },
         Isa::Unsupported => format!("reg{index}"),
     }
 }

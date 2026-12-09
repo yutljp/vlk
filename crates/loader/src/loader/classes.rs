@@ -94,6 +94,7 @@ impl Image {
                     | Isa::RiscV32
                     | Isa::RiscV64
                     | Isa::Mips32
+                    | Isa::Mips64
             ) || self.byte_order() != Some(object::Endianness::Little)
                 || self.go
             {

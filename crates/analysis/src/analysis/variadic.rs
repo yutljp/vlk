@@ -174,11 +174,15 @@ pub fn register_saves(ir: &FunctionIr) -> Option<RegisterSaves> {
 }
 
 /// An O32 function takes further arguments when it stores every argument register
-/// from some one on to the caller's home area and takes the first one's address.
+/// from some one on to the caller's home area and takes the first one's address. An
+/// n64 function stores them the same way to the 64 bytes below its arguments on the
+/// stack.
 pub(crate) fn further_arguments_from(blocks: &[vlk_ir::ir::Block], convention: Convention) -> u8 {
-    if convention != Convention::O32 {
-        return 0;
-    }
+    let word: u8 = match convention {
+        Convention::O32 => 4,
+        Convention::N64 => 8,
+        _ => return 0,
+    };
     let Some(entry) = blocks.first() else {
         return 0;
     };
@@ -229,9 +233,9 @@ pub(crate) fn further_arguments_from(blocks: &[vlk_ir::ir::Block], convention: C
             Stmt::Store {
                 addr,
                 value: Expr::Reg { index, .. },
-                width: 4,
+                width,
                 ..
-            } => {
+            } if *width == word => {
                 if let Some(offset) = based(addr)
                     && let Some(position) = arguments.iter().position(|arg| arg == index)
                     && !written.contains(index)
@@ -279,7 +283,12 @@ pub(crate) fn further_arguments_from(blocks: &[vlk_ir::ir::Block], convention: C
             }
         }
     }
-    let place = |position: usize| frame + 4 * position as u64;
+    let place = |position: usize| match convention {
+        Convention::N64 => frame
+            .wrapping_sub(8 * arguments.len() as u64)
+            .wrapping_add(8 * position as u64),
+        _ => frame + 4 * position as u64,
+    };
     (1..arguments.len())
         .find(|first| {
             (*first..arguments.len()).all(|position| saved.contains(&(position, place(position))))
@@ -290,6 +299,18 @@ pub(crate) fn further_arguments_from(blocks: &[vlk_ir::ir::Block], convention: C
 
 /// A 64-bit value or a double takes two words from an even position; the word skipped
 /// to get there is left unset.
+/// The argument registers and stack words a call with `format` passes, and the words
+/// left unset before a value that takes two.
+pub fn argument_words(convention: Convention, format: &str, named: usize) -> (usize, Vec<usize>) {
+    match convention {
+        Convention::N64 => (
+            named + vlk_prototypes::prototypes::all_conversion_types(format, false).len(),
+            Vec::new(),
+        ),
+        _ => o32_argument_words(format, named),
+    }
+}
+
 pub fn o32_argument_words(format: &str, named: usize) -> (usize, Vec<usize>) {
     let mut words = named;
     let mut skipped = Vec::new();

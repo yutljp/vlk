@@ -22,7 +22,10 @@ pub(super) fn imports(file: &ObjFile) -> FxHashMap<u64, String> {
     if let ObjFile::Pe64(pe) = file {
         return self::pe::imports(pe);
     }
-    if file.architecture() == object::Architecture::Mips {
+    if matches!(
+        file.architecture(),
+        object::Architecture::Mips | object::Architecture::Mips64
+    ) {
         return mips_imports(file);
     }
     let (Some(relocations), Some(symbols)) =
@@ -59,18 +62,22 @@ fn mips_imports(file: &ObjFile) -> FxHashMap<u64, String> {
     else {
         return imports;
     };
-    let tag = |wanted: u32| {
-        dynamic.as_chunks::<8>().0.iter().find_map(|entry| {
-            let (tag, value) = entry.split_at(4);
-            let word = |bytes: &[u8]| {
-                let bytes = <[u8; 4]>::try_from(bytes).unwrap_or([0; 4]);
-                if file.is_little_endian() {
-                    u32::from_le_bytes(bytes)
-                } else {
-                    u32::from_be_bytes(bytes)
-                }
+    // A 64-bit file's tags and values are doublewords, as are the entries.
+    let size: usize = if file.is_64() { 8 } else { 4 };
+    let number = |bytes: &[u8]| {
+        bytes.iter().enumerate().fold(0u64, |value, (index, byte)| {
+            let shift = if file.is_little_endian() {
+                index
+            } else {
+                bytes.len() - 1 - index
             };
-            (word(tag) == wanted).then(|| word(value))
+            value | u64::from(*byte) << (8 * shift)
+        })
+    };
+    let tag = |wanted: u32| {
+        dynamic.chunks_exact(2 * size).find_map(|entry| {
+            let (tag, value) = entry.split_at(size);
+            (number(tag) == u64::from(wanted)).then(|| number(value))
         })
     };
     let (Some(table), Some(local), Some(first)) =
@@ -82,7 +89,7 @@ fn mips_imports(file: &ObjFile) -> FxHashMap<u64, String> {
         return imports;
     };
     for symbol in symbols.symbols() {
-        let Some(position) = (symbol.index().0 as u64).checked_sub(u64::from(first)) else {
+        let Some(position) = (symbol.index().0 as u64).checked_sub(first) else {
             continue;
         };
         let Ok(name) = symbol.name() else {
@@ -91,7 +98,7 @@ fn mips_imports(file: &ObjFile) -> FxHashMap<u64, String> {
         if name.is_empty() || !symbol.is_undefined() {
             continue;
         }
-        let slot = u64::from(table) + (u64::from(local) + position) * 4;
+        let slot = table + (local + position) * size as u64;
         imports.insert(slot, name.to_owned());
     }
     imports

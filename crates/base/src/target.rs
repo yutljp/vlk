@@ -42,6 +42,8 @@ pub enum Isa {
     RiscV64,
     #[serde(rename = "mips32")]
     Mips32,
+    #[serde(rename = "mips64")]
+    Mips64,
     #[serde(rename = "unsupported")]
     Unsupported,
 }
@@ -56,8 +58,17 @@ impl fmt::Display for Isa {
             Isa::RiscV32 => "riscv32",
             Isa::RiscV64 => "riscv64",
             Isa::Mips32 => "mips32",
+            Isa::Mips64 => "mips64",
             Isa::Unsupported => "unsupported",
         })
+    }
+}
+
+impl Isa {
+    /// Whether the instruction set is MIPS of either register width.
+    #[must_use]
+    pub fn mips(self) -> bool {
+        matches!(self, Isa::Mips32 | Isa::Mips64)
     }
 }
 

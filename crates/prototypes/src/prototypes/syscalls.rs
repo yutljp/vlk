@@ -227,6 +227,7 @@ pub fn name(convention: vlk_types::types::Convention, number: u64) -> Option<&'s
             ARM
         }
         vlk_types::types::Convention::SyscallMips => mips::O32,
+        vlk_types::types::Convention::SyscallMips64 => mips::N64,
         _ => return None,
     };
     table

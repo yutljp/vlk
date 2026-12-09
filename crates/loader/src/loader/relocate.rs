@@ -20,7 +20,10 @@ pub(super) fn layout(file: &ObjFile) -> FxHashMap<SectionIndex, u64> {
     // MIPS code reaches what it names through a table of addresses, which
     // it loads: those are told from small constants, and from the address
     // nothing is at, when the object does not start at zero.
-    let mut cursor: u64 = if file.architecture() == object::Architecture::Mips {
+    let mut cursor: u64 = if matches!(
+        file.architecture(),
+        object::Architecture::Mips | object::Architecture::Mips64
+    ) {
         0x1_0000
     } else {
         0
@@ -225,6 +228,9 @@ pub(super) fn apply_mips(
         R_MIPS_26, R_MIPS_CALL16, R_MIPS_GOT16, R_MIPS_GPREL16, R_MIPS_GPREL32, R_MIPS_HI16,
         R_MIPS_LO16, R_MIPS_PC16,
     };
+    if file.architecture() == object::Architecture::Mips64 && !bases.is_empty() {
+        return mips64::apply(file, bases, bytes);
+    }
     if file.architecture() != object::Architecture::Mips || bases.is_empty() {
         return None;
     }
@@ -730,6 +736,8 @@ fn write_u64(bytes: &mut [u8], place: usize, value: u64) {
         field.copy_from_slice(&value.to_le_bytes());
     }
 }
+
+mod mips64;
 
 #[cfg(test)]
 mod tests;

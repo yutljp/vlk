@@ -719,11 +719,11 @@ fn branches(image: &Image) -> FxHashMap<u64, Vec<u64>> {
                     out.entry(target).or_default().push(site);
                 }
             }
-            Isa::Mips32 => {
+            Isa::Mips32 | Isa::Mips64 => {
                 for (site, target) in crate::lift::mips32::direct_transfers(
                     bytes,
                     section.vaddr,
-                    image.byte_order() == Some(object::Endianness::Big),
+                    crate::lift::mips32::decode::Variant::of(image),
                 ) {
                     out.entry(target).or_default().push(site);
                 }

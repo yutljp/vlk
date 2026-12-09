@@ -34,7 +34,7 @@ pub fn initial_memory(image: &Image) -> Vec<(u64, u64)> {
     }
     // A MIPS image's global offset table holds what the image gives it:
     // the passes read its fixed entries as constants.
-    if image.isa == Isa::Mips32
+    if image.isa.mips()
         && let Some(table) = image.sections.iter().find(|section| section.name == ".got")
         && let Some(bytes) = image.read_vaddr(table.vaddr, table.size)
     {
@@ -92,6 +92,12 @@ pub fn convention(image: &Image) -> Convention<'static> {
         },
         Isa::Mips32 => Convention {
             arguments: &[2, 3, 4, 5],
+            clobbered: &[
+                0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 24, 30, 31, 32,
+            ],
+        },
+        Isa::Mips64 => Convention {
+            arguments: &[2, 3, 4, 5, 6, 7, 8, 9],
             clobbered: &[
                 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 24, 30, 31, 32,
             ],

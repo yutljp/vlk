@@ -129,12 +129,12 @@ fn decode(
             ))
         }
         Isa::RiscV32 | Isa::RiscV64 => Ok(riscv64(image, bytes, addr, max_lines, extent)),
-        Isa::Mips32 => Ok(mips32(
+        Isa::Mips32 | Isa::Mips64 => Ok(mips32(
             bytes,
             addr,
             max_lines,
             extent,
-            image.byte_order() == Some(object::Endianness::Big),
+            crate::lift::mips32::decode::Variant::of(image),
         )),
         Isa::Arm32 | Isa::Unsupported => Err(LiftError::UnsupportedIsa),
     }
@@ -405,9 +405,12 @@ fn mips32(
     addr: u64,
     max_lines: usize,
     extent: Extent,
-    big: bool,
+    variant: crate::lift::mips32::decode::Variant,
 ) -> Vec<RawInstruction> {
     use crate::lift::mips32::decode::{Alu, Op, decode};
+    let wide = variant.wide;
+    // MIPS64 code sign-extends what `lui` loads.
+    let addresses = if wide { u64::MAX } else { 0xffff_ffff };
     let mut lines = Vec::new();
     // The register a `lui` left the upper half of an address in, for the
     // instruction after it to complete.
@@ -423,7 +426,7 @@ fn mips32(
         let Some(end) = pc.checked_add(4) else {
             break;
         };
-        let Some(instruction) = decode(word, big) else {
+        let Some(instruction) = decode(word, variant) else {
             lines.push(RawInstruction {
                 addr: pc,
                 end,
@@ -435,7 +438,7 @@ fn mips32(
         let held = upper.take();
         let completed = |register: u8| match held {
             Some((upper, value)) if upper == register => {
-                Some(value.wrapping_add(instruction.imm as u64) & 0xffff_ffff)
+                Some(value.wrapping_add(instruction.imm as u64) & addresses)
             }
             _ => None,
         };
@@ -447,15 +450,19 @@ fn mips32(
                 })
             }
             Op::Lui => {
-                upper = Some((instruction.rt, instruction.imm as u64));
+                let value = if wide {
+                    instruction.imm as u32 as i32 as i64 as u64
+                } else {
+                    instruction.imm as u64
+                };
+                upper = Some((instruction.rt, value));
                 None
             }
-            Op::Immediate(Alu::Add | Alu::Or) => {
-                completed(instruction.rs).map(|address| Reference {
+            Op::Immediate(Alu::Add | Alu::Or) | Op::DoubleImmediate => completed(instruction.rs)
+                .map(|address| Reference {
                     address,
                     kind: ReferenceKind::Address,
-                })
-            }
+                }),
             Op::Load { .. } | Op::Store { .. } => {
                 completed(instruction.rs).map(|address| Reference {
                     address,

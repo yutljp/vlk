@@ -1,14 +1,14 @@
 use rustc_hash::FxHashSet;
 
-use super::decode::{self, Alu, Branch, Instruction, Op};
+use super::decode::{self, Alu, Branch, Instruction, Op, Variant};
 use super::steps::always_taken;
 use super::text;
 
-pub(crate) fn direct_transfers(bytes: &[u8], base: u64, big: bool) -> Vec<(u64, u64)> {
+pub(crate) fn direct_transfers(bytes: &[u8], base: u64, variant: Variant) -> Vec<(u64, u64)> {
     let mut out = Vec::new();
     for (index, word) in bytes.as_chunks::<4>().0.iter().enumerate() {
         let pc = base.wrapping_add(index as u64 * 4);
-        let Some(instruction) = decode::decode(word, big) else {
+        let Some(instruction) = decode::decode(word, variant) else {
             continue;
         };
         if (matches!(instruction.op, Op::Jump { .. }) || always_taken(&instruction))
@@ -20,19 +20,58 @@ pub(crate) fn direct_transfers(bytes: &[u8], base: u64, big: bool) -> Vec<(u64, 
     out
 }
 
+/// Whether the instruction moves the stack pointer down, as a function
+/// opening its frame does.
+fn opens_frame(instruction: &Instruction) -> bool {
+    matches!(
+        instruction.op,
+        Op::Immediate(Alu::Add) | Op::DoubleImmediate
+    ) && instruction.rs == 29
+        && instruction.rt == 29
+        && instruction.imm < 0
+}
+
+/// Whether the instruction at `index` begins setting gp, as a function
+/// does first: `lui $gp` and, next or after one more, `addiu $gp, $gp`;
+/// or in MIPS64 code the `lui` of a register that, within the next three,
+/// is added to t9, which holds the function's address.
+fn begins_gp(instructions: &[Option<Instruction>], index: usize) -> bool {
+    let Some(Some(first)) = instructions.get(index) else {
+        return false;
+    };
+    if first.op != Op::Lui {
+        return false;
+    }
+    let next = || instructions[index + 1..].iter().flatten();
+    if first.wide {
+        return first.rt != 0
+            && next().take(3).any(|next| {
+                next.op == Op::DoubleRegister(Alu::Add)
+                    && ((next.rs == first.rt && next.rt == 25)
+                        || (next.rt == first.rt && next.rs == 25))
+            });
+    }
+    first.rt == 28
+        && next()
+            .take(2)
+            .any(|next| next.op == Op::Immediate(Alu::Add) && next.rs == 28 && next.rt == 28)
+}
+
 /// Function starts in code without symbols: call targets, and the instruction past the
 /// delay slot of a return or unreferenced jump. One in `tabled` is a switch case unless
 /// it opens a frame, sets gp, or follows padding.
 pub(crate) fn function_starts(
     bytes: &[u8],
     base: u64,
-    big: bool,
+    variant: Variant,
     tabled: &FxHashSet<u64>,
 ) -> Vec<u64> {
     let words = bytes.as_chunks::<4>().0;
     let inside = |address: u64| address >= base && address - base < bytes.len() as u64;
-    let instructions: Vec<Option<Instruction>> =
-        words.iter().map(|word| decode::decode(word, big)).collect();
+    let instructions: Vec<Option<Instruction>> = words
+        .iter()
+        .map(|word| decode::decode(word, variant))
+        .collect();
     let mut starts = std::collections::BTreeSet::new();
     let mut spans: Vec<(u64, u64)> = Vec::new();
     let mut jumps: rustc_hash::FxHashMap<u64, Vec<u64>> = rustc_hash::FxHashMap::default();
@@ -95,27 +134,19 @@ pub(crate) fn function_starts(
             continue;
         }
         let opens = |index: usize| {
-            instructions[index..]
-                .iter()
-                .take(3)
-                .flatten()
-                .any(|opening| {
-                    (opening.op == Op::Immediate(Alu::Add)
-                        && opening.rs == 29
-                        && opening.rt == 29
-                        && opening.imm < 0)
-                        || (opening.op == Op::Lui && opening.rt == 28)
-                })
+            (index..index + 3).any(|at| {
+                instructions
+                    .get(at)
+                    .copied()
+                    .flatten()
+                    .is_some_and(|opening| {
+                        opens_frame(&opening)
+                            || (opening.op == Op::Lui
+                                && (opening.rt == 28 || begins_gp(&instructions, at)))
+                    })
+            })
         };
-        // gp set from a constant, as a function does first: lui $gp and,
-        // next or after one more, addiu $gp, $gp.
-        let sets_gp = instruction.op == Op::Lui
-            && instruction.rt == 28
-            && instructions[index + 1..]
-                .iter()
-                .take(2)
-                .flatten()
-                .any(|next| next.op == Op::Immediate(Alu::Add) && next.rs == 28 && next.rt == 28);
+        let sets_gp = begins_gp(&instructions, index);
         // A call that does not return has the next function right after
         // its delay slot.
         let after_call = index >= 2
@@ -131,15 +162,14 @@ pub(crate) fn function_starts(
                 && text::target(&before, pc.wrapping_sub(8)) != Some(pc)
             });
         // Or second, after it opens its frame.
-        let frame_then_gp = instruction.op == Op::Immediate(Alu::Add)
-            && instruction.rs == 29
-            && instruction.rt == 29
-            && instruction.imm < 0
+        let frame_then_gp = opens_frame(instruction)
             && instructions
                 .get(index + 1)
                 .copied()
                 .flatten()
-                .is_some_and(|next| next.op == Op::Lui && next.rt == 28);
+                .is_some_and(|next| {
+                    next.op == Op::Lui && (next.rt == 28 || begins_gp(&instructions, index + 1))
+                });
         if closed && !spanned(pc) {
             candidates.push(pc);
             if tabled.contains(&pc) && !opens(index) && !padded {

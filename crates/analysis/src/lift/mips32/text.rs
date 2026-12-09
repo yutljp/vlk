@@ -8,8 +8,19 @@ const NAMES: [&str; 32] = [
     "ra",
 ];
 
-pub(crate) fn register_name(register: u8) -> &'static str {
-    NAMES[usize::from(register & 31)]
+/// The n64 names: the registers o32 calls t0 to t3 carry arguments.
+const NAMES64: [&str; 32] = [
+    "zero", "at", "v0", "v1", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "a7", "t0", "t1", "t2",
+    "t3", "s0", "s1", "s2", "s3", "s4", "s5", "s6", "s7", "t8", "t9", "k0", "k1", "gp", "sp", "fp",
+    "ra",
+];
+
+pub(crate) fn register_name(register: u8, wide: bool) -> &'static str {
+    if wide {
+        NAMES64[usize::from(register & 31)]
+    } else {
+        NAMES[usize::from(register & 31)]
+    }
 }
 
 fn precision(double: bool) -> char {
@@ -30,11 +41,16 @@ fn hex(value: i64) -> String {
 
 pub fn target(instruction: &Instruction, pc: u64) -> Option<u64> {
     let slot = pc.wrapping_add(4);
+    let addresses = if instruction.wide {
+        u64::MAX
+    } else {
+        0xffff_ffff
+    };
     match instruction.op {
         Op::Branch { .. } | Op::FloatBranch { .. } => {
-            Some(slot.wrapping_add(instruction.imm as u64) & 0xffff_ffff)
+            Some(slot.wrapping_add(instruction.imm as u64) & addresses)
         }
-        Op::Jump { .. } => Some(slot & 0xf000_0000 | instruction.imm as u64),
+        Op::Jump { .. } => Some(slot & addresses & !0x0fff_ffff | instruction.imm as u64),
         _ => None,
     }
 }
@@ -47,8 +63,9 @@ pub fn text(instruction: &Instruction, pc: u64) -> String {
         rd,
         imm,
         word,
+        wide,
     } = *instruction;
-    let r = |register: u8| format!("${}", register_name(register));
+    let r = |register: u8| format!("${}", register_name(register, wide));
     let destination = target(instruction, pc).unwrap_or(0);
     let trapping = word & 1 == 0;
     match op {
@@ -113,6 +130,94 @@ pub fn text(instruction: &Instruction, pc: u64) -> String {
                 _ => format!("{name} {}, {}, {}", r(rd), r(rt), hex(imm)),
             }
         }
+        Op::DoubleRegister(alu) => {
+            let name = match alu {
+                Alu::Add if trapping => "dadd",
+                Alu::Add => "daddu",
+                Alu::Sub if trapping => "dsub",
+                Alu::Sub => "dsubu",
+                Alu::ShiftLeft => "dsllv",
+                Alu::ShiftRight => "dsrlv",
+                Alu::ShiftRightArithmetic => "dsrav",
+                _ => "drotrv",
+            };
+            match alu {
+                Alu::Add | Alu::Sub => {
+                    if alu == Alu::Add && rt == 0 && !trapping {
+                        format!("move {}, {}", r(rd), r(rs))
+                    } else if alu == Alu::Sub && rs == 0 {
+                        format!(
+                            "{} {}, {}",
+                            if trapping { "dneg" } else { "dnegu" },
+                            r(rd),
+                            r(rt)
+                        )
+                    } else {
+                        format!("{name} {}, {}, {}", r(rd), r(rs), r(rt))
+                    }
+                }
+                _ => format!("{name} {}, {}, {}", r(rd), r(rt), r(rs)),
+            }
+        }
+        Op::DoubleImmediate => format!(
+            "{} {}, {}, {}",
+            if word >> 26 == 24 { "daddi" } else { "daddiu" },
+            r(rt),
+            r(rs),
+            hex(imm)
+        ),
+        Op::DoubleShift(alu) => {
+            let name = match alu {
+                Alu::ShiftLeft => "dsll",
+                Alu::ShiftRight => "dsrl",
+                Alu::Rotate => "drotr",
+                _ => "dsra",
+            };
+            let (suffix, amount) = if imm >= 32 {
+                ("32", imm - 32)
+            } else {
+                ("", imm)
+            };
+            format!("{name}{suffix} {}, {}, {}", r(rd), r(rt), hex(amount))
+        }
+        Op::DoubleMultiply { signed } => format!(
+            "{} {}, {}",
+            if signed { "dmult" } else { "dmultu" },
+            r(rs),
+            r(rt)
+        ),
+        Op::DoubleDivide { signed } => format!(
+            "{} $zero, {}, {}",
+            if signed { "ddiv" } else { "ddivu" },
+            r(rs),
+            r(rt)
+        ),
+        Op::DoubleCountLeadingZeros => format!("dclz {}, {}", r(rd), r(rs)),
+        Op::DoubleCountLeadingOnes => format!("dclo {}, {}", r(rd), r(rs)),
+        Op::DoubleExtract { size } => {
+            let size = i64::from(size);
+            let name = if imm >= 32 {
+                "dextu"
+            } else if size > 32 {
+                "dextm"
+            } else {
+                "dext"
+            };
+            format!("{name} {}, {}, {}, {}", r(rt), r(rs), hex(imm), hex(size))
+        }
+        Op::DoubleInsert { size } => {
+            let size = i64::from(size);
+            let name = if imm >= 32 {
+                "dinsu"
+            } else if imm + size > 32 {
+                "dinsm"
+            } else {
+                "dins"
+            };
+            format!("{name} {}, {}, {}, {}", r(rt), r(rs), hex(imm), hex(size))
+        }
+        Op::DoubleSwapBytesInHalves => format!("dsbh {}, {}", r(rd), r(rt)),
+        Op::SwapHalves => format!("dshd {}, {}", r(rd), r(rt)),
         Op::Lui => format!("lui {}, {}", r(rt), hex(imm >> 16)),
         Op::Multiply { signed } => format!(
             "{} {}, {}",
@@ -165,6 +270,8 @@ pub fn text(instruction: &Instruction, pc: u64) -> String {
                 (1, false) => "lbu",
                 (2, true) => "lh",
                 (2, false) => "lhu",
+                (4, false) if wide => "lwu",
+                (8, _) => "ld",
                 _ => "lw",
             };
             format!("{name} {}, {}({})", r(rt), hex(imm), r(rs))
@@ -173,16 +280,34 @@ pub fn text(instruction: &Instruction, pc: u64) -> String {
             let name = match bytes {
                 1 => "sb",
                 2 => "sh",
+                8 => "sd",
                 _ => "sw",
             };
             format!("{name} {}, {}({})", r(rt), hex(imm), r(rs))
         }
-        Op::LoadLeft => format!("lwl {}, {}({})", r(rt), hex(imm), r(rs)),
-        Op::LoadRight => format!("lwr {}, {}({})", r(rt), hex(imm), r(rs)),
-        Op::StoreLeft => format!("swl {}, {}({})", r(rt), hex(imm), r(rs)),
-        Op::StoreRight => format!("swr {}, {}({})", r(rt), hex(imm), r(rs)),
-        Op::LoadLinked => format!("ll {}, {}({})", r(rt), hex(imm), r(rs)),
-        Op::StoreConditional => format!("sc {}, {}({})", r(rt), hex(imm), r(rs)),
+        Op::LoadLeft { double }
+        | Op::LoadRight { double }
+        | Op::StoreLeft { double }
+        | Op::StoreRight { double }
+        | Op::LoadLinked { double }
+        | Op::StoreConditional { double } => {
+            let name = match op {
+                Op::LoadLeft { .. } => "l?l",
+                Op::LoadRight { .. } => "l?r",
+                Op::StoreLeft { .. } => "s?l",
+                Op::StoreRight { .. } => "s?r",
+                Op::LoadLinked { .. } => "ll?",
+                _ => "sc?",
+            };
+            let name = match (double, name) {
+                (false, "ll?") => "ll".to_owned(),
+                (false, "sc?") => "sc".to_owned(),
+                (true, "ll?") => "lld".to_owned(),
+                (true, "sc?") => "scd".to_owned(),
+                (double, name) => name.replace('?', if double { "d" } else { "w" }),
+            };
+            format!("{name} {}, {}({})", r(rt), hex(imm), r(rs))
+        }
         Op::Jump { link } => format!("{} 0x{destination:x}", if link { "jal" } else { "j" }),
         Op::JumpRegister { link } => {
             // Bit 10 asks the processor to clear hazards on the way.
@@ -285,11 +410,27 @@ pub fn text(instruction: &Instruction, pc: u64) -> String {
                 f(rd.into())
             )
         }
+        Op::FloatToLong { rounding, double } => {
+            let name = match rounding {
+                Rounding::Nearest => "round",
+                Rounding::Zero => "trunc",
+                Rounding::Up => "ceil",
+                Rounding::Down => "floor",
+                Rounding::Current => "cvt",
+            };
+            format!(
+                "{name}.l.{} {}, {}",
+                precision(double),
+                f(imm),
+                f(rd.into())
+            )
+        }
         Op::FloatConvert { from, double } => {
             let from = match from {
                 FloatFormat::Single => "s",
                 FloatFormat::Double => "d",
                 FloatFormat::Word => "w",
+                FloatFormat::Long => "l",
             };
             format!(
                 "cvt.{}.{from} {}, {}",
@@ -355,6 +496,12 @@ pub fn text(instruction: &Instruction, pc: u64) -> String {
             "m{}{}c1 {}, {}",
             if to_float { "t" } else { "f" },
             if high { "h" } else { "" },
+            r(rt),
+            f(rd.into())
+        ),
+        Op::DoubleTransfer { to_float } => format!(
+            "d{}c1 {}, {}",
+            if to_float { "mt" } else { "mf" },
             r(rt),
             f(rd.into())
         ),

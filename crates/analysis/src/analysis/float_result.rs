@@ -16,6 +16,7 @@ pub(super) fn float_return_slot(isa: vlk_base::target::Isa) -> Option<u16> {
             Some(vlk_arch::arch::riscv64::FA0)
         }
         vlk_base::target::Isa::Mips32 => Some(vlk_arch::arch::mips32::F0),
+        vlk_base::target::Isa::Mips64 => Some(vlk_arch::arch::mips64::F0),
         vlk_base::target::Isa::Arm32
         | vlk_base::target::Isa::I386
         | vlk_base::target::Isa::Unsupported => None,
@@ -43,7 +44,7 @@ pub(super) fn float_result_of(
     callee_float: &dyn Fn(u64) -> u8,
 ) -> Option<Precision> {
     let image = &program.image;
-    let read = image.isa == vlk_base::target::Isa::Mips32
+    let read = image.isa.mips()
         && program
             .float_readers
             .get_or_init(|| float_readers(program))

@@ -782,6 +782,32 @@ fn find_global_pointer(image: &mut Image, scan: &dyn Fn(Isa) -> Option<&'static 
     {
         image.global_pointer = Some(image.value(bytes)).filter(|gp| *gp != 0);
     }
+    // A 64-bit file keeps it in the options, in the doubleword that ends the
+    // register information.
+    if image.isa == Isa::Mips64
+        && image.global_pointer.is_none()
+        && let Some(section) = image
+            .sections
+            .iter()
+            .find(|section| section.name == ".MIPS.options")
+    {
+        const REGISTER_INFORMATION: u8 = 1;
+        let mut at = section.vaddr;
+        let end = section.vaddr.saturating_add(section.size);
+        while at < end
+            && let Some(header) = image.read_vaddr(at, 8)
+            && header[1] != 0
+        {
+            if header[0] == REGISTER_INFORMATION
+                && header[1] == 40
+                && let Some(bytes) = image.read_vaddr(at + 32, 8)
+            {
+                image.global_pointer = Some(image.value(bytes)).filter(|gp| *gp != 0);
+                break;
+            }
+            at += u64::from(header[1]);
+        }
+    }
     if image.global_pointer.is_none()
         && let Some(scan) = scan(image.isa)
     {
@@ -1049,6 +1075,7 @@ pub fn isa_of(arch: object::Architecture) -> Isa {
         object::Architecture::Riscv32 => Isa::RiscV32,
         object::Architecture::Riscv64 => Isa::RiscV64,
         object::Architecture::Mips => Isa::Mips32,
+        object::Architecture::Mips64 => Isa::Mips64,
         _ => Isa::Unsupported,
     }
 }

@@ -230,7 +230,7 @@ impl Calls {
                 candidates: Vec::new(),
             }));
         }
-        if image.isa == Isa::Mips32 && kind == CallKind::Invoke {
+        if image.isa.mips() && kind == CallKind::Invoke {
             super::mips32::count_format(image, summaries, &mut call, |register| {
                 self.known.registers.get(&register).copied()
             });
@@ -477,7 +477,24 @@ pub(crate) fn call(
         let floats = summary
             .and_then(|summary| summary.floats)
             .is_some_and(|floats| floats != 0);
-        if convention == Convention::O32 && floats {
+        if convention == Convention::N64 && floats {
+            // Each argument has its place, in the general register of that
+            // place or the float one: a float is passed where the general
+            // register is not read.
+            let taken: Vec<bool> = convention
+                .arguments()
+                .iter()
+                .map(|register| inputs.contains(*register))
+                .collect();
+            let float_registers = convention.float_arguments();
+            args.retain(|arg| match arg {
+                Expr::Reg { index, .. } => match float_registers.iter().position(|f| f == index) {
+                    Some(position) => !taken.get(position).copied().unwrap_or(false),
+                    None => !unread(arg),
+                },
+                _ => true,
+            });
+        } else if convention == Convention::O32 && floats {
             // A float argument takes the place of general registers, which
             // then hold no argument: the call passes only what is read.
             args.retain(|arg| !unread(arg));

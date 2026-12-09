@@ -192,6 +192,24 @@ pub mod mips32 {
     ];
 }
 
+pub mod mips64 {
+    //! The general registers, HI, LO and the thread pointer have the slots
+    //! they have on MIPS32; each of the 32 float registers is one slot.
+    pub use super::mips32::{FP, GP, HI, LO, RA, SP, THREAD, slot};
+
+    pub const F0: u16 = 34;
+    pub const FLAG0: u16 = 66;
+
+    pub const NAMES: [&str; 74] = [
+        "v0", "v1", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "a7", "t0", "t1", "t2", "t3", "t8",
+        "t9", "s0", "s1", "s2", "s3", "s4", "s5", "s6", "s7", "at", "k0", "k1", "gp", "sp", "fp",
+        "ra", "hi", "lo", "tp", "f0", "f1", "f2", "f3", "f4", "f5", "f6", "f7", "f8", "f9", "f10",
+        "f11", "f12", "f13", "f14", "f15", "f16", "f17", "f18", "f19", "f20", "f21", "f22", "f23",
+        "f24", "f25", "f26", "f27", "f28", "f29", "f30", "f31", "fcc0", "fcc1", "fcc2", "fcc3",
+        "fcc4", "fcc5", "fcc6", "fcc7",
+    ];
+}
+
 pub mod arm32 {
     /// D0; each pair of D registers also forms one Q register.
     pub const D0: u16 = 64;
@@ -248,6 +266,11 @@ pub fn vector_half(isa: Isa, index: u16) -> Option<bool> {
                 .contains(&index)
                 .then_some(false);
         }
+        Isa::Mips64 => {
+            return (mips64::F0..mips64::F0 + 32)
+                .contains(&index)
+                .then_some(false);
+        }
         Isa::Unsupported => return None,
     };
     (base..base + length)
@@ -261,7 +284,7 @@ pub fn frame_pointer(isa: Isa) -> u16 {
         Isa::AArch64 => 29,
         Isa::Arm32 => 11,
         Isa::RiscV32 | Isa::RiscV64 => riscv64::S0,
-        Isa::Mips32 => mips32::FP,
+        Isa::Mips32 | Isa::Mips64 => mips32::FP,
         Isa::I386 | Isa::X86_64 | Isa::Unsupported => 5,
     }
 }
@@ -272,7 +295,7 @@ pub fn stack_pointer(isa: Isa) -> u16 {
         Isa::AArch64 => aarch64::SP,
         Isa::Arm32 => 13,
         Isa::RiscV32 | Isa::RiscV64 => riscv64::SP,
-        Isa::Mips32 => mips32::SP,
+        Isa::Mips32 | Isa::Mips64 => mips32::SP,
         Isa::I386 | Isa::X86_64 | Isa::Unsupported => x86::RSP,
     }
 }
@@ -285,7 +308,7 @@ pub fn link_register(isa: Isa) -> Option<u16> {
         Isa::AArch64 => Some(aarch64::LR),
         Isa::Arm32 => Some(14),
         Isa::RiscV32 | Isa::RiscV64 => Some(riscv64::RA),
-        Isa::Mips32 => Some(mips32::RA),
+        Isa::Mips32 | Isa::Mips64 => Some(mips32::RA),
         Isa::I386 | Isa::X86_64 | Isa::Unsupported => None,
     }
 }
@@ -299,11 +322,11 @@ pub fn code_address(isa: Isa, address: u64) -> u64 {
 }
 
 /// Whether code keeps a 32-bit value sign-extended in its 64-bit register,
-/// as RISC-V does: there a sign extension from 32 bits is how any `int` is
-/// held, and does not show a 64-bit value.
+/// as RISC-V and MIPS64 do: there a sign extension from 32 bits is how any
+/// `int` is held, and does not show a 64-bit value.
 #[must_use]
 pub fn extends_words(isa: Isa) -> bool {
-    isa == Isa::RiscV64
+    matches!(isa, Isa::RiscV64 | Isa::Mips64)
 }
 
 /// The general registers that the IR keeps to 32 bits: reading one gives
@@ -318,6 +341,7 @@ pub fn narrow_registers(isa: Isa) -> std::ops::Range<u16> {
         | Isa::RiscV32
         | Isa::RiscV64
         | Isa::Mips32
+        | Isa::Mips64
         | Isa::Unsupported => 0..0,
     }
 }
@@ -327,6 +351,6 @@ pub fn narrow_registers(isa: Isa) -> std::ops::Range<u16> {
 pub fn pointer_bytes(isa: Isa) -> u8 {
     match isa {
         Isa::I386 | Isa::Arm32 | Isa::RiscV32 | Isa::Mips32 => 4,
-        Isa::X86_64 | Isa::AArch64 | Isa::RiscV64 | Isa::Unsupported => 8,
+        Isa::X86_64 | Isa::AArch64 | Isa::RiscV64 | Isa::Mips64 | Isa::Unsupported => 8,
     }
 }

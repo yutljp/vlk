@@ -15,6 +15,9 @@ pub enum Convention {
     /// The 32-bit MIPS convention: four integer arguments in a0 to a3, the
     /// rest on the stack past the 16 bytes kept for those four.
     O32,
+    /// The 64-bit MIPS convention: eight arguments in a0 to a7, or the
+    /// float registers f12 to f19 of the same places.
+    N64,
     SysV,
     Win64,
     Cdecl,
@@ -37,6 +40,9 @@ pub enum Convention {
     /// A Linux system call on 32-bit MIPS: the number in v0, then the
     /// arguments in a0 to a3; it overwrites v0, v1 and a3.
     SyscallMips,
+    /// A Linux system call on 64-bit MIPS: the number in v0, then the
+    /// arguments in a0 to a5; it overwrites v0, v1 and a3.
+    SyscallMips64,
     /// A Linux system call on RISC-V: the number in a7, then the arguments
     /// in a0 to a5; it overwrites a0.
     SyscallRiscv,
@@ -67,7 +73,7 @@ impl Convention {
     pub fn entry_alignment(self) -> Option<EntryAlignment> {
         let (residue, modulus) = match self {
             Self::SysV | Self::Win64 => (8, 16),
-            Self::Aapcs64 | Self::Lp64 | Self::Ilp32 => (0, 16),
+            Self::Aapcs64 | Self::Lp64 | Self::Ilp32 | Self::N64 => (0, 16),
             Self::Aapcs32 | Self::O32 => (0, 8),
             Self::Cdecl | Self::Stdcall | Self::Fastcall | Self::Thiscall => (0, 4),
             Self::GoAmd64
@@ -79,6 +85,7 @@ impl Convention {
             | Self::SyscallI386
             | Self::SyscallArm
             | Self::SyscallMips
+            | Self::SyscallMips64
             | Self::SyscallRiscv => return None,
         };
         Some(EntryAlignment { residue, modulus })
@@ -94,6 +101,7 @@ impl Convention {
             Isa::RiscV32 => Self::Ilp32,
             Isa::RiscV64 => Self::Lp64,
             Isa::Mips32 => Self::O32,
+            Isa::Mips64 => Self::N64,
             Isa::I386 => Self::Cdecl,
             _ if go => Self::GoAmd64,
             _ if matches!(format, Format::Pe | Format::Coff) => Self::Win64,
@@ -110,6 +118,7 @@ impl Convention {
             Self::Aapcs64 | Self::Lp64 | Self::Ilp32 => &[0, 1, 2, 3, 4, 5, 6, 7],
             Self::Aapcs32 => &[0, 1, 2, 3],
             Self::O32 => &[2, 3, 4, 5],
+            Self::N64 => &[2, 3, 4, 5, 6, 7, 8, 9],
             Self::SysV => &[7, 6, 2, 1, 8, 9],
             Self::Win64 => &[1, 2, 8, 9],
             // rax, rbx, rcx, rdi, rsi, r8, r9, r10, r11.
@@ -120,6 +129,7 @@ impl Convention {
             Self::SyscallArm => &[8, 0, 1, 2, 3, 4, 5],
             Self::SyscallRiscv => &[7, 0, 1, 2, 3, 4, 5],
             Self::SyscallMips => &[0, 2, 3, 4, 5],
+            Self::SyscallMips64 => &[0, 2, 3, 4, 5, 6, 7],
             Self::GoWriteBarrier | Self::GoAbi0 | Self::GoAbi0Arm64 => &[],
         }
     }
@@ -153,13 +163,14 @@ impl Convention {
             Self::Cdecl | Self::Stdcall | Self::Fastcall | Self::Thiscall => Some(4),
             Self::SysV => Some(8),
             Self::Win64 => Some(40),
-            Self::Aapcs64 | Self::Aapcs32 | Self::Lp64 | Self::Ilp32 => Some(0),
+            Self::Aapcs64 | Self::Aapcs32 | Self::Lp64 | Self::Ilp32 | Self::N64 => Some(0),
             Self::O32 => Some(16),
             Self::GoAbi0 | Self::GoAbi0Arm64 | Self::GoAmd64 | Self::GoArm64 => Some(8),
             Self::SyscallI386
             | Self::SyscallX86
             | Self::SyscallArm
             | Self::SyscallMips
+            | Self::SyscallMips64
             | Self::SyscallRiscv
             | Self::GoWriteBarrier => None,
         }
@@ -175,10 +186,12 @@ impl Convention {
             | Self::Lp64
             | Self::Ilp32
             | Self::O32
+            | Self::N64
             | Self::SyscallI386
             | Self::SyscallX86
             | Self::SyscallArm
             | Self::SyscallMips
+            | Self::SyscallMips64
             | Self::SyscallRiscv
             | Self::GoArm64
             | Self::GoAbi0Arm64 => 0,
@@ -195,6 +208,8 @@ impl Convention {
             Self::Lp64 | Self::Ilp32 => &[42, 43, 44, 45, 46, 47, 48, 49],
             // f12 and f14.
             Self::O32 => &[40, 41],
+            // f12 to f19.
+            Self::N64 => &[46, 47, 48, 49, 50, 51, 52, 53],
             Self::SysV => &[18, 20, 22, 24, 26, 28, 30, 32],
             Self::Win64 => &[18, 20, 22, 24],
             Self::GoAmd64 => &[18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 42, 44, 46],
@@ -210,6 +225,7 @@ impl Convention {
             | Self::SyscallX86
             | Self::SyscallArm
             | Self::SyscallMips
+            | Self::SyscallMips64
             | Self::SyscallRiscv
             | Self::GoWriteBarrier
             | Self::GoAbi0
@@ -291,7 +307,9 @@ impl Convention {
             | Self::Lp64
             | Self::Ilp32
             | Self::O32
+            | Self::N64
             | Self::SyscallMips
+            | Self::SyscallMips64
             | Self::Win64
             | Self::GoAmd64
             | Self::GoArm64
@@ -318,6 +336,8 @@ impl Convention {
             Self::Aapcs32 => &[0, 1],
             // v0 and v1; f0 and f2.
             Self::O32 => &[0, 1, 34, 35],
+            // v0 and v1; f0 and f2.
+            Self::N64 => &[0, 1, 34, 36],
             Self::Lp64 | Self::Ilp32 => &[0, 1, 42, 43],
             Self::GoAmd64 => &[0, 3, 1, 7, 6, 8, 9, 10, 11, 18, 20, 22, 24],
             Self::GoArm64 => &[
@@ -326,7 +346,7 @@ impl Convention {
             Self::SyscallI386 | Self::SyscallX86 | Self::SyscallArm | Self::SyscallRiscv => &[0],
             // v0, v1, which a call such as pipe gives a second value in,
             // and a3, which is not zero when the call failed.
-            Self::SyscallMips => &[0, 1, 5],
+            Self::SyscallMips | Self::SyscallMips64 => &[0, 1, 5],
             Self::GoWriteBarrier => &[11],
             Self::GoAbi0 => &[0, 3, 1, 7, 6, 8, 9, 10, 11],
             Self::GoAbi0Arm64 => &[0, 1, 2, 3, 4, 5, 6, 7, 9],
@@ -365,7 +385,7 @@ impl Convention {
             Self::Aapcs64 | Self::SyscallArm | Self::GoAbi0Arm64 => &[31],
             // And gp and tp, which no function changes.
             Self::Lp64 | Self::Ilp32 | Self::SyscallRiscv => &[28, 29, 30],
-            Self::O32 | Self::SyscallMips => &[28],
+            Self::O32 | Self::N64 | Self::SyscallMips | Self::SyscallMips64 => &[28],
             Self::GoArm64 => &[28, 31],
             Self::SysV
             | Self::Win64
@@ -427,7 +447,15 @@ impl Convention {
                 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 24, 27, 30, 31, 32, 34, 35,
                 36, 37, 38, 39, 40, 41, 42, 43, 50, 51, 52, 53, 54, 55, 56, 57,
             ],
-            Self::SyscallMips => &[0, 1, 5],
+            // v0, v1, a0 to a7, t0 to t3, t8, t9, at, ra, HI and LO; f0 to
+            // f23 and the condition flags. Unlike o32, gp is the callee's
+            // to keep.
+            Self::N64 => &[
+                0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 24, 30, 31, 32, 34, 35, 36,
+                37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57,
+                66, 67, 68, 69, 70, 71, 72, 73,
+            ],
+            Self::SyscallMips | Self::SyscallMips64 => &[0, 1, 5],
             Self::SyscallX86 => &[0, 1, 11],
             Self::SyscallArm | Self::SyscallI386 | Self::SyscallRiscv => &[0],
             Self::GoWriteBarrier => &[11],
@@ -469,7 +497,8 @@ impl CallKind {
             | (Isa::Arm32, Convention::Aapcs32)
             | (Isa::RiscV64, Convention::Lp64)
             | (Isa::RiscV32, Convention::Ilp32)
-            | (Isa::Mips32, Convention::O32) => false,
+            | (Isa::Mips32, Convention::O32)
+            | (Isa::Mips64, Convention::N64) => false,
             (
                 Isa::I386,
                 Convention::Cdecl
@@ -488,6 +517,7 @@ impl CallKind {
             (Isa::AArch64, Convention::SyscallArm)
             | (Isa::RiscV32 | Isa::RiscV64, Convention::SyscallRiscv)
             | (Isa::Mips32, Convention::SyscallMips)
+            | (Isa::Mips64, Convention::SyscallMips64)
             | (Isa::I386, Convention::SyscallI386)
             | (Isa::X86_64, Convention::SyscallX86) => true,
             _ => return None,

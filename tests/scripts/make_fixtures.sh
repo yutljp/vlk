@@ -204,6 +204,7 @@ PATH="$LLVM23:$PATH" sh tests/scripts/make_source_function_fixtures.sh
 PATH="$LLVM23:$PATH" bash tests/scripts/make_pe_fixtures.sh
 PATH="$LLVM23:$PATH" sh tests/scripts/make_arm32_fixtures.sh
 PATH="$LLVM23:$PATH" sh tests/scripts/make_mips32_fixtures.sh
+PATH="$LLVM23:$PATH" sh tests/scripts/make_mips64_fixtures.sh
 PATH="$LLVM23:$PATH" sh tests/scripts/make_riscv64_fixtures.sh
 PATH="$LLVM23:$PATH" bash tests/scripts/make_seh_fixtures.sh
 PATH="$LLVM23:$PATH" bash tests/scripts/make_cpp_fixtures.sh

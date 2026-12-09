@@ -372,7 +372,7 @@ fn build<M: Machine>(
         arm32::resolve_internal_pc_loads(program, &mut blocks, &starts);
     }
     let pulled = exits::resolve_exits(image, summaries, start, &mut blocks, &ends);
-    if image.isa == Isa::Mips32 {
+    if image.isa.mips() {
         super::mips32::split_shared_calls(image, summaries, extra_targets, &mut blocks);
         calls::count_tail_formats(
             image,

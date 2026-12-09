@@ -93,6 +93,8 @@ pub struct Symbols {
     pub api_hash_comments: FxHashMap<(u64, vlk_ir::ir::Expr), String>,
     pub user_definitions: FxHashSet<String>,
     pub unnamed_functions: FxHashSet<u64>,
+    /// Functions in Thumb code, which a pointer reaches with the low bit set.
+    pub thumb_functions: FxHashSet<u64>,
     pub original_functions: FxHashMap<u64, String>,
     pub variable_names: FxHashMap<(u64, u16), String>,
     pub variable_types: FxHashMap<(u64, u16), vlk_types::types::CType>,

@@ -138,6 +138,14 @@ pub fn callee_names(program: &Program) -> Symbols {
     };
     super::super::classes::name_tables(image, &mut symbols);
     symbols.constant_names = vlk_loader::tables::names(image).into_iter().collect();
+    if image.isa == vlk_base::target::Isa::Arm32 {
+        symbols.thumb_functions = image
+            .functions
+            .keys()
+            .copied()
+            .filter(|&address| image.arm_mode(address) == vlk_loader::loader::ArmMode::Thumb)
+            .collect();
+    }
     reserve_names(image, named, &mut symbols);
     symbols
 }

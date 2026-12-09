@@ -162,8 +162,17 @@ fn value_at(value: &Expr, ctx: &Ctx<'_>, bits: u32, integer: bool) -> Printed {
         // arithmetic can coincidentally equal a function address.
         Expr::Const(address)
             if *address != 0
-                && !ctx.symbols.unnamed_functions.contains(address)
-                && let Some(name) = ctx.symbols.functions.get(address) =>
+                // Small integers would match Thumb functions in the first page.
+                && let address = if address & 1 != 0
+                    && *address > 0x1000
+                    && ctx.symbols.thumb_functions.contains(&(address - 1))
+                {
+                    address - 1
+                } else {
+                    *address
+                }
+                && !ctx.symbols.unnamed_functions.contains(&address)
+                && let Some(name) = ctx.symbols.functions.get(&address) =>
         {
             let name = sanitize(name);
             ctx.taken.borrow_mut().insert(name.clone());

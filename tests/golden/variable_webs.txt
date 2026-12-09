@@ -1,6 +1,6 @@
 # group: variables with unrelated webs before -> after splitting; live phi joins; fixed register bindings; variables with unknown successors
 C/C++ debug: 557 -> 0; 2112; 0; 0
-C/C++ stripped: 185 -> 0; 967; 0; 0
+C/C++ stripped: 190 -> 0; 977; 0; 0
 Go: 21222 -> 0; 97478; 1381; 2
 Rust: 14440 -> 0; 94358; 1091; 189
 # alt.o | C/C++ stripped: 1 -> 0; 0; 0; 0
@@ -18,8 +18,11 @@ Rust: 14440 -> 0; 94358; 1091; 189
 # arm32/arith_mixed.thumb.O2.elf | C/C++ debug: 3 -> 0; 8; 0; 0
 # arm32/calls.arm.O0.elf | C/C++ debug: 2 -> 0; 1; 0; 0
 # arm32/calls.arm.O2.elf | C/C++ debug: 1 -> 0; 5; 0; 0
+# arm32/calls.ios.O2.macho | C/C++ stripped: 1 -> 0; 7; 0; 0
 # arm32/calls.thumb.O0.elf | C/C++ debug: 3 -> 0; 0; 0; 0
 # arm32/calls.thumb.O2.elf | C/C++ debug: 4 -> 0; 14; 0; 0
+# arm32/calls.windows.O0.dll | C/C++ stripped: 3 -> 0; 0; 0; 0
+# arm32/calls.windows.O2.dll | C/C++ stripped: 1 -> 0; 3; 0; 0
 # arm32/control.arm.O0.elf | C/C++ debug: 0 -> 0; 1; 0; 0
 # arm32/control.arm.O2.elf | C/C++ debug: 2 -> 0; 22; 0; 0
 # arm32/control.thumb.O0.elf | C/C++ debug: 1 -> 0; 0; 0; 0

@@ -16,6 +16,8 @@
 uint64_t is_even();
 uint64_t is_odd();
 uint64_t sum9();
+void square();
+void twice();
 /* end vlk prelude */
 
 == 0x20140 twice
@@ -57,9 +59,9 @@ fn square @ 0x2014c (size 12)
 /* vlk pseudo-C: pick_op @ 0x20158 */
 void *pick_op(int which) {
     if (which == 0) {
-        return (void *)0x20141;
+        return twice;
     }
-    return (void *)0x2014d;
+    return square;
 }
 -- signature
 void * (int which)

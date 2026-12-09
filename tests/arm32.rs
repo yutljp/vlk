@@ -588,7 +588,14 @@ fn windows_and_ios_thumb_code_decompiles_like_the_elf_build() {
     ] {
         let mut binary = Binary::open(&common::fixtures_dir().join(fixture)).unwrap();
         assert_eq!(binary.image().isa, Isa::Arm32);
-        for name in ["twice", "square", "pick_op", "apply_table", "is_odd", "call_sum9"] {
+        for name in [
+            "twice",
+            "square",
+            "pick_op",
+            "apply_table",
+            "is_odd",
+            "call_sum9",
+        ] {
             let address = binary.find(&format!("{prefix}{name}")).unwrap().addr;
             assert_eq!(address & 1, 0, "{fixture} {name}");
             let code = binary.decompile(address, None, None).unwrap();

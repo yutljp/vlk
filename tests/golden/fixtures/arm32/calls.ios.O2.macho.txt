@@ -19,6 +19,8 @@ uint64_t square();
 uint64_t sum9();
 uint64_t twice();
 uint64_t vlk_jump_target(uint64_t);
+void square();
+void twice();
 /* end vlk prelude */
 
 == 0x11e0 _twice
@@ -60,9 +62,9 @@ fn _square @ 0x11e4 (size 4)
 /* vlk pseudo-C: _pick_op @ 0x11e8 */
 int32_t pick_op(int32_t a0) {
     if (a0 != 0) {
-        return 0x11e5;
+        return (uintptr_t)square;
     }
-    return 0x11e1;
+    return (uintptr_t)twice;
 }
 -- signature
 int32_t (int32_t a0)

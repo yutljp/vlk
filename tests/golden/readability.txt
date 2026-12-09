@@ -1086,7 +1086,7 @@ powerpc/frame_bounds.O0.elf: 43 lines, 3 prelude lines, 13 variables, 14 casts, 
 powerpc/frame_bounds.O2.elf: 32 lines, 3 prelude lines, 12 variables, 16 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls
 powerpc/frame_bounds.O2.nodebug.elf: 30 lines, 3 prelude lines, 10 variables, 14 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls
 powerpc/imports.O2.stripped.so: 45 lines, 10 prelude lines, 7 variables, 20 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls
-powerpc/instruction_addresses.O0.elf: 37 lines, 7 prelude lines, 3 variables, 11 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls
+powerpc/instruction_addresses.O0.elf: 37 lines, 7 prelude lines, 3 variables, 12 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls
 powerpc/instruction_addresses.O2.elf: 35 lines, 7 prelude lines, 3 variables, 7 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls
 powerpc/instruction_addresses.O2.nodebug.elf: 32 lines, 7 prelude lines, 2 variables, 5 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls
 powerpc/integers.O0.elf: 60 lines, 3 prelude lines, 5 variables, 3 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls

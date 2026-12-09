@@ -42,6 +42,7 @@ fn forward_stored_values_unchecked(ir: &mut FunctionIr) {
     let private_frame = !frame_address_escapes(ir, sp);
     let atomic_private_frame = fixed_private_frame(ir, sp);
     let spills = ir.convention.go_registers();
+    let isa = ir.isa;
     for block in &mut ir.blocks {
         let mut pending: Vec<(u8, Expr, Expr)> = Vec::new();
         for stmt in &mut block.stmts {
@@ -63,7 +64,9 @@ fn forward_stored_values_unchecked(ir: &mut FunctionIr) {
                         disjoint(stored, *stored_width, addr, *width)
                             && loads_avoid(remembered, addr, *width)
                     });
-                    if loads_avoid(value, addr, *width) {
+                    // An address that loads what the store overwrites names
+                    // other bytes afterwards.
+                    if loads_avoid(value, addr, *width) && loads_avoid(addr, addr, *width) {
                         pending.push((*width, addr.clone(), value.clone()));
                     }
                 }
@@ -71,31 +74,37 @@ fn forward_stored_values_unchecked(ir: &mut FunctionIr) {
                 // which leaves a private frame alone past the arguments it
                 // passes on the stack.
                 Stmt::Call {
+                    kind,
                     through,
                     args,
                     convention,
                     ..
                 } => {
                     let clobbered = call_writes.as_ref().expect("call definitions");
-                    let mut passed = 0;
+                    // The callee may write the caller's frame up to the end of its stack
+                    // arguments, the area below them included: PowerPC's return address
+                    // word, the home slots of O32 and Win64. An argument that may travel on
+                    // the stack is read where it lies, before a store is forwarded into it.
+                    let mut passed = convention
+                        .stack_arguments()
+                        .and_then(|start| kind.stack_offset(isa, *convention, start))
+                        .unwrap_or(0);
+                    let words = args
+                        .iter()
+                        .flatten()
+                        .skip(convention.register_arguments())
+                        .flat_map(argument_words);
+                    for (addr, width) in words {
+                        let (base, offset) = split_offset(addr);
+                        if matches!(base, Expr::Reg { index, .. } if *index == sp) {
+                            passed = passed.max(offset + i64::from(width));
+                        }
+                    }
                     if let Some(through) = through {
                         forward_expr(through, &pending);
                     }
-                    // Arguments past the registers are the ones the stack
-                    // carries; a register argument loaded from a slot only
-                    // reads it.
-                    let in_registers = convention.arguments().len();
-                    for value in args.iter_mut().flatten().take(in_registers) {
+                    for value in args.iter_mut().flatten() {
                         forward_expr(value, &pending);
-                    }
-                    for value in args.iter_mut().flatten().skip(in_registers) {
-                        forward_expr(value, &pending);
-                        if let Expr::Load { addr, width, .. } = value {
-                            let (base, offset) = split_offset(addr);
-                            if matches!(base, Expr::Reg { index, .. } if *index == sp) {
-                                passed = passed.max(offset + i64::from(*width));
-                            }
-                        }
                     }
                     // A callee of Go's register convention spills its arguments to the bottom
                     // of the frame, which the caller stores nothing to. A callee of Go's stack
@@ -855,10 +864,13 @@ fn forward_spilled_variables_unchecked(ir: &mut FunctionIr) {
                             .or_default()
                             .push((block, position));
                     }
-                    for arg in args.iter().flatten().skip(convention.arguments().len()) {
-                        if let Expr::Load { addr, .. } = arg
-                            && let Some(offset) = slot(addr, frame)
-                        {
+                    let words = args
+                        .iter()
+                        .flatten()
+                        .skip(convention.register_arguments())
+                        .flat_map(argument_words);
+                    for (addr, _) in words {
+                        if let Some(offset) = slot(addr, frame) {
                             passed.insert(offset);
                         }
                     }
@@ -1012,6 +1024,41 @@ fn stack_pointer_delta(value: &Expr, sp: u16) -> Option<i64> {
         (vlk_ir::ir::BinOp::Add, Expr::Const(delta)) => Some(*delta as i64),
         (vlk_ir::ir::BinOp::Sub, Expr::Const(delta)) => Some((*delta as i64).wrapping_neg()),
         _ => None,
+    }
+}
+
+/// The memory an argument is passed in when it travels on the stack: the
+/// load it is, or the two halves of a 64-bit value joined from 32-bit words.
+fn argument_words(arg: &Expr) -> Vec<(&Expr, u8)> {
+    fn word(expr: &Expr) -> Option<(&Expr, u8)> {
+        match expr {
+            Expr::Load { addr, width, .. } => Some((addr, *width)),
+            Expr::Bin {
+                op: vlk_ir::ir::BinOp::And,
+                lhs,
+                rhs,
+            } if **rhs == Expr::Const(0xffff_ffff) => word(lhs),
+            _ => None,
+        }
+    }
+    match arg {
+        Expr::Bin {
+            op: vlk_ir::ir::BinOp::Or,
+            lhs,
+            rhs,
+        } => {
+            let high = match rhs.as_ref() {
+                Expr::Bin {
+                    op: vlk_ir::ir::BinOp::Shl,
+                    lhs,
+                    rhs,
+                } if **rhs == Expr::Const(32) => word(lhs),
+                _ => None,
+            };
+            word(lhs).into_iter().chain(high).collect()
+        }
+        Expr::Load { addr, width, .. } => vec![(addr, *width)],
+        _ => Vec::new(),
     }
 }
 

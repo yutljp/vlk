@@ -108,6 +108,8 @@ struct State {
     registers: FxHashMap<u16, u64>,
     /// The bytes written; any other holds what `chosen` gives its address.
     memory: FxHashMap<u64, u8>,
+    /// The constant data, which no store changes.
+    constants: std::rc::Rc<BTreeMap<u64, u8>>,
     big_endian: bool,
 }
 
@@ -126,15 +128,20 @@ impl State {
     fn load(&self, address: u64, width: u8) -> u64 {
         (0..u64::from(width)).fold(0, |value, byte| {
             let at = address.wrapping_add(byte);
-            let held = self.memory.get(&at).copied().unwrap_or_else(|| {
-                let value = chosen(&[self.seed, 2, at]) as u8;
-                // A small value in each aligned eight bytes.
-                match (self.seed & 2 == 2, at % 8) {
-                    (false, _) => value,
-                    (true, 0) => value % 64,
-                    (true, _) => 0,
-                }
-            });
+            let held = self
+                .constants
+                .get(&at)
+                .or_else(|| self.memory.get(&at))
+                .copied()
+                .unwrap_or_else(|| {
+                    let value = chosen(&[self.seed, 2, at]) as u8;
+                    // A small value in each aligned eight bytes.
+                    match (self.seed & 2 == 2, at % 8) {
+                        (false, _) => value,
+                        (true, 0) => value % 64,
+                        (true, _) => 0,
+                    }
+                });
             value | (u64::from(held) << (8 * self.place(byte, width)))
         })
     }
@@ -142,8 +149,10 @@ impl State {
     fn store(&mut self, address: u64, value: u64, width: u8) {
         for byte in 0..u64::from(width) {
             let place = self.place(byte, width);
-            self.memory
-                .insert(address.wrapping_add(byte), (value >> (8 * place)) as u8);
+            let at = address.wrapping_add(byte);
+            if !self.constants.contains_key(&at) {
+                self.memory.insert(at, (value >> (8 * place)) as u8);
+            }
         }
     }
 
@@ -286,6 +295,7 @@ fn starting(application: &Application, seed: u64) -> Option<State> {
         seed,
         registers: FxHashMap::default(),
         memory: FxHashMap::default(),
+        constants: std::rc::Rc::new(application.constant_reads.clone()),
         big_endian: application.big_endian,
     };
     for &register in &application.narrow_registers {

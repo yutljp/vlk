@@ -387,6 +387,17 @@ pub(crate) fn within_constant_data(address: &str) -> Option<String> {
     })
 }
 
+/// The constant byte at `address`, which memory always holds.
+#[cfg(feature = "validate")]
+fn constant_byte(address: u64) -> Option<u8> {
+    CONSTANT_READS.with_borrow(|reads| reads.get(&address).copied())
+}
+
+#[cfg(not(feature = "validate"))]
+fn constant_byte(_: u64) -> Option<u8> {
+    None
+}
+
 /// That the memory `memory` holds the constant bytes, as a conjunction; none
 /// when there are none.
 #[cfg(feature = "validate")]
@@ -435,16 +446,23 @@ pub(crate) fn memory_value_resolved(
             u32::from(*width),
         ),
         Expr::Load {
-            addr,
+            addr: addr_expr,
             width,
             signed: is_signed,
         } => {
-            let addr = memory_value_resolved(addr, registers, memory, big_endian, resolved);
+            let addr = memory_value_resolved(addr_expr, registers, memory, big_endian, resolved);
             defined.push(addr.defined);
             let mut loaded = constant(0);
             for byte in 0..*width {
                 let address = binary("bvadd", &addr.term, &constant(u64::from(byte)));
-                let byte_value = format!("((_ zero_extend 56) (select {memory} {address}))");
+                let held = match addr_expr.as_ref() {
+                    Expr::Const(at) => constant_byte(at.wrapping_add(u64::from(byte))),
+                    _ => None,
+                };
+                let byte_value = match held {
+                    Some(value) => constant(u64::from(value)),
+                    None => format!("((_ zero_extend 56) (select {memory} {address}))"),
+                };
                 let place = if big_endian { *width - 1 - byte } else { byte };
                 loaded = binary(
                     "bvor",

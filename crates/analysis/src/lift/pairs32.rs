@@ -225,14 +225,7 @@ pub(super) fn call(program: &Program, target: Option<u64>, stmt: &mut Stmt) -> b
     else {
         return false;
     };
-    if !matches!(
-        *convention,
-        vlk_types::types::Convention::Cdecl
-            | vlk_types::types::Convention::Aapcs32
-            | vlk_types::types::Convention::O32
-            | vlk_types::types::Convention::Ilp32
-            | vlk_types::types::Convention::PowerPc
-    ) {
+    if !convention.splits_wide_arguments() {
         return false;
     }
     let mut values = Vec::new();

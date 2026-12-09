@@ -78,6 +78,40 @@ fn a_value_that_loads_its_own_slot_is_not_forwarded() {
 }
 
 #[test]
+fn a_store_through_a_pointer_that_may_overwrite_the_pointer_is_not_forwarded() {
+    // *p = v + 3; return *p; with p kept in a slot the store may overwrite.
+    let through = Expr::Load {
+        addr: Box::new(load(24, 4)),
+        width: 4,
+        signed: false,
+    };
+    let mut ir = FunctionIr::single_block(
+        Isa::PowerPc,
+        vec![
+            store(24, Expr::reg(0, 32), 4),
+            Stmt::Store {
+                addr: load(24, 4),
+                value: Expr::bin(BinOp::Add, Expr::reg(1, 32), Expr::Const(3)),
+                width: 4,
+                at: None,
+            },
+            Stmt::Ret {
+                value: through.clone(),
+                at: None,
+            },
+        ],
+    );
+
+    forward_stored_values(&mut ir);
+
+    assert!(
+        matches!(&ir.blocks[0].stmts[2], Stmt::Ret { value, .. } if *value == through),
+        "{}",
+        ir.render()
+    );
+}
+
+#[test]
 fn a_forwarded_byte_is_extended_like_the_load() {
     let byte = |signed| Expr::Load {
         addr: Box::new(slot(-1)),
@@ -482,4 +516,67 @@ fn deferred_call_memory_blocks_a_load_update_store_fusion() {
         fuse_load_op_store(&mut ir);
         assert_eq!(format!("{:?}", ir.blocks[0].stmts), original);
     }
+}
+
+#[test]
+fn a_slot_is_not_forwarded_past_a_call_that_may_write_it_as_a_stack_argument() {
+    // Four long long arguments take r3 to r10, so a fifth, one element of the
+    // arguments, travels in the caller's frame at sp+8, high word first.
+    let sp = vlk_arch::arch::stack_pointer(Isa::PowerPc);
+    let at = |offset: u64| Expr::bin(BinOp::Add, Expr::reg(sp, 64), Expr::Const(offset));
+    let word = |offset| Expr::Load {
+        addr: Box::new(at(offset)),
+        width: 4,
+        signed: false,
+    };
+    let pair = |high, low| crate::lift::pairs32::join(low, high);
+    let mut args: Vec<Expr> = (0..4)
+        .map(|pair_index| {
+            pair(
+                Expr::reg(2 * pair_index, 32),
+                Expr::reg(2 * pair_index + 1, 32),
+            )
+        })
+        .collect();
+    args.push(pair(word(8), word(12)));
+    let stored = |offset| Stmt::Store {
+        addr: at(offset),
+        value: Expr::reg(20, 32),
+        width: 4,
+        at: None,
+    };
+    let forwarded_past_call = |offset: u64, args: Vec<Expr>| {
+        let call = Stmt::Call {
+            kind: vlk_types::types::CallKind::Invoke,
+            target: Some(0x1000),
+            through: None,
+            convention: vlk_types::types::Convention::PowerPc,
+            args: Some(args),
+            floats_named: true,
+            abi: None,
+            clobbers: Some(Default::default()),
+            outputs: Vec::new(),
+            via: None,
+            at: None,
+        };
+        let mut ir = FunctionIr::single_block(
+            Isa::PowerPc,
+            vec![
+                stored(offset),
+                call,
+                Stmt::Ret {
+                    value: word(offset),
+                    at: None,
+                },
+            ],
+        );
+        forward_stored_values(&mut ir);
+        !matches!(ir.blocks[0].stmts.last(), Some(Stmt::Ret { value, .. }) if *value == word(offset))
+    };
+    // The callee owns its stack arguments and saves its return address at
+    // sp+4; the caller keeps what lies past them.
+    assert!(!forwarded_past_call(12, args.clone()));
+    assert!(!forwarded_past_call(4, Vec::new()));
+    assert!(forwarded_past_call(16, args));
+    assert!(forwarded_past_call(8, Vec::new()));
 }

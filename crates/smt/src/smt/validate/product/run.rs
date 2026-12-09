@@ -644,10 +644,10 @@ pub(super) fn run(
                         let register_arguments_unread = standard(*convention)
                             || (application.convention.go_registers()
                                 && *convention == application.convention);
-                        let written = if register_arguments_unread {
-                            args.len().saturating_sub(convention.arguments().len())
-                        } else if *convention == vlk_types::types::Convention::Ilp32 {
-                            args.len().saturating_sub(convention.arguments().len() / 2)
+                        let written = if register_arguments_unread
+                            || *convention == vlk_types::types::Convention::Ilp32
+                        {
+                            args.len().saturating_sub(convention.register_arguments())
                         } else {
                             args.len()
                         };

@@ -145,6 +145,29 @@ impl Convention {
         }
     }
 
+    /// Whether a 64-bit integer argument travels as two 32-bit words, in a pair of registers
+    /// or on the stack.
+    #[must_use]
+    pub fn splits_wide_arguments(self) -> bool {
+        matches!(
+            self,
+            Self::Cdecl | Self::Aapcs32 | Self::O32 | Self::Ilp32 | Self::PowerPc
+        )
+    }
+
+    /// How many leading arguments travel in registers whatever their types. A 64-bit argument
+    /// split in two takes a pair, which some conventions align by skipping a register after an
+    /// odd count, so the first `n` arguments take at most `2n` registers.
+    #[must_use]
+    pub fn register_arguments(self) -> usize {
+        let registers = self.arguments().len();
+        if self.splits_wide_arguments() {
+            registers / 2
+        } else {
+            registers
+        }
+    }
+
     #[must_use]
     pub fn go_assembly(self) -> bool {
         matches!(self, Self::GoAbi0 | Self::GoAbi0Arm64)

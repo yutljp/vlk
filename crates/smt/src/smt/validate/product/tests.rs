@@ -3134,6 +3134,74 @@ fn loads_read_the_constant_data_at_computed_addresses() {
 }
 
 #[test]
+fn concrete_runs_read_the_constant_data_the_solver_assumes() {
+    if !crate::smt::z3_available("product validation") {
+        return;
+    }
+    // A constant read before a loop, folded, and summed in it: the equation
+    // over the sum at the loop holds only with memory holding the data.
+    let looping = |first: Expr| {
+        vec![
+            block(
+                0,
+                vec![
+                    assign(1, first),
+                    store(Expr::Const(0x1020), r(4)),
+                    Stmt::Brif {
+                        at: None,
+                        cond: Cond::Eq,
+                        lhs: r(2),
+                        rhs: Expr::Const(0),
+                        target: 0x20,
+                    },
+                ],
+            ),
+            block(
+                0x10,
+                vec![
+                    assign(1, raw_bin(BinOp::Add, r(1), r(3))),
+                    assign(2, raw_bin(BinOp::Sub, r(2), Expr::Const(1))),
+                    Stmt::Brif {
+                        at: None,
+                        cond: Cond::Ne,
+                        lhs: r(2),
+                        rhs: Expr::Const(0),
+                        target: 0x10,
+                    },
+                ],
+            ),
+            block(0x20, vec![ret(r(1))]),
+        ]
+    };
+    let load = Expr::Load {
+        addr: Box::new(Expr::Const(0x1020)),
+        width: 2,
+        signed: false,
+    };
+    let data: BTreeMap<u64, u8> = [(0x1020, 0x12), (0x1021, 0x34)].into_iter().collect();
+    let with = |value, big_endian| {
+        let mut application = application(looping(load.clone()), looping(Expr::Const(value)));
+        application.constant_reads = data.clone();
+        application.big_endian = big_endian;
+        let candidates = vec![(r(1), r(1))];
+        let broken = samples::broken(&application, &candidates);
+        (
+            broken.iter().all(BTreeSet::is_empty),
+            check(&application, 50_000_000, 1_000_000_000),
+        )
+    };
+    let (kept, verdict) = with(0x3412, false);
+    assert!(kept);
+    assert_eq!(verdict, Verdict::Proved);
+    let (kept, verdict) = with(0x1234, true);
+    assert!(kept);
+    assert_eq!(verdict, Verdict::Proved);
+    let (kept, verdict) = with(0x1234, false);
+    assert!(!kept);
+    assert!(not_proved(&verdict));
+}
+
+#[test]
 fn statements_of_one_instruction_pair_up_when_a_dropped_copy_shifts_the_rest() {
     // The original computes a step in r66 and copies it to r67; the rewrite
     // keeps the step, its negation and the chosen value all in r58, and

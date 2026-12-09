@@ -305,6 +305,10 @@ The whole-function check assumes the following:
   plus a constant reads. This is not assumed when two edges bring the stack pointer to a block at
   different distances, when the function unwinds, or when it has 32-bit addresses and moves the
   stack pointer.
+- For a pass that replaces loads of constant addresses by what they read, memory holds the bytes
+  of the binary's constant data those loads read, on entry and after every call, and a store leaves
+  them as they are, so a load of a constant address among them reads them. The concrete runs that
+  rule out invariant candidates before the solver is asked read memory the same way.
 - The stack pointer starts aligned as the function's calling convention promises, or to 16 bytes
   at an x86-64 ELF executable's entry point. Go's conventions and the system-call conventions
   promise nothing.

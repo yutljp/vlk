@@ -3857,3 +3857,41 @@ fn equations_through_a_register_nothing_reads_relate_those_read() {
         Expr::Const(0xffff_ffff)
     ))));
 }
+
+#[test]
+fn a_frame_address_written_as_nested_offsets_is_followed_on_both_sides() {
+    // A slot written and *p, the slot or *p read back, with the stack pointer
+    // moved on the original side and the move folded into the addresses on the
+    // rewritten side.
+    let load = |addr: Expr| Expr::Load {
+        addr: Box::new(addr),
+        width: 8,
+        signed: false,
+    };
+    let nested = raw_bin(BinOp::Add, plus(4, -16), Expr::Const(8));
+    let checked = |slot_read: bool, stored: Expr| {
+        let read = |slot: Expr| if slot_read { load(slot) } else { load(r(2)) };
+        let before = vec![block(
+            0,
+            vec![
+                assign(4, plus(4, -16)),
+                store(plus(4, 8), r(1)),
+                store(r(2), r(3)),
+                ret(read(plus(4, 8))),
+            ],
+        )];
+        let after = vec![block(
+            0,
+            vec![
+                store(nested.clone(), stored),
+                store(r(2), r(3)),
+                ret(read(nested.clone())),
+            ],
+        )];
+        check(&followed(before, after), 50_000_000, 1_000_000_000)
+    };
+    for slot_read in [false, true] {
+        assert_eq!(checked(slot_read, r(1)), Verdict::Proved);
+        assert!(not_proved(&checked(slot_read, r(5))));
+    }
+}

@@ -131,21 +131,19 @@ pub fn memory_ordering_barrier(stmt: &Stmt) -> bool {
 pub type FrameBases = BTreeMap<u16, i64>;
 
 /// How far past the stack pointer's entry value `value` points, when it is a
-/// frame base plus or minus a constant.
+/// frame base plus or minus constants.
 pub fn frame_offset(value: &Expr, bases: &FrameBases) -> Option<i64> {
-    let (base, offset) = match value {
-        Expr::Bin {
-            op: BinOp::Sub,
-            lhs,
-            rhs,
-        } => match rhs.as_ref() {
-            Expr::Const(constant) => (lhs.as_ref(), (*constant as i64).wrapping_neg()),
-            _ => return None,
+    match value {
+        Expr::Reg { index, width: 64 } => bases.get(index).copied(),
+        Expr::Bin { op, lhs, rhs } => match (op, rhs.as_ref()) {
+            (BinOp::Add, Expr::Const(constant)) => {
+                Some(frame_offset(lhs, bases)?.wrapping_add(*constant as i64))
+            }
+            (BinOp::Sub, Expr::Const(constant)) => {
+                Some(frame_offset(lhs, bases)?.wrapping_sub(*constant as i64))
+            }
+            _ => None,
         },
-        _ => split_offset(value),
-    };
-    match base {
-        Expr::Reg { index, width: 64 } => bases.get(index).map(|at| at.wrapping_add(offset)),
         _ => None,
     }
 }

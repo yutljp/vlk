@@ -327,8 +327,10 @@ The whole-function check assumes the following:
   plus a constant reads. This is not assumed when two edges bring the stack pointer to a block at
   different distances, when the function unwinds, or when it has 32-bit addresses and moves the
   stack pointer.
-- The stack pointer, and a register the function sets to a frame base plus or minus a constant,
-  are the frame bases. Where the function has no unsupported statement, moves its stack pointer
+- The stack pointer, and a register the function sets to a frame base plus or minus constants,
+  are the frame bases; an address is at a known distance when it is a frame base plus or minus
+  constants, however a pass groups them, so both sides of a check place the same address alike.
+  Where the function has no unsupported statement, moves its stack pointer
   only by adding constants, and reaches every block with the stack pointer at one distance from
   its entry value, a frame base holds a known distance from the entry stack pointer on every run,
   whatever else the function does with frame addresses. Nothing outside the function holds a frame

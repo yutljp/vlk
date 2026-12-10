@@ -99,6 +99,12 @@ fn integer_instructions_match_arm_linux() {
         0x7fff_ffff,
         0x8000_0000,
         u32::MAX,
+        // 2^31, the single below it, -2^31, the single below that, and -0.5.
+        0x4f00_0000,
+        0x4eff_ffff,
+        0xcf00_0000,
+        0xcf00_0001,
+        0xbf00_0000,
     ];
     for mode in ["arm", "thumb"] {
         let entry_mode = if mode == "thumb" { ".thumb_func\n" } else { "" };
@@ -115,7 +121,7 @@ fn integer_instructions_match_arm_linux() {
             }
         }
         let size = inputs.len() * 4;
-        writeln!(source, "mov r0, #1\nldr r1, =results\nmovw r2, #{size}\nmov r7, #4\nsvc #0\nmov r0, #0\nmov r7, #1\nsvc #0\n.ltorg").unwrap();
+        writeln!(source, "mov r0, #1\nldr r1, =results\nldr r2, ={size}\nmov r7, #4\nsvc #0\nmov r0, #0\nmov r7, #1\nsvc #0\n.ltorg").unwrap();
         let indexed = instructions.iter().enumerate();
         for (index, instruction) in indexed {
             let instruction =

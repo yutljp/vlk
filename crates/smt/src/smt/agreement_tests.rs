@@ -166,7 +166,11 @@ fn operation(random: &mut Random) -> Operation {
             signed: random.below(2) == 0,
             bits: random.pick(&[32, 64]),
             from: precision,
-            saturating: random.below(2) == 0,
+            invalid: vlk_ir::ir::Unrepresentable {
+                nan: random.pick(&LIMITS),
+                below: random.pick(&LIMITS),
+                above: random.pick(&LIMITS),
+            },
             rounding,
         },
         20 => Operation::FloatConvert {
@@ -193,6 +197,12 @@ fn operation(random: &mut Random) -> Operation {
         _ => Operation::Lanes(random.pick(&LANES), lane),
     }
 }
+
+const LIMITS: [vlk_ir::ir::Limit; 3] = [
+    vlk_ir::ir::Limit::Zero,
+    vlk_ir::ir::Limit::Least,
+    vlk_ir::ir::Limit::Greatest,
+];
 
 fn expression(random: &mut Random, depth: u32) -> Expr {
     if depth == 0 || random.below(4) == 0 {

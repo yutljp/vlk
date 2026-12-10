@@ -478,7 +478,7 @@ pub fn apply(op: Operation, args: &[u64]) -> u64 {
             signed,
             bits,
             from,
-            saturating,
+            invalid,
             rounding,
         } => {
             let value = float(from, args[0]);
@@ -490,15 +490,11 @@ pub fn apply(op: Operation, args: &[u64]) -> u64 {
             };
             let truncated = round(value, rounding);
             let result = if value.is_nan() {
-                if saturating { 0 } else { 1u64 << (bits - 1) }
-            } else if truncated < low || truncated >= high {
-                match (saturating, truncated < low) {
-                    (false, _) => 1u64 << (bits - 1),
-                    (true, true) if signed => 1u64 << (bits - 1),
-                    (true, true) => 0,
-                    (true, false) if signed => mask(bits - 1),
-                    (true, false) => mask(bits),
-                }
+                invalid.nan.value(signed, bits)
+            } else if truncated < low {
+                invalid.below.value(signed, bits)
+            } else if truncated >= high {
+                invalid.above.value(signed, bits)
             } else if signed {
                 truncated as i64 as u64
             } else {

@@ -1,5 +1,6 @@
 use super::{
-    AesRound, BinOp, CallOutput, Expr, FunctionIr, LaneOp, Operation, Rounding, Stmt, reg_name,
+    AesRound, BinOp, CallOutput, Expr, FunctionIr, LaneOp, Limit, Operation, Rounding, Stmt,
+    Unrepresentable, reg_name,
 };
 use vlk_base::target::Isa;
 use vlk_types::types::Precision;
@@ -44,6 +45,35 @@ fn rounding_name(rounding: Rounding) -> &'static str {
     }
 }
 
+fn limit_name(limit: Limit) -> &'static str {
+    match limit {
+        Limit::Zero => "zero",
+        Limit::Least => "min",
+        Limit::Greatest => "max",
+    }
+}
+
+/// Nothing for the least value throughout, `.sat` for saturation with a NaN
+/// to zero, and the results spelled out otherwise.
+fn unrepresentable_name(invalid: Unrepresentable) -> String {
+    if invalid == Unrepresentable::constant(Limit::Least) {
+        String::new()
+    } else if invalid == Unrepresentable::saturating(Limit::Zero) {
+        ".sat".to_owned()
+    } else if invalid == Unrepresentable::saturating(invalid.nan) {
+        format!(".sat.nan_{}", limit_name(invalid.nan))
+    } else if invalid == Unrepresentable::constant(invalid.nan) {
+        format!(".invalid_{}", limit_name(invalid.nan))
+    } else {
+        format!(
+            ".nan_{}.below_{}.above_{}",
+            limit_name(invalid.nan),
+            limit_name(invalid.below),
+            limit_name(invalid.above)
+        )
+    }
+}
+
 pub fn operation_name(op: Operation) -> String {
     let precision_suffix = |precision: Precision| match precision {
         Precision::Single => "s",
@@ -73,14 +103,14 @@ pub fn operation_name(op: Operation) -> String {
             signed,
             bits,
             from,
-            saturating,
+            invalid,
             rounding,
         } => format!(
             "f.{}to{}{bits}{}{}",
             precision_suffix(from),
             if signed { "s" } else { "u" },
             rounding_name(rounding),
-            if saturating { ".sat" } else { "" }
+            unrepresentable_name(invalid)
         ),
         Operation::FloatRound(x, rounding) => {
             format!("fround{}.{}", rounding_name(rounding), precision_suffix(x))

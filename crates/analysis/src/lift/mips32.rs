@@ -97,24 +97,6 @@ enum Control {
     Unknown,
 }
 
-/// The least double, or single, whose conversion to a word is defined
-/// under `rounding`, as its bits, and whether that value itself is.
-fn lowest_word(p: Precision, rounding: vlk_ir::ir::Rounding) -> (u64, bool) {
-    use vlk_ir::ir::Rounding::{Down, NearestAway, NearestEven, TowardZero, Up};
-    let least = -2_147_483_648.0_f64;
-    match p {
-        // No single near this value has a fraction.
-        Precision::Single => (u64::from((least as f32).to_bits()), true),
-        Precision::Double => match rounding {
-            Down => (least.to_bits(), true),
-            // A tie goes to the even word, which is this one.
-            NearestEven => ((least - 0.5).to_bits(), true),
-            NearestAway => ((least - 0.5).to_bits(), false),
-            TowardZero | Up => ((least - 1.0).to_bits(), false),
-        },
-    }
-}
-
 fn sign_extend(value: Expr) -> Expr {
     if let Expr::Const(value) = value {
         return Expr::constant(value as u32 as i32 as i64 as u64);
@@ -131,16 +113,6 @@ fn offset_by(value: Expr, offset: i64) -> Expr {
         Expr::bin(BinOp::Sub, value, Expr::constant(offset.unsigned_abs()))
     } else {
         Expr::bin(BinOp::Add, value, Expr::constant(offset as u64))
-    }
-}
-
-/// The least float whose conversion to a doubleword is defined, as its
-/// bits: no single or double near it has a fraction.
-fn lowest_long(p: Precision) -> u64 {
-    let least = -9_223_372_036_854_775_808.0_f64;
-    match p {
-        Precision::Single => u64::from((least as f32).to_bits()),
-        Precision::Double => least.to_bits(),
     }
 }
 
@@ -1107,54 +1079,20 @@ impl<'a> Lifter<'a> {
                     // taken to hold its default.
                     (Rounding::Nearest | Rounding::Current, _) => vlk_ir::ir::Rounding::NearestEven,
                 };
-                let source = self.read_float(fs, from);
                 let converted = apply(
                     Operation::FloatToInt {
                         signed: true,
                         bits: if long { 64 } else { 32 },
                         from,
-                        saturating: true,
+                        invalid: vlk_ir::ir::Unrepresentable::constant(vlk_ir::ir::Limit::Greatest),
                         rounding,
                     },
-                    vec![source.clone()],
+                    vec![self.read_float(fs, from)],
                 );
-                // A NaN and a value below the least word give the highest
-                // word, as one above it does.
-                let (least, inclusive) = if long {
-                    (lowest_long(from), true)
+                let (value, p) = if long {
+                    (converted, Precision::Double)
                 } else {
-                    lowest_word(from, rounding)
-                };
-                let below = if inclusive {
-                    apply(
-                        Operation::FloatLess(from),
-                        vec![source.clone(), Expr::constant(least)],
-                    )
-                } else {
-                    apply(
-                        Operation::FloatLessEqual(from),
-                        vec![source.clone(), Expr::constant(least)],
-                    )
-                };
-                let invalid = Expr::bin(
-                    BinOp::Or,
-                    apply(
-                        Operation::FloatUnordered(from),
-                        vec![source.clone(), source],
-                    ),
-                    below,
-                );
-                let (highest, converted, p) = if long {
-                    (i64::MAX as u64, converted, Precision::Double)
-                } else {
-                    (0x7fff_ffff, low(converted), Precision::Single)
-                };
-                let value = Expr::Select {
-                    cond: Cond::Ne,
-                    lhs: Box::new(invalid),
-                    rhs: Box::new(Expr::constant(0)),
-                    then: Box::new(Expr::constant(highest)),
-                    els: Box::new(converted),
+                    (low(converted), Precision::Single)
                 };
                 self.write_float(fd, p, value);
             }

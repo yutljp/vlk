@@ -648,6 +648,80 @@ fn full_width_power_of_two_reciprocals_are_equivalent() {
     proofs.check();
 }
 
+/// Values at and beside the ends of the integer types, and the inputs no
+/// integer holds.
+const FLOAT_TO_INT_EDGES: [f64; 34] = [
+    0.0,
+    -0.0,
+    0.5,
+    -0.5,
+    -0.9,
+    1.5,
+    -1.5,
+    2.5,
+    -2.5,
+    127.5,
+    -128.5,
+    255.5,
+    32767.5,
+    -32768.5,
+    65535.5,
+    2_147_483_647.0,
+    2_147_483_647.5,
+    2_147_483_648.0,
+    -2_147_483_648.0,
+    -2_147_483_648.5,
+    -2_147_483_649.0,
+    4_294_967_295.0,
+    4_294_967_295.5,
+    4_294_967_296.0,
+    9_223_372_036_854_774_784.0,
+    9_223_372_036_854_775_808.0,
+    -9_223_372_036_854_775_808.0,
+    -9_223_372_036_854_777_856.0,
+    18_446_744_073_709_549_568.0,
+    18_446_744_073_709_551_616.0,
+    f64::INFINITY,
+    f64::NEG_INFINITY,
+    f64::NAN,
+    -f64::MAX,
+];
+
+/// Each rounding, width and sign with each result an instruction set gives
+/// outside the integer type.
+fn float_to_int_operations(from: vlk_types::types::Precision) -> Vec<Operation> {
+    use vlk_ir::ir::{Limit, Rounding, Unrepresentable};
+    let mut operations = Vec::new();
+    for invalid in [
+        Unrepresentable::saturating(Limit::Zero),
+        Unrepresentable::saturating(Limit::Greatest),
+        Unrepresentable::saturating(Limit::Least),
+        Unrepresentable::constant(Limit::Least),
+        Unrepresentable::constant(Limit::Greatest),
+    ] {
+        for rounding in [
+            Rounding::TowardZero,
+            Rounding::NearestEven,
+            Rounding::NearestAway,
+            Rounding::Down,
+            Rounding::Up,
+        ] {
+            for bits in [8, 16, 32, 64] {
+                for signed in [false, true] {
+                    operations.push(Operation::FloatToInt {
+                        signed,
+                        bits,
+                        from,
+                        invalid,
+                        rounding,
+                    });
+                }
+            }
+        }
+    }
+    operations
+}
+
 #[test]
 fn ieee_constant_folding_matches_the_solver() {
     use vlk_ir::ir::Rounding;
@@ -694,19 +768,6 @@ fn ieee_constant_folding_matches_the_solver() {
             Rounding::Up,
         ] {
             operations.push(Operation::FloatRound(precision, mode));
-            for width in [8, 16, 32, 64] {
-                for signed in [false, true] {
-                    for saturating in [false, true] {
-                        operations.push(Operation::FloatToInt {
-                            signed,
-                            bits: width,
-                            from: precision,
-                            saturating,
-                            rounding: mode,
-                        });
-                    }
-                }
-            }
         }
         for op in operations {
             for number in [
@@ -744,6 +805,25 @@ fn ieee_constant_folding_matches_the_solver() {
                     .unwrap_or_else(|| before.clone());
                 proofs.expression(
                     format!("IEEE fold/{precision:?}/{op:?}/{number}"),
+                    &before,
+                    &after,
+                    64,
+                );
+            }
+        }
+        let conversions = float_to_int_operations(precision);
+        for op in conversions {
+            for number in FLOAT_TO_INT_EDGES {
+                let value = encode(number);
+                let before = Expr::Apply {
+                    op,
+                    args: vec![Expr::Const(value)],
+                };
+                let after = Expr::Const(
+                    vlk_ir::ir::semantics::fold(op, &[value]).expect("float conversion folds"),
+                );
+                proofs.expression(
+                    format!("float to integer/{precision:?}/{op:?}/{number}"),
                     &before,
                     &after,
                     64,

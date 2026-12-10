@@ -156,7 +156,7 @@ pub(super) fn lift_float(lifter: &mut Lifter, instruction: &Instruction) -> Opti
                     signed: true,
                     bits,
                     from: precision,
-                    saturating: false,
+                    invalid: vlk_ir::ir::Unrepresentable::constant(vlk_ir::ir::Limit::Least),
                     rounding,
                 },
                 vec![value],

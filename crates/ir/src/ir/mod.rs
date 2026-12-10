@@ -126,6 +126,58 @@ impl Cond {
     }
 }
 
+/// Zero, or the least or greatest value of an integer type.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Limit {
+    Zero,
+    Least,
+    Greatest,
+}
+
+impl Limit {
+    /// The value in an integer of `bits`, with zeros above it.
+    #[must_use]
+    pub fn value(self, signed: bool, bits: u32) -> u64 {
+        match (self, signed) {
+            (Limit::Zero, _) | (Limit::Least, false) => 0,
+            (Limit::Least, true) => 1 << (bits - 1),
+            (Limit::Greatest, true) => semantics::mask(bits - 1),
+            (Limit::Greatest, false) => semantics::mask(bits),
+        }
+    }
+}
+
+/// What a float-to-integer conversion gives for a NaN, and for a rounded
+/// value below or above its integer type.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct Unrepresentable {
+    pub nan: Limit,
+    pub below: Limit,
+    pub above: Limit,
+}
+
+impl Unrepresentable {
+    /// The nearest end of the type, and `nan` for a NaN.
+    #[must_use]
+    pub const fn saturating(nan: Limit) -> Self {
+        Self {
+            nan,
+            below: Limit::Least,
+            above: Limit::Greatest,
+        }
+    }
+
+    /// The same value for every input outside the type.
+    #[must_use]
+    pub const fn constant(limit: Limit) -> Self {
+        Self {
+            nan: limit,
+            below: limit,
+            above: limit,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Rounding {
     TowardZero,
@@ -216,14 +268,13 @@ pub enum Operation {
         bits: u8,
         to: Precision,
     },
-    /// A float rounded to an integer of `bits`. Out of range, or for a NaN,
-    /// it saturates (NaN to zero) when `saturating` is set, as `AArch64` does,
-    /// and otherwise gives the lowest signed value, as x86 does.
+    /// A float rounded to an integer of `bits`; a NaN, or a rounded value
+    /// outside the integer type, gives what `invalid` names.
     FloatToInt {
         signed: bool,
         bits: u8,
         from: Precision,
-        saturating: bool,
+        invalid: Unrepresentable,
         rounding: Rounding,
     },
     /// A float rounded to an integral float.

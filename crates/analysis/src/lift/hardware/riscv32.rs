@@ -245,7 +245,7 @@ fn cases() -> Vec<String> {
     cases
 }
 
-const EDGES: [u32; 26] = [
+const EDGES: [u32; 32] = [
     0,
     1,
     2,
@@ -276,6 +276,14 @@ const EDGES: [u32; 26] = [
     0xc1e0_0000,
     0x7ff0_0000,
     0x7ff8_0000,
+    // About the ends of the integer types: -2^31, 2^32 and -0.5 as singles,
+    // the high words of 2^32 and -0.5 and of the double below 2^31.
+    0xcf00_0000,
+    0x4f80_0000,
+    0xbf00_0000,
+    0x41f0_0000,
+    0xbfe0_0000,
+    0x41df_ffff,
 ];
 
 #[test]

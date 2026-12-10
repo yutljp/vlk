@@ -139,11 +139,13 @@ e4419b68f8731a68165b776939511641ef12eaa0ef3d5b5ad67faee5d039b1c7  crates/render/
 91df8632bd092625f2b32265a7527db977a5aae17b26484ef9b25fc622cf8a09  crates/render/src/render/expr/condition.rs	fn compared(
 2333b727c88427490aa6f7e9af912446933486104dc62ddd5f958ba03360a726  crates/render/src/render/expr/condition.rs	pub(crate) fn condition(
 8ff487a64264bf0ce20c673a63e787dc912ca994daa50850e7264c2d77e4376f  crates/render/src/render/expr/condition.rs	pub(super) fn logic(
+52f4069a523fd5e88e031b648d6862a3f2a0fdccf08354a067dfb08776742262  crates/render/src/render/expr/conversion.rs	pub(super) fn representable(
 803ed51a1a829d5b1c491d3994e0f04943bd37e7a97f8768937a11d95b5a1a12  crates/render/src/render/expr/memory.rs	pub(super) fn byte_sum(
 f79c84da1458398db09e29d109e5097481617f60a1c01636d5e198b9d528db46  crates/render/src/render/expr/memory.rs	pub(super) fn load(
 9f248fb1ed75b0f579c24ab2ea326e9e91e19548437e39082446cac406327927  crates/render/src/render/expr/operation.rs	fn implicit_conversion(
 684ddef656914168032d3dd77cfd4346c26bbeda59af34a408f0a08dc8a43d89  crates/render/src/render/expr/operation.rs	fn zero_count(
 4fe1df81bbde5b57f92154faa951f289c1d71ad6c79c763da614217efbbf2c89  crates/render/src/render/expr/operation.rs	pub(super) fn unmasked_float(
+d0016540962ef6ae237617594f633c5f86607667b8e969465a14c93284a7c893  crates/render/src/render/float_conversions.rs	fn definition(name: &str, op: Operation)
 12cd2139a722a65807824c26c314f175a7d48ec1b34289b07a52c54ec682c190  crates/render/src/render/int.rs	fn without_casts(
 7ec18f2b0e972056a5ca88e102e8a63ebe759949b7adc5129fded7112a76beaa  crates/render/src/render/int.rs	pub(crate) fn assigned(
 194a209a48bef39faef97ae460e8181453c76302b4ebb07da31c57b748b80190  crates/render/src/render/int.rs	pub(crate) fn cast(

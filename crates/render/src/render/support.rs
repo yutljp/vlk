@@ -21,6 +21,16 @@ pub(super) fn definitions(code: &str) -> String {
         "sqrtf",
         "fabs",
         "fabsf",
+        "trunc",
+        "truncf",
+        "rint",
+        "rintf",
+        "round",
+        "roundf",
+        "floor",
+        "floorf",
+        "ceil",
+        "ceilf",
     ] {
         if names_in_code.contains(name) {
             definitions.push_str("#include <math.h>\n\n");

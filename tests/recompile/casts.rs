@@ -2151,7 +2151,7 @@ fn double_arithmetic_keeps_one_double_operand_and_integer_signedness() {
                 bits: 64,
                 from: Precision::Double,
                 rounding: vlk::ir::Rounding::TowardZero,
-                saturating: false,
+                invalid: vlk::ir::Unrepresentable::constant(vlk::ir::Limit::Least),
             },
             args: vec![Expr::Apply {
                 op: Operation::FloatDiv(Precision::Double),
@@ -2190,7 +2190,7 @@ fn double_arithmetic_keeps_one_double_operand_and_integer_signedness() {
             bits: 64,
             from: Precision::Double,
             rounding: vlk::ir::Rounding::TowardZero,
-            saturating: false,
+            invalid: vlk::ir::Unrepresentable::constant(vlk::ir::Limit::Least),
         },
         args: vec![Expr::Apply {
             op: Operation::FloatAdd(Precision::Double),
@@ -2530,4 +2530,155 @@ fn aligned_byte_offsets_use_typed_pointers_only_for_proven_multiples() {
         }
     }
     check_candidates("aligned-byte-offsets", candidates, Mode::Memory, &[]);
+}
+
+#[test]
+fn float_conversions_give_the_defined_result_for_every_input() {
+    use vlk::ir::{Limit, Rounding, Unrepresentable};
+    const EDGES: [f64; 30] = [
+        0.0,
+        -0.0,
+        0.5,
+        -0.5,
+        -0.9,
+        1.5,
+        -2.5,
+        127.5,
+        -128.5,
+        255.5,
+        2_147_483_647.0,
+        2_147_483_647.5,
+        2_147_483_648.0,
+        -2_147_483_648.0,
+        -2_147_483_648.5,
+        -2_147_483_649.0,
+        4_294_967_295.5,
+        4_294_967_296.0,
+        9_223_372_036_854_774_784.0,
+        9_223_372_036_854_775_808.0,
+        -9_223_372_036_854_775_808.0,
+        -9_223_372_036_854_777_856.0,
+        18_446_744_073_709_549_568.0,
+        18_446_744_073_709_551_616.0,
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+        f64::NAN,
+        -f64::NAN,
+        f64::MAX,
+        f64::MIN_POSITIVE,
+    ];
+    let forms = [
+        Unrepresentable::saturating(Limit::Zero),
+        Unrepresentable::saturating(Limit::Greatest),
+        Unrepresentable::saturating(Limit::Least),
+        Unrepresentable::constant(Limit::Least),
+        Unrepresentable::constant(Limit::Greatest),
+    ];
+    let mut conversions = Vec::new();
+    for from in [Precision::Single, Precision::Double] {
+        for signed in [false, true] {
+            for invalid in forms {
+                for bits in [8, 32, 64] {
+                    conversions.push((from, signed, bits, invalid, Rounding::TowardZero));
+                }
+            }
+            for rounding in [
+                Rounding::NearestEven,
+                Rounding::NearestAway,
+                Rounding::Down,
+                Rounding::Up,
+            ] {
+                conversions.push((from, signed, 32, forms[0], rounding));
+            }
+        }
+    }
+    let mut candidates = Vec::new();
+    for (index, (from, signed, bits, invalid, rounding)) in conversions.into_iter().enumerate() {
+        let width = from.bits();
+        let inputs = EDGES
+            .iter()
+            .map(|&value| match from {
+                Precision::Single => vec![u64::from((value as f32).to_bits())],
+                Precision::Double => vec![value.to_bits()],
+            })
+            .collect();
+        let value = Expr::Apply {
+            op: Operation::FloatToInt {
+                signed,
+                bits,
+                from,
+                invalid,
+                rounding,
+            },
+            args: vec![Expr::Load {
+                addr: Box::new(Expr::Const(REGION + 0x8000)),
+                width: width / 8,
+                signed: false,
+            }],
+        };
+        let candidate = printed_candidate(
+            synthetic_ir(
+                &format!("converted_{index}"),
+                vec![Param {
+                    index: 7,
+                    name: "bits".into(),
+                    ty: CType::int(width / 8, false),
+                }],
+                CType::int(bits / 8, signed),
+                vec![
+                    Stmt::Store {
+                        addr: Expr::Const(REGION + 0x8000),
+                        width: width / 8,
+                        value: Expr::reg(7, 64),
+                        at: None,
+                    },
+                    Stmt::Ret { value, at: None },
+                ],
+            ),
+            inputs,
+        );
+        assert!(candidate.code.contains("_from_"), "{}", candidate.code);
+        candidates.push(candidate);
+    }
+    // A value an integer of the type converted from always rounds into it.
+    let value = Expr::Apply {
+        op: Operation::FloatToInt {
+            signed: true,
+            bits: 32,
+            from: Precision::Double,
+            invalid: forms[0],
+            rounding: Rounding::TowardZero,
+        },
+        args: vec![Expr::Apply {
+            op: Operation::FloatMul(Precision::Double),
+            args: vec![
+                Expr::Apply {
+                    op: Operation::IntToFloat {
+                        signed: true,
+                        bits: 16,
+                        to: Precision::Double,
+                    },
+                    args: vec![Expr::reg(7, 16)],
+                },
+                Expr::Const(1.5f64.to_bits()),
+            ],
+        }],
+    };
+    let candidate = printed_candidate(
+        synthetic_ir(
+            "converted_in_range",
+            vec![Param {
+                index: 7,
+                name: "x".into(),
+                ty: CType::int(2, true),
+            }],
+            CType::int(4, true),
+            vec![Stmt::Ret { value, at: None }],
+        ),
+        [0, 1, 0x7fff, 0x8000, 0xffff].map(|x| vec![x]).to_vec(),
+    );
+    assert!(candidate.code.contains("(int32_t)("), "{}", candidate.code);
+    assert!(!candidate.code.contains("_from_"), "{}", candidate.code);
+    candidates.push(candidate);
+    check_candidates("float-conversions", candidates, Mode::Memory, &["-lm"]);
 }

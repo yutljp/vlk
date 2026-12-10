@@ -785,6 +785,10 @@ fn render_with(
             &super::prelude::section(super::vector_helpers::VALUE_DEFINITION),
         );
     }
+    out.insert_str(
+        0,
+        &super::prelude::section(&super::float_conversions::definitions(ir, &out)),
+    );
     out.insert_str(0, &super::support::definitions(&out));
     let rendered = Rendered {
         inline_functions: ctx.inline_functions.take(),

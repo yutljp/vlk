@@ -8,6 +8,7 @@ pub mod classes;
 mod com_calls;
 mod cost;
 mod expr;
+mod float_conversions;
 mod forwarding;
 mod frame_registers;
 pub(crate) mod function;

@@ -551,35 +551,18 @@ impl<'a> Lifter<'a> {
             }
             Op::FloatToInt { from, word, signed } => {
                 let from = precision(from);
-                let source = Self::read_float(rs1, from);
-                let bits = if word { 32 } else { 64 };
-                let converted = apply(
+                let value = apply(
                     Operation::FloatToInt {
                         signed,
-                        bits,
+                        bits: if word { 32 } else { 64 },
                         from,
-                        saturating: true,
+                        invalid: vlk_ir::ir::Unrepresentable::saturating(
+                            vlk_ir::ir::Limit::Greatest,
+                        ),
                         rounding: rounding(mode),
                     },
-                    vec![source.clone()],
+                    vec![Self::read_float(rs1, from)],
                 );
-                // A NaN converts to the highest value, not to zero.
-                let highest = match (word, signed) {
-                    (true, true) => 0x7fff_ffff,
-                    (true, false) => WORD,
-                    (false, true) => i64::MAX as u64,
-                    (false, false) => u64::MAX,
-                };
-                let value = Expr::Select {
-                    cond: Cond::Ne,
-                    lhs: Box::new(apply(
-                        Operation::FloatUnordered(from),
-                        vec![source.clone(), source],
-                    )),
-                    rhs: Box::new(Expr::constant(0)),
-                    then: Box::new(Expr::constant(highest)),
-                    els: Box::new(converted),
-                };
                 let value = if word && !self.narrow() {
                     sign_extend_word(value)
                 } else {

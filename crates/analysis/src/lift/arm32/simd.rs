@@ -829,7 +829,7 @@ fn unary(op: Unary, bits: u8, value: Expr, accumulator: Expr) -> Expr {
                     signed,
                     bits: 32,
                     from: Precision::Single,
-                    saturating: true,
+                    invalid: vlk_ir::ir::Unrepresentable::saturating(vlk_ir::ir::Limit::Zero),
                     rounding: Rounding::TowardZero,
                 },
                 vec![value],

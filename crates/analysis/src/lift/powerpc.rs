@@ -1084,32 +1084,20 @@ impl<'a> Lifter<'a> {
                 double: false,
                 toward_zero,
             } => {
-                let source = Self::float(rb);
-                let converted = apply(
+                let value = apply(
                     Operation::FloatToInt {
                         signed: true,
                         bits: 32,
                         from: Precision::Double,
-                        saturating: true,
+                        invalid: vlk_ir::ir::Unrepresentable::saturating(vlk_ir::ir::Limit::Least),
                         rounding: if toward_zero {
                             vlk_ir::ir::Rounding::TowardZero
                         } else {
                             vlk_ir::ir::Rounding::NearestEven
                         },
                     },
-                    vec![source.clone()],
+                    vec![Self::float(rb)],
                 );
-                // A NaN converts to the least word.
-                let value = Expr::Select {
-                    cond: Cond::Ne,
-                    lhs: Box::new(apply(
-                        Operation::FloatUnordered(Precision::Double),
-                        vec![source.clone(), source],
-                    )),
-                    rhs: Box::new(Expr::constant(0)),
-                    then: Box::new(Expr::constant(SIGN)),
-                    els: Box::new(low(converted)),
-                };
                 self.write_float(rt, value);
             }
             Op::FloatCompare { .. } => {

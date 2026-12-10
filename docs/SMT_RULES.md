@@ -120,9 +120,11 @@ page faults, volatile accesses, lifetimes or C pointer provenance. The rule chec
 control-flow graphs or ABI object transformations.
 
 Single- and double-precision constant folding uses SMT floating-point operations with
-round-to-nearest-even arithmetic and explicit rounding modes for conversions. Integer conversions
-include invalid and saturating results, and comparison flags are checked for arbitrary bit
-patterns, including NaNs. Floating-point exception flags, dynamic rounding modes and
+round-to-nearest-even arithmetic and explicit rounding modes for conversions. A conversion to an
+integer names its result for a NaN and for a rounded value below or above the integer type, each
+zero or one end of the type; the folds are checked for each combination an instruction set uses at
+and beside the ends of 8-, 16-, 32- and 64-bit types, and comparison flags are checked for
+arbitrary bit patterns, including NaNs. Floating-point exception flags, dynamic rounding modes and
 processor-specific NaN payloads are not modeled, so folds that would produce a NaN are not
 performed.
 

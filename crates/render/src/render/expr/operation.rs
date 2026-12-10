@@ -164,6 +164,40 @@ fn rounding_function(rounding: Rounding) -> &'static str {
     }
 }
 
+/// A cast where the input is known to round into the integer type, and
+/// otherwise a call of the helper defining every other input's result.
+fn float_to_int(op: Operation, value: &Expr, ctx: &Ctx<'_>) -> (String, u8) {
+    let Operation::FloatToInt {
+        signed,
+        bits,
+        from,
+        rounding,
+        ..
+    } = op
+    else {
+        unreachable!("a float-to-integer conversion");
+    };
+    if !super::conversion::representable(value, op, ctx) {
+        let name = crate::render::float_conversions::name(op).expect("a conversion helper");
+        return (
+            format!("{name}({})", float_operand(value, from, ctx, 1, false)),
+            13,
+        );
+    }
+    let ty = type_of(bits / 8, signed);
+    let text = if rounding == Rounding::TowardZero {
+        format!("({ty}){}", float_operand(value, from, ctx, 12, false))
+    } else {
+        format!(
+            "({ty}){}{}({})",
+            rounding_function(rounding),
+            if from == Precision::Single { "f" } else { "" },
+            float_operand(value, from, ctx, 1, false)
+        )
+    };
+    (text, 12)
+}
+
 fn zero_count(name: &str, bits: u8, value: &Expr, ctx: &Ctx<'_>) -> String {
     let width = u32::from(bits);
     let value = integral(value, ctx, width);
@@ -250,30 +284,7 @@ pub(super) fn render_operation(op: Operation, args: &[Expr], ctx: &Ctx<'_>) -> S
                 )
             }
         }
-        Operation::FloatToInt {
-            signed,
-            bits,
-            from,
-            rounding: Rounding::TowardZero,
-            ..
-        } => format!(
-            "({}){}",
-            type_of(bits / 8, signed),
-            float_operand(&args[0], from, ctx, 12, false)
-        ),
-        Operation::FloatToInt {
-            signed,
-            bits,
-            from,
-            rounding,
-            ..
-        } => format!(
-            "({}){}{}({})",
-            type_of(bits / 8, signed),
-            rounding_function(rounding),
-            suffix(from),
-            float_operand(&args[0], from, ctx, 1, false)
-        ),
+        Operation::FloatToInt { .. } => float_to_int(op, &args[0], ctx).0,
         Operation::FloatRound(p, rounding) => call(
             &format!("{}{}", rounding_function(rounding), suffix(p)),
             Some(p),
@@ -453,16 +464,19 @@ pub(super) fn operation(op: Operation, args: &[Expr], expr: &Expr, ctx: &Ctx<'_>
         ),
         // The IR holds a narrower result with zeros above it, where C
         // extends a signed one with its sign.
-        Operation::FloatToInt { signed, bits, .. } => Printed::new(
-            render_operation(op, args, ctx),
-            Int::promoted(u32::from(bits), signed),
-            if signed && bits < 64 {
-                u32::from(bits)
-            } else {
-                ALL
-            },
-            precedence(expr),
-        ),
+        Operation::FloatToInt { signed, bits, .. } => {
+            let (text, precedence) = float_to_int(op, &args[0], ctx);
+            Printed::new(
+                text,
+                Int::promoted(u32::from(bits), signed),
+                if signed && bits < 64 {
+                    u32::from(bits)
+                } else {
+                    ALL
+                },
+                precedence,
+            )
+        }
         Operation::WideDivide { signed, bits, .. } => Printed::new(
             render_operation(op, args, ctx),
             Int::promoted(u32::from(bits), signed),

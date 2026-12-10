@@ -52,10 +52,11 @@ fn value(seed: u64, key: u64) -> u64 {
 }
 
 /// Bits of a float that reach the edges of the arithmetic often: zeros,
-/// infinities, NaNs, subnormals, integers and ordinary values, as a double
-/// or as a single in the low half.
+/// infinities, NaNs, subnormals, integers, the ends of the integer types
+/// and the values beside them, and ordinary values, as a double or as a
+/// single in the low half.
 fn float_bits(seed: u64, key: u64) -> u64 {
-    const DOUBLES: [u64; 10] = [
+    const DOUBLES: [u64; 22] = [
         0,
         1 << 63,
         0x3ff0_0000_0000_0000,
@@ -66,8 +67,20 @@ fn float_bits(seed: u64, key: u64) -> u64 {
         0x0000_0000_0000_0001,
         0x4340_0000_0000_0000,
         0x41e0_0000_0000_0000,
+        0xbfe0_0000_0000_0000,
+        0x41df_ffff_ffc0_0000,
+        0x41df_ffff_ffe0_0000,
+        0xc1e0_0000_0000_0000,
+        0xc1e0_0000_0010_0000,
+        0xc1e0_0000_0020_0000,
+        0x41ef_ffff_ffff_ffff,
+        0x41f0_0000_0000_0000,
+        0x43df_ffff_ffff_ffff,
+        0x43e0_0000_0000_0000,
+        0xc3e0_0000_0000_0000,
+        0x43f0_0000_0000_0000,
     ];
-    const SINGLES: [u32; 9] = [
+    const SINGLES: [u32; 16] = [
         0,
         0x8000_0000,
         0x3f80_0000,
@@ -77,6 +90,13 @@ fn float_bits(seed: u64, key: u64) -> u64 {
         0x7fc0_0000,
         1,
         0x4f00_0000,
+        0xbf00_0000,
+        0x4eff_ffff,
+        0xcf00_0000,
+        0x4f80_0000,
+        0x5f00_0000,
+        0xdf00_0000,
+        0x5f80_0000,
     ];
     let pick = hash(seed, key);
     let random = hash(seed, key ^ 0xf1);

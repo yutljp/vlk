@@ -729,7 +729,7 @@ pub(super) fn lift_packed(lifter: &mut Lifter, ins: &Instruction) -> Option<()> 
                         signed: true,
                         bits: 32,
                         from: Precision::Double,
-                        saturating: false,
+                        invalid: vlk_ir::ir::Unrepresentable::constant(vlk_ir::ir::Limit::Least),
                         rounding: if mnemonic == Cvttpd2dq {
                             Rounding::TowardZero
                         } else {
@@ -769,7 +769,7 @@ pub(super) fn lift_packed(lifter: &mut Lifter, ins: &Instruction) -> Option<()> 
                         signed: true,
                         bits: 32,
                         from: Precision::Single,
-                        saturating: false,
+                        invalid: vlk_ir::ir::Unrepresentable::constant(vlk_ir::ir::Limit::Least),
                         rounding: if mnemonic == Cvttps2dq {
                             Rounding::TowardZero
                         } else {

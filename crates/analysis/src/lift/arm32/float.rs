@@ -518,7 +518,6 @@ impl Instruction {
                     vec![m.read()],
                 ),
             ),
-            // Out of range the result saturates, and a NaN gives zero.
             Self::ToInteger {
                 d,
                 m,
@@ -531,7 +530,7 @@ impl Instruction {
                         signed,
                         bits: 32,
                         from: m.precision,
-                        saturating: true,
+                        invalid: vlk_ir::ir::Unrepresentable::saturating(vlk_ir::ir::Limit::Zero),
                         rounding,
                     },
                     vec![m.read()],

@@ -587,7 +587,7 @@ fn cse_does_not_detach_floating_or_opaque_apply_from_an_arm() {
                 signed: true,
                 bits: 64,
                 from: Precision::Double,
-                saturating: false,
+                invalid: vlk_ir::ir::Unrepresentable::constant(vlk_ir::ir::Limit::Least),
                 rounding: Rounding::TowardZero,
             },
             vec![Expr::reg(6, 64)],

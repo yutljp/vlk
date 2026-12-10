@@ -135,7 +135,7 @@ pub(super) fn operation(op: Operation, args: &[Value]) -> Option<String> {
         Operation::FloatToInt {
             signed,
             bits: width,
-            saturating,
+            invalid,
             rounding: mode,
             ..
         } => {
@@ -148,21 +148,7 @@ pub(super) fn operation(op: Operation, args: &[Value]) -> Option<String> {
             } else {
                 format!("((_ to_fp {exponent} {significand}) RNE 0.0)")
             };
-            let minimum = if signed { 1u64 << (width - 1) } else { 0 };
-            let maximum = vlk_ir::ir::semantics::mask(u32::from(width) - u32::from(signed));
-            let indefinite = 1u64 << (width - 1);
-            let invalid =
-                format!("(or (fp.isNaN {a}) (fp.lt {rounded} {lower}) (fp.geq {rounded} {upper}))");
-            let fallback = if saturating {
-                format!(
-                    "(ite (fp.isNaN {a}) {} (ite (fp.lt {rounded} {lower}) {} {}))",
-                    constant(0),
-                    constant(minimum),
-                    constant(maximum)
-                )
-            } else {
-                constant(indefinite)
-            };
+            let limit = |limit: vlk_ir::ir::Limit| constant(limit.value(signed, u32::from(width)));
             let operator = if signed { "fp.to_sbv" } else { "fp.to_ubv" };
             let converted = format!("((_ {operator} {width}) RTZ {rounded})");
             let converted = if width < 64 {
@@ -170,7 +156,12 @@ pub(super) fn operation(op: Operation, args: &[Value]) -> Option<String> {
             } else {
                 converted
             };
-            return Some(format!("(ite {invalid} {fallback} {converted})"));
+            return Some(format!(
+                "(ite (fp.isNaN {a}) {} (ite (fp.lt {rounded} {lower}) {} (ite (fp.geq {rounded} {upper}) {} {converted})))",
+                limit(invalid.nan),
+                limit(invalid.below),
+                limit(invalid.above)
+            ));
         }
         _ => unreachable!("precision was selected for a modeled operation"),
     };

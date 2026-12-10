@@ -336,7 +336,7 @@ fn a_float_mask_view_rejects_changed_bits_and_precision() {
                 bits: 32,
                 from: Precision::Single,
                 rounding: vlk_ir::ir::Rounding::TowardZero,
-                saturating: false,
+                invalid: vlk_ir::ir::Unrepresentable::constant(vlk_ir::ir::Limit::Least),
             },
             vec![Expr::reg(7, 64)],
         ),

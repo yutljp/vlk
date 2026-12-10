@@ -195,6 +195,10 @@ observe the difference; atomic operations keep their ordering.
   proven.
 - **Calls**: callee prototypes come from debug information or a built-in table of common library
   functions; variadic functions use `va_start` / `va_arg`.
+- **Float conversions**: a float converts to an integer with a cast where the bounds of its value
+  show that it is never a NaN and always rounds into the integer type. Otherwise a helper gives the
+  result the instruction defines for a NaN and for values outside the type, since the cast is
+  undefined there ([crates/render/src/render/float_conversions.rs](../crates/render/src/render/float_conversions.rs)).
 - **Output**: helper definitions and declarations the code needs are printed once, at the top of
   the file, so the output compiles on its own.
 

@@ -8,6 +8,16 @@
 #include <math.h>
 #include <stdbool.h>
 #include <stdint.h>
+
+#ifndef VLK_int32_from_double_sat_nan_min
+#define VLK_int32_from_double_sat_nan_min
+static inline int32_t int32_from_double_sat_nan_min(double x) {
+    if (x != x) return INT32_MIN;
+    if (x < -0x1.00000001fffffp31) return INT32_MIN;
+    if (x > 0x1.fffffffffffffp30) return INT32_MAX;
+    return (int32_t)x;
+}
+#endif
 /* end vlk prelude */
 
 == 0x10010188 average
@@ -107,7 +117,7 @@ fn lerp @ 0x10010280 (size 56)
 int truncate_to_int(double x) {
     int64_t local_0; /* [sp-18] */
 
-    local_0 = (isunordered(x, x) ? 0x80000000 : (uint32_t)(int32_t)x);
+    local_0 = (uint32_t)int32_from_double_sat_nan_min(x);
     return *(uint32_t *)((uint8_t *)&local_0 + 0x4);
 }
 -- signature
@@ -117,7 +127,7 @@ int (double x)
 -- ir
 fn truncate_to_int @ 0x100102b8 (size 44)
   blk0 @ 0x100102b8:
-    store64(select ne funord.d(f1, f1), #0x0 ? #0x80000000, f.dtos32.sat(f1), (sp + #0xffffffffffffffe8))
+    store64(f.dtos32.sat.nan_min(f1), (sp + #0xffffffffffffffe8))
     ret load32((sp + #0xffffffffffffffec))
 -- card
 {"addr":"0x100102b8","approxTokens":162,"blocks":1,"hardReasons":[],"name":"truncate_to_int","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":44,"unsupported":0}

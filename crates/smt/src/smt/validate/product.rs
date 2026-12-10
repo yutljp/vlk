@@ -581,6 +581,12 @@ impl Product {
             reply
         };
 
+        // Each source block's run, with the registers its invariants make equal read as
+        // one symbol on both sides: a value both sides compute alike is then one term,
+        // and an equation of it holds without asking.
+        let mut sharing: Vec<Option<(BTreeSet<u16>, Run)>> = std::iter::repeat_with(|| None)
+            .take(self.runs.len())
+            .collect();
         // Edges a sample left every candidate standing on, which are not
         // sampled again.
         let mut barren: FxHashSet<(Option<usize>, usize)> = FxHashSet::default();
@@ -603,7 +609,15 @@ impl Product {
                         0,
                     ),
                     Some(source) => {
-                        let run = &self.runs[source];
+                        let shared = self.shared(&invariants[source]);
+                        if sharing[source]
+                            .as_ref()
+                            .is_none_or(|(current, _)| *current != shared)
+                        {
+                            let run = self.run(application, source, &shared);
+                            sharing[source] = Some((shared, run));
+                        }
+                        let (_, run) = sharing[source].as_ref().expect("built above");
                         let edge = &run.edges[edge];
                         (
                             &run.script,
@@ -618,15 +632,22 @@ impl Product {
                         )
                     }
                 };
+                let open = |invariant: &BTreeSet<usize>| -> BTreeSet<usize> {
+                    invariant
+                        .iter()
+                        .copied()
+                        .filter(|&candidate| holds[candidate] != "true")
+                        .collect()
+                };
                 // Most candidates in a large group fail in states cheap to find by guessing,
                 // while z3 can take seconds to find one: a few such states take them out first.
-                if invariants[target].len() >= SAMPLED && !barren.contains(&(source, edge)) {
+                if open(&invariants[target]).len() >= SAMPLED && !barren.contains(&(source, edge)) {
                     let (query, _) = script.query(&format!(
                         "(and {assumed} {path} (or true {}))",
-                        conjunction(&invariants[target], holds)
+                        conjunction(&open(&invariants[target]), holds)
                     ));
                     for seed in 0..SAMPLES {
-                        let group: Vec<usize> = invariants[target].iter().copied().collect();
+                        let group: Vec<usize> = open(&invariants[target]).into_iter().collect();
                         let names: Vec<&str> = group
                             .iter()
                             .map(|&candidate| holds[candidate].as_str())
@@ -656,8 +677,9 @@ impl Product {
                 }
                 // Candidates the solver leaves undecided together are asked
                 // about in halves, so only those undecided alone are dropped.
-                let mut whole = invariants[target].len();
-                let mut groups: Vec<BTreeSet<usize>> = vec![invariants[target].clone()];
+                let first = open(&invariants[target]);
+                let mut whole = first.len();
+                let mut groups: Vec<BTreeSet<usize>> = vec![first];
                 while let Some(group) = groups.pop() {
                     if group.is_empty() {
                         continue;
@@ -737,37 +759,8 @@ impl Product {
             if !self.reached[index] {
                 continue;
             }
-            let mut shared: BTreeSet<u16> = invariant
-                .iter()
-                .filter_map(|&candidate| match &self.candidates[candidate] {
-                    (
-                        Expr::Reg {
-                            index: a,
-                            width: 64,
-                        },
-                        Expr::Reg {
-                            index: b,
-                            width: 64,
-                        },
-                    ) if a == b => Some(*a),
-                    _ => None,
-                })
-                .collect();
-            shared.extend(
-                self.registers
-                    .iter()
-                    .filter(|&&register| poison::is(register)),
-            );
-            let mut run = run(
-                application,
-                index,
-                &self.blocks,
-                &self.candidates,
-                &self.registers,
-                &Rc::new(shared.clone()),
-                &self.left[index],
-            )
-            .expect("a block that ran once runs again");
+            let shared = self.shared(invariant);
+            let mut run = self.run(application, index, &shared);
             let mut assumed = format!(
                 "(and {} {})",
                 conjunction(invariant, &run.assumed),
@@ -813,6 +806,48 @@ impl Product {
             checked,
             undecided: left,
         }
+    }
+}
+
+impl Product {
+    /// The registers `invariant` makes equal on the two sides, with the
+    /// undefined-bit masks, which both sides read as one.
+    fn shared(&self, invariant: &BTreeSet<usize>) -> BTreeSet<u16> {
+        invariant
+            .iter()
+            .filter_map(|&candidate| match &self.candidates[candidate] {
+                (
+                    Expr::Reg {
+                        index: a,
+                        width: 64,
+                    },
+                    Expr::Reg {
+                        index: b,
+                        width: 64,
+                    },
+                ) if a == b => Some(*a),
+                _ => None,
+            })
+            .chain(
+                self.registers
+                    .iter()
+                    .copied()
+                    .filter(|&register| poison::is(register)),
+            )
+            .collect()
+    }
+
+    fn run(&self, application: &Application, index: usize, shared: &BTreeSet<u16>) -> Run {
+        run(
+            application,
+            index,
+            &self.blocks,
+            &self.candidates,
+            &self.registers,
+            &Rc::new(shared.clone()),
+            &self.left[index],
+        )
+        .expect("a block that ran once runs again")
     }
 }
 

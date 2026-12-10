@@ -147,6 +147,9 @@ pub(super) fn instantiate(
 ) -> String {
     let old = before.read(script, old);
     let new = after.read(script, new);
+    if old.term == new.term {
+        return "true".to_owned();
+    }
     script.define("Bool", format!("(= {} {})", old.term, new.term))
 }
 

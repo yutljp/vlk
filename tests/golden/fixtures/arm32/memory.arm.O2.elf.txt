@@ -1,4 +1,4 @@
-# arm32/memory.arm.O2.elf: elf arm32 no entry, 8 functions, 0 lift failures, 1 unsupported, 0 gotos
+# arm32/memory.arm.O2.elf: elf arm32 no entry, 8 functions, 0 lift failures, 0 unsupported, 0 gotos
 0x2013c 112 copy_bytes symtab,dwarf
 0x201ac 12 fill_bytes symtab,dwarf
 0x201b8 4 string_length symtab,dwarf
@@ -11,6 +11,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+struct vlk_vector { union { uint64_t u64; int64_t s64; uint32_t u32; int32_t s32; uint16_t u16; int16_t s16; uint8_t u8; int8_t s8; float f32; double f64; } low, high; };
+
 extern int grid[]; /* address: 0x3022c */
 
 uint64_t grid_get();
@@ -21,31 +23,44 @@ uint64_t string_length();
 -- decompile
 /* vlk pseudo-C: copy_bytes @ 0x2013c */
 void copy_bytes(unsigned char *dst, unsigned char *src, uint32_t n) {
-    uintptr_t v7;
+    uintptr_t v3;
+    uintptr_t v4;
     uintptr_t v8;
+    uintptr_t v9;
 
     if (n != 0) {
+        int32_t v1 = 0;
         if (n >= 16) {
             uint32_t v2 = (uint32_t)(uintptr_t)src - (uint32_t)(uintptr_t)dst;
             if (v2 <= 0xffffffef || v2 == -16) {
-                int32_t v3 = n & 0xfffffff0;
-                int32_t v4 = (uint32_t)(uintptr_t)src;
-                int32_t v5 = (uint32_t)(uintptr_t)dst;
-                int32_t v6 = v3;
-                /* unsupported: undecodable ARM instruction at 0x20170: incomplete decoder */
-                __builtin_trap();
+                v3 = (uint32_t)(uintptr_t)src;
+                v4 = (uint32_t)(uintptr_t)dst;
+                v1 = n & 0xfffffff0;
+                uint32_t v5 = v1;
+                while (true) {
+                    struct vlk_vector vector = { .low.s64 = *(uint64_t *)((uint32_t)v3), .high.s64 = *(uint64_t *)((uint32_t)v3 + 8) };
+                    v3 = (uint32_t)v3 + 16;
+                    v5 -= 16;
+                    *(uint64_t *)((uint32_t)v4) = vector.low.s64;
+                    *(uint64_t *)((uint32_t)v4 + 8) = vector.high.s64;
+                    v4 = (uint32_t)v4 + 16;
+                    if (v5 == 0) break;
+                }
+                if (n == v1) {
+                    return;
+                }
             }
         }
-        v7 = (uint32_t)(uintptr_t)src;
-        v8 = (uint32_t)(uintptr_t)dst;
-        uint32_t v9 = n;
+        v8 = (uint32_t)(uintptr_t)src + v1;
+        v9 = (uint32_t)(uintptr_t)dst + v1;
+        uint32_t v10 = n - v1;
         while (true) {
-            uint8_t v10 = *(uint8_t *)((uint32_t)v7);
-            v7 = (uint32_t)v7 + 1;
-            --v9;
-            *(uint8_t *)((uint32_t)v8) = v10;
+            uint8_t v12 = *(uint8_t *)((uint32_t)v8);
             v8 = (uint32_t)v8 + 1;
-            if (v9 == 0) break;
+            --v10;
+            *(uint8_t *)((uint32_t)v9) = v12;
+            v9 = (uint32_t)v9 + 1;
+            if (v10 == 0) break;
         }
         return;
     }
@@ -71,30 +86,42 @@ fn copy_bytes @ 0x2013c (size 112)
   blk5 @ 0x2015d:
     br 0x20188
   blk6 @ 0x20160:
-    v3 = (r2 & #0xfffffff0)
-    v4 = r1
-    v5 = r0
-    v6 = v3
+    v3 = r1
+    v4 = r0
+    v1 = (r2 & #0xfffffff0)
+    v5 = v1
   blk7 @ 0x20170:
-    unsupported: undecodable ARM instruction at 0x20170: incomplete decoder
-    trap
-  blk8 @ 0x20188:
-    v7 = r1
-    v8 = r0
-    v9 = r2
-  blk9 @ 0x20194:
-    v10 = load8(v7)
-    v7 = ((v7 + #0x1) & #0xffffffff)
-    v9 = ((v9 - #0x1) & #0xffffffff)
-    store8(v10, v8)
-    v8 = ((v8 + #0x1) & #0xffffffff)
-    brif eq v9, #0x0 -> 0x201a4
-  blk10 @ 0x201a1:
+    v6 = load64(v3)
+    v7 = load64(((v3 + #0x8) & #0xffffffff))
+    v3 = ((v3 + #0x10) & #0xffffffff)
+    v5 = ((v5 - #0x10) & #0xffffffff)
+    store64(v6, v4)
+    store64(v7, ((v4 + #0x8) & #0xffffffff))
+    v4 = ((v4 + #0x10) & #0xffffffff)
+    brif eq v5, #0x0 -> 0x20180
+  blk8 @ 0x2017d:
+    br 0x20170
+  blk9 @ 0x20180:
+    brif ne r2, v1 -> 0x20188
+  blk10 @ 0x20185:
+    br 0x201a4
+  blk11 @ 0x20188:
+    v8 = (r1 + v1)
+    v9 = (r0 + v1)
+    v10 = (r2 - v1)
+  blk12 @ 0x20194:
+    v2 = load8(v8)
+    v8 = (v8 + #0x1)
+    v10 = (v10 - #0x1)
+    store8(v2, v9)
+    v9 = (v9 + #0x1)
+    brif eq v10, #0x0 -> 0x201a4
+  blk13 @ 0x201a1:
     br 0x20194
-  blk11 @ 0x201a4:
+  blk14 @ 0x201a4:
     ret #0x0
 -- card
-{"addr":"0x2013c","approxTokens":240,"blocks":12,"hardReasons":[],"name":"copy_bytes","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":112,"unsupported":1}
+{"addr":"0x2013c","approxTokens":240,"blocks":15,"hardReasons":[],"name":"copy_bytes","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":112,"unsupported":0}
 
 == 0x201ac fill_bytes
 -- decompile

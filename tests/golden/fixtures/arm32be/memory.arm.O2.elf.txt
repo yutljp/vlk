@@ -1,4 +1,4 @@
-# arm32be/memory.arm.O2.elf: elf arm32 no entry, 8 functions, 0 lift failures, 1 unsupported, 0 gotos
+# arm32be/memory.arm.O2.elf: elf arm32 no entry, 8 functions, 0 lift failures, 0 unsupported, 0 gotos
 0x2013c 112 copy_bytes symtab,dwarf
 0x201ac 12 fill_bytes symtab,dwarf
 0x201b8 4 string_length symtab,dwarf
@@ -21,31 +21,47 @@ uint64_t string_length();
 -- decompile
 /* vlk pseudo-C: copy_bytes @ 0x2013c */
 void copy_bytes(unsigned char *dst, unsigned char *src, uint32_t n) {
-    uintptr_t v7;
+    uintptr_t t1;
+    uintptr_t v3;
+    uintptr_t v4;
     uintptr_t v8;
+    uintptr_t v9;
 
     if (n != 0) {
+        int32_t v1 = 0;
         if (n >= 16) {
             uint32_t v2 = (uint32_t)(uintptr_t)src - (uint32_t)(uintptr_t)dst;
             if (v2 <= 0xffffffef || v2 == -16) {
-                int32_t v3 = n & 0xfffffff0;
-                int32_t v4 = (uint32_t)(uintptr_t)src;
-                int32_t v5 = (uint32_t)(uintptr_t)dst;
-                int32_t v6 = v3;
-                /* unsupported: undecodable ARM instruction at 0x20170: incomplete decoder */
-                __builtin_trap();
+                v3 = (uint32_t)(uintptr_t)src;
+                v4 = (uint32_t)(uintptr_t)dst;
+                v1 = n & 0xfffffff0;
+                uint32_t v5 = v1;
+                while (true) {
+                    uint64_t v6 = *(uint64_t *)(v3) << 56 | (*(uint64_t *)(v3) >> 8 & 0xff) << 48 | (*(uint64_t *)(v3) >> 16 & 0xff) << 40 | (*(uint64_t *)(v3) >> 24 & 0xff) << 32 | (*(uint64_t *)(v3) >> 32 & 0xff) << 24 | (*(uint64_t *)(v3) >> 40 & 0xff) << 16 | (*(uint64_t *)(v3) >> 48 & 0xff) << 8 | *(uint64_t *)(v3) >> 56;
+                    t1 = v3 + 8;
+                    uint64_t v7 = *(uint64_t *)(t1) << 56 | (*(uint64_t *)(t1) >> 8 & 0xff) << 48 | (*(uint64_t *)(t1) >> 16 & 0xff) << 40 | (*(uint64_t *)(t1) >> 24 & 0xff) << 32 | (*(uint64_t *)(t1) >> 32 & 0xff) << 24 | (*(uint64_t *)(t1) >> 40 & 0xff) << 16 | (*(uint64_t *)(t1) >> 48 & 0xff) << 8 | *(uint64_t *)(t1) >> 56;
+                    v3 += 16;
+                    v5 -= 16;
+                    *(uint64_t *)((uint32_t)v4) = v6 << 56 | (v6 >> 8 & 0xff) << 48 | (v6 >> 16 & 0xff) << 40 | (v6 >> 24 & 0xff) << 32 | (v6 >> 32 & 0xff) << 24 | (v6 >> 40 & 0xff) << 16 | (v6 >> 48 & 0xff) << 8 | v6 >> 56;
+                    *(uint64_t *)((uint32_t)v4 + 8) = v7 << 56 | (v7 >> 8 & 0xff) << 48 | (v7 >> 16 & 0xff) << 40 | (v7 >> 24 & 0xff) << 32 | (v7 >> 32 & 0xff) << 24 | (v7 >> 40 & 0xff) << 16 | (v7 >> 48 & 0xff) << 8 | v7 >> 56;
+                    v4 = (uint32_t)v4 + 16;
+                    if (v5 == 0) break;
+                }
+                if (n == v1) {
+                    return;
+                }
             }
         }
-        v7 = (uint32_t)(uintptr_t)src;
-        v8 = (uint32_t)(uintptr_t)dst;
-        uint32_t v9 = n;
+        v8 = (uint32_t)(uintptr_t)src + v1;
+        v9 = (uint32_t)(uintptr_t)dst + v1;
+        uint32_t v10 = n - v1;
         while (true) {
-            uint8_t v10 = *(uint8_t *)((uint32_t)v7);
-            v7 = (uint32_t)v7 + 1;
-            --v9;
-            *(uint8_t *)((uint32_t)v8) = v10;
+            uint8_t v12 = *(uint8_t *)((uint32_t)v8);
             v8 = (uint32_t)v8 + 1;
-            if (v9 == 0) break;
+            --v10;
+            *(uint8_t *)((uint32_t)v9) = v12;
+            v9 = (uint32_t)v9 + 1;
+            if (v10 == 0) break;
         }
         return;
     }
@@ -71,30 +87,43 @@ fn copy_bytes @ 0x2013c (size 112)
   blk5 @ 0x2015d:
     br 0x20188
   blk6 @ 0x20160:
-    v3 = (r2 & #0xfffffff0)
-    v4 = r1
-    v5 = r0
-    v6 = v3
+    v3 = r1
+    v4 = r0
+    v1 = (r2 & #0xfffffff0)
+    v5 = v1
   blk7 @ 0x20170:
-    unsupported: undecodable ARM instruction at 0x20170: incomplete decoder
-    trap
-  blk8 @ 0x20188:
-    v7 = r1
-    v8 = r0
-    v9 = r2
-  blk9 @ 0x20194:
-    v10 = load8(v7)
-    v7 = ((v7 + #0x1) & #0xffffffff)
-    v9 = ((v9 - #0x1) & #0xffffffff)
-    store8(v10, v8)
-    v8 = ((v8 + #0x1) & #0xffffffff)
-    brif eq v9, #0x0 -> 0x201a4
-  blk10 @ 0x201a1:
+    v6 = (((((((((load64(v3) & #0xff) << #0x38) | (((load64(v3) >> #0x8) & #0xff) << #0x30)) | (((load64(v3) >> #0x10) & #0xff) << #0x28)) | (((load64(v3) >> #0x18) & #0xff) << #0x20)) | (((load64(v3) >> #0x20) & #0xff) << #0x18)) | (((load64(v3) >> #0x28) & #0xff) << #0x10)) | (((load64(v3) >> #0x30) & #0xff) << #0x8)) | ((load64(v3) >> #0x38) & #0xff))
+    t1 = ((v3 + #0x8) & #0xffffffff)
+    v7 = (((((((((load64(t1) & #0xff) << #0x38) | (((load64(t1) >> #0x8) & #0xff) << #0x30)) | (((load64(t1) >> #0x10) & #0xff) << #0x28)) | (((load64(t1) >> #0x18) & #0xff) << #0x20)) | (((load64(t1) >> #0x20) & #0xff) << #0x18)) | (((load64(t1) >> #0x28) & #0xff) << #0x10)) | (((load64(t1) >> #0x30) & #0xff) << #0x8)) | ((load64(t1) >> #0x38) & #0xff))
+    v3 = ((v3 + #0x10) & #0xffffffff)
+    v5 = ((v5 - #0x10) & #0xffffffff)
+    store64((((((((((v6 & #0xff) << #0x38) | (((v6 >> #0x8) & #0xff) << #0x30)) | (((v6 >> #0x10) & #0xff) << #0x28)) | (((v6 >> #0x18) & #0xff) << #0x20)) | (((v6 >> #0x20) & #0xff) << #0x18)) | (((v6 >> #0x28) & #0xff) << #0x10)) | (((v6 >> #0x30) & #0xff) << #0x8)) | ((v6 >> #0x38) & #0xff)), v4)
+    store64((((((((((v7 & #0xff) << #0x38) | (((v7 >> #0x8) & #0xff) << #0x30)) | (((v7 >> #0x10) & #0xff) << #0x28)) | (((v7 >> #0x18) & #0xff) << #0x20)) | (((v7 >> #0x20) & #0xff) << #0x18)) | (((v7 >> #0x28) & #0xff) << #0x10)) | (((v7 >> #0x30) & #0xff) << #0x8)) | ((v7 >> #0x38) & #0xff)), ((v4 + #0x8) & #0xffffffff))
+    v4 = ((v4 + #0x10) & #0xffffffff)
+    brif eq v5, #0x0 -> 0x20180
+  blk8 @ 0x2017d:
+    br 0x20170
+  blk9 @ 0x20180:
+    brif ne r2, v1 -> 0x20188
+  blk10 @ 0x20185:
+    br 0x201a4
+  blk11 @ 0x20188:
+    v8 = (r1 + v1)
+    v9 = (r0 + v1)
+    v10 = (r2 - v1)
+  blk12 @ 0x20194:
+    v2 = load8(v8)
+    v8 = (v8 + #0x1)
+    v10 = (v10 - #0x1)
+    store8(v2, v9)
+    v9 = (v9 + #0x1)
+    brif eq v10, #0x0 -> 0x201a4
+  blk13 @ 0x201a1:
     br 0x20194
-  blk11 @ 0x201a4:
+  blk14 @ 0x201a4:
     ret #0x0
 -- card
-{"addr":"0x2013c","approxTokens":240,"blocks":12,"hardReasons":[],"name":"copy_bytes","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":112,"unsupported":1}
+{"addr":"0x2013c","approxTokens":240,"blocks":15,"hardReasons":[],"name":"copy_bytes","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":112,"unsupported":0}
 
 == 0x201ac fill_bytes
 -- decompile

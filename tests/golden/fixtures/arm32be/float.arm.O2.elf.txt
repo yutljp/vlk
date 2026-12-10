@@ -1,28 +1,35 @@
-# arm32be/float.arm.O2.elf: elf arm32 no entry, 5 functions, 0 lift failures, 7 unsupported, 0 gotos
+# arm32be/float.arm.O2.elf: elf arm32 no entry, 5 functions, 0 lift failures, 5 unsupported, 0 gotos
 0x20104 56 average symtab,dwarf
 0x2013c 12 lerp symtab,dwarf
 0x20148 12 truncate_to_int symtab,dwarf
 0x20154 12 widen symtab,dwarf
 0x20160 24 compare_doubles symtab,dwarf
 /* vlk prelude */
-#include <math.h>
+#include <stdbool.h>
 #include <stdint.h>
 /* end vlk prelude */
 
 == 0x20104 average
 -- decompile
 /* vlk pseudo-C: average @ 0x20104 */
-double average(int64_t a0, int32_t a1) {
+double average(uint32_t a0, int32_t a1) {
     /* unsupported: AAPCS32 multiword, floating-point or aggregate declaration */
     if (a1 >= 1) {
-        /* unsupported: undecodable ARM instruction at 0x2010c: incomplete decoder */
-        __builtin_trap();
+        double v1 = 0.0;
+        uint32_t v2 = a1;
+        while (true) {
+            double v3 = *(double *)(a0);
+            a0 += 8;
+            --v2;
+            v1 = v1 + v3;
+            if (v2 == 0) break;
+        }
+        return ((union { uint64_t bits; double value; }){ .bits = a0 }).value;
     }
-    /* unsupported: undecodable ARM instruction at 0x20134: incomplete decoder */
-    __builtin_trap();
+    return ((union { uint64_t bits; double value; }){ .bits = a0 }).value;
 }
 -- signature
-double (int64_t a0, int32_t a1)
+double (uint32_t a0, int32_t a1)
 -- references
 
 -- ir
@@ -33,13 +40,22 @@ fn average @ 0x20104 (size 56)
   blk1 @ 0x20109:
     br 0x20134
   blk2 @ 0x2010c:
-    unsupported: undecodable ARM instruction at 0x2010c: incomplete decoder
-    trap
-  blk3 @ 0x20134:
-    unsupported: undecodable ARM instruction at 0x20134: incomplete decoder
-    trap
+    v1 = #0x0
+    v2 = r1
+  blk3 @ 0x20114:
+    v3 = load64(r0)
+    r0 = ((r0 + #0x8) & #0xffffffff)
+    v2 = ((v2 - #0x1) & #0xffffffff)
+    v1 = fadd.d(v1, v3)
+    brif eq v2, #0x0 -> 0x20124
+  blk4 @ 0x20121:
+    br 0x20114
+  blk5 @ 0x20124:
+    ret r0
+  blk6 @ 0x20134:
+    ret r0
 -- card
-{"addr":"0x20104","approxTokens":180,"blocks":4,"hardReasons":[],"name":"average","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":56,"unsupported":3}
+{"addr":"0x20104","approxTokens":180,"blocks":7,"hardReasons":[],"name":"average","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":56,"unsupported":1}
 
 == 0x2013c lerp
 -- decompile
@@ -75,7 +91,7 @@ int32_t truncate_to_int(void) {
     uint64_t v3;
 
     /* unsupported: AAPCS32 multiword, floating-point or aggregate declaration */
-    int32_t v1 = v3 & 0xffffffff00000000 | (isunordered(((union { uint64_t bits; double value; }){ .bits = v3 }).value, ((union { uint64_t bits; double value; }){ .bits = v3 }).value) ? 0 : (((union { uint64_t bits; double value; }){ .bits = v3 }).value <= -2147483648.0 ? 0x80000000 : (2147483648.0 <= ((union { uint64_t bits; double value; }){ .bits = v3 }).value ? 0x7fffffff : (int32_t)((union { uint64_t bits; double value; }){ .bits = v3 }).value)));
+    int32_t v1 = v3 & 0xffffffff00000000 | (int32_t)((union { uint64_t bits; double value; }){ .bits = v3 }).value;
     int32_t v2 = v1;
     return v2;
 }
@@ -87,7 +103,7 @@ int32_t ()
 fn truncate_to_int @ 0x20148 (size 12)
   blk0 @ 0x20148:
     unsupported: AAPCS32 multiword, floating-point or aggregate declaration
-    v1 = ((d0 & #0xffffffff00000000) | select ne funord.d(d0, d0), #0x0 ? #0x0, select ne fle.d(d0, #0xc1e0000000000000), #0x0 ? #0x80000000, select ne fle.d(#0x41e0000000000000, d0), #0x0 ? #0x7fffffff, f.dtos32.sat(d0))
+    v1 = ((d0 & #0xffffffff00000000) | f.dtos32.sat(d0))
     v2 = (v1 & #0xffffffff)
     ret v2
 -- card

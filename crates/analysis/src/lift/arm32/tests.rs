@@ -600,9 +600,9 @@ fn mapping_symbols_skip_data_and_switch_instruction_sets() {
 
 #[test]
 fn decoding_goes_on_past_an_undecodable_instruction() {
-    // cmp r0, #2; bge 8; movs r0, #1; bx lr; vdup.32 q10, r0; movs r0, #2; bx lr
+    // cmp r0, #2; bge 8; movs r0, #1; bx lr; vtbl.8 d0, {d1}, d2; movs r0, #2; bx lr
     let halves = [
-        0x2802u16, 0xda01, 0x2001, 0x4770, 0xeea4, 0x0b90, 0x2002, 0x4770,
+        0x2802u16, 0xda01, 0x2001, 0x4770, 0xffb1, 0x0802, 0x2002, 0x4770,
     ];
     let code: Vec<u8> = halves.iter().flat_map(|half| half.to_le_bytes()).collect();
     let mut image = Image::from_code(Isa::Arm32, 0, code);

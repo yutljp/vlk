@@ -268,6 +268,9 @@ pub mod powerpc {
 pub mod arm32 {
     /// D0; each pair of D registers also forms one Q register.
     pub const D0: u16 = 64;
+    /// The four GE flags, as a mask with each byte all ones where its flag
+    /// is set.
+    pub const GE: u16 = 16;
 }
 
 /// The supported architectures' register slots: general registers, segment

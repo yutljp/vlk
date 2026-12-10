@@ -1,4 +1,4 @@
-# arm32/calls.arm.O2.elf: elf arm32 no entry, 11 functions, 0 lift failures, 2 unsupported, 0 gotos
+# arm32/calls.arm.O2.elf: elf arm32 no entry, 11 functions, 0 lift failures, 0 unsupported, 0 gotos
 0x20140 8 twice symtab,dwarf
 0x20148 8 square symtab,dwarf
 0x20150 40 pick_op symtab,dwarf
@@ -14,6 +14,36 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+struct vlk_vector { union { uint64_t u64; int64_t s64; uint32_t u32; int32_t s32; uint16_t u16; int16_t s16; uint8_t u8; int8_t s8; float f32; double f64; } low, high; };
+
+#ifndef VLK_add_lanes32
+#define VLK_add_lanes32
+static inline uint64_t add_lanes32(uint64_t a, uint64_t b) {
+    const uint64_t mask = UINT64_MAX >> 32;
+    uint64_t out = 0;
+    for (unsigned i = 0; i < 64; i += 32) {
+        uint64_t x = (a >> i) & mask, y = (b >> i) & mask;
+        __int128 sx = (int32_t)x, sy = (int32_t)y;
+        __int128 low = -((__int128)1 << (32 - 1)), high = -low - 1;
+        out |= ((uint64_t)(x + y) & mask) << i;
+    }
+    return out;
+}
+#endif
+#ifndef VLK_mul_lanes32
+#define VLK_mul_lanes32
+static inline uint64_t mul_lanes32(uint64_t a, uint64_t b) {
+    const uint64_t mask = UINT64_MAX >> 32;
+    uint64_t out = 0;
+    for (unsigned i = 0; i < 64; i += 32) {
+        uint64_t x = (a >> i) & mask, y = (b >> i) & mask;
+        __int128 sx = (int32_t)x, sy = (int32_t)y;
+        __int128 low = -((__int128)1 << (32 - 1)), high = -low - 1;
+        out |= ((uint64_t)(x * y) & mask) << i;
+    }
+    return out;
+}
+#endif
 uint64_t is_even();
 uint64_t is_odd();
 uint64_t square();
@@ -145,15 +175,33 @@ int factorial(int n) {
         return 1;
     }
     if ((uint32_t)n >= 5) {
-        int32_t v3 = (uint32_t)n - 1;
-        /* unsupported: undecodable ARM instruction at 0x201ec: incomplete decoder */
-        __builtin_trap();
+        uint32_t v2 = (uint32_t)n - 1;
+        uint32_t v3 = v2 & 0xfffffffc;
+        struct vlk_vector vector = { .low.u64 = 0x100000001, .high.u64 = 0x100000001 };
+        struct vlk_vector vector_2 = { .low.u64 = (uint64_t)(uint32_t)n * 0x100000001, .high.u64 = (uint64_t)(uint32_t)n * 0x100000001 };
+        n -= v3;
+        struct vlk_vector vector_3 = { .low.u64 = add_lanes32(vector_2.low.u64, 0xffffffff00000000), .high.u64 = add_lanes32(vector_2.high.u64, 0xfffffffdfffffffe) };
+        uint32_t v15 = v3;
+        while (true) {
+            vector.low.u64 = mul_lanes32(vector_3.low.u64, vector.low.u64);
+            vector.high.u64 = mul_lanes32(vector_3.high.u64, vector.high.u64);
+            v15 -= 4;
+            vector_3.low.u64 = add_lanes32(vector_3.low.u64, 0xfffffffcfffffffc);
+            vector_3.high.u64 = add_lanes32(vector_3.high.u64, 0xfffffffcfffffffc);
+            if (v15 == 0) break;
+        }
+        uint64_t v16 = mul_lanes32(vector.low.u64, vector.high.u64);
+        v1 = v16 >> 32;
+        v1 = v16 * v1;
+        if (v2 == v3) {
+            return v1;
+        }
     }
     while (true) {
         v1 = (uint32_t)n * v1;
-        uint32_t v4 = n;
+        uint32_t v14 = n;
         n = (uint32_t)n - 1;
-        if (v4 <= 2) break;
+        if (v14 <= 2) break;
     }
     return v1;
 }
@@ -173,21 +221,43 @@ fn factorial @ 0x201d0 (size 144)
   blk3 @ 0x201e1:
     br 0x20234
   blk4 @ 0x201e4:
-    v2 = #0x20250
-    v3 = ((r0 - #0x1) & #0xffffffff)
-    unsupported: undecodable ARM instruction at 0x201ec: incomplete decoder
-    trap
-  blk5 @ 0x20234:
+    v2 = (r0 - #0x1)
+    v3 = (v2 & #0xfffffffc)
+    v4 = #0x100000001
+    v5 = #0x100000001
+    v6 = (r0 * #0x100000001)
+    v7 = (r0 * #0x100000001)
+    r0 = ((r0 - v3) & #0xffffffff)
+    v8 = add_lanes32(v6, #0xffffffff00000000)
+    v9 = add_lanes32(v7, #0xfffffffdfffffffe)
+    v1 = v3
+  blk5 @ 0x2020c:
+    v4 = mul_lanes32(v8, v4)
+    v5 = mul_lanes32(v9, v5)
+    v1 = ((v1 - #0x4) & #0xffffffff)
+    v8 = add_lanes32(v8, #0xfffffffcfffffffc)
+    v9 = add_lanes32(v9, #0xfffffffcfffffffc)
+    brif eq v1, #0x0 -> 0x2021c
+  blk6 @ 0x20219:
+    br 0x2020c
+  blk7 @ 0x2021c:
+    v4 = mul_lanes32(v4, v5)
+    v1 = (v4 >> #0x20)
+    v1 = (((v4 & #0xffffffff) * v1) & #0xffffffff)
+    brif ne v2, v3 -> 0x20234
+  blk8 @ 0x20231:
+    br 0x20248
+  blk9 @ 0x20234:
     v1 = ((r0 * v1) & #0xffffffff)
-    v4 = r0
+    v14 = r0
     r0 = ((r0 - #0x1) & #0xffffffff)
-    brif ls v4, #0x2 -> 0x20248
-  blk6 @ 0x20245:
+    brif ls v14, #0x2 -> 0x20248
+  blk10 @ 0x20245:
     br 0x20234
-  blk7 @ 0x20248:
+  blk11 @ 0x20248:
     ret v1
 -- card
-{"addr":"0x201d0","approxTokens":240,"blocks":8,"hardReasons":[],"name":"factorial","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":144,"unsupported":1}
+{"addr":"0x201d0","approxTokens":240,"blocks":12,"hardReasons":[],"name":"factorial","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":144,"unsupported":0}
 
 == 0x20260 is_odd
 -- decompile
@@ -300,48 +370,77 @@ fn call_sum9 @ 0x202c0 (size 64)
 -- decompile
 /* vlk pseudo-C: sum_varargs @ 0x20300 */
 int sum_varargs(int count, ...) {
-    uint32_t v2;
-    uint32_t v9;
-    uint32_t v13;
-    uintptr_t v11;
+    uint64_t v10;
+    uint64_t v13;
+    uint64_t v16;
+    int32_t v3;
+    int32_t v9;
+    uint64_t v14;
+    uintptr_t v15;
+    uintptr_t v21;
     _Alignas(16) struct __attribute__((packed)) { uint32_t f_0; uint8_t gap_4[0x8]; uint32_t f_c; uint32_t f_10; uint32_t f_14; } local_0; /* [sp-18] */
 
-    local_0.f_c = v2;
-    local_0.f_10 = v9;
-    local_0.f_14 = v13;
+    local_0.f_c = v10;
+    local_0.f_10 = v13;
+    local_0.f_14 = v16;
     local_0.f_0 = (uintptr_t)(&local_0.f_c);
     if (count >= 1) {
         int32_t v1 = local_0.f_0;
+        uint32_t v2 = 0;
         if ((uint32_t)count >= 8) {
-            uint32_t v3 = v1 + ((uint64_t)count << 2);
             uint32_t v4 = (uintptr_t)(&local_0.f_0);
             uint32_t v5 = (uintptr_t)(&local_0.f_0);
-            uint32_t v6 = v3;
-            if ((uintptr_t)(&local_0.f_0) < v3) {
-                v3 = v4 + 4;
+            uint32_t v23 = v1 + ((uint64_t)count << 2);
+            uint32_t v6 = v23;
+            if ((uintptr_t)(&local_0.f_0) < v23) {
+                v23 = v4 + 4;
             }
             if (v5 < v6) {
                 v5 = v1;
-                v6 = v3;
+                v6 = v23;
             }
             if (v5 >= v6) {
-                int32_t v7 = count & 0x7ffffffc;
-                /* unsupported: undecodable ARM instruction at 0x20350: incomplete decoder */
-                __builtin_trap();
+                v2 = count & 0x7ffffffc;
+                struct vlk_vector vector = { .low.u64 = 0, .high.u64 = 0 };
+                v9 = v1 + (v2 << 2);
+                uint32_t v24 = v2;
+                while (true) {
+                    struct vlk_vector vector_2 = { .low.u64 = (uint64_t)(uint32_t)v1 * 0x100000001, .high.u64 = (uint64_t)(uint32_t)v1 * 0x100000001 };
+                    v1 = (uint32_t)v1 + 16;
+                    v14 = add_lanes32(vector_2.high.u64, 0xc00000000);
+                    v24 -= 4;
+                    v15 = add_lanes32(vector_2.low.u64, 0);
+                    vector.low.u64 = add_lanes32(*(uint64_t *)((uint32_t)v15), vector.low.u64);
+                    vector.high.u64 = add_lanes32(*(uint64_t *)((uint32_t)v15 + 8), vector.high.u64);
+                    if (v24 == 0) break;
+                }
+                uint64_t v25 = add_lanes32(vector.low.u64, vector.high.u64);
+                uint32_t v26 = v14 >> 32;
+                uint32_t v18 = v25 >> 32;
+                local_0.f_0 = v26 + 4;
+                v3 = v25 + v18;
+                if (count == v2) {
+                    return v3;
+                }
+            } else {
+                v3 = 0;
+                v9 = v1;
             }
+        } else {
+            v3 = 0;
+            v9 = v1;
         }
-        int32_t v8 = 0;
-        uint32_t v10 = count;
-        v11 = (uint32_t)v1 + 4;
+        uint32_t v20 = count - v2;
+        v21 = (uint32_t)v9 + 4;
         while (true) {
-            local_0.f_0 = v11;
-            --v10;
-            uint32_t v12 = *(uint32_t *)((uint32_t)v11 - 4);
-            v11 = (uint32_t)v11 + 4;
-            v8 = v12 + v8;
-            if (v10 == 0) break;
+            local_0.f_0 = v21;
+            --v20;
+            uint32_t v27 = *(uint32_t *)((uint32_t)v21 - 4);
+            v21 = (uint32_t)v21 + 4;
+            v3 = v27 + v3;
+            if (v20 == 0) break;
         }
-        return v8;
+        return v3;
     }
     return 0;
 }
@@ -366,9 +465,9 @@ fn sum_varargs @ 0x20300 (size 256)
   blk3 @ 0x20331:
     br 0x203ac
   blk4 @ 0x20334:
-    v3 = ((v1 + (r0 << #0x2)) & #0xffffffff)
     v4 = (sp + #0xffffffffffffffe8)
     v5 = (sp + #0xffffffffffffffe8)
+    v3 = ((v1 + (r0 << #0x2)) & #0xffffffff)
     v6 = v3
     brif cs (sp + #0xffffffffffffffe8), v3 -> 0x20344
   blk5 @ 0x20341:
@@ -383,28 +482,54 @@ fn sum_varargs @ 0x20300 (size 256)
   blk9 @ 0x20349:
     br 0x203ac
   blk10 @ 0x2034c:
-    v7 = (r0 & #0x7ffffffc)
-    unsupported: undecodable ARM instruction at 0x20350: incomplete decoder
-    trap
-  blk11 @ 0x203ac:
+    v2 = (r0 & #0x7ffffffc)
+    v7 = #0x0
     v8 = #0x0
-  blk12 @ 0x203b4:
-    v10 = r0
-    v11 = ((v1 + #0x4) & #0xffffffff)
-  blk13 @ 0x203bc:
-    store32(v11, (sp + #0xffffffffffffffe8))
-    v10 = ((v10 - #0x1) & #0xffffffff)
-    v12 = load32(((v11 - #0x4) & #0xffffffff))
-    v11 = ((v11 + #0x4) & #0xffffffff)
-    v8 = ((v12 + v8) & #0xffffffff)
-    brif eq v10, #0x0 -> 0x203d4
-  blk14 @ 0x203d1:
-    br 0x203bc
-  blk15 @ 0x203d4:
+    v9 = ((v1 + (v2 << #0x2)) & #0xffffffff)
+    v3 = v2
+  blk11 @ 0x2035c:
+    v11 = (v1 * #0x100000001)
+    v12 = (v1 * #0x100000001)
+    v1 = ((v1 + #0x10) & #0xffffffff)
+    v14 = add_lanes32(v12, #0xc00000000)
+    v3 = ((v3 - #0x4) & #0xffffffff)
+    v15 = (add_lanes32(v11, #0x0) & #0xffffffff)
+    v7 = add_lanes32(load64(v15), v7)
+    v8 = add_lanes32(load64(((v15 + #0x8) & #0xffffffff)), v8)
+    brif eq v3, #0x0 -> 0x20384
+  blk12 @ 0x20381:
+    br 0x2035c
+  blk13 @ 0x20384:
+    v7 = add_lanes32(v7, v8)
+    v3 = (v14 >> #0x20)
+    v18 = (v7 >> #0x20)
+    store32((v3 + #0x4), (sp + #0xffffffffffffffe8))
+    v3 = (((v7 & #0xffffffff) + v18) & #0xffffffff)
+    brif eq r0, v2 -> 0x203a8
+  blk14 @ 0x203a5:
+    br 0x203b4
+  blk15 @ 0x203a8:
     br 0x203dc
-  blk16 @ 0x203d8:
-    v8 = #0x0
-  blk17 @ 0x203dc:
-    ret v8
+  blk16 @ 0x203ac:
+    v3 = #0x0
+    v9 = v1
+  blk17 @ 0x203b4:
+    v20 = ((r0 - v2) & #0xffffffff)
+    v21 = ((v9 + #0x4) & #0xffffffff)
+  blk18 @ 0x203bc:
+    store32(v21, (sp + #0xffffffffffffffe8))
+    v20 = ((v20 - #0x1) & #0xffffffff)
+    v1 = load32(((v21 - #0x4) & #0xffffffff))
+    v21 = ((v21 + #0x4) & #0xffffffff)
+    v3 = ((v1 + v3) & #0xffffffff)
+    brif eq v20, #0x0 -> 0x203d4
+  blk19 @ 0x203d1:
+    br 0x203bc
+  blk20 @ 0x203d4:
+    br 0x203dc
+  blk21 @ 0x203d8:
+    v3 = #0x0
+  blk22 @ 0x203dc:
+    ret v3
 -- card
-{"addr":"0x20300","approxTokens":240,"blocks":18,"hardReasons":[],"name":"sum_varargs","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":256,"unsupported":1}
+{"addr":"0x20300","approxTokens":240,"blocks":23,"hardReasons":[],"name":"sum_varargs","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":256,"unsupported":0}

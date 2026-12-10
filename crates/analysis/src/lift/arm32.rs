@@ -1,7 +1,10 @@
 mod decode;
 mod disassembly;
+mod float;
 mod instruction_fallback;
 mod literals;
+mod media;
+mod simd;
 
 pub use disassembly::{disassembly, position_independent_instruction};
 pub(super) use literals::resolve_internal_pc_loads;
@@ -1454,6 +1457,25 @@ impl Lifter<'_> {
             }
         }
     }
+}
+
+/// The text of the Advanced SIMD instruction an A32 word encodes.
+#[cfg(test)]
+pub(super) fn simd_instruction(word: u32) -> Option<String> {
+    simd::decode(word, false).map(|instruction| instruction.to_string())
+}
+
+/// The text of the integer lane, saturating or halfword multiply
+/// instruction a word encodes.
+#[cfg(test)]
+pub(super) fn media_instruction(word: u32, thumb: bool) -> Option<String> {
+    media::decode(word, thumb).map(|instruction| instruction.to_string())
+}
+
+/// The text of the floating-point instruction an A32 word encodes.
+#[cfg(test)]
+pub(super) fn float_instruction(word: u32) -> Option<String> {
+    float::decode(word, false).map(|instruction| instruction.to_string())
 }
 
 #[cfg(test)]

@@ -79,22 +79,62 @@ fn abi_pair_adjust @ 0x20134 (size 48)
 == 0x20164 abi_mixed_adjust
 -- decompile
 /* vlk pseudo-C: abi_mixed_adjust @ 0x20164 */
-int32_t abi_mixed_adjust(void) {
-    /* unsupported (2 steps): AAPCS32 multiword, floating-point or aggregate declaration, undecodable ARM instruction at 0x20168: incomplete decoder */
-    __builtin_trap();
+int32_t abi_mixed_adjust(double *a0, int64_t a1, int32_t a2, uint32_t a3) {
+    uint64_t sp = vlk_entry_stack_pointer();
+    uint64_t v14;
+    uint32_t v10;
+    uint32_t v11;
+    uint32_t v12;
+    uint32_t v13;
+
+    /* unsupported: AAPCS32 multiword, floating-point or aggregate declaration */
+    *(uint32_t *)(sp - 0x10) = v10;
+    *(uint32_t *)(sp - 0xc) = v11;
+    *(uint32_t *)(sp - 0x8) = v12;
+    *(uint32_t *)(sp - 0x4) = v13;
+    uint32_t *v1 = (uint32_t *)sp;
+    double v2 = ((union { uint64_t bits; double value; }){ .bits = v14 }).value + ((union { uint64_t bits; double value; }){ .bits = (uint32_t)a2 | (uint64_t)a3 << 32 }).value;
+    uint32_t *v3 = (uint32_t *)sp;
+    int32_t v4 = *(uint32_t *)(sp);
+    int32_t v5 = *(uint32_t *)(sp + 0x4);
+    int32_t v6 = *(uint32_t *)(sp + 0x8);
+    int32_t v7 = *(uint32_t *)(sp + 0xc);
+    *(uint32_t *)((uint32_t)(uintptr_t)a0 + 8) = v4 ^ v6;
+    *(uint32_t *)((uint64_t)((uint32_t)(uintptr_t)a0 + 8) + 0x4) = v5 ^ v7;
+    *(uint64_t *)((uint32_t)(uintptr_t)a0) = ((union { double value; uint64_t bits; }){ .value = v2 }).bits;
+    int32_t v8 = *(uint32_t *)(sp - 0x10);
+    int32_t v9 = *(uint32_t *)(sp - 0xc);
+    v12 = *(uint32_t *)(sp - 0x8);
+    return (uint32_t)(uintptr_t)a0;
 }
 -- signature
-int32_t ()
+int32_t (double * a0, int64_t a1, int32_t a2, uint32_t a3)
 -- references
 
 -- ir
 fn abi_mixed_adjust @ 0x20164 (size 40)
   blk0 @ 0x20164:
     unsupported: AAPCS32 multiword, floating-point or aggregate declaration
-    unsupported: undecodable ARM instruction at 0x20168: incomplete decoder
-    trap
+    store32(r4, (sp + #0xfffffffffffffff0))
+    store32(r5, (sp + #0xfffffffffffffff4))
+    store32(r11, (sp + #0xfffffffffffffff8))
+    store32(lr, (sp + #0xfffffffffffffffc))
+    v1 = sp
+    v2 = fadd.d(d0, (r2 | (r3 << #0x20)))
+    v3 = sp
+    v4 = load32(sp)
+    v5 = load32((sp + #0x4))
+    v6 = load32((sp + #0x8))
+    v7 = load32((sp + #0xc))
+    store32((v4 ^ v6), ((r0 + #0x8) & #0xffffffff))
+    store32((v5 ^ v7), (((r0 + #0x8) & #0xffffffff) + #0x4))
+    store64(v2, r0)
+    v8 = load32((sp + #0xfffffffffffffff0))
+    v9 = load32((sp + #0xfffffffffffffff4))
+    r11 = load32((sp + #0xfffffffffffffff8))
+    ret r0
 -- card
-{"addr":"0x20164","approxTokens":156,"blocks":1,"hardReasons":[],"name":"abi_mixed_adjust","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":40,"unsupported":2}
+{"accesses":["a0 +0x0:uint64_t"],"addr":"0x20164","approxTokens":156,"blocks":1,"hardReasons":[],"name":"abi_mixed_adjust","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":40,"unsupported":1}
 
 == 0x2018c abi_hfa1_adjust
 -- decompile

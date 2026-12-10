@@ -13,7 +13,7 @@ pub fn position_independent_instruction(bytes: &[u8]) -> bool {
                 | instruction_fallback::Instruction::Divide { .. }
                 | instruction_fallback::Instruction::Bitfield { .. }
                 | instruction_fallback::Instruction::Reverse { .. }
-                | instruction_fallback::Instruction::HalfMultiply { .. }
+                | instruction_fallback::Instruction::Media(_)
                 | instruction_fallback::Instruction::HighMultiply { .. }
         )
     )

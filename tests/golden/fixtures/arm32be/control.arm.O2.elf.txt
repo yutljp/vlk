@@ -1,4 +1,4 @@
-# arm32be/control.arm.O2.elf: elf arm32 no entry, 7 functions, 0 lift failures, 1 unsupported, 0 gotos
+# arm32be/control.arm.O2.elf: elf arm32 no entry, 7 functions, 0 lift failures, 0 unsupported, 0 gotos
 0x20118 80 matrix_trace symtab,dwarf
 0x20168 52 cleanup_on_error symtab,dwarf
 0x2019c 32 fallthrough symtab,dwarf
@@ -10,6 +10,36 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+struct vlk_vector { union { uint64_t u64; int64_t s64; uint32_t u32; int32_t s32; uint16_t u16; int16_t s16; uint8_t u8; int8_t s8; float f32; double f64; } low, high; };
+
+#ifndef VLK_add_lanes32
+#define VLK_add_lanes32
+static inline uint64_t add_lanes32(uint64_t a, uint64_t b) {
+    const uint64_t mask = UINT64_MAX >> 32;
+    uint64_t out = 0;
+    for (unsigned i = 0; i < 64; i += 32) {
+        uint64_t x = (a >> i) & mask, y = (b >> i) & mask;
+        __int128 sx = (int32_t)x, sy = (int32_t)y;
+        __int128 low = -((__int128)1 << (32 - 1)), high = -low - 1;
+        out |= ((uint64_t)(x + y) & mask) << i;
+    }
+    return out;
+}
+#endif
+#ifndef VLK_max_lanes32
+#define VLK_max_lanes32
+static inline uint64_t max_lanes32(uint64_t a, uint64_t b) {
+    const uint64_t mask = UINT64_MAX >> 32;
+    uint64_t out = 0;
+    for (unsigned i = 0; i < 64; i += 32) {
+        uint64_t x = (a >> i) & mask, y = (b >> i) & mask;
+        __int128 sx = (int32_t)x, sy = (int32_t)y;
+        __int128 low = -((__int128)1 << (32 - 1)), high = -low - 1;
+        out |= ((uint64_t)(sx >= sy ? x : y) & mask) << i;
+    }
+    return out;
+}
+#endif
 uint64_t sub_20190();
 /* end vlk prelude */
 
@@ -341,23 +371,43 @@ fn short_circuit @ 0x20200 (size 64)
 -- decompile
 /* vlk pseudo-C: skip_negatives @ 0x20240 */
 int skip_negatives(int *p, int n) {
-    uintptr_t v4;
+    uintptr_t t1;
+    uintptr_t v6;
+    uintptr_t v12;
 
     if (n >= 1) {
+        uint32_t v1 = 0;
         int32_t v2 = 0;
         if ((uint32_t)n >= 4) {
-            int32_t v3 = n & 0x7ffffffc;
-            /* unsupported: undecodable ARM instruction at 0x2025c: incomplete decoder */
-            __builtin_trap();
+            struct vlk_vector vector = { .low.u64 = 0, .high.u64 = 0 };
+            v6 = (uint32_t)(uintptr_t)p;
+            v1 = n & 0x7ffffffc;
+            uint32_t v7 = v1;
+            while (true) {
+                uint64_t v8 = *(uint64_t *)(v6) << 32 | *(uint64_t *)(v6) >> 32;
+                t1 = v6 + 8;
+                uint64_t v9 = *(uint64_t *)(t1) << 32 | *(uint64_t *)(t1) >> 32;
+                v6 += 16;
+                v7 -= 4;
+                vector.low.u64 = add_lanes32(max_lanes32(v8, 0), vector.low.u64);
+                vector.high.u64 = add_lanes32(max_lanes32(v9, 0), vector.high.u64);
+                if (v7 == 0) break;
+            }
+            uint64_t v10 = add_lanes32(vector.low.u64, vector.high.u64);
+            v2 = v10 >> 32;
+            v2 = v10 + v2;
+            if (n == v1) {
+                return v2;
+            }
         }
-        v4 = (uint32_t)(uintptr_t)p;
-        uint32_t v5 = n;
+        v12 = (uint32_t)(uintptr_t)p + (v1 << 2);
+        uint32_t v13 = n - v1;
         while (true) {
-            int32_t v6 = *(uint32_t *)((uint32_t)v4);
-            v4 = (uint32_t)v4 + 4;
-            --v5;
-            v2 = (v6 & (v6 >> 31 ^ 0xffffffff)) + v2;
-            if (v5 == 0) break;
+            int32_t v15 = *(uint32_t *)((uint32_t)v12);
+            v12 = (uint32_t)v12 + 4;
+            --v13;
+            v2 = (v15 & (v15 >> 31 ^ 0xffffffff)) + v2;
+            if (v13 == 0) break;
         }
         return v2;
     }
@@ -380,26 +430,46 @@ fn skip_negatives @ 0x20240 (size 136)
   blk3 @ 0x20255:
     br 0x20298
   blk4 @ 0x20258:
-    v3 = (r1 & #0x7ffffffc)
-    unsupported: undecodable ARM instruction at 0x2025c: incomplete decoder
-    trap
-  blk5 @ 0x20298:
-    v4 = r0
-    v5 = r1
-  blk6 @ 0x202a0:
-    v6 = load32(v4)
-    v4 = ((v4 + #0x4) & #0xffffffff)
-    v5 = ((v5 - #0x1) & #0xffffffff)
-    v2 = (((v6 & (((sext32(v6) >>> #0x1f) & #0xffffffff) ^ #0xffffffff)) + v2) & #0xffffffff)
-    brif eq v5, #0x0 -> 0x202b4
-  blk7 @ 0x202b1:
+    v4 = #0x0
+    v5 = #0x0
+    v6 = r0
+    v1 = (r1 & #0x7ffffffc)
+    v7 = v1
+  blk5 @ 0x2026c:
+    v8 = (((load64(v6) & #0xffffffff) << #0x20) | (load64(v6) >> #0x20))
+    t1 = ((v6 + #0x8) & #0xffffffff)
+    v9 = (((load64(t1) & #0xffffffff) << #0x20) | (load64(t1) >> #0x20))
+    v6 = ((v6 + #0x10) & #0xffffffff)
+    v7 = ((v7 - #0x4) & #0xffffffff)
+    v4 = add_lanes32(max_lanes32(v8, #0x0), v4)
+    v5 = add_lanes32(max_lanes32(v9, #0x0), v5)
+    brif eq v7, #0x0 -> 0x20280
+  blk6 @ 0x2027d:
+    br 0x2026c
+  blk7 @ 0x20280:
+    v10 = add_lanes32(v4, v5)
+    v2 = (v10 >> #0x20)
+    v2 = (((v10 & #0xffffffff) + v2) & #0xffffffff)
+    brif ne r1, v1 -> 0x20298
+  blk8 @ 0x20295:
+    br 0x202b4
+  blk9 @ 0x20298:
+    v12 = ((r0 + (v1 << #0x2)) & #0xffffffff)
+    v13 = (r1 - v1)
+  blk10 @ 0x202a0:
+    v7 = load32(v12)
+    v12 = ((v12 + #0x4) & #0xffffffff)
+    v13 = (v13 - #0x1)
+    v2 = (((v7 & (((sext32(v7) >>> #0x1f) & #0xffffffff) ^ #0xffffffff)) + v2) & #0xffffffff)
+    brif eq v13, #0x0 -> 0x202b4
+  blk11 @ 0x202b1:
     br 0x202a0
-  blk8 @ 0x202b4:
+  blk12 @ 0x202b4:
     ret v2
-  blk9 @ 0x202bc:
+  blk13 @ 0x202bc:
     ret #0x0
 -- card
-{"addr":"0x20240","approxTokens":240,"blocks":10,"hardReasons":[],"name":"skip_negatives","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":136,"unsupported":1}
+{"addr":"0x20240","approxTokens":240,"blocks":14,"hardReasons":[],"name":"skip_negatives","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":136,"unsupported":0}
 
 == 0x202c8 find_pair
 -- decompile

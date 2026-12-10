@@ -451,14 +451,24 @@ pub(super) fn operation(op: Operation, args: &[Expr], expr: &Expr, ctx: &Ctx<'_>
             ALL,
             13,
         ),
-        Operation::FloatToInt { signed, bits, .. } | Operation::WideDivide { signed, bits, .. } => {
-            Printed::new(
-                render_operation(op, args, ctx),
-                Int::promoted(u32::from(bits), signed),
-                ALL,
-                precedence(expr),
-            )
-        }
+        // The IR holds a narrower result with zeros above it, where C
+        // extends a signed one with its sign.
+        Operation::FloatToInt { signed, bits, .. } => Printed::new(
+            render_operation(op, args, ctx),
+            Int::promoted(u32::from(bits), signed),
+            if signed && bits < 64 {
+                u32::from(bits)
+            } else {
+                ALL
+            },
+            precedence(expr),
+        ),
+        Operation::WideDivide { signed, bits, .. } => Printed::new(
+            render_operation(op, args, ctx),
+            Int::promoted(u32::from(bits), signed),
+            ALL,
+            precedence(expr),
+        ),
         _ if is_comparison(op) => Printed::new(
             render_operation(op, args, ctx),
             Int::INT,

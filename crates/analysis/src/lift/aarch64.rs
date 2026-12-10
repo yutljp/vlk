@@ -9,6 +9,10 @@ mod structures;
 mod system;
 mod vector;
 
+use super::lanes::{
+    absolute_difference, complement, lane_shift, lanewise, narrowed, replicate, replicated,
+    reverse_lanes, rounding_shift, window,
+};
 pub(super) use atomic::recover_atomic_loops;
 #[cfg(test)]
 use float::half_immediate;
@@ -20,9 +24,8 @@ use integer::{
     lift_variable_shift, lift_with_carry, mask_bits, register_width,
 };
 use lanes::{
-    absolute_difference, by_halves, complement, doubling_mul_high, halves, immediate_lane, lane,
-    lane_shift, lane_value, lanewise, narrowed, replicate, replicated, reverse_lanes,
-    rounding_shift, shift_count, simd, source_halves, unzip, vector, widened, window, write_narrow,
+    by_halves, doubling_mul_high, halves, immediate_lane, lane, lane_value, shift_count, simd,
+    source_halves, unzip, vector, widened, write_narrow,
 };
 use memory::{lift_load, lift_pair, lift_store};
 use vector::lift_vector;

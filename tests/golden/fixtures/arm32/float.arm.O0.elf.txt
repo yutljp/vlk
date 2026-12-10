@@ -1,12 +1,10 @@
-# arm32/float.arm.O0.elf: elf arm32 no entry, 5 functions, 0 lift failures, 7 unsupported, 0 gotos
+# arm32/float.arm.O0.elf: elf arm32 no entry, 5 functions, 0 lift failures, 5 unsupported, 0 gotos
 0x20108 168 average symtab,dwarf
 0x201b0 56 lerp symtab,dwarf
 0x201e8 36 truncate_to_int symtab,dwarf
 0x2020c 40 widen symtab,dwarf
 0x20234 104 compare_doubles symtab,dwarf
 /* vlk prelude */
-#include <math.h>
-#include <stdbool.h>
 #include <stdint.h>
 
 struct vlk_vector { union { uint64_t u64; int64_t s64; uint32_t u32; int32_t s32; uint16_t u16; int16_t s16; uint8_t u8; int8_t s8; float f32; double f64; } low, high; };
@@ -20,7 +18,6 @@ uint64_t vlk_entry_stack_pointer(void); /* target entry stack pointer */
 double average(int32_t a0, int32_t a1) {
     uint64_t sp = vlk_entry_stack_pointer();
     uint64_t v1;
-    uint64_t v9;
     uint32_t v2;
 
     /* unsupported: AAPCS32 multiword, floating-point or aggregate declaration */
@@ -31,23 +28,18 @@ double average(int32_t a0, int32_t a1) {
     *(uint32_t *)(sp - 0x10) = a1;
     *(uint64_t *)(sp - 0x18) = 0;
     *(uint32_t *)(sp - 0x1c) = 0;
-    while (true) {
-        int32_t v3 = *(uint32_t *)(v1 - 0x8);
-        if (*(int32_t *)(sp - 0x1c) >= v3) break;
-        double v4 = *(double *)(*(uint32_t *)(v1 - 0x4) + (*(uint32_t *)(sp - 0x1c) << 3));
-        double v5 = *(double *)(sp - 0x18) + v4;
-        *(uint64_t *)(sp - 0x18) = ((union { double value; uint64_t bits; }){ .value = v5 }).bits;
+    while (*(int32_t *)(sp - 0x1c) < *(int32_t *)(v1 - 0x8)) {
+        *(uint64_t *)(sp - 0x18) = ((union { double value; uint64_t bits; }){ .value = *(double *)(sp - 0x18) + *(double *)(*(uint32_t *)(v1 - 0x4) + (*(uint32_t *)(sp - 0x1c) << 3)) }).bits;
         *(uint32_t *)(sp - 0x1c) = *(uint32_t *)(sp - 0x1c) + 1;
     }
-    double v6 = ((union { uint64_t bits; double value; }){ .bits = *(uint32_t *)(v1 - 0x8) }).value;
-    if ((int32_t)((union { double value; uint64_t bits; }){ .value = v6 }).bits > 0) {
-        int32_t v7 = *(uint64_t *)(sp - 0x18);
-        int32_t v8 = v9 & 0xffffffff00000000 | *(uint32_t *)(v1 - 0x8);
-        /* unsupported: undecodable ARM instruction at 0x20180: incomplete decoder */
-        __builtin_trap();
+    double v3 = ((union { uint64_t bits; double value; }){ .bits = *(uint32_t *)(v1 - 0x8) }).value;
+    if ((int32_t)((union { double value; uint64_t bits; }){ .value = v3 }).bits > 0) {
+        double v5 = ((union { uint64_t bits; double value; }){ .bits = *(uint32_t *)(v1 - 0x8) }).value;
+        *(uint64_t *)(sp - 0x28) = ((union { double value; uint64_t bits; }){ .value = *(double *)(sp - 0x18) / (int32_t)((union { double value; uint64_t bits; }){ .value = v5 }).bits }).bits;
+        return ((union { uint64_t bits; double value; }){ .bits = (uint32_t)((union { double value; uint64_t bits; }){ .value = v5 }).bits }).value;
     }
     *(uint64_t *)(sp - 0x28) = 0;
-    return ((union { uint64_t bits; double value; }){ .bits = (uint32_t)((union { double value; uint64_t bits; }){ .value = v6 }).bits }).value;
+    return ((union { uint64_t bits; double value; }){ .bits = (uint32_t)((union { double value; uint64_t bits; }){ .value = v3 }).bits }).value;
 }
 -- signature
 double (int32_t a0, int32_t a1)
@@ -67,33 +59,29 @@ fn average @ 0x20108 (size 168)
     v2 = #0x0
     store32(#0x0, (sp + #0xffffffffffffffe4))
   blk1 @ 0x2012c:
-    v3 = load32((r11 - #0x8))
-    brif lt load32((sp + #0xffffffffffffffe4)), v3 -> 0x2013c
+    brif lt load32((sp + #0xffffffffffffffe4)), load32((r11 - #0x8)) -> 0x2013c
   blk2 @ 0x20139:
     br 0x20168
   blk3 @ 0x2013c:
-    v4 = load64(((load32((r11 - #0x4)) + (load32((sp + #0xffffffffffffffe4)) << #0x3)) & #0xffffffff))
-    v5 = fadd.d(load64((sp + #0xffffffffffffffe8)), v4)
-    store64(v5, (sp + #0xffffffffffffffe8))
+    store64(fadd.d(load64((sp + #0xffffffffffffffe8)), load64(((load32((r11 - #0x4)) + (load32((sp + #0xffffffffffffffe4)) << #0x3)) & #0xffffffff))), (sp + #0xffffffffffffffe8))
     store32((load32((sp + #0xffffffffffffffe4)) + #0x1), (sp + #0xffffffffffffffe4))
     br 0x2012c
   blk4 @ 0x20168:
-    v6 = load32((r11 - #0x8))
-    brif gt v6, #0x0 -> 0x20174
+    v3 = load32((r11 - #0x8))
+    brif gt v3, #0x0 -> 0x20174
   blk5 @ 0x20171:
     br 0x20190
   blk6 @ 0x20174:
-    v7 = load64((sp + #0xffffffffffffffe8))
-    v8 = ((d0 & #0xffffffff00000000) | load32((r11 - #0x8)))
-    unsupported: undecodable ARM instruction at 0x20180: incomplete decoder
-    trap
+    v3 = load32((r11 - #0x8))
+    store64(fdiv.d(load64((sp + #0xffffffffffffffe8)), s32tof.d(v3)), (sp + #0xffffffffffffffd8))
+    br 0x2019c
   blk7 @ 0x20190:
     store64(#0x0, (sp + #0xffffffffffffffd8))
     br 0x2019c
   blk8 @ 0x2019c:
-    ret v6
+    ret v3
 -- card
-{"addr":"0x20108","approxTokens":240,"blocks":9,"hardReasons":[],"name":"average","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":168,"unsupported":2}
+{"addr":"0x20108","approxTokens":240,"blocks":9,"hardReasons":[],"name":"average","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":168,"unsupported":1}
 
 == 0x201b0 lerp
 -- decompile
@@ -157,7 +145,7 @@ int32_t truncate_to_int(void) {
     *(uint32_t *)(sp - 0x4) = v5;
     *(uint64_t *)(sp - 0x10) = v6;
     double v1 = ((union { uint64_t bits; double value; }){ .bits = v6 }).value;
-    int32_t v2 = v6 & 0xffffffff00000000 | (isunordered(v1, v1) ? 0 : (v1 <= -2147483648.0 ? 0x80000000 : (2147483648.0 <= v1 ? 0x7fffffff : (int32_t)v1)));
+    int32_t v2 = v6 & 0xffffffff00000000 | (int32_t)v1;
     int32_t v3 = v2;
     v4 = *(uint32_t *)(sp - 0x8);
     return v3;
@@ -174,7 +162,7 @@ fn truncate_to_int @ 0x201e8 (size 36)
     store32(lr, (sp + #0xfffffffffffffffc))
     store64(d0, (sp + #0xfffffffffffffff0))
     v1 = d0
-    v2 = ((d0 & #0xffffffff00000000) | select ne funord.d(v1, v1), #0x0 ? #0x0, select ne fle.d(v1, #0xc1e0000000000000), #0x0 ? #0x80000000, select ne fle.d(#0x41e0000000000000, v1), #0x0 ? #0x7fffffff, f.dtos32.sat(v1))
+    v2 = ((d0 & #0xffffffff00000000) | f.dtos32.sat(v1))
     v3 = (v2 & #0xffffffff)
     r11 = load32((sp + #0xfffffffffffffff8))
     ret v3
@@ -184,22 +172,23 @@ fn truncate_to_int @ 0x201e8 (size 36)
 == 0x2020c widen
 -- decompile
 /* vlk pseudo-C: widen @ 0x2020c */
-double widen(void) {
+double widen(int32_t a0) {
     uint64_t sp = vlk_entry_stack_pointer();
-    uint64_t v4;
+    uint64_t v5;
     uint32_t v2;
-    uint32_t v3;
+    uint32_t v4;
 
     /* unsupported: AAPCS32 multiword, floating-point or aggregate declaration */
     *(uint32_t *)(sp - 0x8) = v2;
-    *(uint32_t *)(sp - 0x4) = v3;
-    *(uint32_t *)(sp - 0xc) = v4;
-    double v1 = ((union { uint32_t bits; float value; }){ .bits = v4 }).value;
-    /* unsupported: undecodable ARM instruction at 0x20224: incomplete decoder */
-    __builtin_trap();
+    *(uint32_t *)(sp - 0x4) = v4;
+    *(uint32_t *)(sp - 0xc) = v5;
+    double v1 = ((union { uint32_t bits; float value; }){ .bits = v5 }).value;
+    double v3 = v1 * 2.0;
+    v2 = *(uint32_t *)(sp - 0x8);
+    return ((union { uint64_t bits; double value; }){ .bits = (uint32_t)a0 }).value;
 }
 -- signature
-double ()
+double (int32_t a0)
 -- references
 
 -- ir
@@ -210,10 +199,12 @@ fn widen @ 0x2020c (size 40)
     store32(lr, (sp + #0xfffffffffffffffc))
     store32(d0, (sp + #0xfffffffffffffff4))
     v1 = f.stof.d((d0 & #0xffffffff))
-    unsupported: undecodable ARM instruction at 0x20224: incomplete decoder
-    trap
+    v2 = #0x4000000000000000
+    v3 = fmul.d(v1, #0x4000000000000000)
+    r11 = load32((sp + #0xfffffffffffffff8))
+    ret r0
 -- card
-{"addr":"0x2020c","approxTokens":156,"blocks":1,"hardReasons":[],"name":"widen","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":40,"unsupported":2}
+{"addr":"0x2020c","approxTokens":156,"blocks":1,"hardReasons":[],"name":"widen","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":40,"unsupported":1}
 
 == 0x20234 compare_doubles
 -- decompile

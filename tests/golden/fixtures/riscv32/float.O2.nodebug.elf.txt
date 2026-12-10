@@ -69,7 +69,7 @@ fn lerp @ 0x1117a (size 10)
 -- decompile
 /* vlk pseudo-C: truncate_to_int @ 0x11184 */
 int64_t truncate_to_int(double a0) {
-    return (isunordered(a0, a0) ? 0x7fffffff : (int32_t)a0);
+    return (isunordered(a0, a0) ? 0x7fffffff : (uint32_t)(int32_t)a0);
 }
 -- signature
 int64_t (double a0)

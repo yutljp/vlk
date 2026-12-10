@@ -333,7 +333,7 @@ fn constant_reads(
         }
     }
     let image = &program.image;
-    if image.constant_sections.is_empty() {
+    if image.constant_sections.is_empty() && image.literal_sections.is_empty() {
         return Vec::new();
     }
     let mut propagated = ir.clone();
@@ -347,14 +347,12 @@ fn constant_reads(
     let big_endian = image.byte_order() == Some(object::Endianness::Big);
     let mut words = Vec::new();
     for (address, width) in found {
-        let end = address.saturating_add(u64::from(width));
-        if !image
-            .constant_sections
-            .iter()
-            .any(|section| section.contains(&address) && end <= section.end)
+        if super::constant_data::constant(image, address, width).is_none()
+            && crate::lift::arm32_literal(image, &Expr::Const(address), width, false).is_none()
         {
             continue;
         }
+        let end = address.saturating_add(u64::from(width));
         // The word ends with the read when the data ends before eight bytes.
         let start = [address, end.saturating_sub(8)]
             .into_iter()

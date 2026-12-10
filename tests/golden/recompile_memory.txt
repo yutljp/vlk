@@ -1,22 +1,22 @@
 # functions left out:
 #   calls: 22388
-#   computes on floats or vectors: 216
+#   computes on floats or vectors: 296
 #   computes on registers alone: 3305
 #   does not lift: 2
-#   has an unsupported instruction: 11
+#   has an unsupported instruction: 6
 #   jumps indirectly: 4
 #   keeps the address of a local in memory: 9
 #   reads a register that is not a parameter: 326
-#   reads memory most significant byte first: 1821
+#   reads memory most significant byte first: 1913
 #   refers to data: 1664
 #   requires an external machine-state source: 17
-#   returns no integer: 573
+#   returns no integer: 577
 #   takes an argument that is no integer: 231
-#   takes arguments on the stack: 265
+#   takes arguments on the stack: 267
 # runs left out:
 #   reaches memory no page can map: 1047
 #   reads a register that is not a parameter: 2445
-#   step limit: 2844
+#   step limit: 2881
 #   switch without a matching case: 72
 #   takes a function's address: 108
 # arm32/arith_mixed.arm.O0.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (22 runs), 0 differ
@@ -40,7 +40,7 @@
 # arm32/loops.thumb.O0.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (22 runs), 0 differ
 # arm32/loops.thumb.O2.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (22 runs), 0 differ
 # arm32/memory.arm.O0.elf: 8 functions, 5 qualify, 5 compile, 0 do not, 5 compared (46 runs), 0 differ
-# arm32/memory.arm.O2.elf: 8 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# arm32/memory.arm.O2.elf: 8 functions, 3 qualify, 3 compile, 0 do not, 3 compared (29 runs), 0 differ
 # arm32/memory.thumb.O0.elf: 8 functions, 5 qualify, 5 compile, 0 do not, 5 compared (46 runs), 0 differ
 # arm32/memory.thumb.O2.elf: 8 functions, 3 qualify, 3 compile, 0 do not, 3 compared (29 runs), 0 differ
 # arm32/struct_arrays.arm.O0.elf: 3 functions, 3 qualify, 3 compile, 0 do not, 3 compared (30 runs), 0 differ
@@ -54,6 +54,8 @@
 # arm32/switch_value_table.arm.O0.elf: 1 functions, 1 qualify, 1 compile, 0 do not, 1 compared (11 runs), 0 differ
 # arm32/switch_value_table.arm.O2.elf: 1 functions, 1 qualify, 1 compile, 0 do not, 1 compared (11 runs), 0 differ
 # arm32/switch_value_table.thumb.O0.elf: 1 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
+# arm32/vectors.arm.O2.elf: 47 functions, 7 qualify, 7 compile, 0 do not, 7 compared (69 runs), 0 differ
+# arm32/vectors.thumb.O2.elf: 47 functions, 7 qualify, 7 compile, 0 do not, 7 compared (69 runs), 0 differ
 # arm64.o: 4 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
 # arm64_debug.elf: 4 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
 # arm64_debug.o: 4 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ

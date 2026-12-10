@@ -1,0 +1,860 @@
+//! The floating-point extension: scalar arithmetic on the single (S) and
+//! double (D) registers, their loads and stores, and their moves to and from
+//! the general registers. D0 to D15 overlap the pairs of S registers, the even
+//! one in the low half; D16 to D31 have no S aliases.
+//!
+//! The arithmetic rounds to nearest, keeps subnormals and propagates NaNs, as
+//! the floating-point status register has it by default.
+
+use std::fmt;
+
+use super::Lifter;
+use vlk_arch::arch::arm32::D0;
+use vlk_ir::ir::{BinOp, Expr, Operation, RegRef, Rounding, Stmt};
+use vlk_types::types::Precision;
+
+const COMPARE_LEFT: u16 = vlk_ir::ir::TEMP_BASE + 0x4c;
+const COMPARE_RIGHT: u16 = vlk_ir::ir::TEMP_BASE + 0x4d;
+
+/// An S register, or a D register.
+#[derive(Clone, Copy)]
+pub(in crate::lift) struct Register {
+    number: u8,
+    precision: Precision,
+}
+
+impl Register {
+    /// The register a 4-bit field and its extra bit name: the extra bit is
+    /// the low bit of an S register's number and the high bit of a D one's.
+    fn field(word: u32, field: u32, bit: u32, precision: Precision) -> Self {
+        let low = ((word >> field) & 15) as u8;
+        let extra = ((word >> bit) & 1) as u8;
+        let number = match precision {
+            Precision::Single => low << 1 | extra,
+            Precision::Double => extra << 4 | low,
+        };
+        Self { number, precision }
+    }
+
+    fn bytes(self) -> u8 {
+        match self.precision {
+            Precision::Single => 4,
+            Precision::Double => 8,
+        }
+    }
+
+    fn offset(self, count: u8) -> Self {
+        Self {
+            number: self.number + count,
+            ..self
+        }
+    }
+
+    pub(super) fn read(self) -> Expr {
+        match self.precision {
+            Precision::Double => Expr::reg(D0 + u16::from(self.number), 64),
+            Precision::Single => {
+                let pair = Expr::reg(D0 + u16::from(self.number / 2), 64);
+                super::low(if self.number & 1 == 0 {
+                    pair
+                } else {
+                    Expr::bin(BinOp::Shr, pair, Expr::constant(32))
+                })
+            }
+        }
+    }
+
+    pub(super) fn write(self, lifter: &mut Lifter<'_>, value: Expr) {
+        let (index, value) = match self.precision {
+            Precision::Double => (D0 + u16::from(self.number), value),
+            Precision::Single => {
+                let index = D0 + u16::from(self.number / 2);
+                let shift = u64::from(self.number & 1) * 32;
+                let kept = Expr::bin(
+                    BinOp::And,
+                    Expr::reg(index, 64),
+                    Expr::constant(!(0xffff_ffff << shift)),
+                );
+                let changed = Expr::bin(BinOp::Shl, super::low(value), Expr::constant(shift));
+                (index, Expr::bin(BinOp::Or, kept, changed))
+            }
+        };
+        lifter
+            .out
+            .preserve(super::super::Write::Register(index, Some(&value)));
+        lifter.out.stmts.push(Stmt::Assign {
+            dest: RegRef { index, width: 64 },
+            value,
+            at: None,
+        });
+    }
+}
+
+impl fmt::Display for Register {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self.precision {
+            Precision::Single => write!(f, "s{}", self.number),
+            Precision::Double => write!(f, "d{}", self.number),
+        }
+    }
+}
+
+#[derive(Clone, Copy)]
+pub(in crate::lift) enum Arithmetic {
+    Add,
+    Subtract,
+    Multiply,
+    Divide,
+    /// The product, negated.
+    NegatedMultiply,
+    /// The product, or its negation, added to the destination or to its
+    /// negation, rounded after each step.
+    MultiplyAccumulate {
+        negate_product: bool,
+        negate_destination: bool,
+    },
+    /// The same rounded once.
+    FusedMultiplyAccumulate {
+        negate_product: bool,
+        negate_destination: bool,
+    },
+}
+
+#[derive(Clone, Copy)]
+pub(in crate::lift) enum Unary {
+    Move,
+    Absolute,
+    Negate,
+    SquareRoot,
+}
+
+#[derive(Clone, Copy)]
+pub(in crate::lift) enum Instruction {
+    Arithmetic {
+        op: Arithmetic,
+        d: Register,
+        n: Register,
+        m: Register,
+    },
+    Unary {
+        op: Unary,
+        d: Register,
+        m: Register,
+    },
+    Immediate {
+        d: Register,
+        bits: u64,
+    },
+    /// Between single and double precision.
+    Convert {
+        d: Register,
+        m: Register,
+    },
+    /// A 32-bit integer in an S register to a float.
+    FromInteger {
+        d: Register,
+        m: Register,
+        signed: bool,
+    },
+    /// A float to a 32-bit integer in an S register, rounded toward zero or
+    /// to nearest.
+    ToInteger {
+        d: Register,
+        m: Register,
+        signed: bool,
+        rounding: Rounding,
+    },
+    /// The operands of a compare, against zero without `m`, kept for a
+    /// later move of the flags.
+    Compare {
+        d: Register,
+        m: Option<Register>,
+    },
+    /// The flags of the last compare moved to the condition flags.
+    ReadFlags,
+    /// A load or store at a constant offset from a base register.
+    Transfer {
+        register: Register,
+        base: u8,
+        offset: i64,
+        load: bool,
+    },
+    /// Consecutive registers loaded or stored from a base register upward,
+    /// or downward first, with the base moved past them on writeback.
+    Multiple {
+        first: Register,
+        count: u8,
+        base: u8,
+        down: bool,
+        writeback: bool,
+        load: bool,
+    },
+    /// An S register and a general register.
+    CoreSingle {
+        single: Register,
+        core: u8,
+        to_core: bool,
+    },
+    /// Two general registers and a D register, or two consecutive S
+    /// registers, the first general register holding the low word.
+    CorePair {
+        register: Register,
+        low: u8,
+        high: u8,
+        to_core: bool,
+    },
+}
+
+/// The floating-point instruction `word` encodes; `word` is an A32
+/// encoding or the two halfwords of a T32 one, which share its fields.
+/// None for one that is unallocated, unpredictable or not modeled.
+pub(super) fn decode(word: u32, thumb: bool) -> Option<Instruction> {
+    if word >> 28 == 15 || (thumb && word >> 28 != 14) || (word >> 9) & 7 != 0b101 {
+        return None;
+    }
+    let precision = if word & (1 << 8) == 0 {
+        Precision::Single
+    } else {
+        Precision::Double
+    };
+    let core = |shift: u32| {
+        let number = ((word >> shift) & 15) as u8;
+        (number != 15 && !(thumb && number == 13)).then_some(number)
+    };
+    match (word >> 24) & 15 {
+        0b1110 if word & (1 << 4) == 0 => data_processing(word, precision),
+        0b1110 => {
+            if word & 0x0fe0_0f7f == 0x0e00_0a10 {
+                return Some(Instruction::CoreSingle {
+                    single: Register::field(word, 16, 7, Precision::Single),
+                    core: core(12)?,
+                    to_core: word & (1 << 20) != 0,
+                });
+            }
+            (word & 0x0fff_ffff == 0x0ef1_fa10).then_some(Instruction::ReadFlags)
+        }
+        0b1100 | 0b1101 => memory(word, precision, thumb),
+        _ => None,
+    }
+    .or_else(|| {
+        if word & 0x0fe0_00d0 != 0x0c40_0010 {
+            return None;
+        }
+        let register = match precision {
+            Precision::Single => Register::field(word, 0, 5, Precision::Single),
+            Precision::Double => Register::field(word, 0, 5, Precision::Double),
+        };
+        let to_core = word & (1 << 20) != 0;
+        let (low, high) = (core(12)?, core(16)?);
+        if (to_core && low == high) || (precision == Precision::Single && register.number == 31) {
+            return None;
+        }
+        Some(Instruction::CorePair {
+            register,
+            low,
+            high,
+            to_core,
+        })
+    })
+}
+
+fn memory(word: u32, precision: Precision, thumb: bool) -> Option<Instruction> {
+    let d = Register::field(word, 12, 22, precision);
+    let base = ((word >> 16) & 15) as u8;
+    let (pre, up, writeback) = (
+        word & (1 << 24) != 0,
+        word & (1 << 23) != 0,
+        word & (1 << 21) != 0,
+    );
+    let load = word & (1 << 20) != 0;
+    let imm8 = (word & 255) as u8;
+    if pre && !writeback {
+        if base == 15 && !load {
+            return None;
+        }
+        let offset = i64::from(imm8) * 4;
+        return Some(Instruction::Transfer {
+            register: d,
+            base,
+            offset: if up { offset } else { -offset },
+            load,
+        });
+    }
+    // Pre-indexed upward and post-indexed downward forms are unallocated;
+    // the transfers between two general registers use the latter's space.
+    if pre == up || (base == 15 && (writeback || thumb)) {
+        return None;
+    }
+    let count = match precision {
+        Precision::Single => imm8,
+        Precision::Double if imm8.is_multiple_of(2) => imm8 / 2,
+        Precision::Double => return None,
+    };
+    if count == 0 || (precision == Precision::Double && count > 16) || d.number + count > 32 {
+        return None;
+    }
+    Some(Instruction::Multiple {
+        first: d,
+        count,
+        base,
+        down: pre,
+        writeback,
+        load,
+    })
+}
+
+fn data_processing(word: u32, precision: Precision) -> Option<Instruction> {
+    let d = Register::field(word, 12, 22, precision);
+    let n = Register::field(word, 16, 7, precision);
+    let m = Register::field(word, 0, 5, precision);
+    let op = word & (1 << 6) != 0;
+    let arithmetic = |op| Some(Instruction::Arithmetic { op, d, n, m });
+    let accumulate = |negate_product, negate_destination| Arithmetic::MultiplyAccumulate {
+        negate_product,
+        negate_destination,
+    };
+    let fused = |negate_product, negate_destination| Arithmetic::FusedMultiplyAccumulate {
+        negate_product,
+        negate_destination,
+    };
+    match ((word >> 21) & 4) | ((word >> 20) & 3) {
+        0b000 => arithmetic(accumulate(op, false)),
+        0b001 => arithmetic(accumulate(op, true)),
+        0b010 if op => arithmetic(Arithmetic::NegatedMultiply),
+        0b010 => arithmetic(Arithmetic::Multiply),
+        0b011 if op => arithmetic(Arithmetic::Subtract),
+        0b011 => arithmetic(Arithmetic::Add),
+        0b100 if !op => arithmetic(Arithmetic::Divide),
+        0b101 => arithmetic(fused(op, true)),
+        0b110 => arithmetic(fused(op, false)),
+        // Bits 7 and 5 of VMOV (immediate) must be zero.
+        0b111 if !op => (word & 0xa0 == 0).then(|| Instruction::Immediate {
+            d,
+            bits: expand_immediate((((word >> 12) & 0xf0) | (word & 15)) as u8, precision),
+        }),
+        0b111 => other(word, precision, d, m),
+        _ => None,
+    }
+}
+
+/// The instructions with one source, told apart by the second operand
+/// field and the bit that would otherwise negate.
+fn other(word: u32, precision: Precision, d: Register, m: Register) -> Option<Instruction> {
+    let opc2 = (word >> 16) & 15;
+    let high = word & (1 << 7) != 0;
+    let unary = |op| Some(Instruction::Unary { op, d, m });
+    let single = |field, bit| Register::field(word, field, bit, Precision::Single);
+    match opc2 {
+        0b0000 => unary(if high { Unary::Absolute } else { Unary::Move }),
+        0b0001 => unary(if high {
+            Unary::SquareRoot
+        } else {
+            Unary::Negate
+        }),
+        0b0100 => Some(Instruction::Compare { d, m: Some(m) }),
+        0b0101 if word & 0x2f == 0 => Some(Instruction::Compare { d, m: None }),
+        0b0111 if high => Some(Instruction::Convert {
+            d: Register::field(
+                word,
+                12,
+                22,
+                match precision {
+                    Precision::Single => Precision::Double,
+                    Precision::Double => Precision::Single,
+                },
+            ),
+            m,
+        }),
+        0b1000 => Some(Instruction::FromInteger {
+            d,
+            m: single(0, 5),
+            signed: high,
+        }),
+        0b1100 | 0b1101 => Some(Instruction::ToInteger {
+            d: single(12, 22),
+            m,
+            signed: opc2 & 1 != 0,
+            rounding: if high {
+                Rounding::TowardZero
+            } else {
+                Rounding::NearestEven
+            },
+        }),
+        _ => None,
+    }
+}
+
+/// The float an 8-bit immediate gives: its sign, three bits of exponent
+/// and four of fraction, the exponent's top bit inverted and its second
+/// repeated to fill the format.
+pub(super) fn expand_immediate(imm8: u8, precision: Precision) -> u64 {
+    let imm8 = u64::from(imm8);
+    let (sign, b, rest) = (imm8 >> 7, (imm8 >> 6) & 1, imm8 & 0x3f);
+    let (exponent_repeat, fraction_bits) = match precision {
+        Precision::Single => (5, 19),
+        Precision::Double => (8, 48),
+    };
+    let exponent_high = ((b ^ 1) << exponent_repeat) | (b * ((1 << exponent_repeat) - 1));
+    (sign << (precision.bits() - 1))
+        | (exponent_high << (6 + fraction_bits))
+        | (rest << fraction_bits)
+}
+
+/// The address `offset` bytes past general register `base`. The frame
+/// registers keep their full width; the program counter reads as the
+/// word-aligned address of this instruction plus 8 in A32 and 4 in T32.
+pub(super) fn address(base: u8, offset: i64, pc: u64, thumb: bool) -> Expr {
+    let value = if base == 15 {
+        Expr::constant(u64::from(
+            (pc as u32).wrapping_add(if thumb { 4 } else { 8 }) & !3,
+        ))
+    } else if matches!(base, 7 | 11 | 13) {
+        Expr::reg(u16::from(base), 64)
+    } else {
+        Lifter::read(base, pc, thumb)
+    };
+    if offset == 0 {
+        return value;
+    }
+    let addr = Expr::bin(BinOp::Add, value, Expr::constant(offset as u64));
+    if matches!(base, 7 | 11 | 13) {
+        addr
+    } else {
+        super::low(addr)
+    }
+}
+
+fn load(lifter: &Lifter<'_>, addr: Expr, width: u8) -> Expr {
+    super::literal(lifter.image, &addr, width, false).unwrap_or_else(|| Expr::Load {
+        addr: Box::new(addr),
+        width,
+        signed: false,
+    })
+}
+
+fn apply(op: Operation, args: Vec<Expr>) -> Expr {
+    Expr::apply(op, args)
+}
+
+fn negate(precision: Precision, value: Expr) -> Expr {
+    apply(Operation::FloatNegate(precision), vec![value])
+}
+
+impl Instruction {
+    pub(super) fn execute(self, lifter: &mut Lifter<'_>, pc: u64, thumb: bool) {
+        match self {
+            Self::Arithmetic { op, d, n, m } => {
+                let p = d.precision;
+                let (a, b) = (n.read(), m.read());
+                let value = match op {
+                    Arithmetic::Add => apply(Operation::FloatAdd(p), vec![a, b]),
+                    Arithmetic::Subtract => apply(Operation::FloatSub(p), vec![a, b]),
+                    Arithmetic::Multiply => apply(Operation::FloatMul(p), vec![a, b]),
+                    Arithmetic::Divide => apply(Operation::FloatDiv(p), vec![a, b]),
+                    Arithmetic::NegatedMultiply => {
+                        negate(p, apply(Operation::FloatMul(p), vec![a, b]))
+                    }
+                    Arithmetic::MultiplyAccumulate {
+                        negate_product,
+                        negate_destination,
+                    } => {
+                        let product = apply(Operation::FloatMul(p), vec![a, b]);
+                        let product = if negate_product {
+                            negate(p, product)
+                        } else {
+                            product
+                        };
+                        let addend = if negate_destination {
+                            negate(p, d.read())
+                        } else {
+                            d.read()
+                        };
+                        apply(Operation::FloatAdd(p), vec![addend, product])
+                    }
+                    Arithmetic::FusedMultiplyAccumulate {
+                        negate_product,
+                        negate_destination,
+                    } => {
+                        let a = if negate_product { negate(p, a) } else { a };
+                        let addend = if negate_destination {
+                            negate(p, d.read())
+                        } else {
+                            d.read()
+                        };
+                        apply(Operation::FloatMulAdd(p), vec![a, b, addend])
+                    }
+                };
+                d.write(lifter, value);
+            }
+            Self::Unary { op, d, m } => {
+                let p = d.precision;
+                let value = match op {
+                    Unary::Move => m.read(),
+                    Unary::Absolute => apply(Operation::FloatAbs(p), vec![m.read()]),
+                    Unary::Negate => negate(p, m.read()),
+                    Unary::SquareRoot => apply(Operation::FloatSqrt(p), vec![m.read()]),
+                };
+                d.write(lifter, value);
+            }
+            Self::Immediate { d, bits } => d.write(lifter, Expr::constant(bits)),
+            Self::Convert { d, m } => d.write(
+                lifter,
+                apply(
+                    Operation::FloatConvert {
+                        from: m.precision,
+                        to: d.precision,
+                    },
+                    vec![m.read()],
+                ),
+            ),
+            Self::FromInteger { d, m, signed } => d.write(
+                lifter,
+                apply(
+                    Operation::IntToFloat {
+                        signed,
+                        bits: 32,
+                        to: d.precision,
+                    },
+                    vec![m.read()],
+                ),
+            ),
+            // Out of range the result saturates, and a NaN gives zero.
+            Self::ToInteger {
+                d,
+                m,
+                signed,
+                rounding,
+            } => d.write(
+                lifter,
+                apply(
+                    Operation::FloatToInt {
+                        signed,
+                        bits: 32,
+                        from: m.precision,
+                        saturating: true,
+                        rounding,
+                    },
+                    vec![m.read()],
+                ),
+            ),
+            Self::Compare { d, m } => {
+                lifter.float_comparison = true;
+                let right = m.map_or(Expr::constant(0), Register::read);
+                for (index, value) in [(COMPARE_LEFT, d.read()), (COMPARE_RIGHT, right)] {
+                    // Singles widen exactly, so every compare is of doubles.
+                    let value = match d.precision {
+                        Precision::Single => apply(
+                            Operation::FloatConvert {
+                                from: Precision::Single,
+                                to: Precision::Double,
+                            },
+                            vec![value],
+                        ),
+                        Precision::Double => value,
+                    };
+                    lifter
+                        .out
+                        .preserve(super::super::Write::Register(index, Some(&value)));
+                    lifter.out.stmts.push(Stmt::Assign {
+                        dest: RegRef { index, width: 64 },
+                        value,
+                        at: None,
+                    });
+                }
+            }
+            Self::ReadFlags => {
+                if !lifter.float_comparison {
+                    lifter.out.stmts.push(Stmt::unsupported(
+                        "ARM VMRS without a known floating-point comparison",
+                    ));
+                    lifter.out.flags.pending = None;
+                    lifter.out.flags.touched = true;
+                    return;
+                }
+                lifter.set_flags(super::Flags::float_compare(
+                    Expr::reg(COMPARE_LEFT, 64),
+                    Expr::reg(COMPARE_RIGHT, 64),
+                    Precision::Double,
+                ));
+            }
+            Self::Transfer {
+                register,
+                base,
+                offset,
+                load: true,
+            } => {
+                let value = load(lifter, address(base, offset, pc, thumb), register.bytes());
+                register.write(lifter, value);
+            }
+            Self::Transfer {
+                register,
+                base,
+                offset,
+                load: false,
+            } => {
+                lifter.out.preserve(super::super::Write::Memory);
+                lifter.out.stmts.push(Stmt::Store {
+                    addr: address(base, offset, pc, thumb),
+                    value: register.read(),
+                    width: register.bytes(),
+                    at: None,
+                });
+            }
+            Self::Multiple {
+                first,
+                count,
+                base,
+                down,
+                writeback,
+                load: loading,
+            } => {
+                let bytes = i64::from(count) * i64::from(first.bytes());
+                let start = if down { -bytes } else { 0 };
+                if loading {
+                    for index in 0..count {
+                        let addr = address(
+                            base,
+                            start + i64::from(index) * i64::from(first.bytes()),
+                            pc,
+                            thumb,
+                        );
+                        let value = load(lifter, addr, first.bytes());
+                        first.offset(index).write(lifter, value);
+                    }
+                } else {
+                    lifter.out.preserve(super::super::Write::Memory);
+                    for index in 0..count {
+                        lifter.out.stmts.push(Stmt::Store {
+                            addr: address(
+                                base,
+                                start + i64::from(index) * i64::from(first.bytes()),
+                                pc,
+                                thumb,
+                            ),
+                            value: first.offset(index).read(),
+                            width: first.bytes(),
+                            at: None,
+                        });
+                    }
+                }
+                if writeback {
+                    lifter.assign(
+                        base,
+                        address(base, if down { -bytes } else { bytes }, pc, thumb),
+                    );
+                }
+            }
+            Self::CoreSingle {
+                single,
+                core,
+                to_core: true,
+            } => lifter.assign(core, single.read()),
+            Self::CoreSingle {
+                single,
+                core,
+                to_core: false,
+            } => single.write(lifter, Expr::reg(u16::from(core), 32)),
+            Self::CorePair {
+                register,
+                low,
+                high,
+                to_core: true,
+            } => {
+                let (first, second) = match register.precision {
+                    Precision::Double => (
+                        super::low(register.read()),
+                        Expr::bin(BinOp::Shr, register.read(), Expr::constant(32)),
+                    ),
+                    Precision::Single => (register.read(), register.offset(1).read()),
+                };
+                lifter.assign(low, first);
+                lifter.assign(high, second);
+            }
+            Self::CorePair {
+                register,
+                low,
+                high,
+                to_core: false,
+            } => {
+                let (low, high) = (
+                    Expr::reg(u16::from(low), 32),
+                    Expr::reg(u16::from(high), 32),
+                );
+                match register.precision {
+                    Precision::Double => register.write(
+                        lifter,
+                        Expr::bin(
+                            BinOp::Or,
+                            super::low(low),
+                            Expr::bin(BinOp::Shl, high, Expr::constant(32)),
+                        ),
+                    ),
+                    Precision::Single => {
+                        register.write(lifter, low);
+                        register.offset(1).write(lifter, high);
+                    }
+                }
+            }
+        }
+    }
+}
+
+impl fmt::Display for Instruction {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let suffix = |register: &Register| match register.precision {
+            Precision::Single => "f32",
+            Precision::Double => "f64",
+        };
+        match self {
+            Self::Arithmetic { op, d, n, m } => {
+                let name = match op {
+                    Arithmetic::Add => "vadd",
+                    Arithmetic::Subtract => "vsub",
+                    Arithmetic::Multiply => "vmul",
+                    Arithmetic::Divide => "vdiv",
+                    Arithmetic::NegatedMultiply => "vnmul",
+                    Arithmetic::MultiplyAccumulate {
+                        negate_product,
+                        negate_destination,
+                    } => match (negate_product, negate_destination) {
+                        (false, false) => "vmla",
+                        (true, false) => "vmls",
+                        (true, true) => "vnmla",
+                        (false, true) => "vnmls",
+                    },
+                    Arithmetic::FusedMultiplyAccumulate {
+                        negate_product,
+                        negate_destination,
+                    } => match (negate_product, negate_destination) {
+                        (false, false) => "vfma",
+                        (true, false) => "vfms",
+                        (true, true) => "vfnma",
+                        (false, true) => "vfnms",
+                    },
+                };
+                write!(f, "{name}.{} {d}, {n}, {m}", suffix(d))
+            }
+            Self::Unary { op, d, m } => {
+                let name = match op {
+                    Unary::Move => "vmov",
+                    Unary::Absolute => "vabs",
+                    Unary::Negate => "vneg",
+                    Unary::SquareRoot => "vsqrt",
+                };
+                write!(f, "{name}.{} {d}, {m}", suffix(d))
+            }
+            Self::Immediate { d, bits } => write!(f, "vmov.{} {d}, #0x{bits:x}", suffix(d)),
+            Self::Convert { d, m } => write!(f, "vcvt.{}.{} {d}, {m}", suffix(d), suffix(m)),
+            Self::FromInteger { d, m, signed } => write!(
+                f,
+                "vcvt.{}.{}32 {d}, {m}",
+                suffix(d),
+                if *signed { "s" } else { "u" }
+            ),
+            Self::ToInteger {
+                d,
+                m,
+                signed,
+                rounding,
+            } => write!(
+                f,
+                "vcvt{}.{}32.{} {d}, {m}",
+                if matches!(rounding, Rounding::TowardZero) {
+                    ""
+                } else {
+                    "r"
+                },
+                if *signed { "s" } else { "u" },
+                suffix(m)
+            ),
+            Self::Compare { d, m: Some(m) } => write!(f, "vcmp.{} {d}, {m}", suffix(d)),
+            Self::Compare { d, m: None } => write!(f, "vcmp.{} {d}, #0", suffix(d)),
+            Self::ReadFlags => write!(f, "vmrs APSR_nzcv, fpscr"),
+            Self::Transfer {
+                register,
+                base,
+                offset,
+                load,
+            } => write!(
+                f,
+                "v{} {register}, [r{base}, #{offset}]",
+                if *load { "ldr" } else { "str" }
+            ),
+            Self::Multiple {
+                first,
+                count,
+                base,
+                down,
+                writeback,
+                load,
+            } => write!(
+                f,
+                "v{}{} r{base}{}, {{{first}-{}}}",
+                if *load { "ldm" } else { "stm" },
+                if *down { "db" } else { "ia" },
+                if *writeback { "!" } else { "" },
+                first.offset(count - 1)
+            ),
+            Self::CoreSingle {
+                single,
+                core,
+                to_core,
+            } => {
+                if *to_core {
+                    write!(f, "vmov r{core}, {single}")
+                } else {
+                    write!(f, "vmov {single}, r{core}")
+                }
+            }
+            Self::CorePair {
+                register,
+                low,
+                high,
+                to_core,
+            } => {
+                let registers = match register.precision {
+                    Precision::Double => register.to_string(),
+                    Precision::Single => format!("{register}, {}", register.offset(1)),
+                };
+                if *to_core {
+                    write!(f, "vmov r{low}, r{high}, {registers}")
+                } else {
+                    write!(f, "vmov {registers}, r{low}, r{high}")
+                }
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn immediates_expand_as_the_manual_gives() {
+        // 2.0, 0.5, -1.0, 31.0, 0.125
+        for (imm8, single, double) in [
+            (0x00u8, 2.0f32, 2.0f64),
+            (0x60, 0.5, 0.5),
+            (0xf0, -1.0, -1.0),
+            (0x3f, 31.0, 31.0),
+            (0x40, 0.125, 0.125),
+        ] {
+            assert_eq!(
+                expand_immediate(imm8, Precision::Single),
+                u64::from(single.to_bits()),
+                "{imm8:#x}"
+            );
+            assert_eq!(
+                expand_immediate(imm8, Precision::Double),
+                double.to_bits(),
+                "{imm8:#x}"
+            );
+        }
+        for imm8 in 0..=255u8 {
+            let single = f32::from_bits(expand_immediate(imm8, Precision::Single) as u32);
+            let double = f64::from_bits(expand_immediate(imm8, Precision::Double));
+            assert_eq!(f64::from(single), double, "{imm8:#x}");
+        }
+    }
+}

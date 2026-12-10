@@ -7,6 +7,10 @@ use vlk_eval::eval;
 use vlk_ir::ir::FunctionIr;
 
 fn compile(assembly: &Path, executable: &Path, entry: &str) {
+    compile_with(assembly, executable, entry, &[]);
+}
+
+pub(super) fn compile_with(assembly: &Path, executable: &Path, entry: &str, options: &[&str]) {
     let build = Command::new("clang")
         .args([
             "--target=armv7a-linux-gnueabihf",
@@ -15,6 +19,7 @@ fn compile(assembly: &Path, executable: &Path, entry: &str) {
             "-static",
         ])
         .arg(format!("-Wl,-e,{entry}"))
+        .args(options)
         .arg(assembly)
         .arg("-o")
         .arg(executable)

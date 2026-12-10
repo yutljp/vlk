@@ -2,29 +2,15 @@ use std::fmt;
 
 use yaxpeax_arm::armv7::ConditionCode;
 
-use super::Lifter;
-use vlk_ir::ir::{BinOp, Cond, Expr, Operation, RegRef, Rounding, Stmt};
+use super::{Lifter, float, media, simd};
+use vlk_ir::ir::{BinOp, Expr};
 use vlk_loader::loader::ArmMode;
-use vlk_types::types::Precision;
-
-const COMPARE_LEFT: u16 = vlk_ir::ir::TEMP_BASE + 0x4c;
-const COMPARE_RIGHT: u16 = vlk_ir::ir::TEMP_BASE + 0x4d;
 
 #[derive(Clone, Copy)]
 pub enum Instruction {
-    FloatMemory {
-        register: u8,
-        base: u8,
-        offset: i64,
-        double: bool,
-        load: bool,
-    },
-    HalfMultiply {
-        destination: u8,
-        left: u8,
-        right: u8,
-        halves: u8,
-    },
+    Float(float::Instruction),
+    Simd(simd::Instruction),
+    Media(media::Instruction),
     /// The high word of a signed 64-bit product, rounded when `round`.
     HighMultiply {
         destination: u8,
@@ -56,28 +42,6 @@ pub enum Instruction {
         destination: u8,
         source: u8,
     },
-    FloatStack {
-        first: u8,
-        count: u8,
-        double: bool,
-        pop: bool,
-    },
-    Float {
-        word: u32,
-        operation: FloatOperation,
-    },
-}
-
-#[derive(Clone, Copy)]
-pub(in crate::lift) enum FloatOperation {
-    Add,
-    Subtract,
-    MultiplyAdd,
-    Convert,
-    ToSigned,
-    Compare,
-    ReadFlags,
-    Move,
 }
 
 pub(super) fn condition(code: u8) -> ConditionCode {
@@ -96,104 +60,17 @@ pub(super) fn decode(bytes: &[u8], mode: ArmMode) -> Option<Instruction> {
         }
         ArmMode::Data => return None,
     };
+    let thumb = mode == ArmMode::Thumb;
+    if let Some(instruction) = simd::decode(word, thumb) {
+        return Some(Instruction::Simd(instruction));
+    }
+    if let Some(instruction) = float::decode(word, thumb) {
+        return Some(Instruction::Float(instruction));
+    }
+    if let Some(instruction) = media::decode(word, thumb) {
+        return Some(Instruction::Media(instruction));
+    }
     let register_number = |shift: u32| ((word >> shift) & 15) as u8;
-    let vector_load = match mode {
-        ArmMode::Arm => word & 0xffb0_0fff == 0xf420_070f,
-        ArmMode::Thumb => word & 0xffb0_0fff == 0xf920_070f,
-        ArmMode::Data => false,
-    };
-    if vector_load && register_number(16) != 15 {
-        return Some(Instruction::FloatMemory {
-            register: register_number(12) | ((word >> 18) & 16) as u8,
-            base: register_number(16),
-            offset: 0,
-            double: true,
-            load: true,
-        });
-    }
-    if ((mode == ArmMode::Arm && word >> 28 < 15) || (mode == ArmMode::Thumb && word >> 28 == 14))
-        && word & 0x0f20_0e00 == 0x0d00_0a00
-    {
-        let double = word & 0x100 != 0;
-        let register = if double {
-            register_number(12) | ((word >> 18) & 16) as u8
-        } else {
-            (register_number(12) * 2) | ((word >> 22) & 1) as u8
-        };
-        let base = register_number(16);
-        let load = word & (1 << 20) != 0;
-        if base == 15 && !load {
-            return None;
-        }
-        let offset = i64::from(word & 255) * 4;
-        return Some(Instruction::FloatMemory {
-            register,
-            base,
-            offset: if word & (1 << 23) != 0 {
-                offset
-            } else {
-                -offset
-            },
-            double,
-            load,
-        });
-    }
-    let multiply = match mode {
-        ArmMode::Arm if word >> 28 < 15 && word & 0x0ff0_f090 == 0x0160_0080 => Some((
-            register_number(16),
-            register_number(0),
-            register_number(8),
-            ((word >> 5) & 3) as u8,
-        )),
-        ArmMode::Thumb if word & 0xfff0_f0c0 == 0xfb10_f000 => {
-            let halves = (((word >> 5) & 1) | ((word >> 3) & 2)) as u8;
-            Some((
-                register_number(8),
-                register_number(16),
-                register_number(0),
-                halves,
-            ))
-        }
-        _ => None,
-    };
-    if let Some((destination, left, right, halves)) = multiply {
-        if [destination, left, right].contains(&15)
-            || (mode == ArmMode::Thumb && [destination, left, right].contains(&13))
-        {
-            return None;
-        }
-        return Some(Instruction::HalfMultiply {
-            destination,
-            left,
-            right,
-            halves,
-        });
-    }
-    if (mode == ArmMode::Arm && word >> 28 < 15) || (mode == ArmMode::Thumb && word >> 28 == 14) {
-        let encoding = word & 0x0fbf_0e00;
-        if matches!(encoding, 0x0d2d_0a00 | 0x0cbd_0a00) {
-            let double = word & 0x100 != 0;
-            let words = (word & 255) as u8;
-            let first = if double {
-                register_number(12) | ((word >> 18) & 16) as u8
-            } else {
-                (register_number(12) * 2) | ((word >> 22) & 1) as u8
-            };
-            let count = if double { words / 2 } else { words };
-            if words == 0
-                || (double && (!words.is_multiple_of(2) || count > 16))
-                || u16::from(first) + u16::from(count) > 32
-            {
-                return None;
-            }
-            return Some(Instruction::FloatStack {
-                first,
-                count,
-                double,
-                pop: encoding == 0x0cbd_0a00,
-            });
-        }
-    }
     if mode == ArmMode::Arm && word >> 28 < 15 {
         if word & 0x0f80_03f0 == 0x0680_0070 {
             let signed = word & (1 << 22) == 0;
@@ -282,197 +159,15 @@ pub(super) fn decode(bytes: &[u8], mode: ArmMode) -> Option<Instruction> {
             signed: word & (1 << 20) == 0,
         });
     }
-    if (mode == ArmMode::Arm && word >> 28 == 15) || (mode == ArmMode::Thumb && word >> 28 != 14) {
-        return None;
-    }
-    let operation = match word & 0x0fb0_0e50 {
-        0x0e30_0a00 => FloatOperation::Add,
-        0x0e30_0a40 => FloatOperation::Subtract,
-        0x0e00_0a00 => FloatOperation::MultiplyAdd,
-        _ => match word & 0x0fbf_0ed0 {
-            0x0eb7_0ac0 => FloatOperation::Convert,
-            0x0ebd_0ac0 => FloatOperation::ToSigned,
-            0x0eb4_0a40 => FloatOperation::Compare,
-            _ if word & 0x0fff_ffff == 0x0ef1_fa10 => FloatOperation::ReadFlags,
-            _ if word & 0x0fe0_0f7f == 0x0e00_0a10 && register_number(12) != 15 => {
-                FloatOperation::Move
-            }
-            _ => return None,
-        },
-    };
-    Some(Instruction::Float { word, operation })
-}
-
-// D0..D15 overlap pairs of S registers; D16..D31 have no S aliases.
-fn read(number: u8, precision: Precision) -> Expr {
-    if precision == Precision::Double {
-        return Expr::reg(vlk_arch::arch::arm32::D0 + u16::from(number), 64);
-    }
-    let value = Expr::reg(vlk_arch::arch::arm32::D0 + u16::from(number / 2), 64);
-    let value = if number & 1 == 0 {
-        value
-    } else {
-        Expr::bin(BinOp::Shr, value, Expr::constant(32))
-    };
-    super::low(value)
-}
-
-fn write(lifter: &mut Lifter<'_>, number: u8, precision: Precision, value: Expr) {
-    let (index, value) = if precision == Precision::Double {
-        (vlk_arch::arch::arm32::D0 + u16::from(number), value)
-    } else {
-        let index = vlk_arch::arch::arm32::D0 + u16::from(number / 2);
-        let shift = u64::from(number & 1) * 32;
-        let kept = Expr::bin(
-            BinOp::And,
-            Expr::reg(index, 64),
-            Expr::constant(!(0xffff_ffff << shift)),
-        );
-        let changed = Expr::bin(BinOp::Shl, super::low(value), Expr::constant(shift));
-        (index, Expr::bin(BinOp::Or, kept, changed))
-    };
-    lifter
-        .out
-        .preserve(super::super::Write::Register(index, Some(&value)));
-    lifter.out.stmts.push(Stmt::Assign {
-        dest: RegRef { index, width: 64 },
-        value,
-        at: None,
-    });
+    None
 }
 
 impl Instruction {
     pub(super) fn execute(self, lifter: &mut Lifter<'_>, pc: u64, thumb: bool) {
         match self {
-            Self::FloatMemory {
-                register,
-                base,
-                offset,
-                double,
-                load,
-            } => {
-                let value = if base == 15 {
-                    Expr::constant(u64::from(
-                        (pc as u32).wrapping_add(if thumb { 4 } else { 8 }) & !3,
-                    ))
-                } else if matches!(base, 7 | 11 | 13) {
-                    Expr::reg(u16::from(base), 64)
-                } else {
-                    Lifter::read(base, pc, thumb)
-                };
-                let addr = Expr::bin(BinOp::Add, value, Expr::constant(offset as u64));
-                let addr = if matches!(base, 7 | 11 | 13) {
-                    addr
-                } else {
-                    super::low(addr)
-                };
-                let precision = if double {
-                    Precision::Double
-                } else {
-                    Precision::Single
-                };
-                let width = if double { 8 } else { 4 };
-                if load {
-                    write(
-                        lifter,
-                        register,
-                        precision,
-                        super::literal(lifter.image, &addr, width, false).unwrap_or_else(|| {
-                            Expr::Load {
-                                addr: Box::new(addr),
-                                width,
-                                signed: false,
-                            }
-                        }),
-                    );
-                } else {
-                    lifter.out.stmts.push(Stmt::Store {
-                        addr,
-                        value: read(register, precision),
-                        width,
-                        at: None,
-                    });
-                }
-            }
-            Self::HalfMultiply {
-                destination,
-                left,
-                right,
-                halves,
-            } => {
-                let half = |register, top| Expr::SignExtend {
-                    value: Box::new(if top {
-                        Expr::bin(
-                            BinOp::Shr,
-                            Expr::reg(u16::from(register), 32),
-                            Expr::constant(16),
-                        )
-                    } else {
-                        Expr::reg(u16::from(register), 32)
-                    }),
-                    width: 2,
-                };
-                lifter.assign(
-                    destination,
-                    Expr::bin(
-                        BinOp::Mul,
-                        half(left, halves & 1 != 0),
-                        half(right, halves & 2 != 0),
-                    ),
-                );
-            }
-            Self::FloatStack {
-                first,
-                count,
-                double,
-                pop,
-            } => {
-                let width = if double { 8 } else { 4 };
-                let bytes = u64::from(count) * u64::from(width);
-                if !pop {
-                    lifter.assign(
-                        13,
-                        Expr::bin(BinOp::Sub, Expr::reg(13, 64), Expr::constant(bytes)),
-                    );
-                }
-                let precision = if double {
-                    Precision::Double
-                } else {
-                    Precision::Single
-                };
-                for slot in 0..count {
-                    let addr = Expr::bin(
-                        BinOp::Add,
-                        Expr::reg(13, 64),
-                        Expr::constant(u64::from(slot) * u64::from(width)),
-                    );
-                    if pop {
-                        write(
-                            lifter,
-                            first + slot,
-                            precision,
-                            Expr::Load {
-                                addr: Box::new(addr),
-                                width,
-                                signed: false,
-                            },
-                        );
-                    } else {
-                        lifter.out.stmts.push(Stmt::Store {
-                            addr,
-                            value: read(first + slot, precision),
-                            width,
-                            at: None,
-                        });
-                    }
-                }
-                if pop {
-                    lifter.assign(
-                        13,
-                        Expr::bin(BinOp::Add, Expr::reg(13, 64), Expr::constant(bytes)),
-                    );
-                }
-            }
+            Self::Float(instruction) => instruction.execute(lifter, pc, thumb),
+            Self::Simd(instruction) => instruction.execute(lifter, pc, thumb),
+            Self::Media(instruction) => instruction.execute(lifter),
             Self::Extend {
                 destination,
                 addend,
@@ -542,221 +237,16 @@ impl Instruction {
                 let value = super::super::reverse_bytes(Expr::reg(u16::from(source), 32), 32, 4);
                 lifter.assign(destination, value);
             }
-            Self::Float { word, operation } => execute_float(lifter, word, operation),
         }
     }
-}
-
-fn execute_float(lifter: &mut Lifter<'_>, word: u32, operation: FloatOperation) {
-    let precision = if word & 0x100 == 0 {
-        Precision::Single
-    } else {
-        Precision::Double
-    };
-    let register = |field: u32, bit: u32, precision| {
-        let low = ((word >> field) & 15) as u8;
-        let high = ((word >> bit) & 1) as u8;
-        if precision == Precision::Double {
-            low | high << 4
-        } else {
-            low << 1 | high
-        }
-    };
-    let destination = register(12, 22, precision);
-    let left = register(16, 7, precision);
-    let right = register(0, 5, precision);
-    let value = match operation {
-        FloatOperation::Add | FloatOperation::Subtract | FloatOperation::MultiplyAdd => {
-            let product = Expr::apply(
-                match operation {
-                    FloatOperation::Add => Operation::FloatAdd(precision),
-                    FloatOperation::Subtract => Operation::FloatSub(precision),
-                    FloatOperation::MultiplyAdd => Operation::FloatMul(precision),
-                    _ => unreachable!("arithmetic operations are matched above"),
-                },
-                vec![read(left, precision), read(right, precision)],
-            );
-            if matches!(operation, FloatOperation::MultiplyAdd) {
-                Expr::apply(
-                    Operation::FloatAdd(precision),
-                    vec![read(destination, precision), product],
-                )
-            } else {
-                product
-            }
-        }
-        FloatOperation::Convert => {
-            let to = if precision == Precision::Single {
-                Precision::Double
-            } else {
-                Precision::Single
-            };
-            let value = Expr::apply(
-                Operation::FloatConvert {
-                    from: precision,
-                    to,
-                },
-                vec![read(right, precision)],
-            );
-            write(lifter, register(12, 22, to), to, value);
-            return;
-        }
-        FloatOperation::ToSigned => {
-            let source = read(right, precision);
-            let value = Expr::apply(
-                Operation::FloatToInt {
-                    signed: true,
-                    bits: 32,
-                    from: precision,
-                    saturating: true,
-                    rounding: Rounding::TowardZero,
-                },
-                vec![source.clone()],
-            );
-            let constant = |value: f64| {
-                Expr::constant(match precision {
-                    Precision::Single => u64::from((value as f32).to_bits()),
-                    Precision::Double => value.to_bits(),
-                })
-            };
-            let choose = |test, then, els| Expr::Select {
-                cond: Cond::Ne,
-                lhs: Box::new(test),
-                rhs: Box::new(Expr::constant(0)),
-                then: Box::new(then),
-                els: Box::new(els),
-            };
-            let value = choose(
-                Expr::apply(
-                    Operation::FloatLessEqual(precision),
-                    vec![constant(2147483648.0), source.clone()],
-                ),
-                Expr::constant(0x7fff_ffff),
-                value,
-            );
-            let value = choose(
-                Expr::apply(
-                    Operation::FloatLessEqual(precision),
-                    vec![source.clone(), constant(-2147483648.0)],
-                ),
-                Expr::constant(0x8000_0000),
-                value,
-            );
-            let value = choose(
-                Expr::apply(
-                    Operation::FloatUnordered(precision),
-                    vec![source.clone(), source],
-                ),
-                Expr::constant(0),
-                value,
-            );
-            write(
-                lifter,
-                register(12, 22, Precision::Single),
-                Precision::Single,
-                value,
-            );
-            return;
-        }
-        FloatOperation::Move => {
-            let single = register(16, 7, Precision::Single);
-            let core = ((word >> 12) & 15) as u8;
-            if word & (1 << 20) == 0 {
-                write(
-                    lifter,
-                    single,
-                    Precision::Single,
-                    Expr::reg(u16::from(core), 32),
-                );
-            } else {
-                lifter.assign(core, read(single, Precision::Single));
-            }
-            return;
-        }
-        FloatOperation::Compare => {
-            lifter.float_comparison = true;
-            for (index, number) in [(COMPARE_LEFT, destination), (COMPARE_RIGHT, right)] {
-                let value = read(number, precision);
-                let value = if precision == Precision::Single {
-                    Expr::apply(
-                        Operation::FloatConvert {
-                            from: precision,
-                            to: Precision::Double,
-                        },
-                        vec![value],
-                    )
-                } else {
-                    value
-                };
-                lifter
-                    .out
-                    .preserve(super::super::Write::Register(index, Some(&value)));
-                lifter.out.stmts.push(Stmt::Assign {
-                    dest: RegRef { index, width: 64 },
-                    value,
-                    at: None,
-                });
-            }
-            return;
-        }
-        FloatOperation::ReadFlags => {
-            if !lifter.float_comparison {
-                lifter.out.stmts.push(Stmt::unsupported(
-                    "ARM VMRS without a known floating-point comparison",
-                ));
-                lifter.out.flags.pending = None;
-                lifter.out.flags.touched = true;
-                return;
-            }
-            lifter.set_flags(super::Flags::float_compare(
-                Expr::reg(COMPARE_LEFT, 64),
-                Expr::reg(COMPARE_RIGHT, 64),
-                Precision::Double,
-            ));
-            return;
-        }
-    };
-    write(lifter, destination, precision, value);
 }
 
 impl fmt::Display for Instruction {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::FloatMemory {
-                register,
-                base,
-                offset,
-                double,
-                load,
-            } => write!(
-                f,
-                "v{} {}{register}, [r{base}, #{offset}]",
-                if *load { "ldr" } else { "str" },
-                if *double { "d" } else { "s" }
-            ),
-            Self::HalfMultiply {
-                destination,
-                left,
-                right,
-                halves,
-            } => write!(
-                f,
-                "smul{}{} r{destination}, r{left}, r{right}",
-                if halves & 1 == 0 { "b" } else { "t" },
-                if halves & 2 == 0 { "b" } else { "t" }
-            ),
-            Self::FloatStack {
-                first,
-                count,
-                double,
-                pop,
-            } => write!(
-                f,
-                "v{} {{{}{first}..{}}}",
-                if *pop { "pop" } else { "push" },
-                if *double { "d" } else { "s" },
-                u16::from(*first) + u16::from(*count) - 1
-            ),
+            Self::Float(instruction) => instruction.fmt(f),
+            Self::Simd(instruction) => instruction.fmt(f),
+            Self::Media(instruction) => instruction.fmt(f),
             Self::Extend {
                 destination,
                 addend,
@@ -811,19 +301,6 @@ impl fmt::Display for Instruction {
                 destination,
                 source,
             } => write!(f, "rev r{destination}, r{source}"),
-            Self::Float { word, operation } => {
-                let name = match operation {
-                    FloatOperation::Add => "vadd",
-                    FloatOperation::Subtract => "vsub",
-                    FloatOperation::MultiplyAdd => "vmla",
-                    FloatOperation::Convert => "vcvt",
-                    FloatOperation::ToSigned => "vcvt.s32",
-                    FloatOperation::Compare => "vcmp",
-                    FloatOperation::ReadFlags => "vmrs",
-                    FloatOperation::Move => "vmov",
-                };
-                write!(f, "{name} (0x{word:08x})")
-            }
         }
     }
 }
@@ -831,39 +308,6 @@ impl fmt::Display for Instruction {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn vector_load_decodes_registers_and_rejects_writeback() {
-        for mode in [ArmMode::Arm, ArmMode::Thumb] {
-            for register in 0..32u32 {
-                for base in 0..15u32 {
-                    let prefix = if mode == ArmMode::Arm {
-                        0xf420_070f
-                    } else {
-                        0xf920_070f
-                    };
-                    let word =
-                        prefix | (base << 16) | ((register & 15) << 12) | ((register & 16) << 18);
-                    let bytes = if mode == ArmMode::Arm {
-                        word.to_le_bytes()
-                    } else {
-                        let high = (word >> 16) as u16;
-                        let low = word as u16;
-                        let [a, b] = high.to_le_bytes();
-                        let [c, d] = low.to_le_bytes();
-                        [a, b, c, d]
-                    };
-                    assert!(
-                        matches!(decode(&bytes, mode), Some(Instruction::FloatMemory {
-                        register: actual, base: actual_base, offset: 0, double: true, load: true
-                    }) if u32::from(actual) == register && u32::from(actual_base) == base)
-                    );
-                }
-            }
-        }
-        assert!(decode(&0xf460_070du32.to_le_bytes(), ArmMode::Arm).is_none());
-        assert!(decode(&0xf46f_070fu32.to_le_bytes(), ArmMode::Arm).is_none());
-    }
 
     #[test]
     fn invalid_and_truncated_encodings_are_not_accepted() {
@@ -925,7 +369,7 @@ mod tests {
             let unsupported = blocks
                 .iter()
                 .flat_map(|block| &block.stmts)
-                .any(|stmt| matches!(stmt, Stmt::Unsupported { .. }));
+                .any(|stmt| matches!(stmt, vlk_ir::ir::Stmt::Unsupported { .. }));
             assert_eq!(!unsupported, supported, "{blocks:?}");
         }
     }

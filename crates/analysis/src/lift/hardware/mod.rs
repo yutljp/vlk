@@ -5,6 +5,8 @@
 #[cfg(all(target_arch = "aarch64", target_os = "macos"))]
 mod aarch64;
 mod arm32;
+mod arm32_printed;
+mod arm32_vector;
 #[cfg(unix)]
 mod avx512;
 mod i386;
@@ -238,6 +240,8 @@ struct Platform {
     native_on_x86_64: bool,
 }
 
+const RUN_LIMIT: std::time::Duration = std::time::Duration::from_secs(300);
+
 enum Runner {
     Native,
     Emulator,
@@ -307,29 +311,85 @@ impl Platform {
         }
     }
 
+    /// Runs the program, failing the check when it runs longer than
+    /// `RUN_LIMIT`: a guest that faults can leave the emulator in a container
+    /// waiting forever.
     fn run(
         &self,
         runner: &Runner,
         directory: &std::path::Path,
         executable: &str,
     ) -> std::process::Output {
+        use std::process::{Command, Stdio};
+        use std::time::Instant;
+
         let path = directory.join(executable);
+        let container = format!(
+            "vlk-hardware-{}-{}",
+            std::process::id(),
+            executable.replace(|c: char| !c.is_ascii_alphanumeric(), "-")
+        );
         let mut command = match runner {
-            Runner::Native => std::process::Command::new(&path),
+            Runner::Native => Command::new(&path),
             Runner::Emulator => {
-                let mut command = std::process::Command::new(self.emulator);
+                let mut command = Command::new(self.emulator);
                 command.arg(&path);
                 command
             }
             Runner::Docker => {
-                let mut command = std::process::Command::new("docker");
+                let mut command = Command::new("docker");
                 command
-                    .args(["run", "--rm", "--platform", self.docker, "-v"])
+                    .args([
+                        "run",
+                        "--rm",
+                        "--name",
+                        &container,
+                        "--platform",
+                        self.docker,
+                    ])
+                    .arg("-v")
                     .arg(format!("{}:/check:ro", directory.display()))
                     .args([self.image, &format!("/check/{executable}")]);
                 command
             }
         };
-        command.output().expect("the runner was available")
+        let mut child = command
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .expect("the runner was available");
+        let read = |mut pipe: Box<dyn std::io::Read + Send>| {
+            std::thread::spawn(move || {
+                let mut bytes = Vec::new();
+                pipe.read_to_end(&mut bytes).map(|_| bytes)
+            })
+        };
+        let stdout = read(Box::new(child.stdout.take().unwrap()));
+        let stderr = read(Box::new(child.stderr.take().unwrap()));
+        let start = Instant::now();
+        let status = loop {
+            if let Some(status) = child.try_wait().unwrap() {
+                break status;
+            }
+            if start.elapsed() > RUN_LIMIT {
+                if matches!(runner, Runner::Docker) {
+                    let _ = Command::new("docker").args(["kill", &container]).output();
+                }
+                let _ = child.kill();
+                let _ = child.wait();
+                let stderr = stderr.join().unwrap().unwrap_or_default();
+                panic!(
+                    "{executable} ran longer than {RUN_LIMIT:?}: {}",
+                    String::from_utf8_lossy(&stderr)
+                );
+            }
+            std::thread::sleep(std::time::Duration::from_millis(50));
+        };
+        std::process::Output {
+            status,
+            stdout: stdout.join().unwrap().unwrap(),
+            stderr: stderr.join().unwrap().unwrap(),
+        }
     }
 }

@@ -1,0 +1,570 @@
+//! The lifted Advanced SIMD integer instructions against the manual's
+//! pseudocode, written lane by lane in exact 128-bit arithmetic. D register
+//! k is the solver's r(32 + k).
+
+use std::collections::BTreeMap;
+
+use super::super::Lifter;
+use super::decode;
+use vlk_arch::arch::arm32::D0;
+use vlk_base::target::Isa;
+use vlk_ir::ir::Stmt;
+use vlk_loader::loader::Image;
+use vlk_smt::smt::{self, Proofs};
+
+/// The D registers the instruction writes, each as a term over the D
+/// registers before it.
+fn lifted(word: u32) -> BTreeMap<u8, String> {
+    let image = Image::from_code(Isa::Arm32, 0, vec![0; 4]);
+    let mut lifter = Lifter {
+        image: &image,
+        out: crate::lift::Emitter::pending(None),
+        float_comparison: false,
+    };
+    decode(word, false)
+        .unwrap_or_else(|| panic!("{word:#010x} decodes"))
+        .execute(&mut lifter, 0, false);
+    let mut registers: BTreeMap<u16, String> = (0..32)
+        .map(|register| (D0 + register, format!("r{}", 32 + register)))
+        .collect();
+    let mut written = BTreeMap::new();
+    for statement in &lifter.out.stmts {
+        let Stmt::Assign { dest, value, .. } = statement else {
+            panic!("{statement:?}");
+        };
+        let term = smt::low(&smt::value(value, &registers).term, u32::from(dest.width));
+        if let Some(register) = dest.index.checked_sub(D0).filter(|register| *register < 32) {
+            written.insert(register as u8, term.clone());
+        }
+        registers.insert(dest.index, term);
+    }
+    written
+}
+
+/// Lane `index` of `bits` bits of the vector whose first D register is
+/// `first`, as a bit vector of that width.
+fn lane(first: u8, index: u32, bits: u32) -> String {
+    let start = index * bits;
+    format!(
+        "((_ extract {} {}) r{})",
+        start % 64 + bits - 1,
+        start % 64,
+        32 + u32::from(first) + start / 64
+    )
+}
+
+/// A lane as a 128-bit integer.
+fn wide(lane: &str, bits: u32, signed: bool) -> String {
+    format!(
+        "((_ {}_extend {}) {lane})",
+        if signed { "sign" } else { "zero" },
+        128 - bits
+    )
+}
+
+fn number(value: i128) -> String {
+    format!("(_ bv{} 128)", value as u128)
+}
+
+fn truncated(value: &str, bits: u32) -> String {
+    format!("((_ extract {} 0) {value})", bits - 1)
+}
+
+fn clamp(value: &str, signed: bool, bits: u32) -> String {
+    let (low, high) = if signed {
+        (-(1i128 << (bits - 1)), (1i128 << (bits - 1)) - 1)
+    } else {
+        (0, (1i128 << bits) - 1)
+    };
+    let (low, high) = (number(low), number(high));
+    truncated(
+        &format!("(ite (bvsgt {value} {high}) {high} (ite (bvslt {value} {low}) {low} {value}))"),
+        bits,
+    )
+}
+
+fn mask(test: &str, bits: u32) -> String {
+    format!("(ite {test} (bvnot (_ bv0 {bits})) (_ bv0 {bits}))")
+}
+
+/// Lanes of `bits` bits, lowest first, as the D registers from `first`.
+fn registers(first: u8, lanes: &[String], bits: u32) -> Vec<(u8, String)> {
+    let per = (64 / bits) as usize;
+    lanes
+        .chunks(per)
+        .enumerate()
+        .map(|(index, chunk)| {
+            let joined = chunk
+                .iter()
+                .rev()
+                .cloned()
+                .reduce(|high, low| format!("(concat {high} {low})"))
+                .unwrap();
+            (first + index as u8, joined)
+        })
+        .collect()
+}
+
+fn prove(proofs: &mut Proofs, word: u32, expected: &[(u8, String)]) {
+    let name = decode(word, false).unwrap().to_string();
+    let written = lifted(word);
+    for (register, term) in expected {
+        let actual = written
+            .get(register)
+            .unwrap_or_else(|| panic!("{name} writes d{register}"));
+        proofs.predicate(format!("{name} d{register}"), term, actual);
+    }
+}
+
+/// Three registers of the same length: d0 (or q0), d2 (q1) and d4 (q2).
+fn same(u: u32, size: u32, opc: u32, o1: u32, q: u32) -> u32 {
+    0xf200_0000 | u << 24 | size << 20 | 2 << 16 | opc << 8 | q << 6 | o1 << 4 | 4
+}
+
+/// A lane of a three-register-same instruction, per the manual's table,
+/// from lanes `a` of the first source, `b` of the second and `d` of the
+/// destination; None for those not modeled.
+fn same_lane(u: u32, size: u32, opc: u32, o1: u32, a: &str, b: &str, d: &str) -> Option<String> {
+    let bits = 8 << size;
+    let signed = u == 0;
+    let (x, y) = (wide(a, bits, signed), wide(b, bits, signed));
+    let low = |value: String| truncated(&value, bits);
+    let difference = format!("(bvsub {x} {y})");
+    let absolute = format!(
+        "(ite (bvslt {difference} {zero}) (bvneg {difference}) {difference})",
+        zero = number(0)
+    );
+    Some(match (opc, o1) {
+        (0, 0) => low(format!("(bvashr (bvadd {x} {y}) {})", number(1))),
+        (0, 1) => clamp(&format!("(bvadd {x} {y})"), signed, bits),
+        (1, 0) => low(format!(
+            "(bvashr (bvadd (bvadd {x} {y}) {one}) {one})",
+            one = number(1)
+        )),
+        (1, 1) => match (u, size) {
+            (0, 0) => format!("(bvand {a} {b})"),
+            (0, 1) => format!("(bvand {a} (bvnot {b}))"),
+            (0, 2) => format!("(bvor {a} {b})"),
+            (0, _) => format!("(bvor {a} (bvnot {b}))"),
+            (_, 0) => format!("(bvxor {a} {b})"),
+            (_, 1) => format!("(bvor (bvand {d} {a}) (bvand (bvnot {d}) {b}))"),
+            (_, 2) => format!("(bvor (bvand {a} {b}) (bvand {d} (bvnot {b})))"),
+            (_, _) => format!("(bvor (bvand {d} {b}) (bvand {a} (bvnot {b})))"),
+        },
+        (2, 0) => low(format!("(bvashr {difference} {})", number(1))),
+        (2, 1) => clamp(&difference, signed, bits),
+        (3, 0) => mask(&format!("(bvsgt {x} {y})"), bits),
+        (3, 1) => mask(&format!("(bvsge {x} {y})"), bits),
+        // VSHL (register), unsigned: the second source's lane shifted by
+        // the signed low byte of the first's, left when positive.
+        (4, 0) if u == 1 => {
+            let count = format!("((_ sign_extend 120) ((_ extract 7 0) {a}))");
+            low(format!(
+                "(ite (bvslt {count} {zero}) (bvlshr {y} (bvneg {count})) (bvshl {y} {count}))",
+                zero = number(0)
+            ))
+        }
+        (6, 0) => format!("(ite (bvsge {x} {y}) {a} {b})"),
+        (6, 1) => format!("(ite (bvsle {x} {y}) {a} {b})"),
+        (7, 0) => low(absolute),
+        (7, 1) => format!("(bvadd {d} {})", low(absolute)),
+        (8, 0) if u == 0 => format!("(bvadd {a} {b})"),
+        (8, 0) => format!("(bvsub {a} {b})"),
+        (8, 1) if u == 0 => mask(&format!("(not (= (bvand {a} {b}) (_ bv0 {bits})))"), bits),
+        (8, 1) => mask(&format!("(= {a} {b})"), bits),
+        (9, 0) if u == 0 => format!("(bvadd {d} (bvmul {a} {b}))"),
+        (9, 0) => format!("(bvsub {d} (bvmul {a} {b}))"),
+        (9, 1) if u == 0 => format!("(bvmul {a} {b})"),
+        _ => return None,
+    })
+}
+
+#[test]
+fn integer_lanes_of_the_same_length_follow_the_manual() {
+    if !Proofs::available() {
+        return;
+    }
+    let mut proofs = Proofs::default();
+    for u in 0..2 {
+        for opc in 0..10 {
+            for o1 in 0..2 {
+                for size in 0..4 {
+                    // Saturation of 64-bit lanes has no solver model.
+                    if size == 3 && !matches!((opc, o1), (1, 1) | (4, 0) | (8, 0)) {
+                        continue;
+                    }
+                    for q in 0..2 {
+                        let word = same(u, size, opc, o1, q);
+                        if decode(word, false).is_none() {
+                            continue;
+                        }
+                        let bits = 8 << size;
+                        let lanes: Option<Vec<String>> = (0..64 * (q + 1) / bits)
+                            .map(|index| {
+                                same_lane(
+                                    u,
+                                    size,
+                                    opc,
+                                    o1,
+                                    &lane(2, index, bits),
+                                    &lane(4, index, bits),
+                                    &lane(0, index, bits),
+                                )
+                            })
+                            .collect();
+                        let lanes = lanes.unwrap_or_else(|| {
+                            panic!(
+                                "{} decodes but has no model here",
+                                decode(word, false).unwrap()
+                            )
+                        });
+                        prove(&mut proofs, word, &registers(0, &lanes, bits));
+                    }
+                }
+            }
+        }
+    }
+    // A halving sum rounded up is not the one rounded down.
+    let rounded: Vec<String> = (0..8)
+        .map(|index| {
+            let (a, b) = (lane(2, index, 8), lane(4, index, 8));
+            same_lane(0, 0, 1, 0, &a, &b, &a).unwrap()
+        })
+        .collect();
+    let (_, rounded) = registers(0, &rounded, 8).remove(0);
+    proofs.counterexample(
+        "vhadd.s8 rounded",
+        &rounded,
+        &lifted(same(0, 0, 0, 0, 0))[&0],
+    );
+    // Pairwise: the pairs of d2, then those of d4.
+    for (u, opc, o1) in [(0, 10, 0), (1, 10, 0), (0, 10, 1), (1, 10, 1), (0, 11, 1)] {
+        for size in 0..3 {
+            let word = same(u, size, opc, o1, 0);
+            let bits = 8 << size;
+            let signed = u == 0;
+            let per = 64 / bits;
+            let lanes: Vec<String> = (0..per)
+                .map(|index| {
+                    let source = if index < per / 2 { 2 } else { 4 };
+                    let first = 2 * (index % (per / 2));
+                    let (a, b) = (lane(source, first, bits), lane(source, first + 1, bits));
+                    let (x, y) = (wide(&a, bits, signed), wide(&b, bits, signed));
+                    match (opc, o1) {
+                        (10, 0) => format!("(ite (bvsge {x} {y}) {a} {b})"),
+                        (10, _) => format!("(ite (bvsle {x} {y}) {a} {b})"),
+                        _ => format!("(bvadd {a} {b})"),
+                    }
+                })
+                .collect();
+            prove(&mut proofs, word, &registers(0, &lanes, bits));
+        }
+    }
+    proofs.check();
+}
+
+/// A shift by immediate of q2 (or d4) into q0 (d0), with imm6 and the L bit.
+fn shifted(u: u32, opcode: u32, long: u32, imm6: u32, q: u32) -> u32 {
+    0xf280_0010 | u << 24 | imm6 << 16 | opcode << 8 | long << 7 | q << 6 | 4
+}
+
+#[test]
+fn shifts_by_an_immediate_follow_the_manual() {
+    if !Proofs::available() {
+        return;
+    }
+    let mut proofs = Proofs::default();
+    for bits in [8u32, 16, 32, 64] {
+        let long = u32::from(bits == 64);
+        let base = if bits == 64 { 0 } else { bits };
+        for amount in [1, bits / 2, bits - 1, bits] {
+            for u in 0..2 {
+                let signed = u == 0;
+                for opcode in 0..6 {
+                    let left = opcode == 5;
+                    if left && amount == bits {
+                        continue;
+                    }
+                    // Right shifts count down from twice the width, left
+                    // ones up from it.
+                    let imm6 = if left {
+                        base + amount
+                    } else {
+                        2 * bits - amount - if bits == 64 { 64 } else { 0 }
+                    };
+                    let word = shifted(u, opcode, long, imm6 & 63, 1);
+                    if decode(word, false).is_none() {
+                        assert!(opcode == 4 && u == 0, "{word:#010x}");
+                        continue;
+                    }
+                    let count = number(i128::from(amount));
+                    let lanes: Vec<String> = (0..128 / bits)
+                        .map(|index| {
+                            let m = lane(4, index, bits);
+                            let d = lane(0, index, bits);
+                            let x = wide(&m, bits, signed);
+                            let round = format!(
+                                "(bvashr (bvadd {x} (bvshl {one} {less})) {count})",
+                                one = number(1),
+                                less = number(i128::from(amount) - 1)
+                            );
+                            let ones = format!("(bvnot (_ bv0 {bits}))");
+                            match opcode {
+                                0 => truncated(&format!("(bvashr {x} {count})"), bits),
+                                1 => format!(
+                                    "(bvadd {d} {})",
+                                    truncated(&format!("(bvashr {x} {count})"), bits)
+                                ),
+                                2 => truncated(&round, bits),
+                                3 => format!("(bvadd {d} {})", truncated(&round, bits)),
+                                // VSRI keeps the destination's top bits.
+                                4 => {
+                                    let kept = truncated(
+                                        &format!(
+                                            "(bvnot (bvlshr {} {count}))",
+                                            wide(&ones, bits, false)
+                                        ),
+                                        bits,
+                                    );
+                                    format!(
+                                        "(bvor (bvand {d} {kept}) {})",
+                                        truncated(&format!("(bvlshr {x} {count})"), bits)
+                                    )
+                                }
+                                // VSHL, and VSLI keeping the low bits.
+                                _ if signed => truncated(&format!("(bvshl {x} {count})"), bits),
+                                _ => {
+                                    let kept = truncated(
+                                        &format!(
+                                            "(bvnot (bvshl {} {count}))",
+                                            wide(&ones, bits, false)
+                                        ),
+                                        bits,
+                                    );
+                                    format!(
+                                        "(bvor (bvand {d} {kept}) {})",
+                                        truncated(&format!("(bvshl {x} {count})"), bits)
+                                    )
+                                }
+                            }
+                        })
+                        .collect();
+                    prove(&mut proofs, word, &registers(0, &lanes, bits));
+                }
+            }
+        }
+    }
+    proofs.check();
+}
+
+/// A two-register miscellaneous instruction from q2 (d4) to q0 (d0).
+fn miscellaneous(size: u32, group: u32, opcode: u32, q: u32) -> u32 {
+    0xf3b0_0000 | size << 18 | group << 16 | opcode << 7 | q << 6 | 4
+}
+
+#[test]
+fn miscellaneous_lane_operations_follow_the_manual() {
+    if !Proofs::available() {
+        return;
+    }
+    let mut proofs = Proofs::default();
+    for size in 0..3u32 {
+        let bits = 8 << size;
+        let lanes = 128 / bits;
+        let absolute = move |m: &str| {
+            let x = wide(m, bits, true);
+            format!("(ite (bvslt {x} {zero}) (bvneg {x}) {x})", zero = number(0))
+        };
+        type Spec = Box<dyn Fn(&str, u32) -> String>;
+        let mut cases: Vec<(u32, u32, Spec)> = vec![
+            (1, 6, Box::new(move |m, _| truncated(&absolute(m), bits))),
+            (1, 7, Box::new(|m, _| format!("(bvneg {m})"))),
+            (0, 14, Box::new(move |m, _| clamp(&absolute(m), true, bits))),
+            (
+                0,
+                15,
+                Box::new(move |m, _| {
+                    clamp(&format!("(bvneg {})", wide(m, bits, true)), true, bits)
+                }),
+            ),
+            (
+                0,
+                9,
+                Box::new(move |m, _| {
+                    // The leading zeros: the width less the highest set bit.
+                    (0..bits).fold(format!("(_ bv{bits} {bits})"), |count, bit| {
+                        format!(
+                            "(ite (= ((_ extract {bit} {bit}) {m}) #b1) (_ bv{} {bits}) {count})",
+                            bits - 1 - bit
+                        )
+                    })
+                }),
+            ),
+        ];
+        for (relation, test) in [
+            (0u32, "bvsgt"),
+            (1, "bvsge"),
+            (2, "="),
+            (3, "bvsle"),
+            (4, "bvslt"),
+        ] {
+            cases.push((
+                1,
+                relation,
+                Box::new(move |m, _| {
+                    mask(
+                        &format!("({test} {} {})", wide(m, bits, true), number(0)),
+                        bits,
+                    )
+                }),
+            ));
+        }
+        // VREV16, VREV32, VREV64: the lanes of each region reversed.
+        for (opcode, region) in [(2u32, 16u32), (1, 32), (0, 64)] {
+            if bits < region {
+                cases.push((
+                    0,
+                    opcode,
+                    Box::new(move |_, index| {
+                        let per = region / bits;
+                        let reversed = index - index % per + (per - 1 - index % per);
+                        lane(4, reversed, bits)
+                    }),
+                ));
+            }
+        }
+        for (group, opcode, spec) in cases {
+            let word = miscellaneous(size, group, opcode, 1);
+            let values: Vec<String> = (0..lanes)
+                .map(|index| spec(&lane(4, index, bits), index))
+                .collect();
+            prove(&mut proofs, word, &registers(0, &values, bits));
+        }
+        // VPADDL and VPADAL: neighbouring lanes summed into one twice as
+        // wide.
+        for opcode in [4u32, 5, 12, 13] {
+            let signed = opcode & 1 == 0;
+            let word = miscellaneous(size, 0, opcode, 1);
+            let values: Vec<String> = (0..lanes / 2)
+                .map(|index| {
+                    let sum = format!(
+                        "(bvadd {} {})",
+                        wide(&lane(4, 2 * index, bits), bits, signed),
+                        wide(&lane(4, 2 * index + 1, bits), bits, signed)
+                    );
+                    let sum = truncated(&sum, 2 * bits);
+                    if opcode >= 12 {
+                        format!("(bvadd {} {sum})", lane(0, index, 2 * bits))
+                    } else {
+                        sum
+                    }
+                })
+                .collect();
+            prove(&mut proofs, word, &registers(0, &values, 2 * bits));
+        }
+        // VMOVN, VQMOVUN, VQMOVN signed and unsigned: q2's lanes to half
+        // their width in d0.
+        for op in 0..4u32 {
+            let word = miscellaneous(size, 2, 4, 0) | op << 6;
+            let values: Vec<String> = (0..64 / bits)
+                .map(|index| {
+                    let source = lane(4, index, 2 * bits);
+                    match op {
+                        0 => truncated(&source, bits),
+                        1 => clamp(&wide(&source, 2 * bits, true), false, bits),
+                        2 => clamp(&wide(&source, 2 * bits, true), true, bits),
+                        _ => clamp(&wide(&source, 2 * bits, false), false, bits),
+                    }
+                })
+                .collect();
+            prove(&mut proofs, word, &registers(0, &values, bits));
+        }
+    }
+    // VMVN.
+    let word = miscellaneous(0, 0, 11, 1);
+    let values: Vec<String> = (0..16)
+        .map(|index| format!("(bvnot {})", lane(4, index, 8)))
+        .collect();
+    prove(&mut proofs, word, &registers(0, &values, 8));
+    proofs.check();
+}
+
+/// VTRN, VUZP and VZIP of q0 (d0) and q2 (d4).
+#[test]
+fn permutations_follow_the_manual() {
+    if !Proofs::available() {
+        return;
+    }
+    let mut proofs = Proofs::default();
+    for size in 0..3u32 {
+        let bits = 8 << size;
+        for q in 0..2u32 {
+            let lanes = 64 * (q + 1) / bits;
+            let d: Vec<String> = (0..lanes).map(|index| lane(0, index, bits)).collect();
+            let m: Vec<String> = (0..lanes).map(|index| lane(4, index, bits)).collect();
+            let both: Vec<String> = d.iter().chain(&m).cloned().collect();
+            for opcode in 1..4u32 {
+                let word = miscellaneous(size, 2, opcode, q);
+                if decode(word, false).is_none() {
+                    continue;
+                }
+                let (first, second): (Vec<String>, Vec<String>) = match opcode {
+                    // Each pair of lanes: the destination's odd lane and the
+                    // source's even lane exchanged.
+                    1 => (0..lanes as usize)
+                        .map(|index| {
+                            if index % 2 == 0 {
+                                (d[index].clone(), d[index + 1].clone())
+                            } else {
+                                (m[index - 1].clone(), m[index].clone())
+                            }
+                        })
+                        .unzip(),
+                    2 => (
+                        both.iter().step_by(2).cloned().collect(),
+                        both.iter().skip(1).step_by(2).cloned().collect(),
+                    ),
+                    _ => {
+                        let zipped: Vec<String> = d
+                            .iter()
+                            .zip(&m)
+                            .flat_map(|(a, b)| [a.clone(), b.clone()])
+                            .collect();
+                        let half = zipped.len() / 2;
+                        (zipped[..half].to_vec(), zipped[half..].to_vec())
+                    }
+                };
+                let mut expected = registers(0, &first, bits);
+                expected.extend(registers(4, &second, bits));
+                prove(&mut proofs, word, &expected);
+            }
+        }
+    }
+    proofs.check();
+}
+
+/// VEXT of q1 and q2 (or d2 and d4) from byte `start`.
+#[test]
+fn extraction_follows_the_manual() {
+    if !Proofs::available() {
+        return;
+    }
+    let mut proofs = Proofs::default();
+    for q in 0..2u32 {
+        let bytes = 8 * (q + 1);
+        for start in 0..bytes {
+            let word = 0xf2b2_0004 | start << 8 | q << 6;
+            let values: Vec<String> = (start..start + bytes)
+                .map(|index| {
+                    if index < bytes {
+                        lane(2, index, 8)
+                    } else {
+                        lane(4, index - bytes, 8)
+                    }
+                })
+                .collect();
+            prove(&mut proofs, word, &registers(0, &values, 8));
+        }
+    }
+    proofs.check();
+}

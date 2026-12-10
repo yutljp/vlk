@@ -213,6 +213,7 @@ pub fn reg_name(isa: Isa, index: u16, width: u8) -> String {
         }
         Isa::Arm32 => match index {
             64..=95 => format!("d{}", index - vlk_arch::arch::arm32::D0),
+            vlk_arch::arch::arm32::GE => "ge".into(),
             13 => "sp".into(),
             14 => "lr".into(),
             15 => "pc".into(),

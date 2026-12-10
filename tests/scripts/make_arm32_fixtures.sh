@@ -18,6 +18,22 @@ for source in "$ROOT"/tests/cases/c/*.c; do
         done
     done
 done
+# Loops the compiler vectorizes, in A32 and T32. Fast-math lets the float loops use Advanced
+# SIMD too, whose arithmetic flushes subnormals to zero.
+vectors() {
+    for source in "$ROOT"/tests/cases/arm32/*.c; do
+        name=$(basename "$source" .c)
+        for mode in arm thumb; do
+            base="$2/$name.$mode.O2"
+            thumb=
+            [ "$mode" = arm ] || thumb=-mthumb
+            clang "--target=arm$1v7a-linux-gnueabihf" $thumb -mfpu=neon -ffast-math -O2 -g -fno-inline "-ffile-prefix-map=$ROOT=." -c "$source" -o "$base.o"
+            ld.lld -m "armelf$3" $4 --entry=0 --unresolved-symbols=ignore-all -o "$base.elf" "$base.o"
+            rm "$base.o"
+        done
+    done
+}
+vectors "" "$OUT" "" ""
 mkdir -p "$ROOT/tests/raw_fixtures"
 for mode in arm thumb; do
     llvm-strip --strip-debug "$OUT/l0_arith.$mode.O2.elf" -o "$ROOT/tests/raw_fixtures/l0_arith.$mode.O2.nodebug.elf"
@@ -58,5 +74,10 @@ for source in "$ROOT"/tests/cases/c/*.c; do
         done
     done
 done
+vectors eb "$BIG" b --be8
+if grep -rl "$ROOT" "$OUT" "$BIG"; then
+    echo "a local path is left in the fixtures" >&2
+    exit 1
+fi
 clang --version | head -1 > "$BIG/toolchain.txt"
 ld.lld --version | head -1 >> "$BIG/toolchain.txt"

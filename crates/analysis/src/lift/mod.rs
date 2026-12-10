@@ -16,6 +16,7 @@ mod exits;
 mod flags;
 #[cfg(test)]
 mod hardware;
+mod lanes;
 mod machine;
 pub mod mips32;
 pub mod pairs32;

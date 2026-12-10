@@ -527,6 +527,40 @@ impl Image {
         )
     }
 
+    /// The bytes that hold the same values on every run, by start address:
+    /// the constant data less the import slots the loader fills, and the
+    /// literal sections less the words their dynamic relocations write.
+    pub fn fixed_data(&self) -> Vec<(u64, &[u8])> {
+        let pointer = u64::from(vlk_arch::arch::pointer_bytes(self.isa));
+        let imports: std::collections::BTreeSet<u64> = self.imports.keys().copied().collect();
+        let sections = self
+            .constant_sections
+            .iter()
+            .map(|section| (section, &imports))
+            .chain(
+                self.literal_sections
+                    .iter()
+                    .map(|section| (section, &self.literal_relocations)),
+            );
+        let mut ranges = Vec::new();
+        for (section, written) in sections {
+            let mut start = section.start;
+            let slots = written
+                .range(section.start.saturating_sub(pointer - 1)..section.end)
+                .copied();
+            for end in slots.chain([section.end]) {
+                if let Some(bytes) = (start < end)
+                    .then(|| self.read_vaddr(start, end - start))
+                    .flatten()
+                {
+                    ranges.push((start, bytes));
+                }
+                start = start.max(end.saturating_add(pointer));
+            }
+        }
+        ranges
+    }
+
     /// Relocated image bytes at a virtual address; absent for unbacked data.
     /// Chained rebases contain addresses. Unresolved chained imports contain zero;
     /// use `read_pointer` to retain their symbol names and byte addends.

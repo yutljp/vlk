@@ -3396,6 +3396,69 @@ fn concrete_runs_read_the_constant_data_the_solver_assumes() {
 }
 
 #[test]
+fn literals_fold_from_fixed_code_bytes_only() {
+    if !crate::smt::z3_available("product validation") {
+        return;
+    }
+    use vlk_base::target::Isa;
+    use vlk_loader::loader::{Image, Section};
+    const CODE: u64 = 0x1000;
+    const DATA: u64 = 0x2000;
+    let mut bytes: Vec<u8> = (0..0x20).collect();
+    bytes.extend([0x11, 0x22, 0x33, 0x44]);
+    let mut image = Image::from_code(Isa::Arm32, CODE, bytes);
+    image.sections[0].size = 0x20;
+    image.sections[0].file_size = 0x20;
+    image.sections.push(Section {
+        name: ".data".to_owned(),
+        vaddr: DATA,
+        size: 4,
+        file_offset: Some(0x20),
+        file_size: 4,
+        executable: false,
+        loaded: true,
+        read_only: false,
+    });
+    image.literal_sections.push(CODE..CODE + 0x20);
+    image.literal_relocations.insert(CODE + 0x18);
+    super::super::constant_data(
+        image
+            .fixed_data()
+            .into_iter()
+            .map(|(start, bytes)| (start, bytes.to_vec()))
+            .collect(),
+    );
+    let read = |address| {
+        vec![ret(Expr::Load {
+            addr: Box::new(Expr::Const(address)),
+            width: 4,
+            signed: false,
+        })]
+    };
+    let with = |address, value| {
+        let mut ir = vlk_ir::ir::FunctionIr::single_block(Isa::Arm32, read(address));
+        vlk_analysis::lift::fold_literals(&mut ir, &image);
+        let folded = ir.blocks[0].stmts != read(address);
+        let before = vec![block(0, read(address))];
+        let after = vec![block(0, vec![ret(Expr::Const(value))])];
+        let mut application = application(before.clone(), after.clone());
+        application.constant_reads = super::super::constant_reads(before.iter().chain(&after));
+        (folded, check(&application, 50_000_000, 1_000_000_000))
+    };
+    // Read-only code bytes no relocation writes are the same on every run.
+    let (folded, verdict) = with(CODE + 0x14, 0x1716_1514);
+    assert!(folded);
+    assert_eq!(verdict, Verdict::Proved);
+    // The loader writes a relocated word, and the program writable data.
+    for address in [CODE + 0x18, DATA] {
+        let (folded, verdict) = with(address, image.value(image.read_vaddr(address, 4).unwrap()));
+        assert!(!folded);
+        assert!(not_proved(&verdict));
+    }
+    super::super::constant_data(Vec::new());
+}
+
+#[test]
 fn statements_of_one_instruction_pair_up_when_a_dropped_copy_shifts_the_rest() {
     // The original computes a step in r66 and copies it to r67; the rewrite
     // keeps the step, its negation and the chosen value all in r58, and

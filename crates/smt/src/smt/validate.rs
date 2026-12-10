@@ -98,8 +98,9 @@ pub struct Recorded {
 static CONSTANT_DATA: std::sync::RwLock<Vec<(u64, Vec<u8>)>> = std::sync::RwLock::new(Vec::new());
 
 /// Sets the bytes of the binary decompiled next that are taken never to
-/// change: its constant data, by start address. A load of a constant
-/// address within them reads them in every check.
+/// change, by start address, as [`vlk_loader::loader::Image::fixed_data`]
+/// gives them. A load of a constant address within them reads them in every
+/// check of a pass that replaces such loads by what they read.
 ///
 /// # Panics
 ///
@@ -285,7 +286,7 @@ fn applied(
     }
     // Only a pass that replaces loads by the bytes they read needs them;
     // other checks stay as fast without.
-    let reads = if site == "analysis::fold_constant_data" {
+    let reads = if matches!(site, "analysis::fold_constant_data" | "lift::fold_literals") {
         constant_reads(before.iter().chain(&ir.blocks))
     } else {
         BTreeMap::new()

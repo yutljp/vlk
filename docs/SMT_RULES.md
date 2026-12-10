@@ -322,8 +322,11 @@ The whole-function check assumes the following:
   same bytes where it writes at the same address.
 - For a pass that replaces loads of constant addresses by what they read, memory holds the bytes
   of the binary's constant data those loads read, on entry and after every call, and a store leaves
-  them as they are, so a load of a constant address among them reads them. The concrete runs that
-  rule out invariant candidates before the solver is asked read memory the same way.
+  them as they are, so a load of a constant address among them reads them. Constant data is the
+  file-backed read-only data no relocation, fixup or import binding writes, and, in a fixed-address
+  32-bit ARM executable, the read-only code sections that hold literal pools, less the words their
+  dynamic relocations write: both hold the same bytes on every run. The concrete runs that rule out
+  invariant candidates before the solver is asked read memory the same way.
 - The stack pointer starts aligned as the function's calling convention promises, or to 16 bytes
   at an x86-64 ELF executable's entry point. Go's conventions and the system-call conventions
   promise nothing.
@@ -423,8 +426,8 @@ on x86-64 and AArch64, and private slots under the C ABIs.
 
 Word joining, nested frame offsets and frame alias subtraction have symbolic checks. Rounding the
 stack pointer down moves the frame by a known amount only when the mask is no finer than the
-entry alignment; otherwise the frame is unknown. Calls, ABI placement, reads of literals from the
-image and general control flow remain open here.
+entry alignment; otherwise the frame is unknown. Calls, ABI placement, the literals the lifter
+itself reads from the image and general control flow remain open here.
 
 Offsets in recovered frame objects and array layouts have symbolic address checks with symbolic
 64-bit bases and indexes, and compiled array loops check the printed functions against the C

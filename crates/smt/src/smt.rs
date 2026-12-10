@@ -427,6 +427,20 @@ pub(crate) fn memory_value_resolved(
     big_endian: bool,
     resolved: &[(&Expr, &str)],
 ) -> Value {
+    let read = |_: &Expr, _: u8, at: &str| format!("(select {memory} {at})");
+    memory_value_read(expr, registers, &read, big_endian, resolved)
+}
+
+/// The value of `expr` as [`memory_value_resolved`] gives it, with `read`
+/// giving the byte a load from an address reads that many bytes past it, at
+/// the address term it is given.
+pub(crate) fn memory_value_read(
+    expr: &Expr,
+    registers: &BTreeMap<u16, String>,
+    read: &dyn Fn(&Expr, u8, &str) -> String,
+    big_endian: bool,
+    resolved: &[(&Expr, &str)],
+) -> Value {
     for (operand, term) in resolved {
         if std::ptr::eq(*operand, expr) {
             return Value {
@@ -450,7 +464,7 @@ pub(crate) fn memory_value_resolved(
             width,
             signed: is_signed,
         } => {
-            let addr = memory_value_resolved(addr_expr, registers, memory, big_endian, resolved);
+            let addr = memory_value_read(addr_expr, registers, read, big_endian, resolved);
             defined.push(addr.defined);
             let mut loaded = constant(0);
             for byte in 0..*width {
@@ -461,7 +475,7 @@ pub(crate) fn memory_value_resolved(
                 };
                 let byte_value = match held {
                     Some(value) => constant(u64::from(value)),
-                    None => format!("((_ zero_extend 56) (select {memory} {address}))"),
+                    None => format!("((_ zero_extend 56) {})", read(addr_expr, byte, &address)),
                 };
                 let place = if big_endian { *width - 1 - byte } else { byte };
                 loaded = binary(
@@ -480,13 +494,13 @@ pub(crate) fn memory_value_resolved(
             value: inner,
             width,
         } => {
-            let inner = memory_value_resolved(inner, registers, memory, big_endian, resolved);
+            let inner = memory_value_read(inner, registers, read, big_endian, resolved);
             defined.push(inner.defined);
             signed(&inner.term, u32::from(*width) * 8)
         }
         Expr::Bin { op, lhs, rhs } => {
-            let a = memory_value_resolved(lhs, registers, memory, big_endian, resolved);
-            let b = memory_value_resolved(rhs, registers, memory, big_endian, resolved);
+            let a = memory_value_read(lhs, registers, read, big_endian, resolved);
+            let b = memory_value_read(rhs, registers, read, big_endian, resolved);
             defined.extend([a.defined, b.defined]);
             let bits = vlk_ir::ir::semantics::operand_width(lhs, rhs);
             let (a, b) = (a.term, b.term);
@@ -551,16 +565,16 @@ pub(crate) fn memory_value_resolved(
             then,
             els,
         } => {
-            let a = memory_value_resolved(lhs, registers, memory, big_endian, resolved);
-            let b = memory_value_resolved(rhs, registers, memory, big_endian, resolved);
+            let a = memory_value_read(lhs, registers, read, big_endian, resolved);
+            let b = memory_value_read(rhs, registers, read, big_endian, resolved);
             let test = condition(
                 *cond,
                 &a.term,
                 &b.term,
                 vlk_ir::ir::semantics::operand_width(lhs, rhs),
             );
-            let then = memory_value_resolved(then, registers, memory, big_endian, resolved);
-            let els = memory_value_resolved(els, registers, memory, big_endian, resolved);
+            let then = memory_value_read(then, registers, read, big_endian, resolved);
+            let els = memory_value_read(els, registers, read, big_endian, resolved);
             defined.extend([
                 a.defined,
                 b.defined,
@@ -571,7 +585,7 @@ pub(crate) fn memory_value_resolved(
         Expr::Apply { op, args } => {
             let args: Vec<Value> = args
                 .iter()
-                .map(|arg| memory_value_resolved(arg, registers, memory, big_endian, resolved))
+                .map(|arg| memory_value_read(arg, registers, read, big_endian, resolved))
                 .collect();
             defined.extend(args.iter().map(|arg| arg.defined.clone()));
             applied(*op, &args)

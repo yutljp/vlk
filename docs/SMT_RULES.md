@@ -335,7 +335,11 @@ The whole-function check assumes the following:
   load then writes no byte below the entry stack pointer that a load from a frame base plus a
   constant reads, and a store at a frame base plus a constant wholly below the entry stack pointer
   writes no byte that a load through such an address reads; the rewritten side's store writes the
-  same bytes where it writes at the same address. The concrete runs that rule out invariant
+  same bytes where it writes at the same address. A frame base holds a known distance from the
+  entry stack pointer on every run, so a load from a frame base plus a constant reads each byte
+  from the memory before every store, call, atomic and barrier that cannot write it, by these
+  rules or because a store through a frame base writes at other distances, and the solver need not
+  find the load's address among those of the stores. The concrete runs that rule out invariant
   candidates start the stack pointer at a full-width value, apart from the small values they may
   give other registers and memory, so that no run starts with a frame address outside the frame
   bases.

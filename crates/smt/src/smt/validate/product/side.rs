@@ -3,7 +3,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
 use crate::smt::validate::{BITS, MEMORY, Script, modeled, registers_read};
-use crate::smt::{Value, constant, low, memory_value_resolved};
+use crate::smt::{Value, constant, low, memory_value_read};
 use vlk_ir::ir::memory::FrameBases;
 use vlk_ir::ir::{Expr, RegRef, Stmt};
 
@@ -18,45 +18,65 @@ pub(super) struct Side {
     pub(super) memory: String,
     pub(super) big_endian: bool,
     pub(super) defined: String,
-    pub(super) facts: Rc<Facts>,
+    /// The changes of memory so far in the block, which both sides share.
+    pub(super) layers: Rc<RefCell<Vec<Layer>>>,
     /// The registers holding a frame address, where the side's frame bases
     /// are followed.
     pub(super) frame: Option<FrameBases>,
 }
 
-#[derive(Default)]
-pub(super) struct Facts {
-    /// A Boolean of the script that holds of every fact so far.
-    pub(super) known: RefCell<String>,
-    pub(super) layers: RefCell<Vec<Layer>>,
-}
-
-/// Keeps the bytes of the memory before it that both sides' stack pointers place where
-/// `kept` says. Only a load from the stack pointer or a frame base plus a constant reads
-/// a kept byte, but for [`Kept::Outside`]: a pointer from elsewhere may reach the callers'
-/// frames, which a callee may write.
+/// A change of memory from `inner` to `memory`, with what it may write.
 pub(super) struct Layer {
     pub(super) memory: String,
     pub(super) inner: String,
-    /// The stack pointer and the pointer width: a 32-bit architecture may follow its stack
-    /// pointer at 64 bits.
-    pub(super) sp: (u16, u8),
-    pub(super) stack: (String, String),
-    pub(super) kept: Kept,
+    pub(super) writes: Writes,
 }
 
-#[derive(Clone)]
+/// What a change of memory may write, the offsets from where both sides' stack pointers
+/// were on entry, which is one place. Only an address from a frame base plus a constant
+/// has an offset; a pointer from elsewhere may reach the callers' frames, which a callee
+/// may write.
+pub(super) enum Writes {
+    /// The bytes from the first offset to the second: a store through a frame base. In a
+    /// frame only its bases reach, a store below the entry stack pointer writes no byte
+    /// that an address outside the frame reaches.
+    Frame(i64, i64),
+    /// Every byte but those `kept` keeps past each side's `stack`, offset `origin` from
+    /// the entry where known: a call, an atomic, a barrier, or a store through an
+    /// address outside a frame only its bases reach.
+    Keeps {
+        /// The stack pointer and the pointer width: a 32-bit architecture may follow its
+        /// stack pointer at 64 bits.
+        sp: (u16, u8),
+        stack: (String, String),
+        origin: [Option<i64>; 2],
+        kept: Kept,
+    },
+}
+
+#[derive(Clone, Copy)]
 pub(super) enum Kept {
     /// At this many bytes or more past it: a call leaves the frame past
     /// the arguments it may write.
-    Past(String),
-    /// Below it: an atomic, a barrier, or a store through an address outside
-    /// the frame writes no byte of a frame whose address the function hands
-    /// out nowhere.
+    Past(i64),
+    /// Below it.
     Below,
-    /// Every byte a load through an address outside the frame reads: a store
-    /// into a frame whose address the function hands out nowhere writes none.
-    Outside,
+}
+
+impl Kept {
+    fn holds(self, offset: i64) -> bool {
+        match self {
+            Kept::Past(bound) => offset >= bound,
+            Kept::Below => offset < 0,
+        }
+    }
+
+    fn term(self, at: &str, stack: &str) -> String {
+        match self {
+            Kept::Past(bound) => format!("(bvsge (bvsub {at} {stack}) {})", constant(bound as u64)),
+            Kept::Below => format!("(bvslt (bvsub {at} {stack}) {})", constant(0)),
+        }
+    }
 }
 
 impl Side {
@@ -65,7 +85,7 @@ impl Side {
         shared: &Rc<BTreeSet<u16>>,
         memory: &str,
         big_endian: bool,
-        facts: &Rc<Facts>,
+        layers: &Rc<RefCell<Vec<Layer>>>,
     ) -> Self {
         Self {
             entry,
@@ -74,81 +94,86 @@ impl Side {
             memory: memory.to_owned(),
             big_endian,
             defined: "true".to_owned(),
-            facts: Rc::clone(facts),
+            layers: Rc::clone(layers),
             frame: None,
         }
     }
 
-    pub(super) fn premise(&self) -> String {
-        let known = self.facts.known.borrow();
-        if known.is_empty() {
-            self.defined.clone()
-        } else {
-            format!("(and {} {known})", self.defined)
+    /// The value of `expr`, a load reading each byte from the memory before every change
+    /// that keeps it.
+    pub(super) fn value(&self, expr: &Expr, resolved: &[(&Expr, &str)]) -> Value {
+        let layers = self.layers.borrow();
+        let read =
+            |addr: &Expr, byte: u8, at: &str| self.held(&layers, &self.memory, addr, byte, at);
+        memory_value_read(expr, &self.registers, &read, self.big_endian, resolved)
+    }
+
+    fn held(&self, layers: &[Layer], memory: &str, addr: &Expr, byte: u8, at: &str) -> String {
+        let select = format!("(select {memory} {at})");
+        let Some(position) = layers.iter().rposition(|layer| layer.memory == memory) else {
+            return select;
+        };
+        let layer = &layers[position];
+        let inner = || self.held(&layers[..position], &layer.inner, addr, byte, at);
+        match self.keeps(&layer.writes, addr, byte, at).as_str() {
+            "true" => inner(),
+            "false" => select,
+            kept => format!("(ite {kept} {} {select})", inner()),
         }
     }
 
-    pub(super) fn layer_facts(&self, script: &mut Script, expr: &Expr) {
-        if self.facts.layers.borrow().is_empty() {
-            return;
-        }
-        let mut loads = Vec::new();
-        collect_loads(expr, &mut loads);
-        for (addr, width) in loads {
-            if opaque_any(addr) {
-                continue;
+    /// Whether a change of memory that `writes` keeps the byte `byte` past `addr`, at `at`.
+    fn keeps(&self, writes: &Writes, addr: &Expr, byte: u8, at: &str) -> String {
+        let offset = self
+            .frame
+            .as_ref()
+            .and_then(|bases| vlk_ir::ir::memory::frame_offset(addr, bases))
+            .map(|offset| offset + i64::from(byte));
+        let kept = match (writes, offset) {
+            (Writes::Frame(start, end), Some(offset)) => offset < *start || offset >= *end,
+            (Writes::Frame(_, end), None) => {
+                *end <= 0
+                    && self
+                        .frame
+                        .as_ref()
+                        .is_some_and(|bases| vlk_ir::ir::memory::outside_frame(addr, bases))
             }
-            let base = vlk_ir::ir::memory::split_offset(addr).0;
-            let address =
-                memory_value_resolved(addr, &self.registers, &self.memory, self.big_endian, &[])
-                    .term;
-            let outside = self
-                .frame
-                .as_ref()
-                .is_some_and(|bases| vlk_ir::ir::memory::outside_frame(addr, bases));
-            let mut facts = Vec::new();
-            for byte in 0..u64::from(width) {
-                let at = format!("(bvadd {address} {})", constant(byte));
-                for layer in self.facts.layers.borrow().iter() {
-                    let through_frame = match base {
-                        Expr::Reg { index, width } => {
-                            (*index == layer.sp.0 && *width >= layer.sp.1)
-                                || (*width == 64
-                                    && self
-                                        .frame
-                                        .as_ref()
-                                        .is_some_and(|bases| bases.contains_key(index)))
-                        }
-                        _ => false,
-                    };
-                    let kept = |stack: &str| match &layer.kept {
-                        Kept::Past(bound) => format!("(bvsge (bvsub {at} {stack}) {bound})"),
-                        Kept::Below => format!("(bvslt (bvsub {at} {stack}) {})", constant(0)),
-                        Kept::Outside => "true".to_owned(),
-                    };
-                    let reads = match layer.kept {
-                        Kept::Outside => outside,
-                        Kept::Past(_) | Kept::Below => through_frame,
-                    };
-                    if !reads {
-                        continue;
+            (
+                Writes::Keeps {
+                    origin: [Some(old), Some(new)],
+                    kept,
+                    ..
+                },
+                Some(offset),
+            ) => kept.holds(offset - old) && kept.holds(offset - new),
+            (
+                Writes::Keeps {
+                    sp, stack, kept, ..
+                },
+                _,
+            ) => {
+                let through_frame = match vlk_ir::ir::memory::split_offset(addr).0 {
+                    Expr::Reg { index, width } => {
+                        (*index == sp.0 && *width >= sp.1)
+                            || (*width == 64
+                                && self
+                                    .frame
+                                    .as_ref()
+                                    .is_some_and(|bases| bases.contains_key(index)))
                     }
-                    facts.push(format!(
-                        "(=> (and {} {}) (= (select {} {at}) (select {} {at})))",
-                        kept(&layer.stack.0),
-                        kept(&layer.stack.1),
-                        layer.memory,
-                        layer.inner,
-                    ));
+                    _ => false,
+                };
+                if !through_frame {
+                    return "false".to_owned();
                 }
+                return format!(
+                    "(and {} {})",
+                    kept.term(at, &stack.0),
+                    kept.term(at, &stack.1)
+                );
             }
-            if facts.is_empty() {
-                continue;
-            }
-            let mut known = self.facts.known.borrow_mut();
-            let conjunction = format!("(and {} {})", known_or_true(&known), facts.join(" "));
-            *known = script.define("Bool", conjunction);
-        }
+        };
+        kept.to_string()
     }
 
     pub(super) fn term(&mut self, script: &mut Script, index: u16) -> String {
@@ -171,8 +196,7 @@ impl Side {
         for index in read {
             self.term(script, index);
         }
-        self.layer_facts(script, expr);
-        memory_value_resolved(expr, &self.registers, &self.memory, self.big_endian, &[])
+        self.value(expr, &[])
     }
 
     pub(super) fn assume(&mut self, script: &mut Script, defined: &str) {
@@ -227,7 +251,6 @@ impl Side {
         for index in read {
             self.term(script, index);
         }
-        self.layer_facts(script, expr);
         // Each undefined value is any value, independently unless given; an
         // operation the solver does not model is one function of its
         // arguments on both sides.
@@ -250,13 +273,7 @@ impl Side {
                             .iter()
                             .map(|(node, term)| (*node, term.as_str()))
                             .collect();
-                        let arg = memory_value_resolved(
-                            arg,
-                            &self.registers,
-                            &self.memory,
-                            self.big_endian,
-                            &resolved,
-                        );
+                        let arg = self.value(arg, &resolved);
                         defined.push(arg.defined);
                         arg.term
                     })
@@ -269,13 +286,7 @@ impl Side {
             .iter()
             .map(|(node, term)| (*node, term.as_str()))
             .collect();
-        let value = memory_value_resolved(
-            expr,
-            &self.registers,
-            &self.memory,
-            self.big_endian,
-            &resolved,
-        );
+        let value = self.value(expr, &resolved);
         defined.push(value.defined);
         Value {
             term: value.term,
@@ -319,15 +330,6 @@ pub(super) fn opaque<'a>(expr: &'a Expr, found: &mut Vec<&'a Expr>) {
     }
 }
 
-pub(super) fn collect_loads<'a>(expr: &'a Expr, found: &mut Vec<(&'a Expr, u8)>) {
-    if let Expr::Load { addr, width, .. } = expr {
-        found.push((addr, *width));
-    }
-    for child in vlk_ir::ir::visit::children(expr) {
-        collect_loads(child, found);
-    }
-}
-
 pub(super) fn undefined_count(expr: &Expr) -> usize {
     let mut found = Vec::new();
     opaque(expr, &mut found);
@@ -337,14 +339,4 @@ pub(super) fn undefined_count(expr: &Expr) -> usize {
             |node| matches!(node, Expr::Apply { op, .. } if *op == vlk_ir::ir::Operation::Undefined),
         )
         .count()
-}
-
-pub(super) fn opaque_any(expr: &Expr) -> bool {
-    let mut found = Vec::new();
-    opaque(expr, &mut found);
-    !found.is_empty()
-}
-
-pub(super) fn known_or_true(known: &str) -> &str {
-    if known.is_empty() { "true" } else { known }
 }

@@ -2686,6 +2686,35 @@ fn a_store_through_an_address_outside_the_frame_leaves_the_frame_slots() {
     assert!(not_proved(&past(8, true)));
 }
 
+#[test]
+fn a_load_from_a_frame_base_reads_past_stores_at_other_offsets_only() {
+    // A slot written, a slot through a frame pointer written, the first read back.
+    let checked = |second: i64, returned: Expr| {
+        let function = |returned: Expr| {
+            vec![block(
+                0x1000,
+                vec![
+                    assign(4, plus(4, -32)),
+                    assign(5, plus(4, 16)),
+                    store(plus(4, 8), r(1)),
+                    store(plus(5, second), r(2)),
+                    ret(returned),
+                ],
+            )]
+        };
+        check(
+            &followed(function(frame_load(8)), function(returned)),
+            50_000_000,
+            1_000_000_000,
+        )
+    };
+    assert_eq!(checked(0, r(1)), Verdict::Proved);
+    assert_eq!(checked(-8, r(2)), Verdict::Proved);
+    assert!(not_proved(&checked(0, r(2))));
+    assert!(not_proved(&checked(-4, r(1))));
+    assert!(not_proved(&checked(-12, r(1))));
+}
+
 fn framed_unfollowed(before: Vec<Block>, after: Vec<Block>) -> Application {
     Application {
         stack_entries: (4, Default::default()),

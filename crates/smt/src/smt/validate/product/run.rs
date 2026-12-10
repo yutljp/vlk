@@ -2,7 +2,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
 use super::poison;
-use super::side::{Facts, Kept, Layer, Side, undefined_count};
+use super::side::{Kept, Layer, Side, Writes, undefined_count};
 use super::{Application, Candidate, NARROW_STACK};
 use crate::smt::validate::{BITS, MEMORY, Script, expressions, registers_read, shape, unmodeled};
 use crate::smt::{Value, condition, constant, low};
@@ -92,9 +92,9 @@ pub(super) fn start(application: &Application, candidates: &[Candidate]) -> (Scr
     let mut script = Script::default();
     script.declare("m", MEMORY);
     let unshared = Rc::new(BTreeSet::new());
-    let facts = Rc::new(Facts::default());
-    let mut before = Side::new("r", &unshared, "m", application.big_endian, &facts);
-    let mut after = Side::new("r", &unshared, "m", application.big_endian, &facts);
+    let layers = Rc::default();
+    let mut before = Side::new("r", &unshared, "m", application.big_endian, &layers);
+    let mut after = Side::new("r", &unshared, "m", application.big_endian, &layers);
     // A narrow register enters zero-extended, and a parameter in two
     // registers as the two joined.
     let mut entered = BTreeSet::new();
@@ -178,7 +178,7 @@ pub(super) fn differs(
     };
     format!(
         "(and {path} {} {} (or (not {}) (not {}) (not (= {} {}))))",
-        before.premise(),
+        before.defined,
         old.defined,
         after.defined,
         new.defined,
@@ -192,7 +192,7 @@ pub(super) fn differs(
 /// that the original's definedness does not.
 fn undefined_after(path: &str, before: &Side, after: &Side) -> Option<String> {
     (after.defined != "true" && after.defined != before.defined)
-        .then(|| format!("(and {path} {} (not {}))", before.premise(), after.defined))
+        .then(|| format!("(and {path} {} (not {}))", before.defined, after.defined))
 }
 
 pub(super) fn run(
@@ -218,9 +218,9 @@ pub(super) fn run(
         script.declare(&format!("b{register}"), BITS);
         script.declare(&format!("a{register}"), BITS);
     }
-    let facts = Rc::new(Facts::default());
-    let mut before = Side::new("b", shared, "m", application.big_endian, &facts);
-    let mut after = Side::new("a", shared, "m", application.big_endian, &facts);
+    let layers = Rc::default();
+    let mut before = Side::new("b", shared, "m", application.big_endian, &layers);
+    let mut after = Side::new("a", shared, "m", application.big_endian, &layers);
     for (side, entries) in [&mut before, &mut after]
         .into_iter()
         .zip(&application.frame_bases)
@@ -372,22 +372,24 @@ pub(super) fn run(
                 // so both sides go on with one memory, as they enter each block with one.
                 before.store(&mut script, &a.term, &v.term, *width);
                 after.memory.clone_from(&before.memory);
-                // In a frame only its bases reach, a store through an address outside it
-                // writes none of its bytes, and a store into it none outside.
                 if let Some(bases) = &before.frame
                     && let [Some(old_entry), Some(new_entry)] = &entered[..]
-                    && let Some(kept) = if vlk_ir::ir::memory::outside_frame(addr, bases) {
-                        Some(Kept::Below)
-                    } else {
-                        vlk_ir::ir::memory::in_frame(addr, *width, bases).then_some(Kept::Outside)
+                    && let Some(writes) = match vlk_ir::ir::memory::frame_offset(addr, bases) {
+                        Some(start) => Some(Writes::Frame(start, start + i64::from(*width))),
+                        None => {
+                            vlk_ir::ir::memory::outside_frame(addr, bases).then(|| Writes::Keeps {
+                                sp: (*sp, pointer_bits),
+                                stack: (old_entry.clone(), new_entry.clone()),
+                                origin: [Some(0); 2],
+                                kept: Kept::Below,
+                            })
+                        }
                     }
                 {
-                    before.facts.layers.borrow_mut().push(Layer {
+                    before.layers.borrow_mut().push(Layer {
                         memory: before.memory.clone(),
                         inner,
-                        sp: (*sp, pointer_bits),
-                        stack: (old_entry.clone(), new_entry.clone()),
-                        kept,
+                        writes,
                     });
                 }
             }
@@ -413,7 +415,7 @@ pub(super) fn run(
                         what.clone(),
                         format!(
                             "(and {path} {} {} (or (not {}) (not {}) (not (= {} {}))))",
-                            before.premise(),
+                            before.defined,
                             old.defined,
                             after.defined,
                             new.defined,
@@ -504,7 +506,7 @@ pub(super) fn run(
             (Stmt::Trap { .. }, Stmt::Trap { .. }) => {
                 obligations.push((
                     what.clone(),
-                    format!("(and {path} {} (not {}))", before.premise(), after.defined),
+                    format!("(and {path} {} (not {}))", before.defined, after.defined),
                 ));
                 ended = true;
             }
@@ -574,7 +576,7 @@ pub(super) fn run(
                         };
                         obligations.push((
                             format!("{what}: register {register} read by the callee"),
-                            format!("(and {path} {} (not (= {old} {new})))", before.premise()),
+                            format!("(and {path} {} (not (= {old} {new})))", before.defined),
                         ));
                     }
                 }
@@ -665,12 +667,18 @@ pub(super) fn run(
                         entry(before.term(&mut script, sp), old_offset),
                         entry(after.term(&mut script, sp), new_offset),
                     );
-                    before.facts.layers.borrow_mut().push(Layer {
+                    before.layers.borrow_mut().push(Layer {
                         memory: memory.clone(),
                         inner: before.memory.clone(),
-                        sp: (sp, pointer_bits),
-                        stack,
-                        kept: Kept::Past(constant(owned as u64)),
+                        writes: Writes::Keeps {
+                            sp: (sp, pointer_bits),
+                            stack,
+                            origin: [
+                                stack_origin(&before, sp, old_offset),
+                                stack_origin(&after, sp, new_offset),
+                            ],
+                            kept: Kept::Past(owned),
+                        },
                     });
                 }
                 before.memory.clone_from(&memory);
@@ -727,12 +735,18 @@ pub(super) fn run(
                             constant(new_offset as u64)
                         ),
                     );
-                    before.facts.layers.borrow_mut().push(Layer {
+                    before.layers.borrow_mut().push(Layer {
                         memory: memory.clone(),
                         inner: before.memory.clone(),
-                        sp: (sp, pointer_bits),
-                        stack,
-                        kept: Kept::Below,
+                        writes: Writes::Keeps {
+                            sp: (sp, pointer_bits),
+                            stack,
+                            origin: [
+                                stack_origin(&before, sp, old_offset),
+                                stack_origin(&after, sp, new_offset),
+                            ],
+                            kept: Kept::Below,
+                        },
                     });
                 }
                 before.memory.clone_from(&memory);
@@ -794,7 +808,7 @@ pub(super) fn run(
                 }
             }
             exit.push(before.memory.clone());
-            let path = format!("(and {path} {})", before.premise());
+            let path = format!("(and {path} {})", before.defined);
             Edge {
                 target,
                 path,
@@ -1221,4 +1235,11 @@ pub(super) fn left_on_entry(blocks: &[vlk_ir::ir::Block]) -> Vec<BTreeSet<u16>> 
         }
     }
     entries.into_iter().map(Option::unwrap_or_default).collect()
+}
+
+/// How far past where the stack pointer was on entry a side places the stack pointer less
+/// `offset`, where the side follows its frame bases.
+fn stack_origin(side: &Side, sp: u16, offset: i64) -> Option<i64> {
+    let bases = side.frame.as_ref()?;
+    Some(bases.get(&sp)? - offset)
 }

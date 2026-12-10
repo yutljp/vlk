@@ -735,17 +735,26 @@ pub(super) fn loads(expr: &Expr) -> bool {
 /// registers neither side reads from that block on before assigning them, so that
 /// nothing the block or a later one compares depends on them. A register a call
 /// reads counts as read, and so do the stack pointer and the undefined-bit masks,
-/// which every block's facts and comparisons may read.
+/// which every block's facts and comparisons may read, and the registers of the
+/// candidates that read memory, which every block keeps.
 pub(super) fn unread(
     application: &Application,
     successors: &[Vec<usize>],
     candidates: &[Candidate],
 ) -> Vec<BTreeSet<usize>> {
+    let mut kept = BTreeSet::new();
+    for (a, b) in candidates {
+        if loads(a) || loads(b) {
+            registers_read(a, &mut kept);
+            registers_read(b, &mut kept);
+        }
+    }
     let read_anywhere = |register: u16| {
         super::poison::is(register)
             || register == application.stack_entries.0
             || application.private_frame == Some(register)
             || application.narrow_stack == Some(register)
+            || kept.contains(&register)
     };
     let live = |blocks: &[Block]| -> Vec<BTreeSet<u16>> {
         let effects: Vec<(BTreeSet<u16>, BTreeSet<u16>)> = blocks

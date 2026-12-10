@@ -3717,3 +3717,29 @@ fn equations_of_registers_read_later_are_inferred_and_others_are_not_needed() {
     assert_eq!(returning(6), Verdict::Proved);
     assert!(not_proved(&returning(5)));
 }
+
+#[test]
+fn a_register_a_memory_candidate_reads_keeps_its_equation() {
+    // The register r2 is read before the second block only.
+    let blocks = vec![
+        block(0, vec![assign(3, r(2)), br(1)]),
+        block(1, vec![ret(r(3))]),
+    ];
+    let application = application(blocks.clone(), blocks);
+    let successors = vec![vec![1], Vec::new()];
+    let loaded = Expr::Load {
+        addr: Box::new(r(2)),
+        width: 8,
+        signed: false,
+    };
+    let without = vec![(r(2), r(2)), (r(4), r(4))];
+    let with = vec![(r(2), r(2)), (r(4), r(4)), (loaded.clone(), loaded)];
+    assert_eq!(
+        unread(&application, &successors, &without),
+        vec![BTreeSet::from([1]), BTreeSet::from([0, 1])]
+    );
+    assert_eq!(
+        unread(&application, &successors, &with),
+        vec![BTreeSet::from([1]), BTreeSet::from([1])]
+    );
+}

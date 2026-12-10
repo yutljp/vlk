@@ -228,6 +228,9 @@ a time, the application is checked as a whole:
   when a model drops some of a group, the rest of the group is tested again at once. The inference
   first runs with a tenth of the solver limits, and only an application left unproved is checked
   again with the full limits.
+- A block starts without the candidates that read no memory and only registers neither side
+  reads from that block on before assigning them, counting what calls read as read: nothing the
+  block or a later one compares depends on them.
 - When Bitwuzla is installed, each word-level query goes to it first, with half a second at the
   first limits and five seconds at the full ones. Its proofs are taken, and so are its models
   during the inference, where they only drop candidates. A model for an obligation is left to Z3,

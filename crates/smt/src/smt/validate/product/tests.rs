@@ -3653,3 +3653,38 @@ fn both_sides_read_one_memory_after_a_store_only_its_obligations_allow() {
         }
     }
 }
+
+#[test]
+fn equations_of_registers_read_later_are_inferred_and_others_are_not_needed() {
+    let function = |assigned: i64, returned: u16| {
+        vec![
+            block(
+                0,
+                vec![assign(5, plus(1, assigned)), assign(6, plus(1, 1)), br(1)],
+            ),
+            block(
+                1,
+                vec![Stmt::Brif {
+                    at: None,
+                    cond: Cond::Eq,
+                    lhs: r(2),
+                    rhs: Expr::Const(0),
+                    target: 2,
+                }],
+            ),
+            block(
+                2,
+                vec![assign(2, plus(2, -1)), assign(7, r(returned)), br(1)],
+            ),
+        ]
+    };
+    let returning = |returned: u16| {
+        let mut blocks = function(1, returned);
+        blocks[1].stmts.push(ret(r(7)));
+        let mut after = function(2, returned);
+        after[1].stmts.push(ret(r(7)));
+        verdict(blocks, after)
+    };
+    assert_eq!(returning(6), Verdict::Proved);
+    assert!(not_proved(&returning(5)));
+}

@@ -28,7 +28,7 @@ mod solver;
 #[cfg(test)]
 mod tests;
 
-use candidates::candidates;
+use candidates::{candidates, unread};
 use horn::horn;
 use run::{Run, left_on_entry, run, start, starting};
 use solver::Stats;
@@ -419,8 +419,9 @@ struct Product {
     /// The registers each block enters holding what a call left, on the
     /// original side.
     left: Vec<BTreeSet<u16>>,
-    /// The candidates a concrete run breaks on entering each block.
-    broken: Vec<BTreeSet<usize>>,
+    /// The candidates each block starts without: those a concrete run breaks on
+    /// entering it, and those it need not keep.
+    dropped: Vec<BTreeSet<usize>>,
 }
 
 /// The fewest candidates on an edge that are sampled before they are asked
@@ -487,7 +488,6 @@ impl Product {
             })
             .collect::<Result<Vec<_>, _>>()?;
         let start = start(application, &candidates);
-        let broken = samples::broken(application, &candidates);
         // The function starts in its first block; one no path from there
         // reaches never runs, as the function has no landing pads and no
         // indirect branches.
@@ -497,6 +497,18 @@ impl Product {
             if !std::mem::replace(&mut reached[block], true) {
                 work.extend(runs[block].edges.iter().map(|edge| edge.target));
             }
+        }
+        let successors: Vec<Vec<usize>> = runs
+            .iter()
+            .map(|run| run.edges.iter().map(|edge| edge.target).collect())
+            .collect();
+        let mut dropped = samples::broken(application, &candidates);
+        for (dropped, unread) in
+            dropped
+                .iter_mut()
+                .zip(unread(application, &successors, &candidates))
+        {
+            dropped.extend(unread);
         }
         let entered_again = runs
             .iter()
@@ -511,7 +523,7 @@ impl Product {
             reached,
             entered_again,
             left,
-            broken,
+            dropped,
         })
     }
 
@@ -526,11 +538,11 @@ impl Product {
     ) -> Equations {
         let before = &application.before;
         let mut invariants: Vec<BTreeSet<usize>> = self
-            .broken
+            .dropped
             .iter()
-            .map(|broken| {
+            .map(|dropped| {
                 (0..self.candidates.len())
-                    .filter(|candidate| !broken.contains(candidate))
+                    .filter(|candidate| !dropped.contains(candidate))
                     .collect()
             })
             .collect();

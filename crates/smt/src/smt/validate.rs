@@ -715,11 +715,27 @@ struct Script {
     /// The definitions that apply one of them, with the function and the
     /// arguments.
     applied: BTreeMap<usize, (String, Vec<String>)>,
+    /// The definitions by a digest of their sort and body, so that a term
+    /// defined again is the definition it repeats.
+    bodies: rustc_hash::FxHashMap<u64, Vec<usize>>,
     fresh: usize,
 }
 
 impl Script {
     fn define(&mut self, sort: &'static str, body: String) -> String {
+        let digest = {
+            let mut hasher = rustc_hash::FxHasher::default();
+            (sort, &body).hash(&mut hasher);
+            hasher.finish()
+        };
+        let same = self.bodies.entry(digest).or_default();
+        if let Some(&index) = same.iter().find(|&&index| {
+            let (_, defined_sort, defined) = &self.definitions[index];
+            *defined_sort == sort && *defined == body
+        }) {
+            return self.definitions[index].0.clone();
+        }
+        same.push(self.definitions.len());
         let name = format!("d{}", self.fresh);
         self.fresh += 1;
         self.named.insert(name.clone(), self.definitions.len());
@@ -757,9 +773,10 @@ impl Script {
         } else {
             format!("({name} {})", args.join(" "))
         };
-        self.applied
-            .insert(self.definitions.len(), (name, args.to_vec()));
-        self.define(BITS, body)
+        let defined = self.define(BITS, body);
+        let index = self.named[&defined];
+        self.applied.entry(index).or_insert((name, args.to_vec()));
+        defined
     }
 
     fn declarations(functions: &BTreeMap<String, usize>) -> String {

@@ -228,15 +228,16 @@ a time, the application is checked as a whole:
   when a model drops some of a group, the rest of the group is tested again at once. The inference
   first runs with a tenth of the solver limits, and only an application left unproved is checked
   again with the full limits.
-- A block starts without the candidates that read no memory and only registers neither side
-  reads from that block on before assigning them, counting what calls read as read: nothing the
-  block or a later one compares depends on them. Every block keeps the candidates that read
-  memory, so the registers they read count as read everywhere: without the equations of those
-  registers, the inference has to drop such a candidate by finding memory that tells the two
-  sides' loads apart, which the solver may not find in its time. A register that an equation of a block's entry
-  state makes equal on the two sides is one symbol on both sides, in the inference as in the final
-  check, so a value both sides compute alike from it is one term, and an equation of that term
-  holds without asking the solver.
+- A block starts without the candidates that nothing the block or a later one compares depends
+  on. It keeps a candidate that reads memory, or a register its side reads from that block on
+  before assigning it, counting what calls read as read; a register a kept candidate reads then
+  counts as read in that block too, since two kept candidates that read it relate the other
+  registers they read through it. Where one side splits a parameter's variable into its two
+  registers, for example, the equations between the variable on the original side and the
+  registers on the other carry the parameter into a loop, though the original never reads the
+  variable. A register that an equation of a block's entry state makes equal on the two sides is
+  one symbol on both sides, in the inference as in the final check, so a value both sides compute
+  alike from it is one term, and an equation of that term holds without asking the solver.
 - When Bitwuzla is installed, each word-level query goes to it first, with half a second at the
   first limits and five seconds at the full ones. Its proofs are taken, and so are its models
   during the inference, where they only drop candidates. A model for an obligation is left to Z3,

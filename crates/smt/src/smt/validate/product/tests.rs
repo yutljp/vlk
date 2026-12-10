@@ -3800,3 +3800,60 @@ fn a_register_a_memory_candidate_reads_keeps_its_equation() {
         vec![BTreeSet::from([1]), BTreeSet::from([1])]
     );
 }
+
+#[test]
+fn equations_through_a_register_nothing_reads_relate_those_read() {
+    // A parameter in two registers split from its variable on one side, the
+    // registers stored in a loop: the loop's equations of the two registers follow
+    // on entry from those relating each to the variable, which the original never
+    // reads.
+    let high = raw_bin(BinOp::Shr, r(5000), Expr::Const(32));
+    let paired = |high: Expr| {
+        let body = |entry: Vec<Stmt>| {
+            let mut entry = entry;
+            entry.extend([assign(2, r(3)), br(0x10)]);
+            vec![
+                block(0, entry),
+                block(
+                    0x10,
+                    vec![
+                        store(r(2), r(1)),
+                        store(plus(2, 8), r(0)),
+                        assign(2, plus(2, 16)),
+                        Stmt::Brif {
+                            at: None,
+                            cond: Cond::Ne,
+                            lhs: r(2),
+                            rhs: r(6),
+                            target: 0x10,
+                        },
+                    ],
+                ),
+                block(0x20, vec![ret(Expr::Const(0))]),
+            ]
+        };
+        let after = body(vec![
+            assign(0, raw_bin(BinOp::And, r(5000), Expr::Const(0xffff_ffff))),
+            assign(1, high),
+        ]);
+        Application {
+            narrow_registers: [0, 1].into(),
+            entry_pairs: [(5000, (0, 1))].into(),
+            ..application(body(Vec::new()), after)
+        }
+    };
+    let split = paired(high.clone());
+    let found = candidates(&split);
+    let linked = found
+        .iter()
+        .position(|candidate| *candidate == (high.clone(), r(1)))
+        .expect("the high half's candidate");
+    assert!(!unread(&split, &[vec![1], vec![1, 2], Vec::new()], &found)[0].contains(&linked));
+    let paired = |high: Expr| check(&paired(high), 50_000_000, 1_000_000_000);
+    assert_eq!(paired(high), Verdict::Proved);
+    assert!(not_proved(&paired(raw_bin(
+        BinOp::And,
+        r(5000),
+        Expr::Const(0xffff_ffff)
+    ))));
+}

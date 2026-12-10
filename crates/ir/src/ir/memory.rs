@@ -1,7 +1,7 @@
 //! What statements and addresses say about memory: shared by the passes and
 //! the validator, which checks them.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use super::{BinOp, Block, Expr, MachineInstruction, Stmt};
 
@@ -131,14 +131,95 @@ pub fn step_frame_bases(bases: &mut FrameBases, stmt: &Stmt, sp: u16) -> Option<
 
 /// The frame bases on entry to each block, the stack pointer's among them,
 /// when [`step_frame_bases`] follows every statement and every block is
-/// reached along the edges from the entry with the same bases. No address
-/// outside the frame bases then reaches the frame, as no other register and
-/// no memory comes to hold one.
+/// reached along the edges from the entry with the stack pointer at one
+/// place. A register that edges into a block leave holding different frame
+/// addresses, or a frame address on some and none on others, is no base
+/// there, and nothing may read it before it is written. No address outside
+/// the frame bases then reaches the frame, as no other register and no
+/// memory comes to hold one that is used.
 pub fn frame_bases(blocks: &[Block], sp: u16) -> Option<Vec<FrameBases>> {
-    let entries = follow(blocks, FrameBases::from([(sp, 0)]), |bases, _, stmt| {
-        step_frame_bases(bases, stmt, sp)
-    })?;
-    entries.into_iter().collect()
+    #[derive(Clone, PartialEq)]
+    struct Followed {
+        bases: FrameBases,
+        mixed: BTreeSet<u16>,
+    }
+    let start = Followed {
+        bases: FrameBases::from([(sp, 0)]),
+        mixed: BTreeSet::new(),
+    };
+    let entries = follow(
+        blocks,
+        start,
+        |state, _, stmt| {
+            if !state.mixed.is_empty()
+                && super::visit::statement_reads(stmt)
+                    .iter()
+                    .any(|register| state.mixed.contains(register))
+            {
+                return None;
+            }
+            super::visit::for_each_write(stmt, |register| {
+                state.mixed.remove(&register);
+            });
+            step_frame_bases(&mut state.bases, stmt, sp)
+        },
+        |known, other| {
+            (known.bases.get(&sp) == other.bases.get(&sp)).then(|| {
+                let mut joined = Followed {
+                    bases: FrameBases::new(),
+                    mixed: known.mixed.union(&other.mixed).copied().collect(),
+                };
+                for (register, at) in known.bases.iter().chain(&other.bases) {
+                    if known.bases.get(register) == other.bases.get(register) {
+                        joined.bases.insert(*register, *at);
+                    } else {
+                        joined.mixed.insert(*register);
+                    }
+                }
+                joined
+            })
+        },
+    )?;
+    entries
+        .into_iter()
+        .map(|entry| entry.map(|followed| followed.bases))
+        .collect()
+}
+
+/// The frame bases before each statement of each block, where
+/// [`frame_bases`] follows them.
+pub fn statement_frame_bases(blocks: &[Block], sp: u16) -> Option<Vec<Vec<FrameBases>>> {
+    let entries = frame_bases(blocks, sp)?;
+    let statements = blocks
+        .iter()
+        .zip(entries)
+        .map(|(block, mut bases)| {
+            block
+                .stmts
+                .iter()
+                .map(|stmt| {
+                    let before = bases.clone();
+                    // The entries were found by following every statement.
+                    let _ = step_frame_bases(&mut bases, stmt, sp);
+                    before
+                })
+                .collect()
+        })
+        .collect();
+    Some(statements)
+}
+
+/// Adds the frame bytes each load in `expr` reads: how far past the stack
+/// pointer's entry value they start, and how many.
+pub fn frame_loads(expr: &Expr, bases: &FrameBases, loads: &mut Vec<(i64, u8)>) {
+    if let Expr::Load { addr, width, .. } = expr
+        && let Some(offset) = frame_offset(addr, bases)
+    {
+        loads.push((offset, *width));
+    }
+    for child in super::visit::children(expr) {
+        frame_loads(child, bases, loads);
+    }
 }
 
 /// True when the two accesses provably touch different bytes: the same base
@@ -205,7 +286,7 @@ pub fn stack_offsets(blocks: &[Block], sp: u16) -> Option<Vec<Vec<Option<i64>>>>
         .iter()
         .map(|block| vec![None; block.stmts.len()])
         .collect();
-    follow(blocks, 0, |offset, (block, position), stmt| {
+    let step = |offset: &mut i64, (block, position): (usize, usize), stmt: &Stmt| {
         offsets[block][position] = Some(*offset);
         match stmt {
             Stmt::Assign { dest, value, .. } if dest.index == sp => {
@@ -228,19 +309,23 @@ pub fn stack_offsets(blocks: &[Block], sp: u16) -> Option<Vec<Vec<Option<i64>>>>
             }
             _ => (!super::visit::statement_writes(stmt).contains(&sp)).then_some(()),
         }
+    };
+    follow(blocks, 0, step, |known, other| {
+        (known == other).then_some(*known)
     })?;
     Some(offsets)
 }
 
 /// Follows a state along the edges from the entry block, `step` applying
-/// each statement reached, which it is given with its block and position.
-/// The state on entry to each block; none in a block no edge reaches, and
-/// none at all when `step` gives none or two edges bring a block different
-/// states.
+/// each statement reached, which it is given with its block and position,
+/// and `join` combining the states edges bring a block. The state on entry
+/// to each block; none in a block no edge reaches, and none at all when
+/// `step` or `join` gives none.
 fn follow<S: Clone + PartialEq>(
     blocks: &[Block],
     start: S,
     mut step: impl FnMut(&mut S, (usize, usize), &Stmt) -> Option<()>,
+    join: impl Fn(&S, &S) -> Option<S>,
 ) -> Option<Vec<Option<S>>> {
     let index: BTreeMap<u64, usize> = blocks
         .iter()
@@ -292,13 +377,13 @@ fn follow<S: Clone + PartialEq>(
             targets.push((block + 1, state));
         }
         for (target, state) in targets {
-            match &entries[target] {
-                Some(known) if *known != state => return None,
-                Some(_) => {}
-                None => {
-                    entries[target] = Some(state);
-                    pending.push(target);
-                }
+            let joined = match &entries[target] {
+                Some(known) => join(known, &state)?,
+                None => state,
+            };
+            if entries[target].as_ref() != Some(&joined) {
+                entries[target] = Some(joined);
+                pending.push(target);
             }
         }
     }

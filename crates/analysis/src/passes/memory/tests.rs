@@ -197,6 +197,39 @@ fn a_store_through_an_address_outside_the_frame_leaves_the_frame_slots() {
 }
 
 #[test]
+fn a_value_read_from_memory_moves_only_into_its_slot_s_one_reader() {
+    // local = *p; return f(local);
+    let returned = |stored: Expr, value: Expr| {
+        let mut ir = FunctionIr::single_block(
+            Isa::AArch64,
+            vec![store(-8, stored, 8), Stmt::Ret { value, at: None }],
+        );
+        forward_stored_values(&mut ir);
+        match &ir.blocks[0].stmts[1] {
+            Stmt::Ret { value, .. } => value.clone(),
+            other => panic!("{other:?}"),
+        }
+    };
+    let read = Expr::Load {
+        addr: Box::new(Expr::reg(0, 64)),
+        width: 8,
+        signed: false,
+    };
+    let twice = |value: Expr| Expr::bin(BinOp::Add, value.clone(), value);
+    assert_eq!(returned(read.clone(), load(-8, 8)), read);
+    assert_eq!(returned(read, twice(load(-8, 8))), twice(load(-8, 8)));
+    // A value read from another slot is a variable read either way.
+    assert_eq!(
+        returned(load(-16, 8), twice(load(-8, 8))),
+        twice(load(-16, 8))
+    );
+    assert_eq!(
+        returned(Expr::reg(1, 64), twice(load(-8, 8))),
+        twice(Expr::reg(1, 64))
+    );
+}
+
+#[test]
 fn a_forwarded_byte_is_extended_like_the_load() {
     let byte = |signed| Expr::Load {
         addr: Box::new(slot(-1)),

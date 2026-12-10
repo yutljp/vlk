@@ -310,9 +310,11 @@ The whole-function check assumes the following:
 - The stack pointer, and a register the function sets to a frame base plus or minus a constant,
   are the frame bases. When the function uses a frame address only as the base of a load or store
   address plus a constant, or to set a whole register so, hands none to a callee, has no
-  unsupported statement, moves its stack pointer only by adding constants, and reaches every block with the same frame bases at the same
-  distances from the entry stack pointer, only an address computed from a frame base reaches the
-  frame: no other register and no memory comes to hold a frame address, and nothing outside the
+  unsupported statement, moves its stack pointer only by adding constants, reaches every block
+  with the stack pointer at one distance from its entry value, and reads no register that the ways
+  into a block leave holding different frame addresses, or a frame address on some ways only,
+  before writing it, only an address computed from a frame base reaches the frame: no other
+  register and no memory comes to hold a frame address that is used, and nothing outside the
   function holds one on entry. A store through an address that computes with no frame base but to
   load then writes no byte below the entry stack pointer that a load from a frame base plus a
   constant reads, and a store at a frame base plus a constant wholly below the entry stack pointer

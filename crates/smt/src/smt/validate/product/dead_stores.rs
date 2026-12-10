@@ -4,285 +4,46 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use vlk_ir::ir::{BinOp, Block, Expr, Stmt};
+use vlk_ir::ir::memory::{FrameBases, frame_loads, frame_offset, statement_frame_bases};
+use vlk_ir::ir::{Block, Expr, Stmt};
 
 use super::Application;
 
-fn based(expr: &Expr) -> Option<(u16, i64)> {
-    match expr {
-        Expr::Reg { index, width: 64 } => Some((*index, 0)),
-        Expr::Bin {
-            op: BinOp::Add,
-            lhs,
-            rhs,
-        } => match (lhs.as_ref(), rhs.as_ref()) {
-            (Expr::Reg { index, width: 64 }, Expr::Const(offset)) => Some((*index, *offset as i64)),
-            _ => None,
-        },
-        Expr::Bin {
-            op: BinOp::Sub,
-            lhs,
-            rhs,
-        } => match (lhs.as_ref(), rhs.as_ref()) {
-            (Expr::Reg { index, width: 64 }, Expr::Const(offset)) => {
-                Some((*index, (*offset as i64).wrapping_neg()))
-            }
-            _ => None,
-        },
-        _ => None,
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Held {
-    /// No frame address: what it held on entry, or a value given since.
-    Other,
-    /// The frame address this far from the stack pointer on entry.
-    At(i64),
-    /// A frame address on some way here, and which is not known.
-    Unknown,
-}
-
-impl Held {
-    fn plus(self, offset: i64) -> Self {
-        match self {
-            Self::At(frame) => Self::At(frame + offset),
-            _ => Self::Unknown,
-        }
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-struct Place {
-    stack: i64,
-    frame: Held,
-}
-
+/// The frame bases before each statement, and the frame bytes each statement loads.
 struct Frame {
     sp: u16,
-    fp: Option<u16>,
-    places: Vec<Vec<Option<Place>>>,
+    bases: Vec<Vec<FrameBases>>,
+    loads: Vec<Vec<Vec<(i64, u8)>>>,
 }
 
 impl Frame {
-    fn of(blocks: &[Block], sp: u16) -> Result<Self, &'static str> {
-        // The one register the code sets from the stack pointer.
-        let set: BTreeSet<u16> = blocks
+    fn of(blocks: &[Block], sp: u16) -> Option<Self> {
+        let bases = statement_frame_bases(blocks, sp)?;
+        let loads = blocks
             .iter()
-            .flat_map(|block| &block.stmts)
-            .filter_map(|stmt| match stmt {
-                Stmt::Assign { dest, value, .. } if dest.index != sp && dest.width == 64 => {
-                    based(value)
-                        .filter(|(base, _)| *base == sp)
-                        .map(|_| dest.index)
-                }
-                _ => None,
+            .zip(&bases)
+            .map(|(block, bases)| {
+                block
+                    .stmts
+                    .iter()
+                    .zip(bases)
+                    .map(|(stmt, bases)| {
+                        let mut loads = Vec::new();
+                        for operand in stmt.operands() {
+                            frame_loads(operand, bases, &mut loads);
+                        }
+                        loads
+                    })
+                    .collect()
             })
             .collect();
-        let fp = match set.len() {
-            0 => None,
-            1 => set.first().copied(),
-            _ => return Err("a store was removed from a frame several registers address"),
-        };
-        let index: BTreeMap<u64, usize> = blocks
-            .iter()
-            .enumerate()
-            .map(|(position, block)| (block.start, position))
-            .collect();
-        let mut entries: Vec<Option<Place>> = vec![None; blocks.len()];
-        let mut places: Vec<Vec<Option<Place>>> = blocks
-            .iter()
-            .map(|block| vec![None; block.stmts.len()])
-            .collect();
-        let mut pending = Vec::new();
-        if !blocks.is_empty() {
-            entries[0] = Some(Place {
-                stack: 0,
-                frame: Held::Other,
-            });
-            pending.push(0);
-        }
-        let moved = "a store was removed where the stack pointer is not followed";
-        while let Some(position) = pending.pop() {
-            let Some(mut place) = entries[position] else {
-                continue;
-            };
-            let mut targets = Vec::new();
-            let mut ended = false;
-            for (number, stmt) in blocks[position].stmts.iter().enumerate() {
-                places[position][number] = Some(place);
-                let written = vlk_ir::ir::visit::statement_writes(stmt);
-                match stmt {
-                    Stmt::Assign { dest, value, .. } if dest.index == sp => {
-                        let from = match based(value) {
-                            Some((base, offset)) if base == sp => Some(place.stack + offset),
-                            Some((base, offset)) if Some(base) == fp => match place.frame {
-                                Held::At(frame) => Some(frame + offset),
-                                _ => None,
-                            },
-                            _ => None,
-                        };
-                        let (Some(stack), 64) = (from, dest.width) else {
-                            return Err(moved);
-                        };
-                        place.stack = stack;
-                    }
-                    Stmt::Assign { dest, value, .. } if Some(dest.index) == fp => {
-                        place.frame = match based(value) {
-                            Some((base, offset)) if base == sp && dest.width == 64 => {
-                                Held::At(place.stack + offset)
-                            }
-                            Some((base, offset)) if Some(base) == fp && dest.width == 64 => {
-                                match place.frame {
-                                    Held::Other => Held::Other,
-                                    held => held.plus(offset),
-                                }
-                            }
-                            // A value that reads either register is a frame
-                            // address this does not follow.
-                            other
-                                if other.is_some()
-                                    || vlk_ir::ir::visit::statement_reads(stmt)
-                                        .iter()
-                                        .any(|read| *read == sp || Some(*read) == fp) =>
-                            {
-                                Held::Unknown
-                            }
-                            _ => Held::Other,
-                        };
-                    }
-                    _ if written.contains(&sp) => return Err(moved),
-                    _ if fp.is_some_and(|fp| written.contains(&fp)) => place.frame = Held::Other,
-                    Stmt::Brif { target, .. } => targets.push(*target),
-                    Stmt::Br { target, .. } => {
-                        targets.extend(*target);
-                        ended = true;
-                    }
-                    Stmt::Switch { cases, default, .. } => {
-                        targets.extend(cases.iter().map(|(_, target)| *target));
-                        targets.extend(*default);
-                        ended = true;
-                    }
-                    Stmt::Ret { .. } | Stmt::Trap { .. } | Stmt::BrIndirect { .. } => ended = true,
-                    _ => {}
-                }
-                if ended {
-                    break;
-                }
-            }
-            let mut next: Vec<usize> = targets
-                .into_iter()
-                .filter_map(|target| index.get(&target).copied())
-                .collect();
-            if !ended && position + 1 < blocks.len() {
-                next.push(position + 1);
-            }
-            for target in next {
-                match entries[target] {
-                    Some(known) if known.stack != place.stack => return Err(moved),
-                    // Two ways in that disagree on the frame pointer leave
-                    // it holding a frame address that is not known.
-                    Some(known) if known.frame != place.frame && known.frame != Held::Unknown => {
-                        entries[target] = Some(Place {
-                            frame: Held::Unknown,
-                            ..known
-                        });
-                        pending.push(target);
-                    }
-                    Some(_) => {}
-                    None => {
-                        entries[target] = Some(place);
-                        pending.push(target);
-                    }
-                }
-            }
-        }
-        Ok(Self { sp, fp, places })
+        Some(Self { sp, bases, loads })
     }
 
     /// The distance from the stack pointer on entry of the byte an address
     /// names at a statement, when the address is in the frame.
     fn slot(&self, addr: &Expr, at: (usize, usize)) -> Option<i64> {
-        let (base, offset) = based(addr)?;
-        let place = self.places[at.0][at.1]?;
-        if base == self.sp {
-            Some(place.stack + offset)
-        } else if Some(base) == self.fp {
-            match place.frame {
-                Held::At(frame) => Some(frame + offset),
-                _ => None,
-            }
-        } else {
-            None
-        }
-    }
-
-    fn holds(&self, register: u16, at: (usize, usize)) -> bool {
-        register == self.sp
-            || (Some(register) == self.fp
-                && self.places[at.0][at.1].is_none_or(|place| place.frame != Held::Other))
-    }
-}
-
-/// Whether a statement uses a frame address as a value lets it go where this check does
-/// not follow.
-#[derive(Default)]
-struct Reads {
-    loads: Vec<(i64, u8)>,
-    other: bool,
-}
-
-impl Reads {
-    fn of(&mut self, expr: &Expr, frame: &Frame, at: (usize, usize)) {
-        match expr {
-            Expr::Load { addr, width, .. } => match frame.slot(addr, at) {
-                Some(offset) => self.loads.push((offset, *width)),
-                None => self.of(addr, frame, at),
-            },
-            Expr::Reg { index, .. } if frame.holds(*index, at) => self.other = true,
-            other => {
-                for child in vlk_ir::ir::visit::children(other) {
-                    self.of(child, frame, at);
-                }
-            }
-        }
-    }
-
-    fn of_statement(stmt: &Stmt, frame: &Frame, at: (usize, usize)) -> Self {
-        let mut reads = Self::default();
-        match stmt {
-            // The stack pointer or the frame pointer set from one of the
-            // two, which the places follow.
-            Stmt::Assign { dest, value, .. }
-                if (dest.index == frame.sp || Some(dest.index) == frame.fp)
-                    && based(value).is_some_and(|(base, _)| frame.holds(base, at)) => {}
-            Stmt::Store { addr, value, .. } => {
-                if frame.slot(addr, at).is_none() {
-                    reads.of(addr, frame, at);
-                }
-                reads.of(value, frame, at);
-            }
-            // A callee also reads the registers its convention or its
-            // declaration names besides the arguments, and a declared one
-            // passing something through memory reads the stack.
-            Stmt::Call { through, args, .. } => {
-                for expr in through.iter().chain(args.iter().flatten()) {
-                    reads.of(expr, frame, at);
-                }
-                reads.other |= stmt.has_deferred_call_memory()
-                    || stmt
-                        .unnamed_call_reads()
-                        .into_iter()
-                        .chain(stmt.declared_call_reads().iter().copied())
-                        .any(|register| frame.holds(register, at));
-            }
-            other => {
-                for expr in other.operands() {
-                    reads.of(expr, frame, at);
-                }
-            }
-        }
-        reads
+        frame_offset(addr, &self.bases[at.0][at.1])
     }
 }
 
@@ -413,25 +174,10 @@ fn dead(
         return Err("a store was removed from a function with landing pads");
     }
     let blocks = &application.before;
-    let frame = match Frame::of(blocks, sp) {
-        Ok(frame) => frame,
-        Err(reason) => return Err(reason),
+    // Where the frame bases are followed, no address but theirs reaches the frame.
+    let Some(frame) = Frame::of(blocks, sp) else {
+        return Err("a store was removed from a frame whose addresses are not followed");
     };
-    let reads: Vec<Vec<Reads>> = blocks
-        .iter()
-        .enumerate()
-        .map(|(block, contents)| {
-            contents
-                .stmts
-                .iter()
-                .enumerate()
-                .map(|(number, stmt)| Reads::of_statement(stmt, &frame, (block, number)))
-                .collect()
-        })
-        .collect();
-    if reads.iter().flatten().any(|reads| reads.other) {
-        return Err("a store was removed from a frame whose address is used as a value");
-    }
     let index: BTreeMap<u64, usize> = blocks
         .iter()
         .enumerate()
@@ -442,7 +188,7 @@ fn dead(
     if removed
         .iter()
         .any(|(block, position)| moves(&blocks[*block].stmts[*position]))
-        && let Err(reason) = unframed(blocks, &frame, &reads, &absent)
+        && let Err(reason) = unframed(blocks, &frame, &absent)
     {
         return Err(reason);
     }
@@ -487,11 +233,7 @@ fn dead(
                 if absent.contains(&(current, number)) {
                     continue;
                 }
-                if frame.places[current][number].is_none() {
-                    return Err("a removed store is followed where the stack pointer is not known");
-                }
-                if reads[current][number]
-                    .loads
+                if frame.loads[current][number]
                     .iter()
                     .any(|(read, read_width)| overlap(start, *width, *read, *read_width))
                 {
@@ -586,14 +328,13 @@ fn unread(
 fn unframed(
     blocks: &[Block],
     frame: &Frame,
-    reads: &[Vec<Reads>],
     absent: &BTreeSet<(usize, usize)>,
 ) -> Result<(), &'static str> {
     for (block, contents) in blocks.iter().enumerate() {
         for (number, stmt) in contents.stmts.iter().enumerate() {
             let at = (block, number);
             if matches!(stmt, Stmt::Ret { .. })
-                && frame.places[block][number].is_some_and(|place| place.stack != 0)
+                && frame.bases[block][number].get(&frame.sp) != Some(&0)
             {
                 return Err("the stack pointer's moves were removed and do not cancel");
             }
@@ -603,7 +344,7 @@ fn unframed(
             let (written, read) = vlk_ir::ir::visit::statement_registers(stmt);
             let uses = written.contains(&frame.sp)
                 || read.contains(&frame.sp)
-                || !reads[block][number].loads.is_empty()
+                || !frame.loads[block][number].is_empty()
                 || matches!(stmt, Stmt::Store { addr, .. } if frame.slot(addr, at).is_some());
             if uses {
                 return Err(

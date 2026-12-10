@@ -2310,7 +2310,7 @@ fn a_frame_store_something_may_read_stays_unproved() {
             vec![store(plus(4, 8), r(1)), store(r(9), plus(4, 8))],
             vec![store(r(9), plus(4, 8))]
         ),
-        "a store was removed from a frame whose address is used as a value"
+        "a store was removed from a frame whose addresses are not followed"
     );
     assert_eq!(
         removal(
@@ -2320,7 +2320,7 @@ fn a_frame_store_something_may_read_stays_unproved() {
         Verdict::Proved
     );
     assert_eq!(
-        unchecked(
+        removal(
             vec![
                 store(plus(4, 8), r(1)),
                 assign(5, plus(4, 8)),
@@ -2328,7 +2328,23 @@ fn a_frame_store_something_may_read_stays_unproved() {
             ],
             vec![assign(5, plus(4, 8)), assign(6, plus(4, 16))]
         ),
-        "a store was removed from a frame several registers address"
+        Verdict::Proved
+    );
+    let read_through = Expr::Load {
+        addr: Box::new(plus(5, 0)),
+        width: 8,
+        signed: false,
+    };
+    assert_eq!(
+        unchecked(
+            vec![
+                store(plus(4, 8), r(1)),
+                assign(5, plus(4, 8)),
+                assign(0, read_through.clone())
+            ],
+            vec![assign(5, plus(4, 8)), assign(0, read_through)]
+        ),
+        "a removed store is read"
     );
     let mut unknown = call();
     if let Stmt::Call { args, .. } = &mut unknown {
@@ -2380,6 +2396,60 @@ fn a_removed_store_is_followed_along_every_branch() {
     };
     assert_eq!(checked(false), Verdict::Proved);
     assert_eq!(checked(true), Verdict::Unchecked("a removed store is read"));
+}
+
+#[test]
+fn a_register_holding_a_frame_address_on_one_way_into_a_loop_is_followed() {
+    // r9 is set to a frame address in the body and is no frame base where
+    // the loop starts, as the way in from the entry leaves it unset.
+    let head = |read: bool| {
+        let mut stmts = Vec::new();
+        if read {
+            stmts.push(assign(0, r(9)));
+        }
+        stmts.push(Stmt::Brif {
+            at: None,
+            cond: Cond::Eq,
+            lhs: r(1),
+            rhs: Expr::Const(0),
+            target: 0x1030,
+        });
+        stmts
+    };
+    let blocks = |stored: bool, read: bool| {
+        let mut entry = vec![assign(4, raw_bin(BinOp::Sub, r(4), Expr::Const(32)))];
+        if stored {
+            entry.push(store(plus(4, 8), r(2)));
+        }
+        vec![
+            block(0x1000, entry),
+            block(0x1010, head(read)),
+            block(
+                0x1020,
+                vec![
+                    assign(9, plus(4, 16)),
+                    store(r(9), r(3)),
+                    Stmt::Br {
+                        at: None,
+                        target: Some(0x1010),
+                    },
+                ],
+            ),
+            block(0x1030, vec![assign(4, plus(4, 32)), ret(r(0))]),
+        ]
+    };
+    let checked = |read: bool| {
+        check(
+            &framed(blocks(true, read), blocks(false, read)),
+            50_000_000,
+            1_000_000_000,
+        )
+    };
+    assert_eq!(checked(false), Verdict::Proved);
+    assert_eq!(
+        checked(true),
+        Verdict::Unchecked("a store was removed from a frame whose addresses are not followed")
+    );
 }
 
 #[test]
@@ -2493,9 +2563,14 @@ fn a_frame_addressed_from_a_frame_pointer_is_followed_too() {
         checked(vec![assign(0, through(8))]),
         Verdict::Unchecked("a removed store is read")
     );
+    // A second register set from the frame pointer is followed as well.
     assert_eq!(
-        checked(vec![assign(7, plus(6, 16))]),
-        Verdict::Unchecked("a store was removed from a frame whose address is used as a value")
+        checked(vec![assign(7, plus(6, 16)), assign(0, through(16))]),
+        Verdict::Proved
+    );
+    assert_eq!(
+        checked(vec![store(r(9), r(6))]),
+        Verdict::Unchecked("a store was removed from a frame whose addresses are not followed")
     );
 }
 
@@ -2704,7 +2779,7 @@ fn a_frame_store_a_callee_may_reach_stays() {
         Verdict::Unchecked(reason) => reason,
         other => panic!("{other:?}"),
     };
-    let reached = "a store was removed from a frame whose address is used as a value";
+    let reached = "a store was removed from a frame whose addresses are not followed";
     let deferred = aapcs_call(Some(declared(Vec::new(), true)));
     assert_eq!(
         unchecked(

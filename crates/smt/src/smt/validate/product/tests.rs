@@ -3615,3 +3615,41 @@ fn a_run_starts_with_the_frame_apart_from_what_the_registers_and_memory_hold() {
         Verdict::Proved
     );
 }
+
+#[test]
+fn both_sides_read_one_memory_after_a_store_only_its_obligations_allow() {
+    let load = |addr: Expr| Expr::Load {
+        addr: Box::new(addr),
+        width: 8,
+        signed: false,
+    };
+    let stored = |addr: Expr, value: Expr, here: bool| {
+        let side = |store: Stmt| {
+            let (first, then) = if here {
+                (vec![store, assign(3, load(r(2))), br(1)], ret(r(3)))
+            } else {
+                (vec![store, br(1)], ret(load(r(2))))
+            };
+            vec![block(0, first), block(1, vec![then])]
+        };
+        verdict(
+            side(self::store(r(2), plus(1, 1))),
+            side(self::store(addr, value)),
+        )
+    };
+    for here in [false, true] {
+        assert_eq!(
+            stored(r(2), raw_bin(BinOp::Sub, r(1), Expr::Const(!0)), here),
+            Verdict::Proved
+        );
+        for wrong in [
+            stored(r(2), plus(1, 2), here),
+            stored(plus(2, 8), plus(1, 1), here),
+        ] {
+            let Verdict::NotProved { what, .. } = &wrong else {
+                panic!("{wrong:?}")
+            };
+            assert!(what.contains("Store"), "{what}");
+        }
+    }
+}

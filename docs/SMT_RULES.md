@@ -212,6 +212,12 @@ a time, the application is checked as a whole:
   private to each side. Stores, branches, switches, returns, traps, calls and unmodeled
   instructions are paired in order. Each pair must agree wherever the original is defined, and the
   rewritten side must be defined there too.
+- Both sides enter each block with one memory and go on with one: past a pair of stores, the
+  original's store alone. The pair's obligations, that the addresses and the stored bytes are
+  equal, make that the rewritten side's memory as well. Each obligation is checked given the ones
+  before it on its path, and the inferred invariants given those of the edge's block, so a check
+  proves an application only when every obligation holds and a store that differs fails at its own
+  obligation.
 - Each block is checked from entry states related by inferred invariants: equations between the
   two sides that every edge preserves. Candidates come from where paired statements differ, from
   registers joined by copies, masks or renaming, from values kept within a mask, and from bounds

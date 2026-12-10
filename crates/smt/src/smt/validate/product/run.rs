@@ -364,12 +364,13 @@ pub(super) fn run(
                 before.assume(&mut script, &v.defined);
                 after.assume(&mut script, &b.defined);
                 after.assume(&mut script, &w.defined);
-                let inner = (before.memory.clone(), after.memory.clone());
+                let inner = before.memory.clone();
+                // The obligations above make the rewritten store write the original's bytes,
+                // so both sides go on with one memory, as they enter each block with one.
                 before.store(&mut script, &a.term, &v.term, *width);
-                after.store(&mut script, &b.term, &w.term, *width);
+                after.memory.clone_from(&before.memory);
                 // In a frame only its bases reach, a store through an address outside it
-                // writes none of its bytes, and a store into it none outside; the rewritten
-                // side's store writes the same bytes where it writes at the same address.
+                // writes none of its bytes, and a store into it none outside.
                 if let Some(bases) = &before.frame
                     && let [Some(old_entry), Some(new_entry)] = &entered[..]
                     && let Some(kept) = if vlk_ir::ir::memory::outside_frame(addr, bases) {
@@ -378,18 +379,13 @@ pub(super) fn run(
                         vlk_ir::ir::memory::in_frame(addr, *width, bases).then_some(Kept::Outside)
                     }
                 {
-                    let layer = |memory: &str, inner: String, kept: Kept| Layer {
-                        memory: memory.to_owned(),
+                    before.facts.layers.borrow_mut().push(Layer {
+                        memory: before.memory.clone(),
                         inner,
                         sp: (*sp, pointer_bits),
                         stack: (old_entry.clone(), new_entry.clone()),
                         kept,
-                    };
-                    let mut layers = before.facts.layers.borrow_mut();
-                    if a.term == b.term {
-                        layers.push(layer(&after.memory, inner.1, kept.clone()));
-                    }
-                    layers.push(layer(&before.memory, inner.0, kept));
+                    });
                 }
             }
             (

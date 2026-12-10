@@ -1219,8 +1219,8 @@ pub enum Answer {
 /// bounded by `rlimit` units of solver work rather than by elapsed time,
 /// telling `answered` each answer and the seconds it took. Once an
 /// obligation of an application is not proved, the application is checked
-/// as a whole, so its obligations not asked yet are answered unknown
-/// without asking.
+/// as a whole, so its later obligations are left unanswered; which ones
+/// those are depends only on the obligations' order, not on the workers'.
 ///
 /// # Panics
 ///
@@ -1232,10 +1232,17 @@ pub fn solve(
     rlimit: u64,
     strategies: &[Strategy],
     answered: &(dyn Fn(usize, &Answer, f64) + Sync),
-) -> Vec<Answer> {
+) -> Vec<Option<Answer>> {
     let next = AtomicUsize::new(0);
     let answers: Mutex<Vec<Option<Answer>>> = Mutex::new(vec![None; obligations.len()]);
-    let unproved: Mutex<BTreeSet<usize>> = Mutex::new(BTreeSet::new());
+    let first_unproved: Mutex<BTreeMap<usize, usize>> = Mutex::new(BTreeMap::new());
+    let settled_before = |obligation: &Obligation, index: usize| {
+        first_unproved
+            .lock()
+            .expect("unproved applications")
+            .get(&obligation.application)
+            .is_some_and(|&first| first < index)
+    };
     std::thread::scope(|scope| {
         for _ in 0..workers.max(1) {
             scope.spawn(|| {
@@ -1245,30 +1252,24 @@ pub fn solve(
                     let Some(obligation) = obligations.get(index) else {
                         break;
                     };
+                    if settled_before(obligation, index) {
+                        continue;
+                    }
                     let started = std::time::Instant::now();
-                    let answer = if unproved
-                        .lock()
-                        .expect("unproved applications")
-                        .contains(&obligation.application)
-                    {
-                        Answer::Unknown(
-                            "another rewrite of the application is not proved".to_owned(),
-                        )
-                    } else {
-                        let mut answer = Answer::Unknown("no strategy".to_owned());
-                        for &strategy in strategies {
-                            answer = ask(&mut solver, obligation, rlimit, strategy);
-                            if !matches!(answer, Answer::Unknown(_)) {
-                                break;
-                            }
+                    let mut answer = Answer::Unknown("no strategy".to_owned());
+                    for &strategy in strategies {
+                        answer = ask(&mut solver, obligation, rlimit, strategy);
+                        if !matches!(answer, Answer::Unknown(_)) {
+                            break;
                         }
-                        answer
-                    };
+                    }
                     if answer != Answer::Proved {
-                        unproved
+                        first_unproved
                             .lock()
                             .expect("unproved applications")
-                            .insert(obligation.application);
+                            .entry(obligation.application)
+                            .and_modify(|first| *first = (*first).min(index))
+                            .or_insert(index);
                     }
                     answered(index, &answer, started.elapsed().as_secs_f64());
                     answers.lock().expect("answers")[index] = Some(answer);
@@ -1276,12 +1277,13 @@ pub fn solve(
             });
         }
     });
+    let mut answers = answers.into_inner().expect("answers");
+    for (index, answer) in answers.iter_mut().enumerate() {
+        if settled_before(&obligations[index], index) {
+            *answer = None;
+        }
+    }
     answers
-        .into_inner()
-        .expect("answers")
-        .into_iter()
-        .map(|answer| answer.expect("every obligation answered"))
-        .collect()
 }
 
 fn ask(
@@ -1348,7 +1350,7 @@ mod tests {
             &|_, _, _| {},
         );
         assert!(answers.len() <= 1, "one rewrite records one obligation");
-        answers.pop()
+        answers.pop().flatten()
     }
 
     static SERIAL: Mutex<()> = Mutex::new(());

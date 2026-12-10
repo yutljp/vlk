@@ -721,6 +721,7 @@ fn every_applied_rewrite_keeps_what_the_function_does() {
             );
             local += started.elapsed();
             for (obligation, answer) in fresh.iter().zip(&answers) {
+                let Some(answer) = answer else { continue };
                 let proved = *answer == Answer::Proved;
                 answered.insert(obligation.key, proved);
                 kept.keep_statement(&obligation.key, proved);

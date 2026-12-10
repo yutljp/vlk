@@ -474,7 +474,7 @@ fn copy_propagate_block(
                 && !reads_dest
                 && match &block.stmts[later] {
                     Stmt::Store { addr, width, .. } => {
-                        !super::memory::loads_avoid(&template, addr, *width)
+                        !super::memory::loads_avoid(&template, addr, *width, None)
                     }
                     Stmt::Call { .. } | Stmt::Unsupported { .. } | Stmt::Machine { .. } => true,
                     _ => false,

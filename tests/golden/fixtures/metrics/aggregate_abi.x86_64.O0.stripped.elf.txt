@@ -244,25 +244,23 @@ fn <unnamed> @ 0x201480 (size 120)
 == 0x201500 -
 -- decompile
 /* vlk pseudo-C: sub_201500 @ 0x201500 */
-struct S1 *sub_201500(struct S1 *result, uint64_t a1, int64_t a2, int64_t a3) {
+struct S1 *sub_201500(struct S1 *result, uint64_t a1, uint64_t a2, int64_t a3) {
     result->f_0 = a1 + a3;
     result->f_8 = a2 ^ a3;
     result->f_10 = a1 - a2;
     return result;
 }
 -- signature
-struct S1 * (struct S1 * result, uint64_t a1, int64_t a2, int64_t a3)
+struct S1 * (struct S1 * result, uint64_t a1, uint64_t a2, int64_t a3)
 -- references
 
 -- ir
 fn <unnamed> @ 0x201500 (size 56)
   blk0 @ 0x201500:
-    store64(rsi, (rsp + #0xffffffffffffffe8))
-    store64(rdx, (rsp + #0xfffffffffffffff0))
     store64(rcx, (rsp + #0xffffffffffffffe0))
     store64((rsi + load64((rsp + #0xffffffffffffffe0))), rdi)
-    store64((load64((rsp + #0xfffffffffffffff0)) ^ load64((rsp + #0xffffffffffffffe0))), (rdi + #0x8))
-    store64((load64((rsp + #0xffffffffffffffe8)) - load64((rsp + #0xfffffffffffffff0))), (rdi + #0x10))
+    store64((rdx ^ load64((rsp + #0xffffffffffffffe0))), (rdi + #0x8))
+    store64((rsi - rdx), (rdi + #0x10))
     ret rdi
 -- card
 {"accesses":["result +0x0:uint64_t, +0x8:uint64_t, +0x10:uint64_t"],"addr":"0x201500","approxTokens":198,"blocks":1,"hardReasons":[],"name":null,"nameSources":["unwind","prologue"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":56,"structureLayouts":[{"elementSize":null,"fields":[{"offset":"0x0","size":8,"type":"uint64_t"},{"offset":"0x8","size":8,"type":"uint64_t"},{"offset":"0x10","size":8,"type":"uint64_t"}],"minimumSize":24,"name":"S1","sourceFields":null,"sourceSize":null}],"structures":["struct S1 { uint64_t f_0; uint64_t f_8; uint64_t f_10; };"],"unsupported":0}

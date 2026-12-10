@@ -108,13 +108,14 @@ fn point_add @ 0x1001028c (size 68)
 int32_t big_make(int32_t a0, int32_t a1) {
     uint32_t seed; /* [sp-8] */
 
-    seed = a1;
-    *(uint32_t *)((uint32_t)a0) = a1;
+    uint32_t v2 = a1;
+    seed = v2;
+    *(uint32_t *)((uint32_t)a0) = v2;
     *(uint32_t *)((uint32_t)a0 + 4) = seed + 1;
     *(uint32_t *)((uint32_t)a0 + 8) = seed << 1;
-    a1 = seed * 3;
-    *(uint32_t *)((uint32_t)a0 + 12) = a1;
-    return a1;
+    int32_t v4 = v2 * 3;
+    *(uint32_t *)((uint32_t)a0 + 12) = v4;
+    return v4;
 }
 -- signature
 int32_t (int32_t a0, int32_t a1)
@@ -129,7 +130,7 @@ fn big_make @ 0x100102d0 (size 84)
     store32(v2, v1)
     store32((load32((sp + #0xfffffffffffffff8)) + #0x1), ((v1 + #0x4) & #0xffffffff))
     store32((load32((sp + #0xfffffffffffffff8)) << #0x1), ((v1 + #0x8) & #0xffffffff))
-    v2 = (load32((sp + #0xfffffffffffffff8)) * #0x3)
+    v2 = (v2 * #0x3)
     store32(v2, ((v1 + #0xc) & #0xffffffff))
     ret v2
 -- card

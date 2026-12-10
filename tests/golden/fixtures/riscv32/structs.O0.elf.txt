@@ -102,8 +102,7 @@ int32_t big_make(int32_t a0, int32_t a1) {
     *(uint32_t *)((uint32_t)a0) = local_0;
     *(uint32_t *)((uint32_t)a0 + 4) = local_0 + 1;
     *(uint32_t *)((uint32_t)a0 + 8) = local_0 << 1;
-    uint32_t v2 = local_0;
-    int32_t v3 = (v2 << 1) + v2;
+    int32_t v3 = ((uint64_t)a1 << 1) + a1;
     *(uint32_t *)((uint32_t)a0 + 12) = v3;
     return v3;
 }
@@ -120,8 +119,7 @@ fn big_make @ 0x112cc (size 52)
     store32(load32((sp + #0xfffffffffffffff0)), v1)
     store32((load32((sp + #0xfffffffffffffff0)) + #0x1), ((v1 + #0x4) & #0xffffffff))
     store32((load32((sp + #0xfffffffffffffff0)) << #0x1), ((v1 + #0x8) & #0xffffffff))
-    v2 = load32((sp + #0xfffffffffffffff0))
-    v3 = (((v2 << #0x1) & #0xffffffff) + v2)
+    v3 = (((a1 << #0x1) & #0xffffffff) + a1)
     store32(v3, ((v1 + #0xc) & #0xffffffff))
     ret v3
 -- card

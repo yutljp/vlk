@@ -49,7 +49,7 @@ parameter width | win64.O0 | 184/196
 parameter width | win64.O2 | 177/190
 parameter width | x86_64.O0 | 152/157
 parameter width | x86_64.O2 | 152/157
-parameter sign | aarch64.O0 | 108/151
+parameter sign | aarch64.O0 | 107/151
 parameter sign | aarch64.O2 | 98/149
 parameter sign | i386.O0 | 0/15
 parameter sign | i386.O2 | 0/15
@@ -57,7 +57,7 @@ parameter sign | win32.O0 | 0/23
 parameter sign | win32.O2 | 0/23
 parameter sign | win64.O0 | 124/184
 parameter sign | win64.O2 | 118/177
-parameter sign | x86_64.O0 | 110/152
+parameter sign | x86_64.O0 | 109/152
 parameter sign | x86_64.O2 | 100/152
 return void | aarch64.O0 | 155/162
 return void | aarch64.O2 | 155/162
@@ -965,7 +965,7 @@ memory.win64.O0 0x1800010e0 grid_get: parameter 0 signedness differs
 memory.win64.O0 0x180001110 grid_set: parameter 0 signedness differs; returns int64_t, expected void
 memory.win64.O0 0x180001150 pointer_distance: parameter 0 is a signed 8-byte integer, expected a pointer; parameter 1 is a signed 8-byte integer, expected a pointer; returns 8 bytes, expected 4
 memory.win64.O0 0x180001180 read_volatile: ok
-memory.win64.O0 0x1800011b0 swap_ints: returns int64_t, expected void
+memory.win64.O0 0x1800011b0 swap_ints: returns uint32_t *, expected void
 memory.win64.O2 0x180001000 copy_bytes: ok
 memory.win64.O2 0x180001120 fill_bytes: parameter 1 is 4 bytes, expected 1
 memory.win64.O2 0x1800011e0 string_length: ok
@@ -981,7 +981,7 @@ memory.x86_64.O0 0x201360 grid_get: ok
 memory.x86_64.O0 0x201390 grid_set: returns int64_t, expected void
 memory.x86_64.O0 0x2013d0 pointer_distance: parameter 0 is a signed 8-byte integer, expected a pointer; parameter 1 is a signed 8-byte integer, expected a pointer
 memory.x86_64.O0 0x2013f0 read_volatile: ok
-memory.x86_64.O0 0x201420 swap_ints: returns int64_t, expected void
+memory.x86_64.O0 0x201420 swap_ints: returns uint32_t *, expected void
 memory.x86_64.O2 0x201220 copy_bytes: ok
 memory.x86_64.O2 0x201310 fill_bytes: parameter 0 is a signed 8-byte integer, expected a pointer; parameter 1 is 4 bytes, expected 1; parameter 2 signedness differs
 memory.x86_64.O2 0x201320 string_length: ok
@@ -1007,7 +1007,7 @@ strings.win64.O2 0x180001000 pick: ok
 strings.x86_64.O0 0x2011b0 pick: ok
 strings.x86_64.O2 0x2011b0 pick: ok
 struct_arrays.aarch64.O0 0x210184 item_weight: ok
-struct_arrays.aarch64.O0 0x2101bc cell_set: returns struct S1 *, expected void
+struct_arrays.aarch64.O0 0x2101bc cell_set: parameter 1 signedness differs; returns struct S1 *, expected void
 struct_arrays.aarch64.O0 0x210208 item_last_key: ok
 struct_arrays.aarch64.O2 0x210174 item_weight: ok
 struct_arrays.aarch64.O2 0x210188 cell_set: parameter 1 signedness differs; parameter 2 signedness differs; returns struct S1 *, expected void
@@ -1059,7 +1059,7 @@ structs.win64.O2 0x180001150 flags_set_mode: returns int32_t, expected void
 structs.x86_64.O0 0x201240 rect_area: ok
 structs.x86_64.O0 0x201270 record_total: ok
 structs.x86_64.O0 0x2012e0 point_add: ok
-structs.x86_64.O0 0x201310 big_make: ok
+structs.x86_64.O0 0x201310 big_make: parameter 0 signedness differs
 structs.x86_64.O0 0x201350 big_sum: ok
 structs.x86_64.O0 0x201370 word_low_byte: returns 4 bytes, expected 1
 structs.x86_64.O0 0x201380 flags_level: ok

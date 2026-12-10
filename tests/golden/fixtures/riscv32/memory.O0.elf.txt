@@ -186,10 +186,7 @@ fn pointer_distance @ 0x11362 (size 28)
 -- decompile
 /* vlk pseudo-C: read_volatile @ 0x1137e */
 int read_volatile(int *p) {
-    uint32_t local_0; /* [sp-10] */
-
-    local_0 = *(uint32_t *)((uint32_t)(uintptr_t)p);
-    return local_0 + *(uint32_t *)((uint32_t)(uintptr_t)p);
+    return *(uint32_t *)((uint32_t)(uintptr_t)p) + *(uint32_t *)((uint32_t)(uintptr_t)p);
 }
 -- signature
 int (int * p)
@@ -198,8 +195,7 @@ int (int * p)
 -- ir
 fn read_volatile @ 0x1137e (size 36)
   blk0 @ 0x1137e:
-    store32(load32(a0), (sp + #0xfffffffffffffff0))
-    ret ((load32((sp + #0xfffffffffffffff0)) + load32(a0)) & #0xffffffff)
+    ret ((load32(a0) + load32(a0)) & #0xffffffff)
 -- card
 {"addr":"0x1137e","approxTokens":204,"blocks":1,"hardReasons":[],"name":"read_volatile","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":36,"unsupported":0}
 

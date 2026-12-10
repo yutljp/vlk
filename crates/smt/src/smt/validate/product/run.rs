@@ -217,6 +217,12 @@ pub(super) fn run(
     let facts = Rc::new(Facts::default());
     let mut before = Side::new("b", shared, "m", application.big_endian, &facts);
     let mut after = Side::new("a", shared, "m", application.big_endian, &facts);
+    for (side, entries) in [&mut before, &mut after]
+        .into_iter()
+        .zip(&application.frame_bases)
+    {
+        side.frame = entries.as_ref().map(|entries| entries[index].clone());
+    }
     let assumed = {
         let (mut before, mut after) = (before.clone(), after.clone());
         candidates
@@ -357,8 +363,33 @@ pub(super) fn run(
                 before.assume(&mut script, &v.defined);
                 after.assume(&mut script, &b.defined);
                 after.assume(&mut script, &w.defined);
+                let inner = (before.memory.clone(), after.memory.clone());
                 before.store(&mut script, &a.term, &v.term, *width);
                 after.store(&mut script, &b.term, &w.term, *width);
+                // In a frame only its bases reach, a store through an address outside it
+                // writes none of its bytes, and a store into it none outside; the rewritten
+                // side's store writes the same bytes where it writes at the same address.
+                if let Some(bases) = &before.frame
+                    && let [Some(old_entry), Some(new_entry)] = &entered[..]
+                    && let Some(kept) = if vlk_ir::ir::memory::outside_frame(addr, bases) {
+                        Some(Kept::Below)
+                    } else {
+                        vlk_ir::ir::memory::in_frame(addr, *width, bases).then_some(Kept::Outside)
+                    }
+                {
+                    let layer = |memory: &str, inner: String, kept: Kept| Layer {
+                        memory: memory.to_owned(),
+                        inner,
+                        sp: (*sp, pointer_bits),
+                        stack: (old_entry.clone(), new_entry.clone()),
+                        kept,
+                    };
+                    let mut layers = before.facts.layers.borrow_mut();
+                    if a.term == b.term {
+                        layers.push(layer(&after.memory, inner.1, kept.clone()));
+                    }
+                    layers.push(layer(&before.memory, inner.0, kept));
+                }
             }
             (
                 Stmt::Brif {
@@ -755,6 +786,8 @@ pub(super) fn run(
             (Stmt::Unsupported { .. }, _) => return Err("an unsupported statement"),
             _ => unreachable!("statements of one shape are of one kind"),
         }
+        before.follow_frame(old_stmt, *sp);
+        after.follow_frame(new_stmt, *sp);
         if ended {
             break;
         }

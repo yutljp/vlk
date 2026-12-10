@@ -1,7 +1,9 @@
-//! What statements and addresses say about memory without analysis: shared
-//! by the passes and the validator, which checks them.
+//! What statements and addresses say about memory: shared by the passes and
+//! the validator, which checks them.
 
-use super::{BinOp, Expr, MachineInstruction, Stmt};
+use std::collections::BTreeMap;
+
+use super::{BinOp, Block, Expr, MachineInstruction, Stmt};
 
 /// True for the machine statements no memory access may move across.
 pub fn memory_ordering_barrier(stmt: &Stmt) -> bool {
@@ -22,9 +24,133 @@ pub fn memory_ordering_barrier(stmt: &Stmt) -> bool {
     )
 }
 
+/// The registers holding an address in the function's frame, each with how
+/// far past the stack pointer's entry value it points.
+pub type FrameBases = BTreeMap<u16, i64>;
+
+/// How far past the stack pointer's entry value `value` points, when it is a
+/// frame base plus or minus a constant.
+pub fn frame_offset(value: &Expr, bases: &FrameBases) -> Option<i64> {
+    let (base, offset) = match value {
+        Expr::Bin {
+            op: BinOp::Sub,
+            lhs,
+            rhs,
+        } => match rhs.as_ref() {
+            Expr::Const(constant) => (lhs.as_ref(), (*constant as i64).wrapping_neg()),
+            _ => return None,
+        },
+        _ => split_offset(value),
+    };
+    match base {
+        Expr::Reg { index, width: 64 } => bases.get(index).map(|at| at.wrapping_add(offset)),
+        _ => None,
+    }
+}
+
+/// Whether the access lies wholly in the frame below where the stack pointer
+/// was on entry.
+pub fn in_frame(addr: &Expr, width: u8, bases: &FrameBases) -> bool {
+    frame_offset(addr, bases)
+        .and_then(|start| start.checked_add(i64::from(width)))
+        .is_some_and(|end| end <= 0)
+}
+
+/// Whether the value is no frame address where `bases` are the frame bases
+/// of a function [`frame_bases`] follows: it computes with no frame base but
+/// to load, and memory holds no frame address.
+pub fn outside_frame(value: &Expr, bases: &FrameBases) -> bool {
+    match value {
+        Expr::Reg { index, .. } => !bases.contains_key(index),
+        Expr::Load { .. } => true,
+        _ => super::visit::children(value)
+            .into_iter()
+            .all(|child| outside_frame(child, bases)),
+    }
+}
+
+/// Sets `dest`'s place among the frame bases after `dest = value`.
+pub fn assign_frame_base(bases: &mut FrameBases, dest: super::RegRef, value: &Expr) {
+    match frame_offset(value, bases) {
+        Some(offset) if dest.width == 64 => bases.insert(dest.index, offset),
+        _ => bases.remove(&dest.index),
+    };
+}
+
+/// Applies `stmt` to the frame bases; none when it uses a frame address other
+/// than as the base of a load or store address or to set a whole register to
+/// a frame base plus a constant, hands one to a callee, moves the stack
+/// pointer other than by a constant, or is not modeled.
+pub fn step_frame_bases(bases: &mut FrameBases, stmt: &Stmt, sp: u16) -> Option<()> {
+    fn computes(expr: &Expr, bases: &FrameBases) -> bool {
+        match expr {
+            Expr::Reg { index, .. } => bases.contains_key(index),
+            Expr::Load { addr, .. } => addresses(addr, bases),
+            _ => super::visit::children(expr)
+                .into_iter()
+                .any(|child| computes(child, bases)),
+        }
+    }
+    fn addresses(addr: &Expr, bases: &FrameBases) -> bool {
+        frame_offset(addr, bases).is_none() && computes(addr, bases)
+    }
+    let escapes = match stmt {
+        Stmt::Unsupported { .. } => true,
+        // A callee reads the registers its convention or declaration names
+        // besides the arguments, and may be handed an object by address.
+        Stmt::Call { .. }
+            if stmt.has_deferred_call_memory()
+                || stmt
+                    .unnamed_call_reads()
+                    .into_iter()
+                    .chain(stmt.declared_call_reads().iter().copied())
+                    .any(|register| bases.contains_key(&register)) =>
+        {
+            true
+        }
+        Stmt::Assign { dest, value, .. } => {
+            (dest.width != 64 || frame_offset(value, bases).is_none()) && computes(value, bases)
+        }
+        Stmt::Store { addr, value, .. } => addresses(addr, bases) || computes(value, bases),
+        other => other
+            .operands()
+            .into_iter()
+            .any(|operand| computes(operand, bases)),
+    };
+    if escapes {
+        return None;
+    }
+    match stmt {
+        Stmt::Assign { dest, value, .. } => assign_frame_base(bases, *dest, value),
+        other => super::visit::for_each_write(other, |register| {
+            bases.remove(&register);
+        }),
+    }
+    bases.contains_key(&sp).then_some(())
+}
+
+/// The frame bases on entry to each block, the stack pointer's among them,
+/// when [`step_frame_bases`] follows every statement and every block is
+/// reached along the edges from the entry with the same bases. No address
+/// outside the frame bases then reaches the frame, as no other register and
+/// no memory comes to hold one.
+pub fn frame_bases(blocks: &[Block], sp: u16) -> Option<Vec<FrameBases>> {
+    let entries = follow(blocks, FrameBases::from([(sp, 0)]), |bases, _, stmt| {
+        step_frame_bases(bases, stmt, sp)
+    })?;
+    entries.into_iter().collect()
+}
+
 /// True when the two accesses provably touch different bytes: the same base
-/// at constant offsets whose ranges do not meet.
-pub fn disjoint(a: &Expr, a_width: u8, b: &Expr, b_width: u8) -> bool {
+/// at constant offsets whose ranges do not meet, or, given the frame bases,
+/// one in the frame and the other through an address outside it.
+pub fn disjoint(a: &Expr, a_width: u8, b: &Expr, b_width: u8, frame: Option<&FrameBases>) -> bool {
+    if let Some(bases) = frame
+        && (in_frame(a, a_width, bases) && outside_frame(b, bases)
+            || in_frame(b, b_width, bases) && outside_frame(a, bases))
+    {
+        return true;
+    }
     let (a_base, a_offset) = split_offset(a);
     let (b_base, b_offset) = split_offset(b);
     if a_base != b_base {
@@ -41,16 +167,18 @@ pub fn disjoint(a: &Expr, a_width: u8, b: &Expr, b_width: u8) -> bool {
 
 /// True when every load in the value provably reads other bytes than the
 /// `width` bytes at `addr`.
-pub fn loads_avoid(value: &Expr, addr: &Expr, width: u8) -> bool {
+pub fn loads_avoid(value: &Expr, addr: &Expr, width: u8, frame: Option<&FrameBases>) -> bool {
     match value {
         Expr::Load {
             addr: read,
             width: read_width,
             ..
-        } => disjoint(read, *read_width, addr, width) && loads_avoid(read, addr, width),
+        } => {
+            disjoint(read, *read_width, addr, width, frame) && loads_avoid(read, addr, width, frame)
+        }
         _ => super::visit::children(value)
             .into_iter()
-            .all(|child| loads_avoid(child, addr, width)),
+            .all(|child| loads_avoid(child, addr, width, frame)),
     }
 }
 
@@ -66,4 +194,113 @@ pub fn split_offset(addr: &Expr) -> (&Expr, i64) {
         },
         _ => (addr, 0),
     }
+}
+
+/// How far each statement of each block finds the stack pointer from its
+/// value on entry; none in a block no edge from the entry reaches, and none
+/// at all when a statement moves it other than by a constant or two edges
+/// bring it to a block at different places.
+pub fn stack_offsets(blocks: &[Block], sp: u16) -> Option<Vec<Vec<Option<i64>>>> {
+    let mut offsets: Vec<Vec<Option<i64>>> = blocks
+        .iter()
+        .map(|block| vec![None; block.stmts.len()])
+        .collect();
+    follow(blocks, 0, |offset, (block, position), stmt| {
+        offsets[block][position] = Some(*offset);
+        match stmt {
+            Stmt::Assign { dest, value, .. } if dest.index == sp => {
+                let Expr::Bin { op, lhs, rhs } = value else {
+                    return None;
+                };
+                let (Expr::Reg { index, width: 64 }, Expr::Const(constant)) = (&**lhs, &**rhs)
+                else {
+                    return None;
+                };
+                if dest.width != 64 || *index != sp {
+                    return None;
+                }
+                *offset = match op {
+                    BinOp::Add => offset.wrapping_add(*constant as i64),
+                    BinOp::Sub => offset.wrapping_sub(*constant as i64),
+                    _ => return None,
+                };
+                Some(())
+            }
+            _ => (!super::visit::statement_writes(stmt).contains(&sp)).then_some(()),
+        }
+    })?;
+    Some(offsets)
+}
+
+/// Follows a state along the edges from the entry block, `step` applying
+/// each statement reached, which it is given with its block and position.
+/// The state on entry to each block; none in a block no edge reaches, and
+/// none at all when `step` gives none or two edges bring a block different
+/// states.
+fn follow<S: Clone + PartialEq>(
+    blocks: &[Block],
+    start: S,
+    mut step: impl FnMut(&mut S, (usize, usize), &Stmt) -> Option<()>,
+) -> Option<Vec<Option<S>>> {
+    let index: BTreeMap<u64, usize> = blocks
+        .iter()
+        .enumerate()
+        .map(|(position, block)| (block.start, position))
+        .collect();
+    let mut entries: Vec<Option<S>> = vec![None; blocks.len()];
+    let mut pending = Vec::new();
+    if !blocks.is_empty() {
+        entries[0] = Some(start);
+        pending.push(0);
+    }
+    while let Some(block) = pending.pop() {
+        let mut state = entries[block].clone()?;
+        let mut targets = Vec::new();
+        let mut ended = false;
+        for (position, stmt) in blocks[block].stmts.iter().enumerate() {
+            step(&mut state, (block, position), stmt)?;
+            let mut branch = |target: u64| {
+                if let Some(target) = index.get(&target) {
+                    targets.push((*target, state.clone()));
+                }
+            };
+            match stmt {
+                Stmt::Brif { target, .. } => branch(*target),
+                Stmt::Br { target, .. } => {
+                    if let Some(target) = target {
+                        branch(*target);
+                    }
+                    ended = true;
+                }
+                Stmt::Switch { cases, default, .. } => {
+                    for (_, target) in cases {
+                        branch(*target);
+                    }
+                    if let Some(target) = default {
+                        branch(*target);
+                    }
+                    ended = true;
+                }
+                Stmt::Ret { .. } | Stmt::Trap { .. } | Stmt::BrIndirect { .. } => ended = true,
+                _ => {}
+            }
+            if ended {
+                break;
+            }
+        }
+        if !ended && block + 1 < blocks.len() {
+            targets.push((block + 1, state));
+        }
+        for (target, state) in targets {
+            match &entries[target] {
+                Some(known) if *known != state => return None,
+                Some(_) => {}
+                None => {
+                    entries[target] = Some(state);
+                    pending.push(target);
+                }
+            }
+        }
+    }
+    Some(entries)
 }

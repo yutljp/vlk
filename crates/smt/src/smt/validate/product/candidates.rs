@@ -685,7 +685,7 @@ impl Written {
                 && self
                     .stores
                     .iter()
-                    .all(|(addr, width)| vlk_ir::ir::memory::loads_avoid(expr, addr, *width)))
+                    .all(|(addr, width)| vlk_ir::ir::memory::loads_avoid(expr, addr, *width, None)))
     }
 
     /// The registers of the addresses are unwritten, so a load and a store at constant

@@ -178,7 +178,7 @@ fn invalidates(stmt: &Stmt, register: u16, load: &Expr) -> bool {
                     .1
                     .checked_add(i64::from(*width))
                     .is_none()
-                    || !crate::passes::memory::loads_avoid(load, addr, *width)
+                    || !crate::passes::memory::loads_avoid(load, addr, *width, None)
             }
             Stmt::Call { .. } | Stmt::Machine { .. } | Stmt::Unsupported { .. } => true,
             _ => false,

@@ -44,10 +44,8 @@ int64_t (struct S1 * a0, int32_t a1, int32_t a2)
 fn <unnamed> @ 0x180001040 (size 70)
   blk0 @ 0x180001040:
     store32(r8d, (rsp + #0xfffffffffffffffc))
-    store32(rdx, (rsp + #0xfffffffffffffff8))
-    store64(rcx, (rsp + #0xfffffffffffffff0))
     store32(load32((rsp + #0xfffffffffffffffc)), (rcx + (sext32(rdx) * #0xc)))
-    v1 = (load64((rsp + #0xfffffffffffffff0)) + (sext32(load32((rsp + #0xfffffffffffffff8))) * #0xc))
+    v1 = (rcx + (sext32(rdx) * #0xc))
     store32((load32((rsp + #0xfffffffffffffffc)) + #0x1), (v1 + #0x8))
     ret v1
 -- card

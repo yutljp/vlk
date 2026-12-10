@@ -40,7 +40,7 @@ use std::rc::Rc;
 
 use super::{Script, Strategy};
 use crate::smt::constant;
-use vlk_ir::ir::{Block, Expr, Stmt};
+use vlk_ir::ir::{Block, Expr};
 
 /// How far each statement of each side finds the stack pointer from its
 /// value on entry; none in a block no edge from the entry reaches.
@@ -48,89 +48,6 @@ use vlk_ir::ir::{Block, Expr, Stmt};
 pub struct Frames {
     pub before: Vec<Vec<Option<i64>>>,
     pub after: Vec<Vec<Option<i64>>>,
-}
-
-/// None when a statement moves it other than by a constant or two edges bring it to a
-/// block at different places.
-pub(crate) fn stack_offsets(blocks: &[Block], sp: u16) -> Option<Vec<Vec<Option<i64>>>> {
-    let index: BTreeMap<u64, usize> = blocks
-        .iter()
-        .enumerate()
-        .map(|(position, block)| (block.start, position))
-        .collect();
-    let mut entries: Vec<Option<i64>> = vec![None; blocks.len()];
-    let mut offsets: Vec<Vec<Option<i64>>> = blocks
-        .iter()
-        .map(|block| vec![None; block.stmts.len()])
-        .collect();
-    let mut pending = Vec::new();
-    if !blocks.is_empty() {
-        entries[0] = Some(0);
-        pending.push(0);
-    }
-    while let Some(position) = pending.pop() {
-        let mut offset = entries[position]?;
-        let mut targets = Vec::new();
-        let mut ended = false;
-        for (number, stmt) in blocks[position].stmts.iter().enumerate() {
-            offsets[position][number] = Some(offset);
-            match stmt {
-                Stmt::Assign { dest, value, .. } if dest.index == sp => {
-                    let Expr::Bin { op, lhs, rhs } = value else {
-                        return None;
-                    };
-                    let (Expr::Reg { index, width: 64 }, Expr::Const(constant)) = (&**lhs, &**rhs)
-                    else {
-                        return None;
-                    };
-                    if dest.width != 64 || *index != sp {
-                        return None;
-                    }
-                    offset = match op {
-                        vlk_ir::ir::BinOp::Add => offset.wrapping_add(*constant as i64),
-                        vlk_ir::ir::BinOp::Sub => offset.wrapping_sub(*constant as i64),
-                        _ => return None,
-                    };
-                }
-                _ if vlk_ir::ir::visit::statement_writes(stmt).contains(&sp) => {
-                    return None;
-                }
-                Stmt::Brif { target, .. } => targets.push((*target, offset)),
-                Stmt::Br { target, .. } => {
-                    targets.extend(target.map(|target| (target, offset)));
-                    ended = true;
-                }
-                Stmt::Switch { cases, default, .. } => {
-                    targets.extend(cases.iter().map(|(_, target)| (*target, offset)));
-                    targets.extend(default.map(|target| (target, offset)));
-                    ended = true;
-                }
-                Stmt::Ret { .. } | Stmt::Trap { .. } | Stmt::BrIndirect { .. } => ended = true,
-                _ => {}
-            }
-            if ended {
-                break;
-            }
-        }
-        let mut next: Vec<(usize, i64)> = targets
-            .into_iter()
-            .filter_map(|(target, offset)| Some((*index.get(&target)?, offset)))
-            .collect();
-        if !ended && position + 1 < blocks.len() {
-            next.push((position + 1, offset));
-        }
-        for (target, offset) in next {
-            match entries[target] {
-                Some(known) if known != offset => return None,
-                Some(_) => {}
-                None => {
-                    entries[target] = Some(offset);
-                    pending.push(target);
-                }
-            }
-        }
-    }
-    Some(offsets)
 }
 
 #[derive(Debug, Clone)]
@@ -155,6 +72,9 @@ pub struct Application {
     /// The stack pointer, when the function hands out no address of its
     /// frame.
     pub private_frame: Option<u16>,
+    /// Each side's frame bases on entry to each block, where
+    /// [`vlk_ir::ir::memory::frame_bases`] follows them.
+    pub frame_bases: [Option<Vec<vlk_ir::ir::memory::FrameBases>>; 2],
     /// Only when constants alone move each side's stack pointer and no atomic or barrier
     /// can write the frame below the entry stack pointer.
     pub frames: Option<Frames>,
@@ -209,6 +129,7 @@ impl Application {
             big_endian,
             stack_entries,
             private_frame,
+            frame_bases,
             frames,
             convention,
             entry_alignment,
@@ -229,6 +150,7 @@ impl Application {
              landing_pads {landing_pads:?}\nnarrow_stack {narrow_stack:?}\n\
              big_endian {big_endian:?}\n\
              stack_entries {stack_entries:?}\nprivate_frame {private_frame:?}\n\
+             frame_bases {frame_bases:?}\n\
              frames {frames:?}\nconvention {convention:?}\n\
              entry_alignment {entry_alignment:?}\nreturned {returned:?}\n\
              narrow_results {narrow_results:?}\n\

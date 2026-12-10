@@ -61,9 +61,8 @@ int64_t (struct S1 * a0, struct S1 * a1, int64_t a2, double a3)
 -- ir
 fn abi_mixed_adjust @ 0x180001040 (size 59)
   blk0 @ 0x180001040:
-    store64(r8, (rsp + #0xffffffffffffffe8))
     store64(fadd.d(load64(rdx), xmm3), rcx)
-    store64((load64((rdx + #0x8)) ^ load64((rsp + #0xffffffffffffffe8))), (rcx + #0x8))
+    store64((load64((rdx + #0x8)) ^ r8), (rcx + #0x8))
     ret rcx
 -- card
 {"addr":"0x180001040","approxTokens":180,"blocks":1,"hardReasons":[],"name":"abi_mixed_adjust","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":59,"structureLayouts":[{"elementSize":null,"fields":[{"offset":"0x0","size":8,"type":"uint64_t"},{"offset":"0x8","size":8,"type":"uint64_t"}],"minimumSize":16,"name":"S1","sourceFields":null,"sourceSize":null}],"structures":["struct S1 { uint64_t f_0; uint64_t f_8; };"],"unsupported":0}
@@ -241,11 +240,9 @@ struct abi_triple {
 };
 struct abi_triple abi_indirect_make(struct abi_pair value, unsigned long long delta) {
     struct abi_triple result = {0};
-    int64_t local_0; /* [sp-10] */
 
-    local_0 = delta;
     result.first = value.low + delta;
-    result.second = value.high ^ local_0;
+    result.second = value.high ^ delta;
     result.third = value.low - value.high;
     return result;
 }
@@ -258,9 +255,8 @@ fn abi_indirect_make @ 0x1800012a0 (size 73)
   blk0 @ 0x1800012a0:
     store64(r8, (rsp + #0xffffffffffffffe0))
     v1 = rdx
-    store64(load64((rsp + #0xffffffffffffffe0)), (rsp + #0xfffffffffffffff0))
     store64((load64(v1) + load64((rsp + #0xffffffffffffffe0))), rcx)
-    store64((load64((v1 + #0x8)) ^ load64((rsp + #0xfffffffffffffff0))), (rcx + #0x8))
+    store64((load64((v1 + #0x8)) ^ load64((rsp + #0xffffffffffffffe0))), (rcx + #0x8))
     store64((load64(v1) - load64((v1 + #0x8))), (rcx + #0x10))
     ret rcx
 -- card

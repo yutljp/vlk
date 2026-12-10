@@ -4,7 +4,8 @@ use std::rc::Rc;
 
 use crate::smt::validate::{BITS, MEMORY, Script, modeled, registers_read};
 use crate::smt::{Value, constant, low, memory_value_resolved};
-use vlk_ir::ir::{Expr, RegRef};
+use vlk_ir::ir::memory::FrameBases;
+use vlk_ir::ir::{Expr, RegRef, Stmt};
 
 #[derive(Clone)]
 pub(super) struct Side {
@@ -18,6 +19,9 @@ pub(super) struct Side {
     pub(super) big_endian: bool,
     pub(super) defined: String,
     pub(super) facts: Rc<Facts>,
+    /// The registers holding a frame address, where the side's frame bases
+    /// are followed.
+    pub(super) frame: Option<FrameBases>,
 }
 
 #[derive(Default)]
@@ -28,8 +32,9 @@ pub(super) struct Facts {
 }
 
 /// Keeps the bytes of the memory before it that both sides' stack pointers place where
-/// `kept` says. Only a load from the stack pointer plus a constant reads a kept byte: a
-/// pointer from elsewhere may reach the callers' frames, which a callee may write.
+/// `kept` says. Only a load from the stack pointer or a frame base plus a constant reads
+/// a kept byte, but for [`Kept::Outside`]: a pointer from elsewhere may reach the callers'
+/// frames, which a callee may write.
 pub(super) struct Layer {
     pub(super) memory: String,
     pub(super) inner: String,
@@ -40,13 +45,18 @@ pub(super) struct Layer {
     pub(super) kept: Kept,
 }
 
+#[derive(Clone)]
 pub(super) enum Kept {
     /// At this many bytes or more past it: a call leaves the frame past
     /// the arguments it may write.
     Past(String),
-    /// Below it: an atomic or barrier writes no byte of a frame whose
-    /// address the function hands out nowhere.
+    /// Below it: an atomic, a barrier, or a store through an address outside
+    /// the frame writes no byte of a frame whose address the function hands
+    /// out nowhere.
     Below,
+    /// Every byte a load through an address outside the frame reads: a store
+    /// into a frame whose address the function hands out nowhere writes none.
+    Outside,
 }
 
 impl Side {
@@ -65,6 +75,7 @@ impl Side {
             big_endian,
             defined: "true".to_owned(),
             facts: Rc::clone(facts),
+            frame: None,
         }
     }
 
@@ -91,18 +102,37 @@ impl Side {
             let address =
                 memory_value_resolved(addr, &self.registers, &self.memory, self.big_endian, &[])
                     .term;
+            let outside = self
+                .frame
+                .as_ref()
+                .is_some_and(|bases| vlk_ir::ir::memory::outside_frame(addr, bases));
             let mut facts = Vec::new();
             for byte in 0..u64::from(width) {
                 let at = format!("(bvadd {address} {})", constant(byte));
                 for layer in self.facts.layers.borrow().iter() {
-                    if !matches!(base, Expr::Reg { index, width } if *index == layer.sp.0 && *width >= layer.sp.1)
-                    {
-                        continue;
-                    }
+                    let through_frame = match base {
+                        Expr::Reg { index, width } => {
+                            (*index == layer.sp.0 && *width >= layer.sp.1)
+                                || (*width == 64
+                                    && self
+                                        .frame
+                                        .as_ref()
+                                        .is_some_and(|bases| bases.contains_key(index)))
+                        }
+                        _ => false,
+                    };
                     let kept = |stack: &str| match &layer.kept {
                         Kept::Past(bound) => format!("(bvsge (bvsub {at} {stack}) {bound})"),
                         Kept::Below => format!("(bvslt (bvsub {at} {stack}) {})", constant(0)),
+                        Kept::Outside => "true".to_owned(),
                     };
+                    let reads = match layer.kept {
+                        Kept::Outside => outside,
+                        Kept::Past(_) | Kept::Below => through_frame,
+                    };
+                    if !reads {
+                        continue;
+                    }
                     facts.push(format!(
                         "(=> (and {} {}) (= (select {} {at}) (select {} {at})))",
                         kept(&layer.stack.0),
@@ -165,10 +195,22 @@ impl Side {
         value: &Expr,
         undefined: &[String],
     ) {
-        let value = self.evaluate(script, value, undefined);
-        self.assume(script, &value.defined);
-        let term = script.define(BITS, value.term);
+        let evaluated = self.evaluate(script, value, undefined);
+        self.assume(script, &evaluated.defined);
+        let term = script.define(BITS, evaluated.term);
         self.set(dest, &term);
+        if let Some(bases) = &mut self.frame {
+            vlk_ir::ir::memory::assign_frame_base(bases, dest, value);
+        }
+    }
+
+    /// Follows the frame bases past a statement other than an assignment.
+    pub(super) fn follow_frame(&mut self, stmt: &Stmt, sp: u16) {
+        if let Some(bases) = &mut self.frame
+            && vlk_ir::ir::memory::step_frame_bases(bases, stmt, sp).is_none()
+        {
+            self.frame = None;
+        }
     }
 
     /// The value of `expr`, its undefined values being `undefined` in order,

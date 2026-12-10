@@ -97,19 +97,19 @@ fn point_add @ 0x11328 (size 58)
 -- decompile
 /* vlk pseudo-C: big_make @ 0x11362 */
 /* struct: a1 +0x0:uint64_t, +0x8:uint64_t, +0x10:uint64_t, +0x18:uint64_t */
-int64_t big_make(struct S2 *a0, int64_t a1) {
+int64_t big_make(struct S2 *a0, uint64_t a1) {
     int64_t local_0; /* [sp-20] */
 
     local_0 = a1;
     a0->f_0 = local_0;
     a0->f_8 = (int64_t)((uint64_t)local_0 + 1);
     a0->f_10 = (uint64_t)local_0 << 1;
-    int64_t v2 = (uint64_t)local_0 * 3;
+    int64_t v2 = a1 * 3;
     a0->f_18 = v2;
     return v2;
 }
 -- signature
-int64_t (struct S1 * a0, int64_t a1)
+int64_t (struct S1 * a0, uint64_t a1)
 -- references
 
 -- ir
@@ -121,7 +121,7 @@ fn big_make @ 0x11362 (size 52)
     store64(load64((sp + #0xffffffffffffffe0)), v1)
     store64((load64((sp + #0xffffffffffffffe0)) + #0x1), (v1 + #0x8))
     store64((load64((sp + #0xffffffffffffffe0)) << #0x1), (v1 + #0x10))
-    v2 = (load64((sp + #0xffffffffffffffe0)) * #0x3)
+    v2 = (a1 * #0x3)
     store64(v2, (v1 + #0x18))
     ret v2
 -- card

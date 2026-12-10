@@ -30,13 +30,13 @@ fn <unnamed> @ 0x210184 (size 56)
 == 0x2101bc -
 -- decompile
 /* vlk pseudo-C: sub_2101bc @ 0x2101bc */
-struct S2 *sub_2101bc(struct S2 *a0, int64_t a1, int32_t a2) {
+struct S2 *sub_2101bc(struct S2 *a0, uint64_t a1, int32_t a2) {
     a0[a1].f_0 = a2;
     a0[a1].f_8 = (uint32_t)a2 + 1;
     return a0;
 }
 -- signature
-struct S1 * (struct S1 * a0, int64_t a1, int32_t a2)
+struct S1 * (struct S1 * a0, uint64_t a1, int32_t a2)
 -- references
 
 -- ir
@@ -46,7 +46,7 @@ fn <unnamed> @ 0x2101bc (size 76)
     store64(x1, (sp + #0xfffffffffffffff0))
     store32(w2, (sp + #0xffffffffffffffec))
     store32(load32((sp + #0xffffffffffffffec)), (load64((sp + #0xfffffffffffffff8)) + (load64((sp + #0xfffffffffffffff0)) * #0xc)))
-    store32((load32((sp + #0xffffffffffffffec)) + #0x1), ((load64((sp + #0xfffffffffffffff8)) + (load64((sp + #0xfffffffffffffff0)) * #0xc)) + #0x8))
+    store32((load32((sp + #0xffffffffffffffec)) + #0x1), ((x0 + (x1 * #0xc)) + #0x8))
     ret x0
 -- card
 {"addr":"0x2101bc","approxTokens":210,"blocks":1,"hardReasons":[],"name":null,"nameSources":["unwind","prologue"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":76,"structureLayouts":[{"elementSize":12,"fields":[{"offset":"0x0","size":4,"type":"uint32_t"},{"offset":"0x8","size":4,"type":"uint32_t"}],"minimumSize":12,"name":"S1","sourceFields":null,"sourceSize":null}],"structures":["struct S1 { uint32_t f_0; uint8_t gap_0x4[0x4]; uint32_t f_8; };"],"unsupported":0}

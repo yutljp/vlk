@@ -4,6 +4,7 @@ use vlk_ir::ir::visit::statement_registers;
 use vlk_ir::ir::{Expr, FunctionIr, Stmt};
 
 pub use vlk_ir::ir::memory::{disjoint, loads_avoid, memory_ordering_barrier, split_offset};
+use vlk_ir::ir::memory::{frame_bases, step_frame_bases};
 
 mod frame_values;
 
@@ -43,9 +44,17 @@ fn forward_stored_values_unchecked(ir: &mut FunctionIr) {
     let atomic_private_frame = fixed_private_frame(ir, sp);
     let spills = ir.convention.go_registers();
     let isa = ir.isa;
-    for block in &mut ir.blocks {
+    let entries = frame_bases(&ir.blocks, sp);
+    for (index, block) in ir.blocks.iter_mut().enumerate() {
         let mut pending: Vec<(u8, Expr, Expr)> = Vec::new();
+        let mut frame = entries.as_ref().map(|entries| entries[index].clone());
         for stmt in &mut block.stmts {
+            // A store leaves the frame bases as they were.
+            if let Some(bases) = &mut frame
+                && step_frame_bases(bases, stmt, sp).is_none()
+            {
+                frame = None;
+            }
             // A declared call reads memory its declaration names, which
             // no earlier store can be forwarded past.
             if stmt.has_deferred_call_memory() {
@@ -61,12 +70,14 @@ fn forward_stored_values_unchecked(ir: &mut FunctionIr) {
                     // A newer store replaces every older one it may overlap,
                     // and every remembered value that loads what it overwrites.
                     pending.retain(|(stored_width, stored, remembered)| {
-                        disjoint(stored, *stored_width, addr, *width)
-                            && loads_avoid(remembered, addr, *width)
+                        disjoint(stored, *stored_width, addr, *width, frame.as_ref())
+                            && loads_avoid(remembered, addr, *width, frame.as_ref())
                     });
                     // An address that loads what the store overwrites names
                     // other bytes afterwards.
-                    if loads_avoid(value, addr, *width) && loads_avoid(addr, addr, *width) {
+                    if loads_avoid(value, addr, *width, frame.as_ref())
+                        && loads_avoid(addr, addr, *width, frame.as_ref())
+                    {
                         pending.push((*width, addr.clone(), value.clone()));
                     }
                 }

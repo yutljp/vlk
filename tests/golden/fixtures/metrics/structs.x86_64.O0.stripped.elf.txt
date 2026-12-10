@@ -102,25 +102,24 @@ fn <unnamed> @ 0x2012e0 (size 36)
 == 0x201310 -
 -- decompile
 /* vlk pseudo-C: sub_201310 @ 0x201310 */
-struct S3 *sub_201310(struct S3 *result, int64_t a1) {
+struct S3 *sub_201310(struct S3 *result, uint64_t a1) {
     result->f_0 = a1;
-    result->f_8 = (int64_t)((uint64_t)a1 + 1);
-    result->f_10 = (uint64_t)a1 << 1;
-    result->f_18 = (int64_t)((uint64_t)a1 * 3);
+    result->f_8 = a1 + 1;
+    result->f_10 = a1 << 1;
+    result->f_18 = a1 * 3;
     return result;
 }
 -- signature
-struct S1 * (struct S1 * result, int64_t a1)
+struct S1 * (struct S1 * result, uint64_t a1)
 -- references
 
 -- ir
 fn <unnamed> @ 0x201310 (size 52)
   blk0 @ 0x201310:
-    store64(rsi, (rsp + #0xfffffffffffffff0))
     store64(rsi, rdi)
-    store64((load64((rsp + #0xfffffffffffffff0)) + #0x1), (rdi + #0x8))
-    store64((load64((rsp + #0xfffffffffffffff0)) << #0x1), (rdi + #0x10))
-    store64((load64((rsp + #0xfffffffffffffff0)) * #0x3), (rdi + #0x18))
+    store64((rsi + #0x1), (rdi + #0x8))
+    store64((rsi << #0x1), (rdi + #0x10))
+    store64((rsi * #0x3), (rdi + #0x18))
     ret rdi
 -- card
 {"accesses":["result +0x0:uint64_t, +0x8:uint64_t, +0x10:uint64_t, +0x18:uint64_t"],"addr":"0x201310","approxTokens":192,"blocks":1,"hardReasons":[],"name":null,"nameSources":["unwind","prologue"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":52,"structureLayouts":[{"elementSize":null,"fields":[{"offset":"0x0","size":8,"type":"uint64_t"},{"offset":"0x8","size":8,"type":"uint64_t"},{"offset":"0x10","size":8,"type":"uint64_t"},{"offset":"0x18","size":8,"type":"uint64_t"}],"minimumSize":32,"name":"S1","sourceFields":null,"sourceSize":null}],"structures":["struct S1 { uint64_t f_0; uint64_t f_8; uint64_t f_10; uint64_t f_18; };"],"unsupported":0}

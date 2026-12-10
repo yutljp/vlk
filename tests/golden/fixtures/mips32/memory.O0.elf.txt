@@ -178,12 +178,7 @@ fn pointer_distance @ 0x203c8 (size 64)
 -- decompile
 /* vlk pseudo-C: read_volatile @ 0x20408 */
 int read_volatile(int *p) {
-    uint32_t local_0; /* [sp-10] */
-    uint32_t local_1; /* [sp-14] */
-
-    local_0 = *(uint32_t *)((uint32_t)(uintptr_t)p);
-    local_1 = *(uint32_t *)((uint32_t)(uintptr_t)p);
-    return local_0 + local_1;
+    return *(uint32_t *)((uint32_t)(uintptr_t)p) + *(uint32_t *)((uint32_t)(uintptr_t)p);
 }
 -- signature
 int (int * p)
@@ -192,9 +187,7 @@ int (int * p)
 -- ir
 fn read_volatile @ 0x20408 (size 80)
   blk0 @ 0x20408:
-    store32(load32(a0), (sp + #0xfffffffffffffff0))
-    store32(load32(a0), (sp + #0xffffffffffffffec))
-    ret ((load32((sp + #0xfffffffffffffff0)) + load32((sp + #0xffffffffffffffec))) & #0xffffffff)
+    ret ((load32(a0) + load32(a0)) & #0xffffffff)
 -- card
 {"addr":"0x20408","approxTokens":216,"blocks":1,"hardReasons":[],"name":"read_volatile","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":80,"unsupported":0}
 
@@ -202,13 +195,11 @@ fn read_volatile @ 0x20408 (size 80)
 -- decompile
 /* vlk pseudo-C: swap_ints @ 0x20458 */
 void swap_ints(int *a, int *b) {
-    uint32_t local_0; /* [sp-10] */
-    uint32_t local_1; /* [sp-14] */
+    uint32_t local_0; /* [sp-14] */
 
-    local_0 = (uint32_t)(uintptr_t)b;
-    local_1 = *(uint32_t *)((uint32_t)(uintptr_t)a);
+    local_0 = *(uint32_t *)((uint32_t)(uintptr_t)a);
     *(uint32_t *)((uint32_t)(uintptr_t)a) = *(uint32_t *)((uint32_t)(uintptr_t)b);
-    *(uint32_t *)(local_0) = local_1;
+    *(uint32_t *)((uint32_t)(uintptr_t)b) = local_0;
 }
 -- signature
 void (int * a, int * b)
@@ -217,10 +208,9 @@ void (int * a, int * b)
 -- ir
 fn swap_ints @ 0x20458 (size 88)
   blk0 @ 0x20458:
-    store32(a1, (sp + #0xfffffffffffffff0))
     store32(load32(a0), (sp + #0xffffffffffffffec))
     store32(load32(a1), a0)
-    store32(load32((sp + #0xffffffffffffffec)), load32((sp + #0xfffffffffffffff0)))
+    store32(load32((sp + #0xffffffffffffffec)), a1)
     ret #0x0
 -- card
 {"addr":"0x20458","approxTokens":228,"blocks":1,"hardReasons":[],"name":"swap_ints","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":88,"unsupported":0}

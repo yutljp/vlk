@@ -8,9 +8,9 @@
 #   reads a register that is not a parameter: 152
 #   refers to data: 921
 #   requires an external machine-state source: 16
-#   returns no integer: 770
+#   returns no integer: 772
 #   returns nothing: 1567
-#   takes an argument that is no integer: 2691
+#   takes an argument that is no integer: 2689
 #   takes arguments on the stack: 291
 # runs left out:
 #   step limit: 173

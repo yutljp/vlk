@@ -191,14 +191,7 @@ fn pointer_distance @ 0x20218 (size 18)
 -- decompile
 /* vlk pseudo-C: read_volatile @ 0x2022c */
 int read_volatile(int *p) {
-    uint32_t local_0; /* [sp-4] */
-    uint32_t local_1; /* [sp-8] */
-    uint32_t local_2; /* [sp-c] */
-
-    local_0 = (uint32_t)(uintptr_t)p;
-    local_1 = *(uint32_t *)(local_0);
-    local_2 = *(uint32_t *)(local_0);
-    return local_1 + local_2;
+    return *(uint32_t *)((uint32_t)(uintptr_t)p) + *(uint32_t *)((uint32_t)(uintptr_t)p);
 }
 -- signature
 int (int * p)
@@ -207,10 +200,7 @@ int (int * p)
 -- ir
 fn read_volatile @ 0x2022c (size 26)
   blk0 @ 0x2022c:
-    store32(r0, (sp + #0xfffffffffffffffc))
-    store32(load32(load32((sp + #0xfffffffffffffffc))), (sp + #0xfffffffffffffff8))
-    store32(load32(load32((sp + #0xfffffffffffffffc))), (sp + #0xfffffffffffffff4))
-    ret ((load32((sp + #0xfffffffffffffff8)) + load32((sp + #0xfffffffffffffff4))) & #0xffffffff)
+    ret ((load32(r0) + load32(r0)) & #0xffffffff)
 -- card
 {"addr":"0x2022c","approxTokens":174,"blocks":1,"hardReasons":[],"name":"read_volatile","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":26,"unsupported":0}
 

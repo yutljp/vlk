@@ -315,7 +315,7 @@ fn reader(
             let quiet = match stmt {
                 Stmt::Assign { value, .. } => !reads_memory(value) || frame_load,
                 Stmt::Store { addr, width, .. } if frame_load => {
-                    super::memory::loads_avoid(value, addr, *width)
+                    super::memory::loads_avoid(value, addr, *width, None)
                 }
                 Stmt::Br { .. } => true,
                 _ => false,

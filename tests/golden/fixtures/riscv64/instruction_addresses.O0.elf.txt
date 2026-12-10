@@ -29,7 +29,7 @@ fn address_effect @ 0x11274 (size 32)
   blk0 @ 0x11274:
     store64(a0, (sp + #0xffffffffffffffe8))
     store32(load64((sp + #0xffffffffffffffe8)), #0x12324)
-    ret load64((sp + #0xffffffffffffffe8))
+    ret a0
 -- card
 {"addr":"0x11274","approxTokens":180,"blocks":1,"hardReasons":[],"name":"address_effect","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":32,"unsupported":0}
 
@@ -56,7 +56,7 @@ fn address_add @ 0x11294 (size 22)
 /* struct: value +0x0:uint32_t */
 unsigned int address_store(unsigned int *pointer, unsigned int value) {
     *pointer = (uint32_t)(int32_t)value + 3;
-    return *pointer;
+    return value + 3;
 }
 -- signature
 unsigned int (unsigned int * pointer, unsigned int value)
@@ -68,7 +68,7 @@ fn address_store @ 0x112aa (size 32)
     store64(a0, (sp + #0xffffffffffffffe8))
     store32(a1, (sp + #0xffffffffffffffe4))
     store32((load32((sp + #0xffffffffffffffe4))s + #0x3), load64((sp + #0xffffffffffffffe8)))
-    ret load32(load64((sp + #0xffffffffffffffe8)))s
+    ret sext32((a1 + #0x3))
 -- card
 {"accesses":["value +0x0:uint32_t"],"addr":"0x112aa","approxTokens":192,"blocks":1,"hardReasons":[],"name":"address_store","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":32,"unsupported":0}
 

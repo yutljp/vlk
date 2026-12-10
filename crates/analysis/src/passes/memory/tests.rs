@@ -112,6 +112,91 @@ fn a_store_through_a_pointer_that_may_overwrite_the_pointer_is_not_forwarded() {
 }
 
 #[test]
+fn a_store_through_an_address_outside_the_frame_leaves_the_frame_slots() {
+    // *p = v + 3; return *p; with p spilled to a frame slot and reloaded.
+    use vlk_arch::arch::mips32::{FP, SP};
+    let reg = |index| Expr::reg(index, 64);
+    let at = |base, offset: i64| Expr::bin(BinOp::Add, reg(base), Expr::Const(offset as u64));
+    let word = |addr| Expr::Load {
+        addr: Box::new(addr),
+        width: 4,
+        signed: false,
+    };
+    let assign = |index, value| Stmt::Assign {
+        dest: RegRef { index, width: 64 },
+        value,
+        at: None,
+    };
+    let store = |addr, value| Stmt::Store {
+        addr,
+        value,
+        width: 4,
+        at: None,
+    };
+    let open = || assign(SP, at(SP, -16));
+    let forwarded = |prologue: Vec<Stmt>, base: u16, spilled: Expr| {
+        let pointer = word(at(base, 4));
+        let mut stmts = prologue;
+        stmts.extend([
+            store(at(base, 4), spilled),
+            store(pointer.clone(), at(5, 3)),
+            Stmt::Ret {
+                value: word(pointer),
+                at: None,
+            },
+        ]);
+        let mut ir = FunctionIr::single_block(Isa::Mips32, stmts);
+        forward_stored_values(&mut ir);
+        matches!(
+            ir.blocks[0].stmts.last(),
+            Some(Stmt::Ret { value, .. }) if !vlk_ir::ir::visit::reads_memory(value)
+        )
+    };
+    // The slot below the entry stack pointer, from the stack pointer or a
+    // frame pointer holding it.
+    assert!(forwarded(vec![open()], SP, reg(4)));
+    assert!(forwarded(vec![open(), assign(FP, reg(SP))], FP, reg(4)));
+    // A slot past the entry stack pointer, which an argument may point to.
+    assert!(!forwarded(Vec::new(), SP, reg(4)));
+    // A frame pointer holding an argument rather than the stack pointer.
+    assert!(!forwarded(vec![open(), assign(FP, reg(6))], FP, reg(4)));
+    // A slot holding its own address, and one holding an address the
+    // function handed out and loads back.
+    assert!(!forwarded(vec![open(), assign(FP, reg(SP))], FP, at(FP, 4)));
+    let handed_out = store(Expr::Const(0x1000), at(FP, 4));
+    assert!(!forwarded(
+        vec![open(), assign(FP, reg(SP)), handed_out],
+        FP,
+        word(Expr::Const(0x1000))
+    ));
+
+    // *p = v; a frame slot written; return *p.
+    let past = |slot: i64, pointer: Expr| {
+        let mut ir = FunctionIr::single_block(
+            Isa::Mips32,
+            vec![
+                open(),
+                assign(6, pointer),
+                store(reg(6), reg(5)),
+                store(at(SP, slot), reg(7)),
+                Stmt::Ret {
+                    value: word(reg(6)),
+                    at: None,
+                },
+            ],
+        );
+        forward_stored_values(&mut ir);
+        matches!(
+            ir.blocks[0].stmts.last(),
+            Some(Stmt::Ret { value, .. }) if !vlk_ir::ir::visit::reads_memory(value)
+        )
+    };
+    assert!(past(4, reg(4)));
+    assert!(!past(16, reg(4)));
+    assert!(!past(4, at(SP, 4)));
+}
+
+#[test]
 fn a_forwarded_byte_is_extended_like_the_load() {
     let byte = |signed| Expr::Load {
         addr: Box::new(slot(-1)),

@@ -43,11 +43,9 @@ int64_t (struct S1 * a0, uint64_t a1, int32_t a2)
 -- ir
 fn <unnamed> @ 0x2011e0 (size 55)
   blk0 @ 0x2011e0:
-    store64(rdi, (rsp + #0xfffffffffffffff0))
-    store64(rsi, (rsp + #0xffffffffffffffe8))
     store32(rdx, (rsp + #0xffffffffffffffe4))
     store32(rdx, (rdi + (rsi * #0xc)))
-    v1 = (load64((rsp + #0xfffffffffffffff0)) + (load64((rsp + #0xffffffffffffffe8)) * #0xc))
+    v1 = (rdi + (rsi * #0xc))
     store32((load32((rsp + #0xffffffffffffffe4)) + #0x1), (v1 + #0x8))
     ret v1
 -- card

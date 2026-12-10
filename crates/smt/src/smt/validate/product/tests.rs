@@ -1,5 +1,6 @@
 use super::*;
 use crate::smt::raw_bin;
+use vlk_ir::ir::memory::stack_offsets;
 use vlk_ir::ir::{BinOp, Cond, RegRef, Stmt};
 use vlk_types::types::Convention;
 
@@ -79,6 +80,7 @@ fn application(before: Vec<Block>, after: Vec<Block>) -> Application {
         big_endian: false,
         stack_entries: Default::default(),
         private_frame: None,
+        frame_bases: Default::default(),
         frames: None,
         convention: vlk_types::types::Convention::SysV,
         entry_alignment: None,
@@ -118,6 +120,7 @@ fn assuming(
             big_endian: false,
             stack_entries: Default::default(),
             private_frame: None,
+            frame_bases: Default::default(),
             frames: None,
             convention: vlk_types::types::Convention::SysV,
             entry_alignment: None,
@@ -151,6 +154,7 @@ fn aligned(
             big_endian: false,
             stack_entries: Default::default(),
             private_frame: None,
+            frame_bases: Default::default(),
             frames: None,
             convention: vlk_types::types::Convention::SysV,
             entry_alignment: alignment.map(|alignment| (4, alignment)),
@@ -911,6 +915,7 @@ fn functions_are_compared_across_blocks_and_loops() {
                 big_endian: false,
                 stack_entries: Default::default(),
                 private_frame: None,
+                frame_bases: Default::default(),
                 frames: None,
                 convention: vlk_types::types::Convention::SysV,
                 entry_alignment: None,
@@ -954,6 +959,7 @@ fn functions_are_compared_across_blocks_and_loops() {
                 big_endian: false,
                 stack_entries: Default::default(),
                 private_frame: None,
+                frame_bases: Default::default(),
                 frames: None,
                 convention: vlk_types::types::Convention::SysV,
                 entry_alignment: None,
@@ -1670,6 +1676,7 @@ fn functions_are_compared_across_blocks_and_loops() {
             big_endian: false,
             stack_entries: Default::default(),
             private_frame: None,
+            frame_bases: Default::default(),
             frames: None,
             convention: vlk_types::types::Convention::SysV,
             entry_alignment: None,
@@ -2490,6 +2497,118 @@ fn a_frame_addressed_from_a_frame_pointer_is_followed_too() {
         checked(vec![assign(7, plus(6, 16))]),
         Verdict::Unchecked("a store was removed from a frame whose address is used as a value")
     );
+}
+
+/// An application with each side's stack pointer and frame bases followed
+/// as the pass validation follows them.
+fn followed(before: Vec<Block>, after: Vec<Block>) -> Application {
+    let entries = |blocks: &[Block]| {
+        stack_offsets(blocks, 4)
+            .map(|offsets| {
+                offsets
+                    .iter()
+                    .map(|block| block.first().copied().flatten())
+                    .collect()
+            })
+            .unwrap_or_default()
+    };
+    Application {
+        stack_entries: (4, [entries(&before), entries(&after)]),
+        frame_bases: [&before, &after].map(|blocks| vlk_ir::ir::memory::frame_bases(blocks, 4)),
+        ..application(before, after)
+    }
+}
+
+#[test]
+fn a_store_through_an_address_outside_the_frame_leaves_the_frame_slots() {
+    // *p = v + 3; return *p; with p spilled to a frame slot and reloaded.
+    let open = || assign(4, plus(4, -32));
+    let checked = |prologue: Vec<Stmt>, base: u16, spilled: Expr| {
+        let pointer = Expr::Load {
+            addr: Box::new(plus(base, 8)),
+            width: 8,
+            signed: false,
+        };
+        let sum = raw_bin(BinOp::Add, r(2), Expr::Const(3));
+        let function = |returned: Expr| {
+            let mut stmts = prologue.clone();
+            stmts.extend([
+                store(plus(base, 8), spilled.clone()),
+                store(pointer.clone(), sum.clone()),
+                ret(returned),
+            ]);
+            vec![block(0x1000, stmts)]
+        };
+        let reloaded = Expr::Load {
+            addr: Box::new(pointer.clone()),
+            width: 8,
+            signed: false,
+        };
+        check(
+            &followed(function(reloaded), function(sum.clone())),
+            50_000_000,
+            1_000_000_000,
+        )
+    };
+    // The slot below the entry stack pointer, from the stack pointer or a
+    // frame pointer holding it.
+    assert_eq!(checked(vec![open()], 4, r(1)), Verdict::Proved);
+    assert_eq!(
+        checked(vec![open(), assign(5, r(4))], 5, r(1)),
+        Verdict::Proved
+    );
+    // A slot past the entry stack pointer, which an argument may point to.
+    assert!(not_proved(&checked(Vec::new(), 4, r(1))));
+    // A frame pointer holding an argument rather than the stack pointer.
+    assert!(not_proved(&checked(vec![open(), assign(5, r(3))], 5, r(1))));
+    // A slot holding its own address, and one holding an address the
+    // function handed out and loads back.
+    assert!(not_proved(&checked(
+        vec![open(), assign(5, r(4))],
+        5,
+        plus(5, 8)
+    )));
+    let handed_out = store(Expr::Const(0x1000), plus(5, 8));
+    let loaded = Expr::Load {
+        addr: Box::new(Expr::Const(0x1000)),
+        width: 8,
+        signed: false,
+    };
+    assert!(not_proved(&checked(
+        vec![open(), assign(5, r(4)), handed_out],
+        5,
+        loaded
+    )));
+
+    // *p = v; a frame slot written; return *p.
+    let past = |slot: i64, escaped: bool| {
+        let pointer = if escaped { plus(4, slot) } else { r(1) };
+        let function = |returned: Expr| {
+            vec![block(
+                0x1000,
+                vec![
+                    open(),
+                    assign(6, pointer.clone()),
+                    store(r(6), r(2)),
+                    store(plus(4, slot), r(3)),
+                    ret(returned),
+                ],
+            )]
+        };
+        let reloaded = Expr::Load {
+            addr: Box::new(r(6)),
+            width: 8,
+            signed: false,
+        };
+        check(
+            &followed(function(reloaded), function(r(2))),
+            50_000_000,
+            1_000_000_000,
+        )
+    };
+    assert_eq!(past(8, false), Verdict::Proved);
+    assert!(not_proved(&past(32, false)));
+    assert!(not_proved(&past(8, true)));
 }
 
 fn framed_unfollowed(before: Vec<Block>, after: Vec<Block>) -> Application {

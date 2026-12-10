@@ -307,6 +307,17 @@ The whole-function check assumes the following:
   plus a constant reads. This is not assumed when two edges bring the stack pointer to a block at
   different distances, when the function unwinds, or when it has 32-bit addresses and moves the
   stack pointer.
+- The stack pointer, and a register the function sets to a frame base plus or minus a constant,
+  are the frame bases. When the function uses a frame address only as the base of a load or store
+  address plus a constant, or to set a whole register so, hands none to a callee, has no
+  unsupported statement, moves its stack pointer only by adding constants, and reaches every block with the same frame bases at the same
+  distances from the entry stack pointer, only an address computed from a frame base reaches the
+  frame: no other register and no memory comes to hold a frame address, and nothing outside the
+  function holds one on entry. A store through an address that computes with no frame base but to
+  load then writes no byte below the entry stack pointer that a load from a frame base plus a
+  constant reads, and a store at a frame base plus a constant wholly below the entry stack pointer
+  writes no byte that a load through such an address reads; the rewritten side's store writes the
+  same bytes where it writes at the same address.
 - For a pass that replaces loads of constant addresses by what they read, memory holds the bytes
   of the binary's constant data those loads read, on entry and after every call, and a store leaves
   them as they are, so a load of a constant address among them reads them. The concrete runs that

@@ -116,25 +116,24 @@ fn point_add @ 0x20318 (size 96)
 == 0x20378 big_make
 -- decompile
 /* vlk pseudo-C: big_make @ 0x20378 */
-int64_t big_make(struct S2 *a0, int64_t a1) {
+int64_t big_make(struct S2 *a0, uint64_t a1) {
     a0->f_0 = a1;
-    a0->f_8 = (int64_t)((uint64_t)a1 + 1);
-    a0->f_10 = (uint64_t)a1 << 1;
-    a0->f_18 = (int64_t)((uint64_t)a1 * 3);
+    a0->f_8 = a1 + 1;
+    a0->f_10 = a1 << 1;
+    a0->f_18 = a1 * 3;
     return (uintptr_t)a0;
 }
 -- signature
-int64_t (struct S1 * a0, int64_t a1)
+int64_t (struct S1 * a0, uint64_t a1)
 -- references
 
 -- ir
 fn big_make @ 0x20378 (size 96)
   blk0 @ 0x20378:
-    store64(a1, (sp + #0xffffffffffffffe8))
     store64(a1, a0)
-    store64((load64((sp + #0xffffffffffffffe8)) + #0x1), (a0 + #0x8))
-    store64((load64((sp + #0xffffffffffffffe8)) << #0x1), (a0 + #0x10))
-    store64((load64((sp + #0xffffffffffffffe8)) * #0x3), (a0 + #0x18))
+    store64((a1 + #0x1), (a0 + #0x8))
+    store64((a1 << #0x1), (a0 + #0x10))
+    store64((a1 * #0x3), (a0 + #0x18))
     ret a0
 -- card
 {"accesses":["a0 +0x0:uint64_t, +0x8:uint64_t, +0x10:uint64_t, +0x18:uint64_t"],"addr":"0x20378","approxTokens":240,"blocks":1,"hardReasons":[],"name":"big_make","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":96,"structureLayouts":[{"elementSize":null,"fields":[{"offset":"0x0","size":8,"type":"uint64_t"},{"offset":"0x8","size":8,"type":"uint64_t"},{"offset":"0x10","size":8,"type":"uint64_t"},{"offset":"0x18","size":8,"type":"uint64_t"}],"minimumSize":32,"name":"S1","sourceFields":null,"sourceSize":null}],"structures":["struct S1 { uint64_t f_0; uint64_t f_8; uint64_t f_10; uint64_t f_18; };"],"unsupported":0}

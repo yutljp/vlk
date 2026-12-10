@@ -43,10 +43,8 @@ void (struct cell * cells, long i, int v)
 fn cell_set @ 0x20268 (size 124)
   blk0 @ 0x20268:
     store64(a0, (sp + #0xffffffffffffffe8))
-    store64(a1, (sp + #0xffffffffffffffe0))
-    store32(a2, (sp + #0xffffffffffffffdc))
     store32(a2, (a0 + (a1 * #0xc)))
-    store32((load32((sp + #0xffffffffffffffdc))s + #0x1), ((load64((sp + #0xffffffffffffffe8)) + (load64((sp + #0xffffffffffffffe0)) * #0xc)) + #0x8))
+    store32((a2 + #0x1), ((load64((sp + #0xffffffffffffffe8)) + (a1 * #0xc)) + #0x8))
     ret #0x0
 -- card
 {"addr":"0x20268","approxTokens":240,"blocks":1,"hardReasons":[],"name":"cell_set","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":124,"unsupported":0}

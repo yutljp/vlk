@@ -38,13 +38,12 @@ fn abi_pair_adjust @ 0x112bc (size 68)
     v1 = a0
     v2 = a1
     store32(a3, (sp + #0xffffffffffffffec))
-    store32(a2, (sp + #0xffffffffffffffe8))
     v3 = load32(v2)
     v4 = (load32(((v2 + #0x4) & #0xffffffff)) + a3)
     v5 = (a2 + v3)
     store32(v5, v1)
     store32((v4 + select cc v5, v3 ? #0x1, #0x0), ((v1 + #0x4) & #0xffffffff))
-    v8 = (load32(((v2 + #0x8) & #0xffffffff)) ^ load32((sp + #0xffffffffffffffe8)))
+    v8 = (load32(((v2 + #0x8) & #0xffffffff)) ^ a2)
     store32((load32(((v2 + #0xc) & #0xffffffff)) ^ load32((sp + #0xffffffffffffffec))), ((v1 + #0xc) & #0xffffffff))
     store32(v8, ((v1 + #0x8) & #0xffffffff))
     ret v8
@@ -70,11 +69,9 @@ fn abi_mixed_adjust @ 0x11300 (size 58)
   blk0 @ 0x11300:
     v1 = a0
     v2 = a1
-    store32(a3, (sp + #0xffffffffffffffec))
-    store32(a2, (sp + #0xffffffffffffffe8))
     store64(fadd.d(load64(v2), fa0), v1)
-    v5 = (load32(((v2 + #0x8) & #0xffffffff)) ^ load32((sp + #0xffffffffffffffe8)))
-    store32((load32(((v2 + #0xc) & #0xffffffff)) ^ load32((sp + #0xffffffffffffffec))), ((v1 + #0xc) & #0xffffffff))
+    v5 = (load32(((v2 + #0x8) & #0xffffffff)) ^ a2)
+    store32((load32(((v2 + #0xc) & #0xffffffff)) ^ a3), ((v1 + #0xc) & #0xffffffff))
     store32(v5, ((v1 + #0x8) & #0xffffffff))
     ret v5
 -- card
@@ -363,16 +360,13 @@ fn abi_exhaust_seven @ 0x11540 (size 382)
 -- decompile
 /* vlk pseudo-C: abi_indirect_make @ 0x116be */
 int32_t abi_indirect_make(int32_t a0, int32_t a1, uint32_t a2, uint32_t a3) {
-    uint32_t local_0; /* [sp-14] */
-
-    local_0 = a3;
     uint32_t v3 = *(uint32_t *)((uint32_t)a1);
     uint32_t v4 = a2 + v3;
     uint32_t v6 = *(uint32_t *)((uint32_t)a1 + 4) + a3 + (v4 < v3);
     *(uint32_t *)((uint32_t)a0) = v4;
     *(uint32_t *)((uint32_t)a0 + 4) = v6;
     int32_t v14 = *(uint32_t *)((uint32_t)a1 + 8) ^ a2;
-    *(uint32_t *)((uint32_t)a0 + 12) = *(uint32_t *)((uint32_t)a1 + 12) ^ local_0;
+    *(uint32_t *)((uint32_t)a0 + 12) = *(uint32_t *)((uint32_t)a1 + 12) ^ a3;
     *(uint32_t *)((uint32_t)a0 + 8) = v14;
     uint32_t v15 = *(uint32_t *)((uint32_t)a1);
     uint32_t v11 = *(uint32_t *)((uint32_t)a1 + 8);
@@ -391,15 +385,13 @@ fn abi_indirect_make @ 0x116be (size 92)
     store32(a3, (sp + #0xffffffffffffffe4))
     v1 = a1
     v2 = a0
-    store32(load32((sp + #0xffffffffffffffe4)), (sp + #0xffffffffffffffec))
-    store32(a2, (sp + #0xffffffffffffffe8))
     v3 = load32(v1)
     v4 = (a2 + v3)
     v6 = (((load32(((v1 + #0x4) & #0xffffffff)) + a3) & #0xffffffff) + select cc v4, v3 ? #0x1, #0x0)
     store32(v4, v2)
     store32(v6, ((v2 + #0x4) & #0xffffffff))
-    v6 = (load32(((v1 + #0x8) & #0xffffffff)) ^ load32((sp + #0xffffffffffffffe8)))
-    store32((load32(((v1 + #0xc) & #0xffffffff)) ^ load32((sp + #0xffffffffffffffec))), ((v2 + #0xc) & #0xffffffff))
+    v6 = (load32(((v1 + #0x8) & #0xffffffff)) ^ a2)
+    store32((load32(((v1 + #0xc) & #0xffffffff)) ^ load32((sp + #0xffffffffffffffe4))), ((v2 + #0xc) & #0xffffffff))
     store32(v6, ((v2 + #0x8) & #0xffffffff))
     v4 = load32(v1)
     v11 = load32(((v1 + #0x8) & #0xffffffff))

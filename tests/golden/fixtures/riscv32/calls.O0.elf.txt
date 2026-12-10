@@ -129,13 +129,9 @@ fn apply_pointer @ 0x11382 (size 28)
 -- decompile
 /* vlk pseudo-C: factorial @ 0x1139e */
 int factorial(int n) {
-    uint32_t local_1; /* [sp-14] */
-
     if (1 < n) {
-        uint32_t v1 = n;
-        local_1 = v1;
-        uint32_t v5 = (uint32_t)(factorial(v1 - 1));
-        return local_1 * v5;
+        uint32_t v5 = n * ((uint32_t)(factorial((uint32_t)n - 1)));
+        return v5;
     }
     return 1;
 }
@@ -150,16 +146,15 @@ fn factorial @ 0x1139e (size 56)
   blk1 @ 0x113b0:
     br 0x113b2
   blk2 @ 0x113b2:
-    store32(#0x1, (sp + #0xfffffffffffffff0))
+    v5 = #0x1
     br 0x113cc
   blk3 @ 0x113b8:
     v1 = a0
-    store32(v1, (sp + #0xffffffffffffffec))
-    v1:a0, a1 = call 0x1139e((v1 - #0x1))
-    store32((load32((sp + #0xffffffffffffffec)) * v1), (sp + #0xfffffffffffffff0))
+    v3:a0, a1 = call 0x1139e((v1 - #0x1))
+    v5 = ((v1 * v3) & #0xffffffff)
     br 0x113cc
   blk4 @ 0x113cc:
-    ret load32((sp + #0xfffffffffffffff0))
+    ret v5
 -- card
 {"addr":"0x1139e","approxTokens":240,"blocks":5,"hardReasons":[],"name":"factorial","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":56,"unsupported":0}
 
@@ -183,14 +178,13 @@ fn is_odd @ 0x113d6 (size 42)
   blk1 @ 0x113e4:
     br 0x113e6
   blk2 @ 0x113e6:
-    store32(#0x0, (sp + #0xfffffffffffffff0))
+    v2 = #0x0
     br 0x113f6
   blk3 @ 0x113ec:
     v2:a0, a1 = call 0x11400((a0 - #0x1))
-    store32(v2, (sp + #0xfffffffffffffff0))
     br 0x113f6
   blk4 @ 0x113f6:
-    ret load32((sp + #0xfffffffffffffff0))
+    ret v2
 -- card
 {"addr":"0x113d6","approxTokens":222,"blocks":5,"hardReasons":[],"name":"is_odd","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":42,"unsupported":0}
 
@@ -214,14 +208,13 @@ fn is_even @ 0x11400 (size 42)
   blk1 @ 0x1140e:
     br 0x11410
   blk2 @ 0x11410:
-    store32(#0x1, (sp + #0xfffffffffffffff0))
+    v2 = #0x1
     br 0x11420
   blk3 @ 0x11416:
     v2:a0, a1 = call 0x113d6((a0 - #0x1))
-    store32(v2, (sp + #0xfffffffffffffff0))
     br 0x11420
   blk4 @ 0x11420:
-    ret load32((sp + #0xfffffffffffffff0))
+    ret v2
 -- card
 {"addr":"0x11400","approxTokens":222,"blocks":5,"hardReasons":[],"name":"is_even","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":42,"unsupported":0}
 

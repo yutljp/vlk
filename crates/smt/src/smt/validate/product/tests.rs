@@ -459,7 +459,7 @@ fn functions_are_compared_across_blocks_and_loops() {
 
     // A frame slot read back past a call, which leaves the frame above
     // its stack arguments alone when no address of the frame is handed
-    // out; and a slot among those arguments.
+    // out; and a slot among those arguments, past the six in registers.
     let kept = |private: bool, offset: u64, args: usize| {
         let slot = raw_bin(BinOp::Add, r(4), Expr::Const(offset));
         let mut calling = call();
@@ -498,10 +498,11 @@ fn functions_are_compared_across_blocks_and_loops() {
         check(&application, 50_000_000, 1_000_000_000)
     };
     assert_eq!(kept(true, 16, 0), Verdict::Proved);
-    assert_eq!(kept(true, 16, 2), Verdict::Proved);
+    assert_eq!(kept(true, 0, 6), Verdict::Proved);
+    assert_eq!(kept(true, 16, 8), Verdict::Proved);
     assert!(not_proved(&kept(false, 16, 0)));
-    assert!(not_proved(&kept(true, 0, 1)));
-    assert!(not_proved(&kept(true, 16, 3)));
+    assert!(not_proved(&kept(true, 0, 7)));
+    assert!(not_proved(&kept(true, 8, 8)));
 
     // The same slot past a call, with the stack pointer of the rewritten
     // side left where the function entered, as a settled frame has it:
@@ -606,7 +607,6 @@ fn functions_are_compared_across_blocks_and_loops() {
     assert_eq!(go(Aapcs64, Aapcs64, 3, false), Verdict::Proved);
     assert_eq!(go(Aapcs64, Aapcs64, 10, false), Verdict::Proved);
     assert!(not_proved(&go(Aapcs64, Aapcs64, 11, false)));
-    assert!(not_proved(&go(SysV, Aapcs64, 3, false)));
 
     // A frame slot read back past an atomic, in the next block, which
     // writes nothing below the stack pointer on entry of a function that
@@ -2860,7 +2860,8 @@ fn an_ilp32_callee_writes_only_the_stack_arguments_in_a_32_bit_frame() {
     assert_eq!(kept(Ilp32, 5, 8, 64, true), Verdict::Proved);
     assert!(not_proved(&kept(Ilp32, 5, 4, 64, true)));
     assert!(not_proved(&kept(Ilp32, 6, 8, 64, true)));
-    assert!(not_proved(&kept(Lp64, 1, 4, 64, false)));
+    assert_eq!(kept(Lp64, 1, 4, 64, false), Verdict::Proved);
+    assert!(not_proved(&kept(Lp64, 9, 4, 64, false)));
     // A stack pointer read narrower than the addresses is not the frame's.
     assert!(not_proved(&kept(Ilp32, 1, 4, 32, false)));
 }
@@ -3585,4 +3586,32 @@ fn statements_of_one_instruction_pair_up_when_a_dropped_copy_shifts_the_rest() {
         verdict(blocks(false), blocks(true)),
         Verdict::Proved
     ));
+}
+
+#[test]
+fn a_run_starts_with_the_frame_apart_from_what_the_registers_and_memory_hold() {
+    // A slot read back past stores through an argument, which the frame
+    // assumption keeps away from it, however small the argument starts.
+    let slot = || plus(4, 8);
+    let function = |reloaded: Expr| {
+        let mut stmts = vec![assign(4, plus(4, -0x18)), store(slot(), r(1))];
+        stmts.extend((0..8).map(|word| store(plus(7, 8 * word), Expr::Const(0))));
+        stmts.extend([assign(2, reloaded), br(0x20)]);
+        vec![
+            block(0x10, stmts),
+            block(0x20, vec![assign(4, plus(4, 0x18)), ret(r(2))]),
+        ]
+    };
+    let reloaded = Expr::Load {
+        addr: Box::new(slot()),
+        width: 8,
+        signed: false,
+    };
+    let application = followed(function(reloaded), function(r(1)));
+    let broken = samples::broken(&application, &[(r(2), r(2))]);
+    assert!(broken.iter().all(BTreeSet::is_empty));
+    assert_eq!(
+        check(&application, 50_000_000, 1_000_000_000),
+        Verdict::Proved
+    );
 }

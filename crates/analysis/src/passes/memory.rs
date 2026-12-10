@@ -3,7 +3,10 @@ use vlk_arch::arch::stack_pointer;
 use vlk_ir::ir::visit::statement_registers;
 use vlk_ir::ir::{Expr, FunctionIr, Stmt};
 
-use vlk_ir::ir::memory::{FrameBases, frame_loads, frame_offset, statement_frame_bases};
+use vlk_ir::ir::memory::{
+    CallReach, FrameBases, argument_words, call_reach, frame_loads, frame_offset, sp_offset,
+    statement_frame_bases,
+};
 pub use vlk_ir::ir::memory::{disjoint, loads_avoid, memory_ordering_barrier, split_offset};
 
 mod frame_values;
@@ -42,8 +45,7 @@ fn forward_stored_values_unchecked(ir: &mut FunctionIr) {
     // spills its register arguments to the bottom of the caller's frame.
     let private_frame = !frame_address_escapes(ir, sp);
     let atomic_private_frame = fixed_private_frame(ir, sp);
-    let spills = ir.convention.go_registers();
-    let isa = ir.isa;
+    let convention = ir.convention;
     let bases = statement_frame_bases(&ir.blocks, sp);
     let mut frame_reads = Vec::new();
     for (block, bases) in ir.blocks.iter().zip(bases.iter().flatten()) {
@@ -65,6 +67,7 @@ fn forward_stored_values_unchecked(ir: &mut FunctionIr) {
             }
             let call_writes = matches!(stmt, Stmt::Call { .. })
                 .then(|| vlk_ir::ir::visit::statement_writes(stmt));
+            let reach = call_reach(stmt, convention, |addr| sp_offset(addr, sp));
             match stmt {
                 Stmt::Store {
                     addr, value, width, ..
@@ -102,52 +105,23 @@ fn forward_stored_values_unchecked(ir: &mut FunctionIr) {
                     }
                 }
                 // A call reads its arguments before it may change memory,
-                // which leaves a private frame alone past the arguments it
-                // passes on the stack.
-                Stmt::Call {
-                    kind,
-                    through,
-                    args,
-                    convention,
-                    ..
-                } => {
+                // which leaves a private frame alone past what the callee
+                // may write.
+                Stmt::Call { through, args, .. } => {
                     let clobbered = call_writes.as_ref().expect("call definitions");
-                    // The callee may write the caller's frame up to the end of its stack
-                    // arguments, the area below them included: PowerPC's return address
-                    // word, the home slots of O32 and Win64. An argument that may travel on
-                    // the stack is read where it lies, before a store is forwarded into it.
-                    let mut passed = convention
-                        .stack_arguments()
-                        .and_then(|start| kind.stack_offset(isa, *convention, start))
-                        .unwrap_or(0);
-                    let words = args
-                        .iter()
-                        .flatten()
-                        .skip(convention.register_arguments())
-                        .flat_map(argument_words);
-                    for (addr, width) in words {
-                        let (base, offset) = split_offset(addr);
-                        if matches!(base, Expr::Reg { index, .. } if *index == sp) {
-                            passed = passed.max(offset + i64::from(width));
-                        }
-                    }
                     if let Some(through) = through {
                         forward_expr(through, &pending);
                     }
                     for value in args.iter_mut().flatten() {
                         forward_expr(value, &pending);
                     }
-                    // A callee of Go's register convention spills its arguments to the bottom
-                    // of the frame, which the caller stores nothing to. A callee of Go's stack
-                    // convention writes results past its arguments, how far no declaration says.
-                    let spilled = match args {
-                        _ if convention.go_assembly() => i64::MAX,
-                        Some(_) if spills && convention.go_registers() => 0,
-                        Some(args) if spills => 8 * args.len() as i64,
-                        None if spills => i64::MAX,
-                        _ => 0,
+                    let kept = |offset: i64| match reach {
+                        Some(CallReach::Stack(bytes)) => offset >= bytes,
+                        Some(CallReach::Entry) => frame
+                            .and_then(|bases| bases.get(&sp))
+                            .is_some_and(|depth| offset + depth >= 0),
+                        None => false,
                     };
-                    let reserved = passed.max(spilled);
                     // A remembered value that loads memory the call may
                     // change, such as a result an earlier call left on the
                     // stack, no longer describes what the slot holds.
@@ -158,7 +132,7 @@ fn forward_stored_values_unchecked(ir: &mut FunctionIr) {
                         vlk_ir::ir::visit::collect_reads(stored, &mut reads);
                         private_frame
                             && matches!(base, Expr::Reg { index, .. } if *index == sp)
-                            && offset >= reserved
+                            && kept(offset)
                             && !reads.iter().any(|register| clobbered.contains(register))
                     });
                 }
@@ -1068,41 +1042,6 @@ fn stack_pointer_delta(value: &Expr, sp: u16) -> Option<i64> {
         (vlk_ir::ir::BinOp::Add, Expr::Const(delta)) => Some(*delta as i64),
         (vlk_ir::ir::BinOp::Sub, Expr::Const(delta)) => Some((*delta as i64).wrapping_neg()),
         _ => None,
-    }
-}
-
-/// The memory an argument is passed in when it travels on the stack: the
-/// load it is, or the two halves of a 64-bit value joined from 32-bit words.
-fn argument_words(arg: &Expr) -> Vec<(&Expr, u8)> {
-    fn word(expr: &Expr) -> Option<(&Expr, u8)> {
-        match expr {
-            Expr::Load { addr, width, .. } => Some((addr, *width)),
-            Expr::Bin {
-                op: vlk_ir::ir::BinOp::And,
-                lhs,
-                rhs,
-            } if **rhs == Expr::Const(0xffff_ffff) => word(lhs),
-            _ => None,
-        }
-    }
-    match arg {
-        Expr::Bin {
-            op: vlk_ir::ir::BinOp::Or,
-            lhs,
-            rhs,
-        } => {
-            let high = match rhs.as_ref() {
-                Expr::Bin {
-                    op: vlk_ir::ir::BinOp::Shl,
-                    lhs,
-                    rhs,
-                } if **rhs == Expr::Const(32) => word(lhs),
-                _ => None,
-            };
-            word(lhs).into_iter().chain(high).collect()
-        }
-        Expr::Load { addr, width, .. } => vec![(addr, *width)],
-        _ => Vec::new(),
     }
 }
 

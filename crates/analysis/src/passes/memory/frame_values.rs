@@ -485,61 +485,19 @@ fn promote_slots(
 }
 
 fn call_preserves_slot(ir: &FunctionIr, stmt: &Stmt, frame: i64, offset: i64, sp: u16) -> bool {
-    use vlk_types::types::{CallKind, Convention};
-    let Stmt::Call {
-        kind,
-        convention,
-        args,
-        ..
-    } = stmt
-    else {
-        return true;
-    };
-    if kind.push_bytes(ir.isa, *convention).is_none() {
-        return false;
-    }
-    if *kind == CallKind::Syscall {
+    use vlk_ir::ir::memory::{CallReach, call_reach};
+    if !matches!(stmt, Stmt::Call { .. }) {
         return true;
     }
-    // The call and callee may overwrite memory below the caller's stack
-    // pointer, including this function's red zone.
-    let Some(relative) = offset.checked_sub(frame) else {
-        return false;
-    };
-    if relative < 0 {
-        return false;
-    }
-    let Some(args) = args else {
-        return false;
-    };
-    let start = match convention {
-        Convention::SysV
-        | Convention::Aapcs64
-        | Convention::Lp64
-        | Convention::N64
-        | Convention::Win64 => convention.stack_arguments(),
-        _ => return false,
-    };
-    let Some(mut reserved) = start.and_then(|start| kind.stack_offset(ir.isa, *convention, start))
-    else {
-        return false;
-    };
-    for argument in args.iter().skip(convention.arguments().len()) {
-        let Expr::Load { addr, width, .. } = argument else {
-            return false;
-        };
-        if !matches!(width, 1 | 2 | 4 | 8) {
-            return false;
+    match call_reach(stmt, ir.convention, |addr| {
+        frame_slot(addr, 0, sp).and_then(|slot| slot.checked_sub(frame))
+    }) {
+        Some(CallReach::Stack(bytes)) => {
+            offset.checked_sub(frame).is_some_and(|past| past >= bytes)
         }
-        let Some(start) = frame_slot(addr, 0, sp) else {
-            return false;
-        };
-        let Some(end) = start.checked_add(8).and_then(|end| end.checked_sub(frame)) else {
-            return false;
-        };
-        reserved = reserved.max(end);
+        Some(CallReach::Entry) => offset >= 0,
+        None => false,
     }
-    relative >= reserved
 }
 
 fn forward_value(expr: &mut Expr, pending: &[(u8, Expr, Expr)]) {

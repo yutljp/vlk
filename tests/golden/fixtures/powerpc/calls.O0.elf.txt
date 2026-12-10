@@ -124,13 +124,9 @@ fn apply_pointer @ 0x100103a0 (size 68)
 -- decompile
 /* vlk pseudo-C: factorial @ 0x100103e4 */
 int factorial(int n) {
-    uint32_t local_1; /* [sp-10] */
-
     if (n > 1) {
-        uint32_t v1 = n;
-        local_1 = v1;
-        uint32_t v4 = (uint32_t)(factorial(v1 - 1));
-        return local_1 * v4;
+        uint32_t v5 = n * ((uint32_t)(factorial((uint32_t)n - 1)));
+        return v5;
     }
     return 1;
 }
@@ -141,21 +137,19 @@ int (int n)
 -- ir
 fn factorial @ 0x100103e4 (size 112)
   blk0 @ 0x100103e4:
-    store32(r3, (sp + #0xfffffffffffffff8))
+    v1 = r3
     brif ne select gt r3, #0x1 ? #0x1, #0x0, #0x0 -> 0x10010418
   blk1 @ 0x10010408:
     br 0x1001040c
   blk2 @ 0x1001040c:
-    store32(#0x1, (sp + #0xfffffffffffffff4))
+    v5 = #0x1
     br 0x1001043c
   blk3 @ 0x10010418:
-    v1 = load32((sp + #0xfffffffffffffff8))
-    store32(v1, (sp + #0xfffffffffffffff0))
-    v1:r3, r4 = call 0x100103e4(((v1 - #0x1) & #0xffffffff))
-    store32((load32((sp + #0xfffffffffffffff0)) * v1), (sp + #0xfffffffffffffff4))
+    v3:r3, r4 = call 0x100103e4(((v1 - #0x1) & #0xffffffff))
+    v5 = ((v1 * v3) & #0xffffffff)
     br 0x1001043c
   blk4 @ 0x1001043c:
-    ret load32((sp + #0xfffffffffffffff4))
+    ret v5
 -- card
 {"addr":"0x100103e4","approxTokens":156,"blocks":5,"hardReasons":[],"name":"factorial","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":112,"unsupported":0}
 
@@ -163,8 +157,9 @@ fn factorial @ 0x100103e4 (size 112)
 -- decompile
 /* vlk pseudo-C: is_odd @ 0x10010454 */
 int is_odd(int n) {
+    uint32_t v3 = n;
     if (n != 0) {
-        return is_even((uint32_t)n - 1);
+        return is_even(v3 - 1);
     }
     return 0;
 }
@@ -175,19 +170,18 @@ int (int n)
 -- ir
 fn is_odd @ 0x10010454 (size 96)
   blk0 @ 0x10010454:
-    store32(r3, (sp + #0xfffffffffffffff8))
+    v3 = r3
     brif eq select eq r3, #0x0 ? #0x1, #0x0, #0x0 -> 0x10010488
   blk1 @ 0x10010478:
     br 0x1001047c
   blk2 @ 0x1001047c:
-    store32(#0x0, (sp + #0xfffffffffffffff4))
+    v2 = #0x0
     br 0x1001049c
   blk3 @ 0x10010488:
-    v1:r3, r4 = call 0x100104b4(((load32((sp + #0xfffffffffffffff8)) - #0x1) & #0xffffffff))
-    store32(v1, (sp + #0xfffffffffffffff4))
+    v2:r3, r4 = call 0x100104b4(((v3 - #0x1) & #0xffffffff))
     br 0x1001049c
   blk4 @ 0x1001049c:
-    ret load32((sp + #0xfffffffffffffff4))
+    ret v2
 -- card
 {"addr":"0x10010454","approxTokens":156,"blocks":5,"hardReasons":[],"name":"is_odd","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":96,"unsupported":0}
 
@@ -195,8 +189,9 @@ fn is_odd @ 0x10010454 (size 96)
 -- decompile
 /* vlk pseudo-C: is_even @ 0x100104b4 */
 int is_even(int n) {
+    uint32_t v3 = n;
     if (n != 0) {
-        return is_odd((uint32_t)n - 1);
+        return is_odd(v3 - 1);
     }
     return 1;
 }
@@ -207,19 +202,18 @@ int (int n)
 -- ir
 fn is_even @ 0x100104b4 (size 96)
   blk0 @ 0x100104b4:
-    store32(r3, (sp + #0xfffffffffffffff8))
+    v3 = r3
     brif eq select eq r3, #0x0 ? #0x1, #0x0, #0x0 -> 0x100104e8
   blk1 @ 0x100104d8:
     br 0x100104dc
   blk2 @ 0x100104dc:
-    store32(#0x1, (sp + #0xfffffffffffffff4))
+    v2 = #0x1
     br 0x100104fc
   blk3 @ 0x100104e8:
-    v1:r3, r4 = call 0x10010454(((load32((sp + #0xfffffffffffffff8)) - #0x1) & #0xffffffff))
-    store32(v1, (sp + #0xfffffffffffffff4))
+    v2:r3, r4 = call 0x10010454(((v3 - #0x1) & #0xffffffff))
     br 0x100104fc
   blk4 @ 0x100104fc:
-    ret load32((sp + #0xfffffffffffffff4))
+    ret v2
 -- card
 {"addr":"0x100104b4","approxTokens":156,"blocks":5,"hardReasons":[],"name":"is_even","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":96,"unsupported":0}
 

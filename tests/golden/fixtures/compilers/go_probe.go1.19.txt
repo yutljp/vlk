@@ -1084,7 +1084,6 @@ fn runtime.printstring @ 0x42fc80 (size 128)
     br 0x42fc86
   blk1 @ 0x42fc86:
     store64(rax, (rsp + #0x8))
-    store64(rax, (rsp + #0xffffffffffffffd0))
     rax, rbx, rcx, rdi, rsi, r8, r9, r10, r11, xmm0, xmm1, xmm2, xmm3 = call 0x42f460(rax, rbx, rbx)
     ret #0x0
 -- card

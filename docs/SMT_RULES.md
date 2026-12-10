@@ -289,19 +289,23 @@ The whole-function check assumes the following:
   value above the low one's.
 - When the function before the pass never uses an address in its frame as a value, a callee writes
   nothing of the caller's frame at or above the end of its stack arguments: eight bytes for each
-  argument, including those passed in registers, counted from where the convention places stack
-  arguments. This applies only to loads from the stack pointer, read at the width of an address or
-  wider, plus a constant, and only where the stack pointers of both sides place the byte past the
-  arguments. A call with unknown arguments, or one using Go's stack convention, may write any
-  memory.
-- Between two functions of Go's register convention, the callee spills its register arguments to
-  the bottom of the caller's frame, where the caller keeps nothing it reads after the call; only
-  the arguments passed on the stack count toward the bytes the callee may write. The same holds
-  between two functions of the AArch64 procedure call standard. A call with unknown arguments
-  between two such functions writes only the stack arguments in the caller's frame. Under the
-  32-bit RISC-V convention register arguments have no place in the caller's frame either; an
-  argument takes at most two of the eight argument registers, so only arguments past the fourth
-  count.
+  argument past those the convention passes in registers, counted from where the convention
+  places stack arguments, which covers the home slots Windows x64 and MIPS O32 reserve for
+  register arguments and the word PowerPC keeps for the return address. Register arguments have
+  no other place in the caller's frame, as the System V, AArch64, RISC-V, MIPS and PowerPC
+  conventions define them; where an argument may take two registers, as a 64-bit one in a 32-bit
+  convention, only half the argument registers count. A stack argument read where it lies
+  extends the bound to the end of the aligned eight bytes holding it. The passes take the same
+  bound from one definition, [`call_reach`](../crates/ir/src/ir/memory.rs). This applies only to
+  loads from the stack pointer, read at the width of an address or wider, plus a constant, and
+  only where the stack pointers of both sides place the byte past the arguments. A call with
+  unknown arguments, or one using Go's stack convention, may write any memory.
+- A callee of Go's register convention spills its register arguments to the caller's frame, so
+  for a caller of another convention all its arguments count; between two functions of Go's
+  register convention the spill area lies at the bottom of the caller's frame, where the caller
+  keeps nothing it reads after the call, and only the arguments passed on the stack count. A call
+  with unknown arguments between two functions of the AArch64 procedure call standard writes only
+  the stack arguments in the caller's frame.
 - When, in addition, the function moves its stack pointer only by adding constants, an atomic or a
   barrier writes nothing below the stack pointer's entry value that a load from the stack pointer
   plus a constant reads. This is not assumed when two edges bring the stack pointer to a block at
@@ -319,7 +323,10 @@ The whole-function check assumes the following:
   load then writes no byte below the entry stack pointer that a load from a frame base plus a
   constant reads, and a store at a frame base plus a constant wholly below the entry stack pointer
   writes no byte that a load through such an address reads; the rewritten side's store writes the
-  same bytes where it writes at the same address.
+  same bytes where it writes at the same address. The concrete runs that rule out invariant
+  candidates start the stack pointer at a full-width value, apart from the small values they may
+  give other registers and memory, so that no run starts with a frame address outside the frame
+  bases.
 - For a pass that replaces loads of constant addresses by what they read, memory holds the bytes
   of the binary's constant data those loads read, on entry and after every call, and a store leaves
   them as they are, so a load of a constant address among them reads them. Constant data is the

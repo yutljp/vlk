@@ -1,7 +1,7 @@
 # group: variables with unrelated webs before -> after splitting; live phi joins; fixed register bindings; variables with unknown successors
-C/C++ debug: 1107 -> 0; 4878; 0; 0
+C/C++ debug: 1105 -> 0; 4878; 0; 0
 C/C++ stripped: 265 -> 0; 1378; 0; 0
-Go: 21172 -> 0; 97370; 1381; 2
+Go: 21165 -> 0; 97380; 1381; 2
 Rust: 14422 -> 0; 94358; 1091; 189
 # alt.o | C/C++ stripped: 1 -> 0; 0; 0; 0
 # arm32/aggregate_abi.arm.O0.elf | C/C++ debug: 0 -> 0; 0; 0; 0
@@ -284,13 +284,13 @@ Rust: 14422 -> 0; 94358; 1091; 189
 # compilers/float.gcc16.elf | C/C++ debug: 0 -> 0; 4; 0; 0
 # compilers/go_probe.go1.19 | Go: 1201 -> 0; 6187; 54; 0
 # compilers/go_probe.go1.20 | Go: 1179 -> 0; 5789; 48; 0
-# compilers/go_probe.go1.21 | Go: 1196 -> 0; 5641; 73; 0
-# compilers/go_probe.go1.22 | Go: 1298 -> 0; 5914; 73; 0
-# compilers/go_probe.go1.23 | Go: 1427 -> 0; 6520; 85; 0
-# compilers/go_probe.go1.24 | Go: 1463 -> 0; 6716; 101; 0
-# compilers/go_probe.go1.25 | Go: 1658 -> 0; 7188; 102; 0
-# compilers/go_probe.go1.26 | Go: 1838 -> 0; 8140; 109; 0
-# compilers/go_probe.go1.27 | Go: 1856 -> 0; 8652; 106; 0
+# compilers/go_probe.go1.21 | Go: 1195 -> 0; 5641; 73; 0
+# compilers/go_probe.go1.22 | Go: 1297 -> 0; 5914; 73; 0
+# compilers/go_probe.go1.23 | Go: 1426 -> 0; 6521; 85; 0
+# compilers/go_probe.go1.24 | Go: 1463 -> 0; 6717; 101; 0
+# compilers/go_probe.go1.25 | Go: 1658 -> 0; 7189; 102; 0
+# compilers/go_probe.go1.26 | Go: 1838 -> 0; 8141; 109; 0
+# compilers/go_probe.go1.27 | Go: 1856 -> 0; 8653; 106; 0
 # compilers/integers.clang15.elf | C/C++ debug: 0 -> 0; 2; 0; 0
 # compilers/integers.clang16.elf | C/C++ debug: 0 -> 0; 2; 0; 0
 # compilers/integers.clang17.elf | C/C++ debug: 0 -> 0; 2; 0; 0
@@ -391,11 +391,11 @@ Rust: 14422 -> 0; 94358; 1091; 189
 # flattened_x86_64_O2.o | C/C++ stripped: 0 -> 0; 6; 0; 0
 # frame_bounds_a64.o | C/C++ stripped: 1 -> 0; 4; 0; 0
 # frame_bounds_x64.o | C/C++ stripped: 0 -> 0; 4; 0; 0
-# go_probe | Go: 1430 -> 0; 6501; 84; 0
-# go_probe_arm64 | Go: 1521 -> 0; 7256; 159; 1
-# go_probe_arm64_1_27 | Go: 2156 -> 0; 9113; 144; 0
-# go_stripped | Go: 1429 -> 0; 6499; 84; 0
-# go_stripped_arm64 | Go: 1520 -> 0; 7254; 159; 1
+# go_probe | Go: 1429 -> 0; 6502; 84; 0
+# go_probe_arm64 | Go: 1521 -> 0; 7257; 159; 1
+# go_probe_arm64_1_27 | Go: 2154 -> 0; 9114; 144; 0
+# go_stripped | Go: 1428 -> 0; 6500; 84; 0
+# go_stripped_arm64 | Go: 1520 -> 0; 7255; 159; 1
 # i386_switch.elf | C/C++ stripped: 0 -> 0; 0; 0; 0
 # l0_arith_a64.o | C/C++ stripped: 0 -> 0; 0; 0; 0
 # l0_arith_x64.o | C/C++ stripped: 0 -> 0; 0; 0; 0
@@ -1074,7 +1074,7 @@ Rust: 14422 -> 0; 94358; 1091; 189
 # powerpc/arith_mixed.O0.elf | C/C++ debug: 0 -> 0; 2; 0; 0
 # powerpc/arith_mixed.O2.elf | C/C++ debug: 1 -> 0; 9; 0; 0
 # powerpc/arith_mixed.O2.nodebug.elf | C/C++ stripped: 1 -> 0; 9; 0; 0
-# powerpc/calls.O0.elf | C/C++ debug: 2 -> 0; 0; 0; 0
+# powerpc/calls.O0.elf | C/C++ debug: 1 -> 0; 0; 0; 0
 # powerpc/calls.O2.elf | C/C++ debug: 5 -> 0; 17; 0; 0
 # powerpc/calls.O2.nodebug.elf | C/C++ stripped: 5 -> 0; 17; 0; 0
 # powerpc/calls.O2.o | C/C++ stripped: 5 -> 0; 17; 0; 0
@@ -1159,7 +1159,7 @@ Rust: 14422 -> 0; 94358; 1091; 189
 # riscv32/arith_mixed.O0.elf | C/C++ debug: 0 -> 0; 2; 0; 0
 # riscv32/arith_mixed.O2.elf | C/C++ debug: 0 -> 0; 2; 0; 0
 # riscv32/arith_mixed.O2.nodebug.elf | C/C++ stripped: 0 -> 0; 2; 0; 0
-# riscv32/calls.O0.elf | C/C++ debug: 3 -> 0; 0; 0; 0
+# riscv32/calls.O0.elf | C/C++ debug: 2 -> 0; 0; 0; 0
 # riscv32/calls.O2.elf | C/C++ debug: 1 -> 0; 4; 0; 0
 # riscv32/calls.O2.nodebug.elf | C/C++ stripped: 1 -> 0; 4; 0; 0
 # riscv32/calls.O2.o | C/C++ stripped: 1 -> 0; 4; 0; 0

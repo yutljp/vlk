@@ -5,6 +5,108 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use super::{BinOp, Block, Expr, MachineInstruction, Stmt};
 
+/// How much of the caller's stack a callee may write.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CallReach {
+    /// The bytes below the stack pointer at the call plus this many.
+    Stack(i64),
+    /// The bytes below the caller's stack pointer on entry.
+    Entry,
+}
+
+/// The offset of `addr` from the stack pointer `sp`, when it is one.
+pub fn sp_offset(addr: &Expr, sp: u16) -> Option<i64> {
+    match split_offset(addr) {
+        (Expr::Reg { index, .. }, offset) if *index == sp => Some(offset),
+        _ => None,
+    }
+}
+
+/// What of a caller's stack the callee of `call` may write, for a caller of
+/// convention `caller` that hands no frame address out; None when the callee
+/// may write any memory. The callee writes from the stack pointer to past
+/// its stack arguments: eight bytes for each argument past those the
+/// convention passes in registers, counted from where it places them, which
+/// covers the home slots some conventions reserve for register arguments,
+/// and at least to the end of the aligned eight bytes holding each stack
+/// argument read where it lies, at the offset `past_sp` gives from the stack
+/// pointer at the call.
+pub fn call_reach(
+    call: &Stmt,
+    caller: vlk_types::types::Convention,
+    past_sp: impl Fn(&Expr) -> Option<i64>,
+) -> Option<CallReach> {
+    use vlk_types::types::Convention;
+    let Stmt::Call {
+        args, convention, ..
+    } = call
+    else {
+        return None;
+    };
+    if call.has_deferred_call_memory() || convention.go_assembly() {
+        return None;
+    }
+    let Some(args) = args else {
+        let aapcs64 = caller == Convention::Aapcs64 && *convention == Convention::Aapcs64;
+        return aapcs64.then_some(CallReach::Entry);
+    };
+    // A callee of Go's register convention spills its register arguments to
+    // the caller's frame, where a caller of the same convention keeps
+    // nothing it reads after the call.
+    let written = if convention.go_registers() && *convention != caller {
+        args.len()
+    } else {
+        args.len().saturating_sub(convention.register_arguments())
+    };
+    let mut reach = convention.stack_arguments()? - convention.pushed_by_call()
+        + 8 * i64::try_from(written).ok()?;
+    let words = args
+        .iter()
+        .skip(convention.register_arguments())
+        .flat_map(argument_words);
+    for (addr, width) in words {
+        if let Some(end) = past_sp(addr).and_then(|offset| offset.checked_add(i64::from(width))) {
+            reach = reach.max(end.saturating_add(7) & !7);
+        }
+    }
+    Some(CallReach::Stack(reach))
+}
+
+/// The memory an argument is passed in when it travels on the stack: the
+/// load it is, or the two halves of a 64-bit value joined from 32-bit words.
+pub fn argument_words(arg: &Expr) -> Vec<(&Expr, u8)> {
+    fn word(expr: &Expr) -> Option<(&Expr, u8)> {
+        match expr {
+            Expr::Load { addr, width, .. } => Some((addr, *width)),
+            Expr::Bin {
+                op: BinOp::And,
+                lhs,
+                rhs,
+            } if **rhs == Expr::Const(0xffff_ffff) => word(lhs),
+            _ => None,
+        }
+    }
+    match arg {
+        Expr::Bin {
+            op: BinOp::Or,
+            lhs,
+            rhs,
+        } => {
+            let high = match rhs.as_ref() {
+                Expr::Bin {
+                    op: BinOp::Shl,
+                    lhs,
+                    rhs,
+                } if **rhs == Expr::Const(32) => word(lhs),
+                _ => None,
+            };
+            word(lhs).into_iter().chain(high).collect()
+        }
+        Expr::Load { addr, width, .. } => vec![(addr, *width)],
+        _ => Vec::new(),
+    }
+}
+
 /// True for the machine statements no memory access may move across.
 pub fn memory_ordering_barrier(stmt: &Stmt) -> bool {
     matches!(

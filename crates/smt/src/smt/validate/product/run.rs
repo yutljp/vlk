@@ -6,6 +6,7 @@ use super::side::{Facts, Kept, Layer, Side, undefined_count};
 use super::{Application, Candidate, NARROW_STACK};
 use crate::smt::validate::{BITS, MEMORY, Script, expressions, registers_read, shape, unmodeled};
 use crate::smt::{Value, condition, constant, low};
+use vlk_ir::ir::memory::{CallReach, call_reach, sp_offset};
 use vlk_ir::ir::{Cond, Expr, RegRef, Stmt};
 
 pub(super) struct Edge {
@@ -635,63 +636,21 @@ pub(super) fn run(
                     poison::set(&mut before, &mut after, register, &constant(0));
                 }
                 let memory = script.havoc(MEMORY);
-                let standard = |convention: vlk_types::types::Convention| {
-                    application.convention == vlk_types::types::Convention::Aapcs64
-                        && convention == vlk_types::types::Convention::Aapcs64
-                };
                 // The stack pointer, how far below where it was on entry
                 // each side has it, and how far past that the frame is kept.
-                let owned = match (application.private_frame, old_stmt) {
-                    // A declared callee that passes something through
-                    // memory may reach past its arguments' slots.
-                    _ if old_stmt.has_deferred_call_memory() => None,
-                    // An AAPCS64 callee of unknown arguments writes only the stack arguments, in
-                    // the caller's frame below where its stack pointer was on entry.
-                    (
-                        Some(sp),
-                        Stmt::Call {
-                            args: None,
-                            convention,
-                            ..
-                        },
-                    ) if standard(*convention) => application.frames.as_ref().and_then(|frames| {
-                        match (frames.before[index][at_old], frames.after[index][at_new]) {
-                            (Some(old), Some(new)) => Some((sp, (old, new), 0)),
-                            _ => None,
+                let owned = application.private_frame.and_then(|sp| {
+                    match call_reach(old_stmt, application.convention, |addr| sp_offset(addr, sp))?
+                    {
+                        CallReach::Stack(bytes) => Some((sp, (0, 0), bytes)),
+                        CallReach::Entry => {
+                            let frames = application.frames.as_ref()?;
+                            match (frames.before[index][at_old], frames.after[index][at_new]) {
+                                (Some(old), Some(new)) => Some((sp, (old, new), 0)),
+                                _ => None,
+                            }
                         }
-                    }),
-                    (
-                        Some(sp),
-                        Stmt::Call {
-                            args: Some(args),
-                            convention,
-                            ..
-                        },
-                    ) if !convention.go_assembly() => {
-                        // A callee of Go's register convention spills its register arguments to the
-                        // bottom of the caller's frame, where the caller keeps nothing it reads after the
-                        // call. AAPCS64 gives register arguments no place in the frame, and
-                        // neither does ILP32, where an argument takes at most two registers.
-                        let register_arguments_unread = standard(*convention)
-                            || (application.convention.go_registers()
-                                && *convention == application.convention);
-                        let written = if register_arguments_unread
-                            || *convention == vlk_types::types::Convention::Ilp32
-                        {
-                            args.len().saturating_sub(convention.register_arguments())
-                        } else {
-                            args.len()
-                        };
-                        convention.stack_arguments().map(|start| {
-                            (
-                                sp,
-                                (0, 0),
-                                start - convention.pushed_by_call() + 8 * written as i64,
-                            )
-                        })
                     }
-                    _ => None,
-                };
+                });
                 // The callee may write from the stack pointer to past its stack arguments, at
                 // most eight bytes each. A pass may move one side's stack pointer, so a byte is
                 // kept only where both sides place it past the arguments.

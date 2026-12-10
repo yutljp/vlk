@@ -2649,7 +2649,7 @@ compilers/go_probe.go1.19 0x433260: 4if ( 4if (
 compilers/go_probe.go1.19 0x433320: 4if ( 4if ( 8while ( 12if ( 12switch ( 12case 16break; 12case 16if ( 16else 16continue; 12default: 16break; 8if ( 8else 4if ( 4else 4if ( 8if ( 8else 4else 8if ( 8else 4if ( 4else 4if ( 4if (
 compilers/go_probe.go1.19 0x433600:
 compilers/go_probe.go1.19 0x433640: 4if ( 8if (
-compilers/go_probe.go1.19 0x4337c0: 4if ( 8if ( 4while (
+compilers/go_probe.go1.19 0x4337c0: 4if ( 8if ( 4for (
 compilers/go_probe.go1.19 0x433840: 4if ( 4else 4if ( 4else
 compilers/go_probe.go1.19 0x4339c0:
 compilers/go_probe.go1.19 0x433ae0: 4for ( 8if ( 8else 8else if ( 12if ( 8else 12if (
@@ -3680,7 +3680,7 @@ compilers/go_probe.go1.20 0x432340: 4if ( 4if (
 compilers/go_probe.go1.20 0x432400: 4if ( 4if ( 8while ( 12if ( 12switch ( 12case 16break; 12case 16if ( 16else 16continue; 12default: 16break; 8if ( 8else 4if ( 4else 4if ( 8if ( 8else 4else 8if ( 8else 4if ( 4else 4if ( 4if (
 compilers/go_probe.go1.20 0x4326e0:
 compilers/go_probe.go1.20 0x432720: 4if (
-compilers/go_probe.go1.20 0x4328a0: 4if ( 8if ( 4while (
+compilers/go_probe.go1.20 0x4328a0: 4if ( 8if ( 4for (
 compilers/go_probe.go1.20 0x432920: 4if ( 4else 4if ( 4else 4if (
 compilers/go_probe.go1.20 0x432b00:
 compilers/go_probe.go1.20 0x432c20: 4for ( 8if ( 8else 8else if ( 12if ( 8else 12if (

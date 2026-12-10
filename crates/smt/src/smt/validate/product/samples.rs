@@ -306,8 +306,10 @@ fn starting(application: &Application, seed: u64) -> Option<State> {
         let joined = (state.register(high) << 32) | (state.register(low) & 0xffff_ffff);
         state.registers.insert(parameter, joined);
     }
+    // The frame lies apart from the small values other registers and memory
+    // may start with, which address nothing in it.
     let sp = application.stack_entries.0;
-    let mut stack = state.register(sp);
+    let mut stack = chosen(&[seed, 1, u64::from(sp)]);
     if let Some(narrow) = application.narrow_stack {
         if narrow != sp {
             return None;

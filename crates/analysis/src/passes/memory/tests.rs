@@ -698,3 +698,53 @@ fn a_slot_is_not_forwarded_past_a_call_that_may_write_it_as_a_stack_argument() {
     assert!(forwarded_past_call(16, args));
     assert!(forwarded_past_call(8, Vec::new()));
 }
+
+#[test]
+fn a_slot_is_forwarded_past_a_call_beyond_its_stack_arguments() {
+    let sp = vlk_arch::arch::stack_pointer(Isa::X86_64);
+    let at = |offset: u64| Expr::bin(BinOp::Add, Expr::reg(sp, 64), Expr::Const(offset));
+    let slot = |offset| Expr::Load {
+        addr: Box::new(at(offset)),
+        width: 8,
+        signed: false,
+    };
+    let forwarded_past_call = |offset: u64, args: usize| {
+        let call = Stmt::Call {
+            kind: vlk_types::types::CallKind::Invoke,
+            target: Some(0x1000),
+            through: None,
+            convention: vlk_types::types::Convention::SysV,
+            args: Some(vec![Expr::Const(0); args]),
+            floats_named: true,
+            abi: None,
+            clobbers: Some(Default::default()),
+            outputs: Vec::new(),
+            via: None,
+            at: None,
+        };
+        let mut ir = FunctionIr::single_block(
+            Isa::X86_64,
+            vec![
+                Stmt::Store {
+                    addr: at(offset),
+                    value: Expr::reg(3, 64),
+                    width: 8,
+                    at: None,
+                },
+                call,
+                Stmt::Ret {
+                    value: slot(offset),
+                    at: None,
+                },
+            ],
+        );
+        forward_stored_values(&mut ir);
+        !matches!(ir.blocks[0].stmts.last(), Some(Stmt::Ret { value, .. }) if *value == slot(offset))
+    };
+    // Arguments in registers leave the caller's frame alone; a seventh
+    // travels at sp, which the callee owns.
+    assert!(forwarded_past_call(0, 2));
+    assert!(forwarded_past_call(0, 6));
+    assert!(!forwarded_past_call(0, 7));
+    assert!(forwarded_past_call(8, 7));
+}

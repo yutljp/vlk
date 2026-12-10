@@ -847,7 +847,10 @@ fn printed_call_slot_promotion_excludes_argument_and_escaping_slots() {
                 }
                 "address" => *args = Some(vec![slot(16)]),
                 "shadow" => *convention = Convention::Win64,
-                "go" => *convention = Convention::GoAmd64,
+                "go" => {
+                    *convention = Convention::GoAmd64;
+                    *args = Some(vec![Expr::Const(0); 3]);
+                }
                 _ => {}
             }
         }

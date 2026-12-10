@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use crate::smt::validate::{BITS, MEMORY, Script, modeled, registers_read};
 use crate::smt::{Value, constant, low, memory_value_read};
-use vlk_ir::ir::memory::FrameBases;
+use vlk_ir::ir::memory::FrameAddresses;
 use vlk_ir::ir::{Expr, RegRef, Stmt};
 
 #[derive(Clone)]
@@ -20,9 +20,9 @@ pub(super) struct Side {
     pub(super) defined: String,
     /// The changes of memory so far in the block, which both sides share.
     pub(super) layers: Rc<RefCell<Vec<Layer>>>,
-    /// The registers holding a frame address, where the side's frame bases
-    /// are followed.
-    pub(super) frame: Option<FrameBases>,
+    /// What the registers and memory hold of the frame, where the side's
+    /// frame addresses are followed.
+    pub(super) frame: Option<FrameAddresses>,
 }
 
 /// A change of memory from `inner` to `memory`, with what it may write.
@@ -127,16 +127,12 @@ impl Side {
         let offset = self
             .frame
             .as_ref()
-            .and_then(|bases| vlk_ir::ir::memory::frame_offset(addr, bases))
+            .and_then(|frame| vlk_ir::ir::memory::frame_offset(addr, &frame.bases))
             .map(|offset| offset + i64::from(byte));
         let kept = match (writes, offset) {
             (Writes::Frame(start, end), Some(offset)) => offset < *start || offset >= *end,
             (Writes::Frame(_, end), None) => {
-                *end <= 0
-                    && self
-                        .frame
-                        .as_ref()
-                        .is_some_and(|bases| vlk_ir::ir::memory::outside_frame(addr, bases))
+                *end <= 0 && self.frame.as_ref().is_some_and(|frame| frame.outside(addr))
             }
             (
                 Writes::Keeps {
@@ -159,7 +155,7 @@ impl Side {
                                 && self
                                     .frame
                                     .as_ref()
-                                    .is_some_and(|bases| bases.contains_key(index)))
+                                    .is_some_and(|frame| frame.bases.contains_key(index)))
                     }
                     _ => false,
                 };
@@ -223,15 +219,15 @@ impl Side {
         self.assume(script, &evaluated.defined);
         let term = script.define(BITS, evaluated.term);
         self.set(dest, &term);
-        if let Some(bases) = &mut self.frame {
-            vlk_ir::ir::memory::assign_frame_base(bases, dest, value);
+        if let Some(frame) = &mut self.frame {
+            frame.assign(dest, value);
         }
     }
 
-    /// Follows the frame bases past a statement other than an assignment.
+    /// Follows the frame addresses past a statement other than an assignment.
     pub(super) fn follow_frame(&mut self, stmt: &Stmt, sp: u16) {
-        if let Some(bases) = &mut self.frame
-            && vlk_ir::ir::memory::step_frame_bases(bases, stmt, sp).is_none()
+        if let Some(frame) = &mut self.frame
+            && frame.step(stmt, sp).is_none()
         {
             self.frame = None;
         }

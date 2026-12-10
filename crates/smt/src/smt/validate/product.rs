@@ -72,9 +72,9 @@ pub struct Application {
     /// The stack pointer, when the function hands out no address of its
     /// frame.
     pub private_frame: Option<u16>,
-    /// Each side's frame bases on entry to each block, where
-    /// [`vlk_ir::ir::memory::frame_bases`] follows them.
-    pub frame_bases: [Option<Vec<vlk_ir::ir::memory::FrameBases>>; 2],
+    /// What each side's registers and memory hold of the frame on entry to each
+    /// block, where [`vlk_ir::ir::memory::frame_addresses`] follows them.
+    pub frame_addresses: [Option<Vec<vlk_ir::ir::memory::FrameAddresses>>; 2],
     /// Only when constants alone move each side's stack pointer and no atomic or barrier
     /// can write the frame below the entry stack pointer.
     pub frames: Option<Frames>,
@@ -129,7 +129,7 @@ impl Application {
             big_endian,
             stack_entries,
             private_frame,
-            frame_bases,
+            frame_addresses,
             frames,
             convention,
             entry_alignment,
@@ -150,7 +150,7 @@ impl Application {
              landing_pads {landing_pads:?}\nnarrow_stack {narrow_stack:?}\n\
              big_endian {big_endian:?}\n\
              stack_entries {stack_entries:?}\nprivate_frame {private_frame:?}\n\
-             frame_bases {frame_bases:?}\n\
+             frame_addresses {frame_addresses:?}\n\
              frames {frames:?}\nconvention {convention:?}\n\
              entry_alignment {entry_alignment:?}\nreturned {returned:?}\n\
              narrow_results {narrow_results:?}\n\

@@ -80,7 +80,7 @@ fn application(before: Vec<Block>, after: Vec<Block>) -> Application {
         big_endian: false,
         stack_entries: Default::default(),
         private_frame: None,
-        frame_bases: Default::default(),
+        frame_addresses: Default::default(),
         frames: None,
         convention: vlk_types::types::Convention::SysV,
         entry_alignment: None,
@@ -120,7 +120,7 @@ fn assuming(
             big_endian: false,
             stack_entries: Default::default(),
             private_frame: None,
-            frame_bases: Default::default(),
+            frame_addresses: Default::default(),
             frames: None,
             convention: vlk_types::types::Convention::SysV,
             entry_alignment: None,
@@ -154,7 +154,7 @@ fn aligned(
             big_endian: false,
             stack_entries: Default::default(),
             private_frame: None,
-            frame_bases: Default::default(),
+            frame_addresses: Default::default(),
             frames: None,
             convention: vlk_types::types::Convention::SysV,
             entry_alignment: alignment.map(|alignment| (4, alignment)),
@@ -915,7 +915,7 @@ fn functions_are_compared_across_blocks_and_loops() {
                 big_endian: false,
                 stack_entries: Default::default(),
                 private_frame: None,
-                frame_bases: Default::default(),
+                frame_addresses: Default::default(),
                 frames: None,
                 convention: vlk_types::types::Convention::SysV,
                 entry_alignment: None,
@@ -959,7 +959,7 @@ fn functions_are_compared_across_blocks_and_loops() {
                 big_endian: false,
                 stack_entries: Default::default(),
                 private_frame: None,
-                frame_bases: Default::default(),
+                frame_addresses: Default::default(),
                 frames: None,
                 convention: vlk_types::types::Convention::SysV,
                 entry_alignment: None,
@@ -1676,7 +1676,7 @@ fn functions_are_compared_across_blocks_and_loops() {
             big_endian: false,
             stack_entries: Default::default(),
             private_frame: None,
-            frame_bases: Default::default(),
+            frame_addresses: Default::default(),
             frames: None,
             convention: vlk_types::types::Convention::SysV,
             entry_alignment: None,
@@ -2589,7 +2589,8 @@ fn followed(before: Vec<Block>, after: Vec<Block>) -> Application {
     };
     Application {
         stack_entries: (4, [entries(&before), entries(&after)]),
-        frame_bases: [&before, &after].map(|blocks| vlk_ir::ir::memory::frame_bases(blocks, 4)),
+        frame_addresses: [&before, &after]
+            .map(|blocks| vlk_ir::ir::memory::frame_addresses(blocks, 4)),
         ..application(before, after)
     }
 }
@@ -2713,6 +2714,62 @@ fn a_load_from_a_frame_base_reads_past_stores_at_other_offsets_only() {
     assert!(not_proved(&checked(0, r(2))));
     assert!(not_proved(&checked(-4, r(1))));
     assert!(not_proved(&checked(-12, r(1))));
+}
+
+#[test]
+fn a_frame_handed_to_a_callee_stays_apart_from_addresses_that_cannot_hold_it() {
+    // The frame handed to a callee; then a slot and *p written, the slot read back,
+    // or *p written, the slot written and *p read back.
+    let checked = |pointer: Expr, slot_last: bool| {
+        let function = |returned: Expr| {
+            let (first, second) = (store(plus(4, 16), r(13)), store(r(6), r(12)));
+            let (first, second) = if slot_last {
+                (second, first)
+            } else {
+                (first, second)
+            };
+            vec![block(
+                0x1000,
+                vec![
+                    assign(4, plus(4, -32)),
+                    call_of(Convention::SysV, Some(vec![plus(4, 8)]), None),
+                    assign(6, pointer.clone()),
+                    first,
+                    second,
+                    ret(returned),
+                ],
+            )]
+        };
+        let (reloaded, kept) = if slot_last {
+            (r(6), r(12))
+        } else {
+            (plus(4, 16), r(13))
+        };
+        let reloaded = Expr::Load {
+            addr: Box::new(reloaded),
+            width: 8,
+            signed: false,
+        };
+        check(
+            &followed(function(reloaded), function(kept)),
+            50_000_000,
+            1_000_000_000,
+        )
+    };
+    let loaded = Expr::Load {
+        addr: Box::new(Expr::Const(0x1000)),
+        width: 8,
+        signed: false,
+    };
+    for slot_last in [false, true] {
+        // A register the function entered with, which the callee leaves.
+        assert_eq!(checked(r(3), slot_last), Verdict::Proved);
+        // An address read from memory, and one the callee returned, after the frame
+        // escaped, and the slot's own address.
+        assert!(not_proved(&checked(loaded.clone(), slot_last)));
+        assert!(not_proved(&checked(r(0), slot_last)));
+        assert!(not_proved(&checked(plus(4, 16), slot_last)));
+    }
 }
 
 fn framed_unfollowed(before: Vec<Block>, after: Vec<Block>) -> Application {

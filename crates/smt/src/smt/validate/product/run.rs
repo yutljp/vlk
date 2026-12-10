@@ -223,7 +223,7 @@ pub(super) fn run(
     let mut after = Side::new("a", shared, "m", application.big_endian, &layers);
     for (side, entries) in [&mut before, &mut after]
         .into_iter()
-        .zip(&application.frame_bases)
+        .zip(&application.frame_addresses)
     {
         side.frame = entries.as_ref().map(|entries| entries[index].clone());
     }
@@ -372,18 +372,17 @@ pub(super) fn run(
                 // so both sides go on with one memory, as they enter each block with one.
                 before.store(&mut script, &a.term, &v.term, *width);
                 after.memory.clone_from(&before.memory);
-                if let Some(bases) = &before.frame
+                if let Some(frame) = &before.frame
                     && let [Some(old_entry), Some(new_entry)] = &entered[..]
-                    && let Some(writes) = match vlk_ir::ir::memory::frame_offset(addr, bases) {
+                    && let Some(writes) = match vlk_ir::ir::memory::frame_offset(addr, &frame.bases)
+                    {
                         Some(start) => Some(Writes::Frame(start, start + i64::from(*width))),
-                        None => {
-                            vlk_ir::ir::memory::outside_frame(addr, bases).then(|| Writes::Keeps {
-                                sp: (*sp, pointer_bits),
-                                stack: (old_entry.clone(), new_entry.clone()),
-                                origin: [Some(0); 2],
-                                kept: Kept::Below,
-                            })
-                        }
+                        None => frame.outside(addr).then(|| Writes::Keeps {
+                            sp: (*sp, pointer_bits),
+                            stack: (old_entry.clone(), new_entry.clone()),
+                            origin: [Some(0); 2],
+                            kept: Kept::Below,
+                        }),
                     }
                 {
                     before.layers.borrow_mut().push(Layer {
@@ -1238,8 +1237,8 @@ pub(super) fn left_on_entry(blocks: &[vlk_ir::ir::Block]) -> Vec<BTreeSet<u16>> 
 }
 
 /// How far past where the stack pointer was on entry a side places the stack pointer less
-/// `offset`, where the side follows its frame bases.
+/// `offset`, where the side follows its frame addresses.
 fn stack_origin(side: &Side, sp: u16, offset: i64) -> Option<i64> {
-    let bases = side.frame.as_ref()?;
-    Some(bases.get(&sp)? - offset)
+    let frame = side.frame.as_ref()?;
+    Some(frame.bases.get(&sp)? - offset)
 }

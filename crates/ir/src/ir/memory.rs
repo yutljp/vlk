@@ -311,6 +311,126 @@ pub fn statement_frame_bases(blocks: &[Block], sp: u16) -> Option<Vec<Vec<FrameB
     Some(statements)
 }
 
+/// What the registers and memory hold of the function's frame at a point of a
+/// function that may hand frame addresses out. The frame bases hold their
+/// distances on every run whatever the function does with them; other
+/// registers hold a frame address only where an assignment computes one or the
+/// frame escaped before a call or a machine instruction wrote them, and memory
+/// holds one only once the frame escaped. The frame escapes where a frame
+/// address is stored, passed to a callee, or handed to a machine instruction.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FrameAddresses {
+    pub bases: FrameBases,
+    /// Registers other than the bases that may hold a frame address.
+    pub others: BTreeSet<u16>,
+    /// Whether memory and callees may hold a frame address.
+    pub escaped: bool,
+}
+
+impl FrameAddresses {
+    /// Whether `value` is no frame address: it computes with no register that may
+    /// hold one, and with no load once the frame escaped.
+    #[must_use]
+    pub fn outside(&self, value: &Expr) -> bool {
+        match value {
+            Expr::Reg { index, .. } => {
+                !self.bases.contains_key(index) && !self.others.contains(index)
+            }
+            Expr::Load { .. } => !self.escaped,
+            _ => super::visit::children(value)
+                .into_iter()
+                .all(|child| self.outside(child)),
+        }
+    }
+
+    /// Sets `dest`'s place after `dest = value`.
+    pub fn assign(&mut self, dest: super::RegRef, value: &Expr) {
+        let outside = self.outside(value);
+        assign_frame_base(&mut self.bases, dest, value);
+        if self.bases.contains_key(&dest.index) || outside {
+            self.others.remove(&dest.index);
+        } else {
+            self.others.insert(dest.index);
+        }
+    }
+
+    /// Applies `stmt`; none when it moves the stack pointer other than by a
+    /// constant or is not modeled.
+    pub fn step(&mut self, stmt: &Stmt, sp: u16) -> Option<()> {
+        match stmt {
+            Stmt::Unsupported { .. } => return None,
+            Stmt::Assign { dest, value, .. } => self.assign(*dest, value),
+            Stmt::Store { value, .. } => self.escaped |= !self.outside(value),
+            Stmt::Call { .. } | Stmt::Machine { .. } => {
+                // A callee reads the registers its convention or declaration names
+                // besides the arguments, and may be handed an object by address.
+                let mut implicit = stmt.unnamed_call_reads();
+                implicit.extend(stmt.declared_call_reads());
+                implicit.extend(
+                    stmt.preserved_output_sources()
+                        .into_iter()
+                        .map(|(_, register)| register),
+                );
+                self.escaped |= stmt.has_deferred_call_memory()
+                    || !stmt
+                        .operands()
+                        .into_iter()
+                        .all(|operand| self.outside(operand))
+                    || implicit.into_iter().any(|register| {
+                        self.bases.contains_key(&register) || self.others.contains(&register)
+                    });
+                super::visit::for_each_write(stmt, |register| {
+                    self.bases.remove(&register);
+                    if self.escaped {
+                        self.others.insert(register);
+                    } else {
+                        self.others.remove(&register);
+                    }
+                });
+            }
+            _ => {}
+        }
+        self.bases.contains_key(&sp).then_some(())
+    }
+
+    /// The state where ways in bringing `self` and `other` meet: a register they leave
+    /// holding different frame addresses, or a frame address on one only, is no base.
+    fn join(&self, other: &Self) -> Self {
+        let mut joined = Self {
+            bases: FrameBases::new(),
+            others: self.others.union(&other.others).copied().collect(),
+            escaped: self.escaped || other.escaped,
+        };
+        for (register, at) in self.bases.iter().chain(&other.bases) {
+            if self.bases.get(register) == other.bases.get(register) {
+                joined.bases.insert(*register, *at);
+            } else {
+                joined.others.insert(*register);
+            }
+        }
+        joined
+    }
+}
+
+/// What the registers and memory hold of the frame on entry to each block, when
+/// [`FrameAddresses::step`] follows every statement and every block is reached
+/// along the edges from the entry with the stack pointer at one place. Nothing
+/// outside the function holds a frame address on entry.
+pub fn frame_addresses(blocks: &[Block], sp: u16) -> Option<Vec<FrameAddresses>> {
+    let start = FrameAddresses {
+        bases: FrameBases::from([(sp, 0)]),
+        others: BTreeSet::new(),
+        escaped: false,
+    };
+    let entries = follow(
+        blocks,
+        start,
+        |state, _, stmt| state.step(stmt, sp),
+        |known, other| (known.bases.get(&sp) == other.bases.get(&sp)).then(|| known.join(other)),
+    )?;
+    entries.into_iter().collect()
+}
+
 /// Adds the frame bytes each load in `expr` reads: how far past the stack
 /// pointer's entry value they start, and how many.
 pub fn frame_loads(expr: &Expr, bases: &FrameBases, loads: &mut Vec<(i64, u8)>) {

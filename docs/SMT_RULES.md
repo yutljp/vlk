@@ -327,25 +327,28 @@ The whole-function check assumes the following:
   different distances, when the function unwinds, or when it has 32-bit addresses and moves the
   stack pointer.
 - The stack pointer, and a register the function sets to a frame base plus or minus a constant,
-  are the frame bases. When the function uses a frame address only as the base of a load or store
-  address plus a constant, or to set a whole register so, hands none to a callee, has no
-  unsupported statement, moves its stack pointer only by adding constants, reaches every block
-  with the stack pointer at one distance from its entry value, and reads no register that the ways
-  into a block leave holding different frame addresses, or a frame address on some ways only,
-  before writing it, only an address computed from a frame base reaches the frame: no other
-  register and no memory comes to hold a frame address that is used, and nothing outside the
-  function holds one on entry. A store through an address that computes with no frame base but to
-  load then writes no byte below the entry stack pointer that a load from a frame base plus a
-  constant reads, and a store at a frame base plus a constant wholly below the entry stack pointer
-  writes no byte that a load through such an address reads; the rewritten side's store writes the
-  same bytes where it writes at the same address. A frame base holds a known distance from the
-  entry stack pointer on every run, so a load from a frame base plus a constant reads each byte
-  from the memory before every store, call, atomic and barrier that cannot write it, by these
-  rules or because a store through a frame base writes at other distances, and the solver need not
-  find the load's address among those of the stores. The concrete runs that rule out invariant
-  candidates start the stack pointer at a full-width value, apart from the small values they may
-  give other registers and memory, so that no run starts with a frame address outside the frame
-  bases.
+  are the frame bases. Where the function has no unsupported statement, moves its stack pointer
+  only by adding constants, and reaches every block with the stack pointer at one distance from
+  its entry value, a frame base holds a known distance from the entry stack pointer on every run,
+  whatever else the function does with frame addresses. Nothing outside the function holds a frame
+  address on entry. The frame escapes where the function stores a frame address, passes one to a
+  callee as an argument or in a register the callee reads, hands one to a machine instruction, or
+  makes a call that passes memory by its declaration. Memory comes to hold a frame address only
+  once the frame escaped, and a register other than a frame base only where an assignment computes
+  one from a register that may hold one, where the ways into a block leave it holding different
+  frame addresses or one on some ways only, or where a call or a machine instruction writes it
+  once the frame escaped. A value that computes with no register that may hold a frame address,
+  and with no load once the frame escaped, is then no frame address: a store through it writes no
+  byte below the entry stack pointer that a load from a frame base plus a constant reads, and a
+  store at a frame base plus a constant wholly below the entry stack pointer writes no byte that a
+  load through it reads; the rewritten side's store writes the same bytes where it writes at the
+  same address. So a load from a frame base plus a constant reads each byte from the memory
+  before every store, call, atomic and barrier that cannot write it, by these rules or because a
+  store through a frame base writes at other distances, and the solver need not find the load's
+  address among those of the stores. A callee of a function whose frame escapes may write any
+  memory. The concrete runs that rule out invariant candidates start the stack pointer at a
+  full-width value, apart from the small values they may give other registers and memory, so that
+  no run starts with a frame address outside the frame bases.
 - For a pass that replaces loads of constant addresses by what they read, memory holds the bytes
   of the binary's constant data those loads read, on entry and after every call, and a store leaves
   them as they are, so a load of a constant address among them reads them. Constant data is the

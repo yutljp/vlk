@@ -386,8 +386,8 @@ fn record(
                     })
                     .unwrap_or_default()
             });
-            let frame_bases =
-                [&before, &ir.blocks].map(|blocks| vlk_ir::ir::memory::frame_bases(blocks, sp));
+            let frame_addresses =
+                [&before, &ir.blocks].map(|blocks| vlk_ir::ir::memory::frame_addresses(blocks, sp));
             let scratch_reads =
                 vlk_analysis::ssa::split::scratch_call_reads(&vlk_ir::ir::FunctionIr {
                     blocks: before.clone(),
@@ -404,7 +404,7 @@ fn record(
                 big_endian: ir.big_endian,
                 stack_entries: (sp, stack_entries),
                 private_frame,
-                frame_bases,
+                frame_addresses,
                 frames,
                 convention: ir.convention,
                 entry_alignment: ir
@@ -1425,7 +1425,7 @@ mod tests {
                 big_endian,
                 stack_entries: Default::default(),
                 private_frame: None,
-                frame_bases: Default::default(),
+                frame_addresses: Default::default(),
                 frames: None,
                 convention: vlk_types::types::Convention::SysV,
                 entry_alignment: None,

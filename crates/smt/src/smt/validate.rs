@@ -334,7 +334,8 @@ fn record(
         {
             let tag = state.tag.clone();
             let sp = vlk_arch::arch::stack_pointer(ir.isa);
-            let private_frame = product::private_frame(&before, sp);
+            let private_frame =
+                (!vlk_analysis::passes::memory::frame_addresses_escape(&before, sp)).then_some(sp);
             let exclusive = before.iter().flat_map(|block| &block.stmts).any(|stmt| {
                 matches!(
                     stmt,
@@ -791,28 +792,6 @@ impl Script {
         text
     }
 
-    /// `term` as a base term plus a constant, through the definitions: two terms with
-    /// one base are equal exactly when their constants are, modulo 2^64.
-    fn offset<'a>(&'a self, mut term: &'a str) -> (&'a str, u64) {
-        let mut offset = 0u64;
-        loop {
-            if let Some(&index) = self.named.get(term)
-                && self.definitions[index].1 == BITS
-            {
-                term = &self.definitions[index].2;
-                continue;
-            }
-            let Some((op, base, constant)) = constant_operand(term) else {
-                return (term, offset);
-            };
-            offset = match op {
-                "bvadd" => offset.wrapping_add(constant),
-                _ => offset.wrapping_sub(constant),
-            };
-            term = base;
-        }
-    }
-
     fn query(&self, assertion: &str) -> (String, Vec<String>) {
         let (needed, free) = self.needed(&[assertion]);
         let mut script = String::from(PREAMBLE);
@@ -1190,30 +1169,6 @@ impl Block {
     fn query(&self, mismatch: &str) -> (String, Vec<String>) {
         self.script.query(mismatch)
     }
-}
-
-/// The operation, the other operand and the constant of `(bvadd t c)` or `(bvsub t c)`,
-/// `c` a 64-bit constant and `t` one term.
-fn constant_operand(term: &str) -> Option<(&str, &str, u64)> {
-    let (op, rest) = term
-        .strip_prefix("(bvadd ")
-        .map(|rest| ("bvadd", rest))
-        .or_else(|| term.strip_prefix("(bvsub ").map(|rest| ("bvsub", rest)))?;
-    let (base, constant) = rest.strip_suffix(" 64))")?.rsplit_once(" (_ bv")?;
-    let constant = constant.parse().ok()?;
-    let mut depth = 0i32;
-    for (at, c) in base.char_indices() {
-        match c {
-            '(' => depth += 1,
-            ')' => depth -= 1,
-            ' ' if depth == 0 => return None,
-            _ => {}
-        }
-        if depth == 0 && at + 1 < base.len() && c == ')' {
-            return None;
-        }
-    }
-    (depth == 0).then_some((op, base, constant))
 }
 
 fn tokens(text: &str) -> impl Iterator<Item = &str> {

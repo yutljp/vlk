@@ -218,15 +218,6 @@ a time, the application is checked as a whole:
   before it on its path, and the inferred invariants given those of the edge's block, so a check
   proves an application only when every obligation holds and a store that differs fails at its own
   obligation.
-- A load reads each byte through the stores before it in the block, not from an array the
-  solver searches: the byte a store wrote where the store's address is the load's, and
-  otherwise what memory held before that store. Where both addresses are one term plus
-  constants, which of the two holds is decided as the query is built, since such addresses are
-  equal exactly when their constants are, modulo 2^64; otherwise the query compares them. A
-  load compares its address with those of at most 64 stores and reads the array the stores
-  before them leave, so that a long block of stores does not make a query of tens of
-  megabytes. On one query of the Rust fixtures this took the work Z3 counted from 56 million
-  units to one million.
 - Each block is checked from entry states related by inferred invariants: equations between the
   two sides that every edge preserves. Candidates come from where paired statements differ, from
   registers joined by copies, masks or renaming, from values kept within a mask, and from bounds
@@ -316,8 +307,8 @@ The whole-function check assumes the following:
   stack pointer starts more than any frame away from address zero and from the top of the address
   space. A parameter passed in two registers is one variable holding both, the high register's
   value above the low one's.
-- When the function before the pass hands out no address in its frame, a callee writes nothing
-  of the caller's frame at or above the end of its stack arguments: eight bytes for each
+- When the function before the pass never uses an address in its frame as a value, a callee writes
+  nothing of the caller's frame at or above the end of its stack arguments: eight bytes for each
   argument past those the convention passes in registers, counted from where the convention
   places stack arguments, which covers the home slots Windows x64 and MIPS O32 reserve for
   register arguments and the word PowerPC keeps for the return address. Register arguments have
@@ -328,10 +319,7 @@ The whole-function check assumes the following:
   bound from one definition, [`call_reach`](../crates/ir/src/ir/memory.rs). This applies only to
   loads from the stack pointer, read at the width of an address or wider, plus a constant, and
   only where the stack pointers of both sides place the byte past the arguments. A call with
-  unknown arguments, or one using Go's stack convention, may write any memory. The function hands
-  out no frame address when it never uses one as a value, or when, by the frame bases below, its
-  frame escapes nowhere: a callee then holds no address in the caller's frame besides its own
-  stack pointer, and reaches only what the convention places past it.
+  unknown arguments, or one using Go's stack convention, may write any memory.
 - A callee of Go's register convention spills its register arguments to the caller's frame, so
   for a caller of another convention all its arguments count; between two functions of Go's
   register convention the spill area lies at the bottom of the caller's frame, where the caller

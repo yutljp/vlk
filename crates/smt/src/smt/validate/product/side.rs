@@ -7,12 +7,6 @@ use crate::smt::{Value, constant, low, memory_value_read};
 use vlk_ir::ir::memory::FrameAddresses;
 use vlk_ir::ir::{Expr, RegRef, Stmt};
 
-/// The most stores at addresses not one term plus constants with its own that a load
-/// compares its address with; past them it reads the memory they leave, which the solver
-/// reads through. Each comparison is a term of every byte the load reads, and a long block
-/// of stores would otherwise make queries of tens of megabytes.
-const COMPARED: usize = 64;
-
 #[derive(Clone)]
 pub(super) struct Side {
     /// The prefix of the symbols for the registers' values on entry.
@@ -35,10 +29,7 @@ pub(super) struct Side {
 pub(super) struct Layer {
     pub(super) memory: String,
     pub(super) inner: String,
-    pub(super) writes: Option<Writes>,
-    /// For a store, each byte's address, the byte, and when the binary has constant data,
-    /// whether the address lies in it, where the store leaves memory as it was.
-    pub(super) stored: Vec<(String, String, Option<String>)>,
+    pub(super) writes: Writes,
 }
 
 /// What a change of memory may write, the offsets from where both sides' stack pointers
@@ -110,100 +101,25 @@ impl Side {
 
     /// The value of `expr`, a load reading each byte from the memory before every change
     /// that keeps it.
-    pub(super) fn value(&self, script: &Script, expr: &Expr, resolved: &[(&Expr, &str)]) -> Value {
+    pub(super) fn value(&self, expr: &Expr, resolved: &[(&Expr, &str)]) -> Value {
         let layers = self.layers.borrow();
-        let read = |addr: &Expr, byte: u8, at: &str| {
-            self.held(script, &layers, &self.memory, addr, byte, at)
-        };
+        let read =
+            |addr: &Expr, byte: u8, at: &str| self.held(&layers, &self.memory, addr, byte, at);
         memory_value_read(expr, &self.registers, &read, self.big_endian, resolved)
     }
 
-    /// The byte at `at`, `byte` past `addr`, in `memory`: past each store, the byte it wrote
-    /// where it wrote at `at` and what memory held before it elsewhere, rather than an array
-    /// the solver reads through. A store at the same term plus another constant is passed by,
-    /// and one at the same term plus the same constant gives its byte.
-    fn held(
-        &self,
-        script: &Script,
-        layers: &[Layer],
-        memory: &str,
-        addr: &Expr,
-        byte: u8,
-        at: &str,
-    ) -> String {
-        let place = script.offset(at);
-        let mut memory = memory;
-        let mut end = layers.len();
-        // The layers read past, outermost first, each the text before and after the byte
-        // read below it.
-        let mut around: Vec<(String, String)> = Vec::new();
-        let mut compared = 0;
-        let held = loop {
-            let Some(position) = layers[..end]
-                .iter()
-                .rposition(|layer| layer.memory == memory)
-            else {
-                break format!("(select {memory} {at})");
-            };
-            let layer = &layers[position];
-            let kept = match &layer.writes {
-                Some(writes) => self.keeps(writes, addr, byte, at),
-                None => "false".to_owned(),
-            };
-            (memory, end) = (&layer.inner, position);
-            if kept == "true" {
-                continue;
-            }
-            if layer.stored.is_empty() {
-                let select = format!("(select {} {at})", layer.memory);
-                if kept == "false" {
-                    break select;
-                }
-                around.push((format!("(ite {kept} "), format!(" {select})")));
-                continue;
-            }
-            if script.offset(&layer.stored[0].0).0 != place.0 {
-                if compared == COMPARED {
-                    break format!("(select {} {at})", layer.memory);
-                }
-                compared += 1;
-            }
-            let mut found = None;
-            for (written, value, constant) in &layer.stored {
-                let unwritten = match (kept.as_str(), constant) {
-                    ("false", None) => None,
-                    ("false", Some(within)) => Some(within.clone()),
-                    (kept, None) => Some(kept.to_owned()),
-                    (kept, Some(within)) => Some(format!("(or {kept} {within})")),
-                };
-                let (base, offset) = script.offset(written);
-                if base != place.0 {
-                    let written = match &unwritten {
-                        None => format!("(= {at} {written})"),
-                        Some(unwritten) => format!("(and (= {at} {written}) (not {unwritten}))"),
-                    };
-                    around.push((format!("(ite {written} {value} "), ")".to_owned()));
-                } else if offset == place.1 {
-                    found = Some((value, unwritten));
-                }
-            }
-            match found {
-                Some((value, None)) => break value.clone(),
-                Some((value, Some(unwritten))) => {
-                    around.push((format!("(ite {unwritten} "), format!(" {value})")));
-                }
-                None => {}
-            }
+    fn held(&self, layers: &[Layer], memory: &str, addr: &Expr, byte: u8, at: &str) -> String {
+        let select = format!("(select {memory} {at})");
+        let Some(position) = layers.iter().rposition(|layer| layer.memory == memory) else {
+            return select;
         };
-        let mut text = String::new();
-        for (before, _) in &around {
-            text.push_str(before);
+        let layer = &layers[position];
+        let inner = || self.held(&layers[..position], &layer.inner, addr, byte, at);
+        match self.keeps(&layer.writes, addr, byte, at).as_str() {
+            "true" => inner(),
+            "false" => select,
+            kept => format!("(ite {kept} {} {select})", inner()),
         }
-        text.push_str(&held);
-        for (_, after) in around.iter().rev() {
-            text.push_str(after);
-        }
-        text
     }
 
     /// Whether a change of memory that `writes` keeps the byte `byte` past `addr`, at `at`.
@@ -276,7 +192,7 @@ impl Side {
         for index in read {
             self.term(script, index);
         }
-        self.value(script, expr, &[])
+        self.value(expr, &[])
     }
 
     pub(super) fn assume(&mut self, script: &mut Script, defined: &str) {
@@ -353,7 +269,7 @@ impl Side {
                             .iter()
                             .map(|(node, term)| (*node, term.as_str()))
                             .collect();
-                        let arg = self.value(script, arg, &resolved);
+                        let arg = self.value(arg, &resolved);
                         defined.push(arg.defined);
                         arg.term
                     })
@@ -366,7 +282,7 @@ impl Side {
             .iter()
             .map(|(node, term)| (*node, term.as_str()))
             .collect();
-        let value = self.value(script, expr, &resolved);
+        let value = self.value(expr, &resolved);
         defined.push(value.defined);
         Value {
             term: value.term,
@@ -374,13 +290,10 @@ impl Side {
         }
     }
 
-    /// Stores `value` at `addr` and adds the store to the layers.
     pub(super) fn store(&mut self, script: &mut Script, addr: &str, value: &str, width: u8) {
         let address = script.define(BITS, addr.to_owned());
         let stored = script.define(BITS, value.to_owned());
-        let inner = self.memory.clone();
         let mut memory = self.memory.clone();
-        let mut bytes = Vec::new();
         for byte in 0..width {
             let first = u32::from(byte) * 8;
             let place = if self.big_endian {
@@ -390,24 +303,15 @@ impl Side {
             };
             let at = format!("(bvadd {address} {})", constant(u64::from(place)));
             let value = format!("((_ extract {} {first}) {stored})", first + 7);
-            let within =
-                crate::smt::within_constant_data(&at).map(|within| script.define("Bool", within));
-            memory = match &within {
+            memory = match crate::smt::within_constant_data("at") {
                 Some(within) => {
                     let before = script.define(MEMORY, memory);
-                    format!("(ite {within} {before} (store {before} {at} {value}))")
+                    format!("(let ((at {at})) (ite {within} {before} (store {before} at {value})))")
                 }
                 None => format!("(store {memory} {at} {value})"),
             };
-            bytes.push((at, value, within));
         }
         self.memory = script.define(MEMORY, memory);
-        self.layers.borrow_mut().push(Layer {
-            memory: self.memory.clone(),
-            inner,
-            writes: None,
-            stored: bytes,
-        });
     }
 }
 

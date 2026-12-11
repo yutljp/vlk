@@ -429,21 +429,6 @@ pub fn frame_addresses(blocks: &[Block], sp: u16) -> Option<Vec<FrameAddresses>>
     entries.into_iter().collect()
 }
 
-/// Whether no statement lets a frame address escape, where [`frame_addresses`] follows
-/// the function: the frame bases are its only frame addresses, and no callee is handed one.
-pub fn frame_kept(blocks: &[Block], sp: u16) -> bool {
-    let Some(entries) = frame_addresses(blocks, sp) else {
-        return false;
-    };
-    blocks.iter().zip(entries).all(|(block, mut state)| {
-        !state.escaped
-            && block
-                .stmts
-                .iter()
-                .all(|stmt| state.step(stmt, sp).is_some() && !state.escaped)
-    })
-}
-
 /// Adds the frame bytes each load in `expr` reads: how far past the stack
 /// pointer's entry value they start, and how many.
 pub fn frame_loads(expr: &Expr, bases: &FrameBases, loads: &mut Vec<(i64, u8)>) {

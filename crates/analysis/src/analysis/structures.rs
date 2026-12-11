@@ -48,11 +48,12 @@ fn parameter_structures(ir: &mut FunctionIr, function: &str) -> Vec<Structure> {
         let direct = !assigned.contains(&index);
         let name = format!("{function}_{}", param.name);
         let touches = memory_accesses(ir);
-        let mut found = array(ir, index, direct, &touches, 2);
+        let sources = holders(ir, index, direct);
+        let mut found = array_from(&sources, index, direct, &touches, 2);
         // An index the code scaled into a register of its own is put back
         // into the addresses, where it shows the size.
         if found.is_none()
-            && let Some(blocks) = inline_indexes(ir, index, direct)
+            && let Some(blocks) = inline_indexes(ir, &sources)
         {
             let original = std::mem::replace(&mut ir.blocks, blocks);
             found = array(ir, index, direct, &memory_accesses(ir), 2);
@@ -167,9 +168,10 @@ fn variable_structures(ir: &mut FunctionIr, function: &str, structures: &mut Vec
         {
             continue;
         }
-        let mut found = array(ir, variable, true, &touches, 2);
+        let sources = holders(ir, variable, true);
+        let mut found = array_from(&sources, variable, true, &touches, 2);
         if found.is_none()
-            && let Some(blocks) = inline_indexes(ir, variable, true)
+            && let Some(blocks) = inline_indexes(ir, &sources)
         {
             let original = std::mem::replace(&mut ir.blocks, blocks);
             let inlined = memory_accesses(ir);
@@ -624,8 +626,17 @@ fn array(
     touches: &[MemoryAccess],
     minimum: usize,
 ) -> Option<Array> {
-    let holders = holders(ir, param, direct);
-    let Some(touched) = split_touches(&holders, touches) else {
+    array_from(&holders(ir, param, direct), param, direct, touches, minimum)
+}
+
+fn array_from(
+    holders: &PointerSources<'_>,
+    param: u16,
+    direct: bool,
+    touches: &[MemoryAccess],
+    minimum: usize,
+) -> Option<Array> {
+    let Some(touched) = split_touches(holders, touches) else {
         return None;
     };
     let splits = || {
@@ -641,7 +652,7 @@ fn array(
     if scale != 0 {
         return sizes
             .contains(&scale)
-            .then(|| arrange(scale, param, direct, &holders, &touched, minimum))
+            .then(|| arrange(scale, param, direct, holders, &touched, minimum))
             .flatten();
     }
     // Without an index, the steps of a loop's pointer give the size, or a
@@ -660,7 +671,7 @@ fn array(
     if !sizes.contains(&step) {
         return None;
     }
-    let Some(whole) = arrange(step, param, direct, &holders, &touched, minimum) else {
+    let Some(whole) = arrange(step, param, direct, holders, &touched, minimum) else {
         return None;
     };
     let fields: FxHashMap<u64, &CType> = whole
@@ -675,7 +686,7 @@ fn array(
             .all(|(offset, ty)| fields.get(&((offset + size) % step)) == Some(&ty))
     });
     match period {
-        Some(size) => arrange(size, param, direct, &holders, &touched, minimum),
+        Some(size) => arrange(size, param, direct, holders, &touched, minimum),
         None => Some(whole),
     }
 }
@@ -1003,8 +1014,7 @@ impl PointerSources<'_> {
 
 /// Puts a register holding a scaled index (`i << n`, `i * k`, `i + i * k`) back into
 /// the addresses computed from `param` where `i` reads the same there.
-fn inline_indexes(ir: &FunctionIr, param: u16, direct: bool) -> Option<Vec<vlk_ir::ir::Block>> {
-    let holders = holders(ir, param, direct);
+fn inline_indexes(ir: &FunctionIr, holders: &PointerSources<'_>) -> Option<Vec<vlk_ir::ir::Block>> {
     let mut writes: FxHashMap<u16, usize> = FxHashMap::default();
     let mut assigns: FxHashMap<u16, usize> = FxHashMap::default();
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
@@ -1071,7 +1081,7 @@ fn inline_indexes(ir: &FunctionIr, param: u16, direct: bool) -> Option<Vec<vlk_i
                 same(index, *set, (at, position)).then(|| (index.clone(), *scale))
             };
             for operand in stmt.operands_mut() {
-                any |= rewrite(operand, &holders, &mut lookup);
+                any |= rewrite(operand, holders, &mut lookup);
             }
         }
     }

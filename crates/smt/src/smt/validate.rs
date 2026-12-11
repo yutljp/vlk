@@ -334,8 +334,7 @@ fn record(
         {
             let tag = state.tag.clone();
             let sp = vlk_arch::arch::stack_pointer(ir.isa);
-            let private_frame =
-                (!vlk_analysis::passes::memory::frame_addresses_escape(&before, sp)).then_some(sp);
+            let private_frame = product::private_frame(&before, sp);
             let exclusive = before.iter().flat_map(|block| &block.stmts).any(|stmt| {
                 matches!(
                     stmt,

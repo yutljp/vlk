@@ -316,8 +316,8 @@ The whole-function check assumes the following:
   stack pointer starts more than any frame away from address zero and from the top of the address
   space. A parameter passed in two registers is one variable holding both, the high register's
   value above the low one's.
-- When the function before the pass never uses an address in its frame as a value, a callee writes
-  nothing of the caller's frame at or above the end of its stack arguments: eight bytes for each
+- When the function before the pass hands out no address in its frame, a callee writes nothing
+  of the caller's frame at or above the end of its stack arguments: eight bytes for each
   argument past those the convention passes in registers, counted from where the convention
   places stack arguments, which covers the home slots Windows x64 and MIPS O32 reserve for
   register arguments and the word PowerPC keeps for the return address. Register arguments have
@@ -328,7 +328,10 @@ The whole-function check assumes the following:
   bound from one definition, [`call_reach`](../crates/ir/src/ir/memory.rs). This applies only to
   loads from the stack pointer, read at the width of an address or wider, plus a constant, and
   only where the stack pointers of both sides place the byte past the arguments. A call with
-  unknown arguments, or one using Go's stack convention, may write any memory.
+  unknown arguments, or one using Go's stack convention, may write any memory. The function hands
+  out no frame address when it never uses one as a value, or when, by the frame bases below, its
+  frame escapes nowhere: a callee then holds no address in the caller's frame besides its own
+  stack pointer, and reaches only what the convention places past it.
 - A callee of Go's register convention spills its register arguments to the caller's frame, so
   for a caller of another convention all its arguments count; between two functions of Go's
   register convention the spill area lies at the bottom of the caller's frame, where the caller

@@ -3966,3 +3966,52 @@ fn a_load_takes_each_byte_from_the_last_store_that_may_write_it() {
         Verdict::Proved
     );
 }
+
+#[test]
+fn a_frame_reached_only_through_its_bases_stays_apart_from_callees() {
+    // A frame pointer copied from the stack pointer, a slot written, a call, and the slot
+    // read back through the frame pointer.
+    let checked = |argument: Option<Expr>, leaked: bool| {
+        let function = |returned: Expr| {
+            let mut stmts = vec![
+                assign(4, plus(4, -32)),
+                assign(5, r(4)),
+                store(plus(4, 8), r(3)),
+            ];
+            if leaked {
+                stmts.push(store(r(2), r(5)));
+            }
+            stmts.push(call_of(
+                Convention::SysV,
+                Some(argument.clone().into_iter().collect()),
+                None,
+            ));
+            stmts.push(ret(returned));
+            vec![block(0x1000, stmts)]
+        };
+        let reloaded = Expr::Load {
+            addr: Box::new(plus(5, 8)),
+            width: 8,
+            signed: false,
+        };
+        let (before, after) = (function(reloaded), function(r(3)));
+        let frames = Frames {
+            before: stack_offsets(&before, 4).expect("the original's stack pointer"),
+            after: stack_offsets(&after, 4).expect("the rewritten stack pointer"),
+        };
+        check(
+            &Application {
+                private_frame: private_frame(&before, 4),
+                frames: Some(frames),
+                ..followed(before, after)
+            },
+            50_000_000,
+            1_000_000_000,
+        )
+    };
+    assert_eq!(checked(None, false), Verdict::Proved);
+    assert_eq!(checked(Some(r(2)), false), Verdict::Proved);
+    // The frame handed to the callee, directly or through memory.
+    assert!(not_proved(&checked(Some(plus(5, 8)), false)));
+    assert!(not_proved(&checked(None, true)));
+}

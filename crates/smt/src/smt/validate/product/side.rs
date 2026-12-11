@@ -7,6 +7,12 @@ use crate::smt::{Value, constant, low, memory_value_read};
 use vlk_ir::ir::memory::FrameAddresses;
 use vlk_ir::ir::{Expr, RegRef, Stmt};
 
+/// The most stores a load compares its address with, and changes of memory it tests for
+/// keeping its bytes, while the query is built. Each is at most a term for each pair of a
+/// byte read and a byte written, and past them the load reads the memory there, so a load is
+/// a bounded number of terms however many changes of memory its block makes.
+pub(super) const COMPARED: usize = 16;
+
 #[derive(Clone)]
 pub(super) struct Side {
     /// The prefix of the symbols for the registers' values on entry.
@@ -29,7 +35,33 @@ pub(super) struct Side {
 pub(super) struct Layer {
     pub(super) memory: String,
     pub(super) inner: String,
-    pub(super) writes: Writes,
+    pub(super) writes: Option<Writes>,
+    pub(super) stored: Option<Stored>,
+}
+
+/// A store of the `width` low bytes of `value` at `address`, which is `base` plus `offset`.
+pub(super) struct Stored {
+    address: String,
+    base: String,
+    offset: u64,
+    value: String,
+    width: u8,
+    /// For each byte it writes, whether its address lies in constant data, which the store
+    /// leaves as it was, when the binary has constant data.
+    within: Vec<Option<String>>,
+}
+
+impl Stored {
+    /// The byte the store wrote `past` bytes from its address.
+    fn byte(&self, past: u8, big_endian: bool) -> String {
+        let byte = if big_endian {
+            self.width - 1 - past
+        } else {
+            past
+        };
+        let first = u32::from(byte) * 8;
+        format!("((_ extract {} {first}) {})", first + 7, self.value)
+    }
 }
 
 /// What a change of memory may write, the offsets from where both sides' stack pointers
@@ -99,27 +131,278 @@ impl Side {
         }
     }
 
-    /// The value of `expr`, a load reading each byte from the memory before every change
-    /// that keeps it.
-    pub(super) fn value(&self, expr: &Expr, resolved: &[(&Expr, &str)]) -> Value {
+    /// The value of `expr`, each load read through the changes of memory before it.
+    pub(super) fn value(
+        &self,
+        script: &mut Script,
+        expr: &Expr,
+        resolved: &[(&Expr, &str)],
+    ) -> Value {
         let layers = self.layers.borrow();
-        let read =
-            |addr: &Expr, byte: u8, at: &str| self.held(&layers, &self.memory, addr, byte, at);
-        memory_value_read(expr, &self.registers, &read, self.big_endian, resolved)
+        let mut read = |addr: &Expr, address: &str, width: u8| {
+            let address = script.define(BITS, address.to_owned());
+            let (base, offset) = script.offset(&address);
+            let load = Load {
+                addr,
+                base: base.to_owned(),
+                offset,
+                frame: self
+                    .frame
+                    .as_ref()
+                    .and_then(|frame| vlk_ir::ir::memory::frame_offset(addr, &frame.bases)),
+                address,
+                width,
+            };
+            let mut found = Vec::new();
+            let mut pending = Vec::new();
+            for byte in 0..width {
+                let held = match addr {
+                    Expr::Const(at) => crate::smt::constant_byte(at.wrapping_add(u64::from(byte))),
+                    _ => None,
+                };
+                match held {
+                    Some(value) => found.push((byte, format!("#x{value:02x}"))),
+                    None => pending.push(byte),
+                }
+            }
+            let mut compared = 0;
+            let held = (!pending.is_empty()).then(|| {
+                self.held(
+                    script,
+                    &layers,
+                    &load,
+                    (&self.memory, layers.len()),
+                    pending.clone(),
+                    &mut compared,
+                )
+            });
+            let value = self.assemble(script, &load, &found, held);
+            let name = script.define(BITS, value);
+            if compared > 0 {
+                let read = self.selected(script, &load, &self.memory, &pending);
+                let read = self.assemble(script, &load, &found, Some(read));
+                script.horn_body(&name, read);
+            }
+            name
+        };
+        memory_value_read(expr, &self.registers, &mut read, resolved)
     }
 
-    fn held(&self, layers: &[Layer], memory: &str, addr: &Expr, byte: u8, at: &str) -> String {
-        let select = format!("(select {memory} {at})");
-        let Some(position) = layers.iter().rposition(|layer| layer.memory == memory) else {
-            return select;
+    /// The bytes `pending` of `load` as memory holds them at the load, the others zero, read
+    /// through the changes from `memory`, the result of those before `end`, down to the last
+    /// that keeps them. A store whose address is one term plus a constant with the load's, or
+    /// whose frame bytes are known as the load's are, gives the bytes it wrote and is passed
+    /// by for the others while the query is built. Past any other store the query compares
+    /// the distance between the two addresses with the offsets where the bytes would meet,
+    /// and past a change that may write the bytes it tests whether they are kept; at most
+    /// [`COMPARED`] such stores and changes, past which it reads the memory there.
+    fn held(
+        &self,
+        script: &mut Script,
+        layers: &[Layer],
+        load: &Load,
+        (mut memory, mut end): (&str, usize),
+        mut pending: Vec<u8>,
+        compared: &mut usize,
+    ) -> String {
+        let mut found: Vec<(u8, String)> = Vec::new();
+        let rest = loop {
+            let Some(position) = layers[..end]
+                .iter()
+                .rposition(|layer| layer.memory == memory)
+            else {
+                break Some(self.selected(script, load, memory, &pending));
+            };
+            let layer = &layers[position];
+            let below = (layer.inner.as_str(), position);
+            if let Some(stored) = &layer.stored {
+                let mut undecided = false;
+                let mut left = Vec::new();
+                for &byte in &pending {
+                    match self.placed(load, stored, layer.writes.as_ref(), byte) {
+                        Some(Some(written)) => {
+                            let value = stored.byte(written, self.big_endian);
+                            let value = match &stored.within[usize::from(written)] {
+                                Some(within) => format!(
+                                    "(ite {within} {} {value})",
+                                    select(&layer.memory, &load.address, byte)
+                                ),
+                                None => value,
+                            };
+                            found.push((byte, value));
+                        }
+                        Some(None) => left.push(byte),
+                        None => {
+                            undecided = true;
+                            left.push(byte);
+                        }
+                    }
+                }
+                pending = left;
+                if pending.is_empty() {
+                    break None;
+                }
+                if undecided {
+                    if *compared == COMPARED {
+                        break Some(self.selected(script, load, memory, &pending));
+                    }
+                    *compared += 1;
+                    let before = self.held(script, layers, load, below, pending.clone(), compared);
+                    break Some(self.compared(script, load, stored, &pending, before));
+                }
+            } else if let Some(writes) = &layer.writes {
+                let mut left = Vec::new();
+                let mut tests = Vec::new();
+                for &byte in &pending {
+                    let at = byte_address(&load.address, byte);
+                    match self.keeps(writes, load.addr, byte, &at).as_str() {
+                        "true" => left.push(byte),
+                        "false" => found.push((byte, select(&layer.memory, &load.address, byte))),
+                        kept => {
+                            left.push(byte);
+                            tests.push(kept.to_owned());
+                        }
+                    }
+                }
+                pending = left;
+                if pending.is_empty() {
+                    break None;
+                }
+                if !tests.is_empty() {
+                    if *compared == COMPARED {
+                        break Some(self.selected(script, load, memory, &pending));
+                    }
+                    *compared += 1;
+                    let before = self.held(script, layers, load, below, pending.clone(), compared);
+                    let here = self.selected(script, load, memory, &pending);
+                    break Some(format!("(ite (and {}) {before} {here})", tests.join(" ")));
+                }
+            }
+            (memory, end) = below;
         };
-        let layer = &layers[position];
-        let inner = || self.held(&layers[..position], &layer.inner, addr, byte, at);
-        match self.keeps(&layer.writes, addr, byte, at).as_str() {
-            "true" => inner(),
-            "false" => select,
-            kept => format!("(ite {kept} {} {select})", inner()),
+        self.assemble(script, load, &found, rest)
+    }
+
+    /// Where a store writes byte `byte` of `load`: the byte of the store, none, or unknown
+    /// while the query is built. Addresses of one term plus constants are equal exactly when
+    /// the constants are, modulo 2^64; frame bytes are where the offsets from the entry stack
+    /// pointer place them.
+    fn placed(
+        &self,
+        load: &Load,
+        stored: &Stored,
+        writes: Option<&Writes>,
+        byte: u8,
+    ) -> Option<Option<u8>> {
+        let within = |past: u64| (past < u64::from(stored.width)).then_some(past as u8);
+        if stored.base == load.base {
+            return Some(within(
+                load.offset
+                    .wrapping_add(u64::from(byte))
+                    .wrapping_sub(stored.offset),
+            ));
         }
+        match (writes?, load.frame) {
+            (Writes::Frame(start, _), Some(offset)) => Some(within(
+                (offset + i64::from(byte)).wrapping_sub(*start) as u64,
+            )),
+            (writes, _) => {
+                (self.keeps(writes, load.addr, byte, &byte_address(&load.address, byte)) == "true")
+                    .then_some(None)
+            }
+        }
+    }
+
+    /// The bytes `pending` of `load` past a store whose address the query compares with the
+    /// load's: each the stored byte whose address is the load's byte's, where the store wrote
+    /// it, and otherwise the byte memory held before the store, in `before`.
+    fn compared(
+        &self,
+        script: &mut Script,
+        load: &Load,
+        stored: &Stored,
+        pending: &[u8],
+        before: String,
+    ) -> String {
+        let distance = script.define(BITS, format!("(bvsub {} {})", load.address, stored.address));
+        let before = script.define(BITS, before);
+        let bytes: Vec<(u8, String)> = pending
+            .iter()
+            .map(|&byte| {
+                let place = u32::from(if self.big_endian {
+                    load.width - 1 - byte
+                } else {
+                    byte
+                });
+                let mut held = format!("((_ extract {} {}) {before})", place * 8 + 7, place * 8);
+                // The load's byte is the store's `past` exactly when the load's address is
+                // `past - byte` past the store's, modulo 2^64.
+                for past in 0..stored.width {
+                    let at = format!(
+                        "(= {distance} {})",
+                        constant(u64::from(past).wrapping_sub(u64::from(byte)))
+                    );
+                    let at = match &stored.within[usize::from(past)] {
+                        Some(within) => format!("(and {at} (not {within}))"),
+                        None => at,
+                    };
+                    held = format!("(ite {at} {} {held})", stored.byte(past, self.big_endian));
+                }
+                (byte, held)
+            })
+            .collect();
+        self.assemble(script, load, &bytes, None)
+    }
+
+    /// The bytes `pending` of `load` as `memory` holds them, the others zero.
+    fn selected(&self, script: &mut Script, load: &Load, memory: &str, pending: &[u8]) -> String {
+        let bytes: Vec<(u8, String)> = pending
+            .iter()
+            .map(|&byte| (byte, select(memory, &load.address, byte)))
+            .collect();
+        self.assemble(script, load, &bytes, None)
+    }
+
+    /// The value of `load` holding the bytes `found` where they go and the others from `rest`,
+    /// or zero, as 64 bits. Each byte is widened and shifted to its place, so every operand
+    /// has one width, which the integer translation of the queries needs.
+    fn assemble(
+        &self,
+        script: &mut Script,
+        load: &Load,
+        found: &[(u8, String)],
+        rest: Option<String>,
+    ) -> String {
+        if found.is_empty()
+            && let Some(rest) = rest
+        {
+            return rest;
+        }
+        let rest = rest.map(|rest| script.define(BITS, rest));
+        let mut places: Vec<Option<String>> = (0..u32::from(load.width))
+            .map(|place| {
+                rest.as_ref()
+                    .map(|rest| format!("((_ extract {} {}) {rest})", place * 8 + 7, place * 8))
+            })
+            .collect();
+        for (byte, value) in found {
+            let place = if self.big_endian {
+                load.width - 1 - byte
+            } else {
+                *byte
+            };
+            places[usize::from(place)] = Some(value.clone());
+        }
+        let mut value = constant(0);
+        for (place, byte) in places.into_iter().enumerate() {
+            if let Some(byte) = byte {
+                value = format!(
+                    "(bvor {value} (bvshl ((_ zero_extend 56) {byte}) {}))",
+                    constant(place as u64 * 8)
+                );
+            }
+        }
+        value
     }
 
     /// Whether a change of memory that `writes` keeps the byte `byte` past `addr`, at `at`.
@@ -192,7 +475,7 @@ impl Side {
         for index in read {
             self.term(script, index);
         }
-        self.value(expr, &[])
+        self.value(script, expr, &[])
     }
 
     pub(super) fn assume(&mut self, script: &mut Script, defined: &str) {
@@ -269,7 +552,7 @@ impl Side {
                             .iter()
                             .map(|(node, term)| (*node, term.as_str()))
                             .collect();
-                        let arg = self.value(arg, &resolved);
+                        let arg = self.value(script, arg, &resolved);
                         defined.push(arg.defined);
                         arg.term
                     })
@@ -282,7 +565,7 @@ impl Side {
             .iter()
             .map(|(node, term)| (*node, term.as_str()))
             .collect();
-        let value = self.value(expr, &resolved);
+        let value = self.value(script, expr, &resolved);
         defined.push(value.defined);
         Value {
             term: value.term,
@@ -290,10 +573,13 @@ impl Side {
         }
     }
 
+    /// Stores `value` at `addr` and adds the store to the layers.
     pub(super) fn store(&mut self, script: &mut Script, addr: &str, value: &str, width: u8) {
         let address = script.define(BITS, addr.to_owned());
         let stored = script.define(BITS, value.to_owned());
+        let inner = self.memory.clone();
         let mut memory = self.memory.clone();
+        let mut within = vec![None; usize::from(width)];
         for byte in 0..width {
             let first = u32::from(byte) * 8;
             let place = if self.big_endian {
@@ -304,15 +590,57 @@ impl Side {
             let at = format!("(bvadd {address} {})", constant(u64::from(place)));
             let value = format!("((_ extract {} {first}) {stored})", first + 7);
             memory = match crate::smt::within_constant_data("at") {
-                Some(within) => {
+                Some(inside) => {
+                    within[usize::from(place)] = crate::smt::within_constant_data(&at)
+                        .map(|inside| script.define("Bool", inside));
                     let before = script.define(MEMORY, memory);
-                    format!("(let ((at {at})) (ite {within} {before} (store {before} at {value})))")
+                    format!("(let ((at {at})) (ite {inside} {before} (store {before} at {value})))")
                 }
                 None => format!("(store {memory} {at} {value})"),
             };
         }
         self.memory = script.define(MEMORY, memory);
+        let (base, offset) = script.offset(&address);
+        let base = base.to_owned();
+        self.layers.borrow_mut().push(Layer {
+            memory: self.memory.clone(),
+            inner,
+            writes: None,
+            stored: Some(Stored {
+                address,
+                base,
+                offset,
+                value: stored,
+                width,
+                within,
+            }),
+        });
     }
+}
+
+/// A load: its address expression, the term defining its address, that term as a base
+/// plus a constant, its offset from the entry stack pointer where frame addresses are
+/// followed, and its width.
+struct Load<'a> {
+    addr: &'a Expr,
+    address: String,
+    base: String,
+    offset: u64,
+    frame: Option<i64>,
+    width: u8,
+}
+
+/// The byte `byte` past `address`.
+fn byte_address(address: &str, byte: u8) -> String {
+    if byte == 0 {
+        address.to_owned()
+    } else {
+        format!("(bvadd {address} {})", constant(u64::from(byte)))
+    }
+}
+
+fn select(memory: &str, address: &str, byte: u8) -> String {
+    format!("(select {memory} {})", byte_address(address, byte))
 }
 
 pub(super) fn opaque<'a>(expr: &'a Expr, found: &mut Vec<&'a Expr>) {

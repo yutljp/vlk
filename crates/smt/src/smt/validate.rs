@@ -334,8 +334,7 @@ fn record(
         {
             let tag = state.tag.clone();
             let sp = vlk_arch::arch::stack_pointer(ir.isa);
-            let private_frame =
-                (!vlk_analysis::passes::memory::frame_addresses_escape(&before, sp)).then_some(sp);
+            let private_frame = product::private_frame(&before, sp);
             let exclusive = before.iter().flat_map(|block| &block.stmts).any(|stmt| {
                 matches!(
                     stmt,
@@ -718,6 +717,9 @@ struct Script {
     /// The definitions by a digest of their sort and body, so that a term
     /// defined again is the definition it repeats.
     bodies: rustc_hash::FxHashMap<u64, Vec<usize>>,
+    /// Bodies the Horn clauses take for definitions instead of theirs, each equal to the
+    /// definition's own in every model.
+    horn_bodies: rustc_hash::FxHashMap<usize, String>,
     fresh: usize,
 }
 
@@ -792,10 +794,32 @@ impl Script {
         text
     }
 
+    /// `term` as a base term plus a constant, through the definitions: two terms with
+    /// one base are equal exactly when their constants are, modulo 2^64.
+    fn offset<'a>(&'a self, mut term: &'a str) -> (&'a str, u64) {
+        let mut offset = 0u64;
+        loop {
+            if let Some(&index) = self.named.get(term)
+                && self.definitions[index].1 == BITS
+            {
+                term = &self.definitions[index].2;
+                continue;
+            }
+            let Some((op, base, constant)) = constant_operand(term) else {
+                return (term, offset);
+            };
+            offset = match op {
+                "bvadd" => offset.wrapping_add(constant),
+                _ => offset.wrapping_sub(constant),
+            };
+            term = base;
+        }
+    }
+
     fn query(&self, assertion: &str) -> (String, Vec<String>) {
         let (needed, free) = self.needed(&[assertion]);
         let mut script = String::from(PREAMBLE);
-        if self.counts(&needed, &[assertion]) {
+        if self.counts(&needed, &[assertion], false) {
             script.push_str(COUNT8);
         }
         script.push_str(&Self::declarations(&self.functions));
@@ -824,7 +848,31 @@ impl Script {
 
     /// The definitions `texts` use, directly or through other definitions,
     /// and the free symbols among what they all read.
+    /// Gives the Horn clauses `body` for the definition `name`, which must equal it in
+    /// every model; a definition keeps the first such body.
+    fn horn_body(&mut self, name: &str, body: String) {
+        let index = self.named[name];
+        self.horn_bodies.entry(index).or_insert(body);
+    }
+
+    fn body(&self, index: usize, horn: bool) -> &str {
+        match self.horn_bodies.get(&index) {
+            Some(body) if horn => body,
+            _ => &self.definitions[index].2,
+        }
+    }
+
     fn needed<'a>(&'a self, texts: &[&'a str]) -> (BTreeSet<usize>, BTreeSet<&'a str>) {
+        self.reached(texts, false)
+    }
+
+    /// The definitions and free symbols `texts` refer to, through the bodies the Horn
+    /// clauses take where `horn`.
+    fn reached<'a>(
+        &'a self,
+        texts: &[&'a str],
+        horn: bool,
+    ) -> (BTreeSet<usize>, BTreeSet<&'a str>) {
         let mut needed = BTreeSet::new();
         let mut free = BTreeSet::new();
         let mut work = texts.to_vec();
@@ -832,7 +880,7 @@ impl Script {
             for token in tokens(text) {
                 if let Some(&index) = self.named.get(token) {
                     if needed.insert(index) {
-                        work.push(&self.definitions[index].2);
+                        work.push(self.body(index, horn));
                     }
                 } else if self.free.contains_key(token) {
                     free.insert(token);
@@ -842,18 +890,18 @@ impl Script {
         (needed, free)
     }
 
-    fn counts(&self, needed: &BTreeSet<usize>, texts: &[&str]) -> bool {
+    fn counts(&self, needed: &BTreeSet<usize>, texts: &[&str], horn: bool) -> bool {
         texts.iter().any(|text| text.contains("count8"))
             || needed
                 .iter()
-                .any(|&index| self.definitions[index].2.contains("count8"))
+                .any(|&index| self.body(index, horn).contains("count8"))
     }
 
     /// The Horn clause `body => head` over the free symbols, and whether it needs the
     /// bit-counting function. An unmodeled operation's applications are values of their own,
     /// equal where their arguments are, so the solver cannot choose the function.
     fn clause(&self, body: &str, head: &str) -> (String, bool) {
-        let (needed, free) = self.needed(&[body, head]);
+        let (needed, free) = self.reached(&[body, head], true);
         let mut variables = String::new();
         let mut premises = String::new();
         for name in &free {
@@ -866,7 +914,8 @@ impl Script {
         }
         let mut applications: Vec<(&str, &str, &[String])> = Vec::new();
         for &index in &needed {
-            let (name, sort, body) = &self.definitions[index];
+            let (name, sort, _) = &self.definitions[index];
+            let body = self.body(index, true);
             write!(variables, "({name} {sort})").expect("writing to a String");
             if let Some((function, args)) = self.applied.get(&index) {
                 for &(other, other_function, other_args) in &applications {
@@ -895,7 +944,7 @@ impl Script {
         } else {
             format!("(assert (forall ({variables}) {implication}))\n")
         };
-        (clause, self.counts(&needed, &[body, head]))
+        (clause, self.counts(&needed, &[body, head], true))
     }
 }
 
@@ -1169,6 +1218,30 @@ impl Block {
     fn query(&self, mismatch: &str) -> (String, Vec<String>) {
         self.script.query(mismatch)
     }
+}
+
+/// The operation, the other operand and the constant of `(bvadd t c)` or `(bvsub t c)`,
+/// `c` a 64-bit constant and `t` one term.
+fn constant_operand(term: &str) -> Option<(&str, &str, u64)> {
+    let (op, rest) = term
+        .strip_prefix("(bvadd ")
+        .map(|rest| ("bvadd", rest))
+        .or_else(|| term.strip_prefix("(bvsub ").map(|rest| ("bvsub", rest)))?;
+    let (base, constant) = rest.strip_suffix(" 64))")?.rsplit_once(" (_ bv")?;
+    let constant = constant.parse().ok()?;
+    let mut depth = 0i32;
+    for (at, c) in base.char_indices() {
+        match c {
+            '(' => depth += 1,
+            ')' => depth -= 1,
+            ' ' if depth == 0 => return None,
+            _ => {}
+        }
+        if depth == 0 && at + 1 < base.len() && c == ')' {
+            return None;
+        }
+    }
+    (depth == 0).then_some((op, base, constant))
 }
 
 fn tokens(text: &str) -> impl Iterator<Item = &str> {

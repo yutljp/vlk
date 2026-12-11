@@ -218,6 +218,27 @@ a time, the application is checked as a whole:
   before it on its path, and the inferred invariants given those of the edge's block, so a check
   proves an application only when every obligation holds and a store that differs fails at its own
   obligation.
+- A load reads its bytes through the changes of memory before it in its block, newest first,
+  rather than from the array all of them leave
+  ([`Side::held`](../crates/smt/src/smt/validate/product/side.rs)). A store at the same term as
+  the load's address plus another constant, or at a frame base whose distance from the entry
+  stack pointer is known as the load's is, gives the bytes it wrote and is passed by for the
+  others while the query is built: such addresses are equal exactly when their constants or
+  distances are, modulo 2^64. Past any other store the query names the distance from the
+  store's address to the load's, and each byte still to be read is the stored byte that distance
+  makes it meet, where one does and the store wrote it, and otherwise what memory held before the
+  store. Past a call, an atomic or a barrier, the bytes the rules below keep are read from before
+  it, under the condition those rules give, and the others from the memory it leaves. Every
+  choice is the read-over-write law of arrays applied ahead of the solver, so the encoding adds
+  no assumption. A load passes at most 16 such stores and changes and then reads
+  the memory left at that point; its address, its value, each distance and the bytes before each
+  store are named terms the others refer to. A load is so at most a term for each pair of a byte
+  it reads and a byte one of those stores wrote, however many stores its block makes, and a load
+  at an address another load reads repeats none of that load's terms. Comparing distances with
+  constants keeps the comparisons to equalities; comparing ranges of addresses instead, and
+  reading the memory at the load where they partly overlap, left more checks undecided. With
+  Z3 alone, on checks of a Rust fixture, a bound of 16 decided as many as one of 64, which allows
+  four times the comparisons, and bounds of 8 or less decided fewer.
 - Each block is checked from entry states related by inferred invariants: equations between the
   two sides that every edge preserves. Candidates come from where paired statements differ, from
   registers joined by copies, masks or renaming, from values kept within a mask, and from bounds
@@ -269,13 +290,16 @@ a time, the application is checked as a whole:
 - When the equations do not prove an application, it goes to Z3's Horn engine, which may find any
   invariant, including ranges, or report a path from the function's start on which an obligation
   fails. The engine runs in its own process, limited to 120 seconds and 2 GB; when it stops, the
-  verdict of the equations stands. A check that took guesses is made again taking none while the
-  engine runs, and whichever proves the application first ends the check: the check made again
-  proves most of them in seconds, and the engine proves some that it would take minutes on. The
-  work counted for such a check leaves out an engine stopped early. An application whose frame
-  stays private is checked first with callees that may write any memory and then, unless that
-  proves it, with the frame's bytes kept across calls; only the second check asks the Horn engine,
-  as it assumes more.
+  verdict of the equations stands. A load whose value compares addresses with earlier stores
+  reaches the engine as the bytes read from the memory at the load, the same value by the
+  read-over-write law: the engine handles those reads itself, and the comparisons made it take
+  minutes on clauses it otherwise solved in under a second. A check that took guesses is made
+  again taking none while the engine runs, and whichever proves the application first ends the
+  check: the check made again proves most of them in seconds, and the engine proves some that it
+  would take minutes on. The work counted for such a check leaves out an engine stopped early. An
+  application whose frame stays private is checked first with callees that may write any memory
+  and then, unless that proves it, with the frame's bytes kept across calls; only the second
+  check asks the Horn engine, as it assumes more.
 - The engine is asked for a relation at each block's entry that the function's start meets,
   every edge keeps, and under which no obligation the equations left open fails: the first that
   failed and those after it, which were not asked. The equations' proofs and the engine's
@@ -323,8 +347,8 @@ The whole-function check assumes the following:
   stack pointer starts more than any frame away from address zero and from the top of the address
   space. A parameter passed in two registers is one variable holding both, the high register's
   value above the low one's.
-- When the function before the pass never uses an address in its frame as a value, a callee writes
-  nothing of the caller's frame at or above the end of its stack arguments: eight bytes for each
+- When the function before the pass hands out no address in its frame, a callee writes nothing
+  of the caller's frame at or above the end of its stack arguments: eight bytes for each
   argument past those the convention passes in registers, counted from where the convention
   places stack arguments, which covers the home slots Windows x64 and MIPS O32 reserve for
   register arguments and the word PowerPC keeps for the return address. Register arguments have
@@ -335,7 +359,10 @@ The whole-function check assumes the following:
   bound from one definition, [`call_reach`](../crates/ir/src/ir/memory.rs). This applies only to
   loads from the stack pointer, read at the width of an address or wider, plus a constant, and
   only where the stack pointers of both sides place the byte past the arguments. A call with
-  unknown arguments, or one using Go's stack convention, may write any memory.
+  unknown arguments, or one using Go's stack convention, may write any memory. The function hands
+  out no frame address when it never uses one as a value, or when, by the frame bases below, its
+  frame escapes nowhere: a callee then holds no address in the caller's frame besides its own
+  stack pointer, and reaches only what the convention places past it.
 - A callee of Go's register convention spills its register arguments to the caller's frame, so
   for a caller of another convention all its arguments count; between two functions of Go's
   register convention the spill area lies at the bottom of the caller's frame, where the caller

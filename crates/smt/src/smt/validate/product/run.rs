@@ -367,7 +367,6 @@ pub(super) fn run(
                 before.assume(&mut script, &v.defined);
                 after.assume(&mut script, &b.defined);
                 after.assume(&mut script, &w.defined);
-                let inner = before.memory.clone();
                 // The obligations above make the rewritten store write the original's bytes,
                 // so both sides go on with one memory, as they enter each block with one.
                 before.store(&mut script, &a.term, &v.term, *width);
@@ -384,12 +383,9 @@ pub(super) fn run(
                             kept: Kept::Below,
                         }),
                     }
+                    && let Some(layer) = before.layers.borrow_mut().last_mut()
                 {
-                    before.layers.borrow_mut().push(Layer {
-                        memory: before.memory.clone(),
-                        inner,
-                        writes,
-                    });
+                    layer.writes = Some(writes);
                 }
             }
             (
@@ -669,7 +665,7 @@ pub(super) fn run(
                     before.layers.borrow_mut().push(Layer {
                         memory: memory.clone(),
                         inner: before.memory.clone(),
-                        writes: Writes::Keeps {
+                        writes: Some(Writes::Keeps {
                             sp: (sp, pointer_bits),
                             stack,
                             origin: [
@@ -677,7 +673,8 @@ pub(super) fn run(
                                 stack_origin(&after, sp, new_offset),
                             ],
                             kept: Kept::Past(owned),
-                        },
+                        }),
+                        stored: None,
                     });
                 }
                 before.memory.clone_from(&memory);
@@ -737,7 +734,7 @@ pub(super) fn run(
                     before.layers.borrow_mut().push(Layer {
                         memory: memory.clone(),
                         inner: before.memory.clone(),
-                        writes: Writes::Keeps {
+                        writes: Some(Writes::Keeps {
                             sp: (sp, pointer_bits),
                             stack,
                             origin: [
@@ -745,7 +742,8 @@ pub(super) fn run(
                                 stack_origin(&after, sp, new_offset),
                             ],
                             kept: Kept::Below,
-                        },
+                        }),
+                        stored: None,
                     });
                 }
                 before.memory.clone_from(&memory);

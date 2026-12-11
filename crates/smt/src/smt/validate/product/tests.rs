@@ -3928,3 +3928,473 @@ fn horn_clauses_take_products_as_values_equal_where_their_arguments_are() {
         None
     );
 }
+
+fn load_of(addr: Expr, width: u8) -> Expr {
+    Expr::Load {
+        addr: Box::new(addr),
+        width,
+        signed: false,
+    }
+}
+
+fn store_of(addr: Expr, value: Expr, width: u8) -> Stmt {
+    Stmt::Store {
+        at: None,
+        addr,
+        value,
+        width,
+    }
+}
+
+fn select(cond: Cond, lhs: Expr, rhs: Expr, then: Expr, els: Expr) -> Expr {
+    Expr::Select {
+        cond,
+        lhs: Box::new(lhs),
+        rhs: Box::new(rhs),
+        then: Box::new(then),
+        els: Box::new(els),
+    }
+}
+
+/// A side with `m` as memory.
+fn loading() -> (crate::smt::validate::Script, side::Side) {
+    use crate::smt::validate::{MEMORY, Script};
+    let mut script = Script::default();
+    script.declare("m", MEMORY);
+    let unshared = Rc::new(BTreeSet::new());
+    let side = side::Side::new("b", &unshared, "m", false, &Rc::default());
+    (script, side)
+}
+
+/// The definitions `term` needs, but those of memory and what only they need.
+fn needed_text(script: &crate::smt::validate::Script, term: &str) -> String {
+    let mut text = String::new();
+    let mut seen = BTreeSet::new();
+    let mut work = vec![term.to_owned()];
+    while let Some(next) = work.pop() {
+        for token in next.split(|c: char| c.is_whitespace() || c == '(' || c == ')') {
+            if let Some(&index) = script.named.get(token)
+                && seen.insert(index)
+            {
+                let (name, sort, body) = &script.definitions[index];
+                if *sort != crate::smt::validate::MEMORY {
+                    text.push_str(&format!("{name} {body}\n"));
+                    work.push(body.clone());
+                }
+            }
+        }
+    }
+    text
+}
+
+#[test]
+fn a_load_reads_the_bytes_of_the_stores_before_it_by_their_addresses() {
+    let (mut script, mut side) = loading();
+    let (p, x, y) = (
+        side.term(&mut script, 1),
+        side.term(&mut script, 2),
+        side.term(&mut script, 3),
+    );
+    side.store(&mut script, &format!("(bvadd {p} {})", constant(8)), &x, 8);
+    side.store(&mut script, &format!("(bvadd {p} {})", constant(16)), &y, 8);
+    let mut load = |addr: Expr| {
+        let term = side.read(&mut script, &load_of(addr, 8)).term;
+        needed_text(&script, &term)
+    };
+    // At the base plus the constants the stores wrote at, the stored bytes, also across
+    // the two stores; at another constant, memory before both, without comparing addresses.
+    assert!(!load(plus(1, 8)).contains("select"));
+    assert!(!load(plus(1, 12)).contains("select"));
+    let past = load(plus(1, 24));
+    assert!(
+        past.contains("(select m ") && !past.contains("ite"),
+        "{past}"
+    );
+    // Through another register, one comparison of the addresses for each store.
+    let other = load(r(5));
+    assert_eq!(other.matches("(bvsub ").count(), 2, "{other}");
+}
+
+#[test]
+fn horn_clauses_read_a_load_that_compares_addresses_from_the_memory_at_it() {
+    let (mut script, mut side) = loading();
+    let (p, x) = (side.term(&mut script, 1), side.term(&mut script, 2));
+    side.store(&mut script, &format!("(bvadd {p} {})", constant(8)), &x, 8);
+    for (addr, width) in [(r(5), 8), (r(5), 4), (plus(1, 8), 8)] {
+        let term = side.read(&mut script, &load_of(addr.clone(), width)).term;
+        let index = script.named[term.as_str()];
+        let compares = needed_text(&script, &term).contains("(bvsub ");
+        assert_eq!(
+            script.horn_bodies.contains_key(&index),
+            compares,
+            "{addr:?}"
+        );
+        let (clause, _) = script.clause("true", &format!("(= {term} {term})"));
+        assert!(!clause.contains("(bvsub "), "{addr:?}: {clause}");
+        // The body the clauses take is the load's value in every model.
+        let horn = script.body(index, true).to_owned();
+        let (query, _) = script.query(&format!("(distinct {term} {horn})"));
+        let mut z3 = std::process::Command::new("z3")
+            .args(["-in", "-smt2"])
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::piped())
+            .spawn()
+            .expect("z3");
+        let mut stdin = z3.stdin.take().expect("stdin");
+        std::io::Write::write_all(&mut stdin, format!("{query}(check-sat)\n").as_bytes())
+            .expect("write the query");
+        drop(stdin);
+        let printed = z3.wait_with_output().expect("z3 output").stdout;
+        assert_eq!(
+            String::from_utf8_lossy(&printed).trim(),
+            "unsat",
+            "{addr:?}: {query}"
+        );
+    }
+}
+
+#[test]
+fn a_load_makes_a_bounded_number_of_comparisons() {
+    let comparisons = |stores: usize, nested: bool| {
+        let (mut script, mut side) = loading();
+        let (p, x) = (side.term(&mut script, 1), side.term(&mut script, 2));
+        for k in 0..stores {
+            let addr = format!("(bvadd {p} {})", constant(8 * k as u64));
+            side.store(&mut script, &addr, &x, 8);
+        }
+        let addr = if nested { load_of(r(5), 8) } else { r(5) };
+        let term = side.read(&mut script, &load_of(addr, 8)).term;
+        let text = needed_text(&script, &term);
+        (text.matches("(bvsub ").count(), text.matches('(').count())
+    };
+    let (some, size) = comparisons(side::COMPARED + 10, false);
+    assert_eq!(some, side::COMPARED);
+    assert_eq!(comparisons(3 * side::COMPARED, false), (some, size));
+    // A load at an address another load reads makes its own comparisons and no more.
+    let (nested, nested_size) = comparisons(3 * side::COMPARED, true);
+    assert_eq!(nested, 2 * side::COMPARED);
+    assert!(nested_size <= 2 * size, "{nested_size} against {size}");
+}
+
+#[test]
+fn a_load_takes_each_byte_from_the_last_store_that_may_write_it() {
+    let checked = |stores: Vec<Stmt>, read: Expr, returned: Expr| {
+        let function = |value: Expr| {
+            let mut stmts = stores.clone();
+            stmts.push(ret(value));
+            vec![block(0x1000, stmts)]
+        };
+        verdict(function(load_of(read, 8)), function(returned))
+    };
+    let around = || vec![store(plus(1, 8), r(2)), store(plus(1, 16), r(3))];
+    assert_eq!(checked(around(), plus(1, 8), r(2)), Verdict::Proved);
+    assert!(not_proved(&checked(around(), plus(1, 8), r(3))));
+    // Half of each store.
+    let halves = raw_bin(
+        BinOp::Or,
+        raw_bin(BinOp::Shr, r(2), Expr::Const(32)),
+        raw_bin(BinOp::Shl, r(3), Expr::Const(32)),
+    );
+    assert_eq!(checked(around(), plus(1, 12), halves), Verdict::Proved);
+    assert!(not_proved(&checked(around(), plus(1, 12), r(2))));
+    // A store through another register may write the bytes.
+    let other = vec![store(plus(1, 8), r(2)), store(r(4), r(3))];
+    assert!(not_proved(&checked(other, plus(1, 8), r(2))));
+    assert_eq!(
+        checked(
+            vec![store(plus(1, 8), r(2)), store(plus(1, 8), r(3))],
+            plus(1, 8),
+            r(3)
+        ),
+        Verdict::Proved
+    );
+}
+
+#[test]
+fn a_load_past_a_store_through_another_register_reads_what_the_addresses_decide() {
+    // The original stores and loads; the rewrite loads first and picks a value by the
+    // distance from the store's address to the load's.
+    let hoisted = |returned: Expr| {
+        let before = vec![block(
+            0x1000,
+            vec![store(r(4), r(2)), ret(load_of(r(5), 8))],
+        )];
+        let after = vec![block(
+            0x1000,
+            vec![
+                assign(6, load_of(r(5), 8)),
+                store(r(4), r(2)),
+                ret(returned),
+            ],
+        )];
+        verdict(before, after)
+    };
+    let distance = || raw_bin(BinOp::Sub, r(5), r(4));
+    let after_store = || load_of(r(5), 8);
+    let below = |els: Expr| select(Cond::Cc, distance(), Expr::Const(8), after_store(), els);
+    let above = |els: Expr| {
+        select(
+            Cond::Hi,
+            distance(),
+            Expr::Const(8u64.wrapping_neg()),
+            after_store(),
+            els,
+        )
+    };
+    // Apart from the stored bytes on both sides, the load reads memory as it was.
+    assert_eq!(hoisted(below(above(r(6)))), Verdict::Proved);
+    assert!(not_proved(&hoisted(r(6))));
+    // Starting in the stored bytes, or before them and reaching into them.
+    assert!(not_proved(&hoisted(above(r(6)))));
+    assert!(not_proved(&hoisted(below(r(6)))));
+
+    let read = |big_endian: bool, stored: u8, width: u8, returned: Expr| {
+        let function = |value: Expr| {
+            vec![block(
+                0x1000,
+                vec![store_of(r(4), r(2), stored), ret(value)],
+            )]
+        };
+        let mut application = application(function(load_of(r(5), width)), function(returned));
+        application.big_endian = big_endian;
+        check(&application, 50_000_000, 1_000_000_000)
+    };
+    for big_endian in [false, true] {
+        // At the store's address, the stored value, and only there.
+        let at = |cond| select(cond, r(5), r(4), r(2), load_of(r(5), 8));
+        assert_eq!(read(big_endian, 8, 8, at(Cond::Eq)), Verdict::Proved);
+        assert!(not_proved(&read(big_endian, 8, 8, at(Cond::Ne))));
+        // Half of it, four bytes in.
+        let half = raw_bin(
+            BinOp::And,
+            raw_bin(
+                if big_endian { BinOp::Or } else { BinOp::Shr },
+                r(2),
+                Expr::Const(if big_endian { 0 } else { 32 }),
+            ),
+            Expr::Const(0xffff_ffff),
+        );
+        let inside = select(Cond::Eq, r(5), plus(4, 4), half, load_of(r(5), 4));
+        assert_eq!(read(big_endian, 8, 4, inside.clone()), Verdict::Proved);
+        // A load wider than the store: the stored half, and memory past it.
+        let low = raw_bin(BinOp::And, r(2), Expr::Const(0xffff_ffff));
+        let (stored_half, kept_half) = if big_endian {
+            (raw_bin(BinOp::Shl, low, Expr::Const(32)), 0xffff_ffff)
+        } else {
+            (low, 0xffff_ffff_0000_0000)
+        };
+        let wider = raw_bin(
+            BinOp::Or,
+            raw_bin(BinOp::And, load_of(r(5), 8), Expr::Const(kept_half)),
+            stored_half,
+        );
+        let wider = select(Cond::Eq, r(5), r(4), wider, load_of(r(5), 8));
+        assert_eq!(read(big_endian, 4, 8, wider), Verdict::Proved);
+    }
+}
+
+#[test]
+fn a_store_compared_with_part_of_a_load_starts_at_that_part() {
+    // The newer store gives the load's low bytes; the older one, through another register,
+    // may give some of the others.
+    let function = |newer: u8, hoist: bool, returned: Expr| {
+        let mut stmts = Vec::new();
+        if hoist {
+            stmts.push(assign(6, load_of(r(5), 8)));
+        }
+        stmts.extend([
+            store(r(4), r(2)),
+            store_of(r(5), r(3), newer),
+            ret(returned),
+        ]);
+        vec![block(0x1000, stmts)]
+    };
+    let masked = |value: Expr, mask: u64| raw_bin(BinOp::And, value, Expr::Const(mask));
+    let or = |a: Expr, b: Expr| raw_bin(BinOp::Or, a, b);
+    // Four bytes past the load's address, the older store gives the high four bytes.
+    let starts = or(
+        raw_bin(BinOp::Shl, r(2), Expr::Const(32)),
+        masked(r(3), 0xffff_ffff),
+    );
+    assert_eq!(
+        verdict(
+            function(4, false, load_of(r(5), 8)),
+            function(
+                4,
+                false,
+                select(Cond::Eq, r(4), plus(5, 4), starts, load_of(r(5), 8))
+            )
+        ),
+        Verdict::Proved
+    );
+    // Two bytes before it, the older store gives bytes two to five from its own four to
+    // seven, and memory keeps the last two.
+    let shifted = or(
+        or(
+            masked(r(3), 0xffff),
+            raw_bin(
+                BinOp::Shl,
+                raw_bin(BinOp::Shr, r(2), Expr::Const(32)),
+                Expr::Const(16),
+            ),
+        ),
+        masked(r(6), 0xffff_0000_0000_0000),
+    );
+    let before = function(2, false, load_of(r(5), 8));
+    let after = |value: Expr| {
+        function(
+            2,
+            true,
+            select(Cond::Eq, r(4), plus(5, -2), value, load_of(r(5), 8)),
+        )
+    };
+    assert_eq!(verdict(before.clone(), after(shifted)), Verdict::Proved);
+    assert!(not_proved(&verdict(
+        before,
+        after(or(
+            masked(r(3), 0xffff),
+            raw_bin(BinOp::Shl, r(2), Expr::Const(16))
+        ))
+    )));
+}
+
+#[test]
+fn a_store_through_another_frame_base_gives_the_slot_it_writes() {
+    // A frame pointer set in one block; in the next, a slot written through it and read
+    // back through the stack pointer, whose terms there share no base.
+    let checked = |read: i64, returned: Expr| {
+        let function = |returned: Expr| {
+            vec![
+                block(
+                    0x1000,
+                    vec![assign(4, plus(4, -32)), assign(5, plus(4, 16)), br(0x2000)],
+                ),
+                block(0x2000, vec![store_of(plus(5, -8), r(3), 4), ret(returned)]),
+            ]
+        };
+        check(
+            &followed(function(load_of(plus(4, read), 2)), function(returned)),
+            50_000_000,
+            1_000_000_000,
+        )
+    };
+    let bytes = |shift: u64| {
+        raw_bin(
+            BinOp::And,
+            raw_bin(BinOp::Shr, r(3), Expr::Const(shift)),
+            Expr::Const(0xffff),
+        )
+    };
+    assert_eq!(checked(8, bytes(0)), Verdict::Proved);
+    assert_eq!(checked(10, bytes(16)), Verdict::Proved);
+    assert!(not_proved(&checked(9, bytes(0))));
+    assert!(not_proved(&checked(12, bytes(16))));
+}
+
+#[test]
+fn a_store_into_constant_data_leaves_the_bytes_a_load_reads_there() {
+    if !crate::smt::z3_available("product validation") {
+        return;
+    }
+    let data = [(0x1020, 0x34), (0x1021, 0x12)];
+    // A byte stored through r0 and read back through `read`.
+    let checked = |read: Expr, returned: Expr| {
+        let function = |value: Expr| {
+            vec![block(
+                0,
+                vec![store_of(r(0), Expr::Const(0), 1), ret(value)],
+            )]
+        };
+        let mut application = application(function(load_of(read, 1)), function(returned));
+        application.constant_reads = data.into_iter().collect();
+        check(&application, 50_000_000, 1_000_000_000)
+    };
+    let held = select(
+        Cond::Eq,
+        r(0),
+        Expr::Const(0x1020),
+        Expr::Const(0x34),
+        select(
+            Cond::Eq,
+            r(0),
+            Expr::Const(0x1021),
+            Expr::Const(0x12),
+            Expr::Const(0),
+        ),
+    );
+    assert_eq!(checked(r(0), held.clone()), Verdict::Proved);
+    assert!(not_proved(&checked(r(0), Expr::Const(0))));
+    // Through another register, where the two addresses are equal.
+    let other = |value: Expr| select(Cond::Eq, r(1), r(0), value, load_of(r(1), 1));
+    assert_eq!(checked(r(1), other(held)), Verdict::Proved);
+    assert!(not_proved(&checked(r(1), other(Expr::Const(0)))));
+}
+
+#[test]
+fn a_frame_reached_only_through_its_bases_stays_apart_from_callees() {
+    // A frame pointer copied from the stack pointer, a slot written, a call, and the slot
+    // read back through the frame pointer.
+    let checked = |argument: Option<Expr>, leaked: bool| {
+        let function = |returned: Expr| {
+            let mut stmts = vec![
+                assign(4, plus(4, -32)),
+                assign(5, r(4)),
+                store(plus(4, 8), r(3)),
+            ];
+            if leaked {
+                stmts.push(store(r(2), r(5)));
+            }
+            stmts.push(call_of(
+                Convention::SysV,
+                Some(argument.clone().into_iter().collect()),
+                None,
+            ));
+            stmts.push(ret(returned));
+            vec![block(0x1000, stmts)]
+        };
+        let (before, after) = (function(load_of(plus(5, 8), 8)), function(r(3)));
+        let frames = Frames {
+            before: stack_offsets(&before, 4).expect("the original's stack pointer"),
+            after: stack_offsets(&after, 4).expect("the rewritten stack pointer"),
+        };
+        check(
+            &Application {
+                private_frame: private_frame(&before, 4),
+                frames: Some(frames),
+                ..followed(before, after)
+            },
+            50_000_000,
+            1_000_000_000,
+        )
+    };
+    assert_eq!(checked(None, false), Verdict::Proved);
+    assert_eq!(checked(Some(r(2)), false), Verdict::Proved);
+    // The frame handed to the callee, directly or through memory.
+    assert!(not_proved(&checked(Some(plus(5, 8)), false)));
+    assert!(not_proved(&checked(None, true)));
+}
+
+#[test]
+fn loads_read_through_stores_translate_to_integers() {
+    // Every kind of byte a load takes: from a store at the same base, compared with a store
+    // through another register, and from memory before them.
+    let (mut script, mut side) = loading();
+    let (p, x, y) = (
+        side.term(&mut script, 1),
+        side.term(&mut script, 2),
+        side.term(&mut script, 3),
+    );
+    side.store(&mut script, &format!("(bvadd {p} {})", constant(8)), &x, 8);
+    side.store(&mut script, &y, &x, 4);
+    let loads: Vec<String> = [plus(1, 4), plus(1, 10), r(5)]
+        .into_iter()
+        .map(|addr| side.read(&mut script, &load_of(addr, 8)).term)
+        .collect();
+    let (query, _) = script.query(&format!("(not (= {} {}))", loads[0], loads[2]));
+    assert!(
+        crate::smt::validate::integer::translate(&query).is_some(),
+        "{query}"
+    );
+    let (query, _) = script.query(&format!("(not (= {} {}))", loads[1], loads[2]));
+    assert!(crate::smt::validate::integer::translate(&query).is_some());
+}

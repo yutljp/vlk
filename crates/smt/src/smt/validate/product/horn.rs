@@ -124,7 +124,7 @@ pub(super) fn horn(
         })
         .collect();
     let entries = |block: usize, texts: &[&str]| -> BTreeSet<String> {
-        let (_, free) = checked[block].run.script.needed(texts);
+        let (_, free) = checked[block].run.script.reached(texts, true);
         arguments[block]
             .iter()
             .filter(|(name, _)| free.contains(name.as_str()))
@@ -271,7 +271,10 @@ pub(super) fn horn(
             .invariant
             .iter()
             .filter(|invariant| {
-                let (_, free) = checked_block.run.script.needed(&[invariant.as_str()]);
+                let (_, free) = checked_block
+                    .run
+                    .script
+                    .reached(&[invariant.as_str()], true);
                 free.iter()
                     .all(|name| needed[block].contains(*name) || !is_entry(name))
             })

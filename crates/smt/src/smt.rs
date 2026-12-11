@@ -389,12 +389,12 @@ pub(crate) fn within_constant_data(address: &str) -> Option<String> {
 
 /// The constant byte at `address`, which memory always holds.
 #[cfg(feature = "validate")]
-fn constant_byte(address: u64) -> Option<u8> {
+pub(crate) fn constant_byte(address: u64) -> Option<u8> {
     CONSTANT_READS.with_borrow(|reads| reads.get(&address).copied())
 }
 
 #[cfg(not(feature = "validate"))]
-fn constant_byte(_: u64) -> Option<u8> {
+pub(crate) fn constant_byte(_: u64) -> Option<u8> {
     None
 }
 
@@ -427,18 +427,37 @@ pub(crate) fn memory_value_resolved(
     big_endian: bool,
     resolved: &[(&Expr, &str)],
 ) -> Value {
-    let read = |_: &Expr, _: u8, at: &str| format!("(select {memory} {at})");
-    memory_value_read(expr, registers, &read, big_endian, resolved)
+    let mut read = |addr_expr: &Expr, addr: &str, width: u8| {
+        let mut loaded = constant(0);
+        for byte in 0..width {
+            let address = binary("bvadd", addr, &constant(u64::from(byte)));
+            let held = match addr_expr {
+                Expr::Const(at) => constant_byte(at.wrapping_add(u64::from(byte))),
+                _ => None,
+            };
+            let byte_value = match held {
+                Some(value) => constant(u64::from(value)),
+                None => format!("((_ zero_extend 56) (select {memory} {address}))"),
+            };
+            let place = if big_endian { width - 1 - byte } else { byte };
+            loaded = binary(
+                "bvor",
+                &loaded,
+                &binary("bvshl", &byte_value, &constant(u64::from(place) * 8)),
+            );
+        }
+        loaded
+    };
+    memory_value_read(expr, registers, &mut read, resolved)
 }
 
 /// The value of `expr` as [`memory_value_resolved`] gives it, with `read`
-/// giving the byte a load from an address reads that many bytes past it, at
-/// the address term it is given.
+/// giving the value a load from the address expression, at the address term, of
+/// that many bytes reads, zero-extended to 64 bits.
 pub(crate) fn memory_value_read(
     expr: &Expr,
     registers: &BTreeMap<u16, String>,
-    read: &dyn Fn(&Expr, u8, &str) -> String,
-    big_endian: bool,
+    read: &mut dyn FnMut(&Expr, &str, u8) -> String,
     resolved: &[(&Expr, &str)],
 ) -> Value {
     for (operand, term) in resolved {
@@ -464,26 +483,9 @@ pub(crate) fn memory_value_read(
             width,
             signed: is_signed,
         } => {
-            let addr = memory_value_read(addr_expr, registers, read, big_endian, resolved);
+            let addr = memory_value_read(addr_expr, registers, read, resolved);
             defined.push(addr.defined);
-            let mut loaded = constant(0);
-            for byte in 0..*width {
-                let address = binary("bvadd", &addr.term, &constant(u64::from(byte)));
-                let held = match addr_expr.as_ref() {
-                    Expr::Const(at) => constant_byte(at.wrapping_add(u64::from(byte))),
-                    _ => None,
-                };
-                let byte_value = match held {
-                    Some(value) => constant(u64::from(value)),
-                    None => format!("((_ zero_extend 56) {})", read(addr_expr, byte, &address)),
-                };
-                let place = if big_endian { *width - 1 - byte } else { byte };
-                loaded = binary(
-                    "bvor",
-                    &loaded,
-                    &binary("bvshl", &byte_value, &constant(u64::from(place) * 8)),
-                );
-            }
+            let loaded = read(addr_expr, &addr.term, *width);
             if *is_signed {
                 signed(&loaded, u32::from(*width) * 8)
             } else {
@@ -494,13 +496,13 @@ pub(crate) fn memory_value_read(
             value: inner,
             width,
         } => {
-            let inner = memory_value_read(inner, registers, read, big_endian, resolved);
+            let inner = memory_value_read(inner, registers, read, resolved);
             defined.push(inner.defined);
             signed(&inner.term, u32::from(*width) * 8)
         }
         Expr::Bin { op, lhs, rhs } => {
-            let a = memory_value_read(lhs, registers, read, big_endian, resolved);
-            let b = memory_value_read(rhs, registers, read, big_endian, resolved);
+            let a = memory_value_read(lhs, registers, read, resolved);
+            let b = memory_value_read(rhs, registers, read, resolved);
             defined.extend([a.defined, b.defined]);
             let bits = vlk_ir::ir::semantics::operand_width(lhs, rhs);
             let (a, b) = (a.term, b.term);
@@ -565,16 +567,16 @@ pub(crate) fn memory_value_read(
             then,
             els,
         } => {
-            let a = memory_value_read(lhs, registers, read, big_endian, resolved);
-            let b = memory_value_read(rhs, registers, read, big_endian, resolved);
+            let a = memory_value_read(lhs, registers, read, resolved);
+            let b = memory_value_read(rhs, registers, read, resolved);
             let test = condition(
                 *cond,
                 &a.term,
                 &b.term,
                 vlk_ir::ir::semantics::operand_width(lhs, rhs),
             );
-            let then = memory_value_read(then, registers, read, big_endian, resolved);
-            let els = memory_value_read(els, registers, read, big_endian, resolved);
+            let then = memory_value_read(then, registers, read, resolved);
+            let els = memory_value_read(els, registers, read, resolved);
             defined.extend([
                 a.defined,
                 b.defined,
@@ -585,7 +587,7 @@ pub(crate) fn memory_value_read(
         Expr::Apply { op, args } => {
             let args: Vec<Value> = args
                 .iter()
-                .map(|arg| memory_value_read(arg, registers, read, big_endian, resolved))
+                .map(|arg| memory_value_read(arg, registers, read, resolved))
                 .collect();
             defined.extend(args.iter().map(|arg| arg.defined.clone()));
             applied(*op, &args)

@@ -28,7 +28,9 @@ pub mod unwind;
 pub use bytes::hex;
 pub use container::Container;
 pub use discover::Scan;
-pub use image::{ArmMode, Function, Image, NameSource, Pointer, Section, Summary, upsert};
+pub use image::{
+    ArmMode, Function, Image, NameSource, ParameterKinds, Pointer, Section, Summary, upsert,
+};
 pub use input::{ByteOrder, RawArchitecture, RawOptions};
 #[cfg(kani)]
 pub(crate) use load::MAX_EXPORTS;

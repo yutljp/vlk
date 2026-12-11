@@ -484,7 +484,7 @@ fn pointer_arguments(ir: &FunctionIr, program: &Program) -> Vec<u16> {
             ..
         } = stmt
         {
-            let pointers = summary::summary(program, *target).pointers;
+            let pointers = summary::parameter_kinds(program, *target).pointers;
             let first_arguments = args.iter().enumerate().take(32);
             for (position, arg) in first_arguments {
                 if pointers & 1 << position != 0

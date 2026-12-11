@@ -197,6 +197,8 @@ impl Binary {
         }
         if changed {
             self.program.summaries = Default::default();
+            self.program.parameter_kinds = Default::default();
+            self.program.unkinded = Default::default();
             self.program.returned_types = Default::default();
             self.program.further_results = Default::default();
             self.navigation = None;

@@ -16,7 +16,12 @@ fn runtime_pointer_summaries_preserve_all_return_bits() {
             };
             let summary = crate::analysis::summary::summary(&program, function.addr);
             assert_eq!(summary.arity, Some(prototype.fixed()));
-            assert_eq!(summary.pointers, 0, "{fixture}: {:?}", function.name);
+            assert_eq!(
+                crate::analysis::summary::parameter_kinds(&program, function.addr).pointers,
+                0,
+                "{fixture}: {:?}",
+                function.name
+            );
             if prototype.ret.is_pointer() {
                 assert!(!summary.narrow_return, "{fixture}: {:?}", function.name);
             }

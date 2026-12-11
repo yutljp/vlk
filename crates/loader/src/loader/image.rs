@@ -117,20 +117,12 @@ impl Function {
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Summary {
-    /// Whether recovered parameter types may change under C's default argument promotions.
-    #[serde(default)]
-    pub promoted_parameters: Option<bool>,
     /// How many integer argument registers it reads, when known.
     pub arity: Option<usize>,
     /// How many floating-point argument registers it reads, when known.
     pub floats: Option<usize>,
     /// The incoming registers the body uses, excluding unused argument positions.
     pub inputs: Option<vlk_types::types::Registers>,
-    /// The integer arguments it takes as pointers, one bit for each.
-    pub pointers: u32,
-    /// The integer arguments it reads as C strings, one bit for each.
-    #[serde(default)]
-    pub strings: u32,
     /// How many 8-byte arguments it reads past the registers.
     pub stack: usize,
     /// How many bytes it reads of each of its first stack arguments, where
@@ -159,6 +151,19 @@ pub struct Summary {
     pub further_from: u8,
 
     pub noreturn: bool,
+}
+
+/// What the types of a function's parameters tell the analysis of a caller
+/// about the arguments it passes. Unlike a summary, nothing lifted or
+/// summarized reads these.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ParameterKinds {
+    /// Whether recovered parameter types may change under C's default argument promotions.
+    pub promoted: Option<bool>,
+    /// The integer arguments it takes as pointers, one bit for each.
+    pub pointers: u32,
+    /// The integer arguments it reads as C strings, one bit for each.
+    pub strings: u32,
 }
 
 pub type I386Scan = (u8, Option<u16>);

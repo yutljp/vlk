@@ -206,7 +206,7 @@ pub fn collect(ir: &FunctionIr, program: &Program) -> Vec<Reference> {
         let pointers = named
             | strings
             | target.map_or(0, |target| {
-                u64::from(crate::analysis::summary::summary(program, target).pointers)
+                u64::from(crate::analysis::summary::parameter_kinds(program, target).pointers)
             });
         let first_arguments = args.iter().enumerate().take(64);
         for (position, arg) in first_arguments {

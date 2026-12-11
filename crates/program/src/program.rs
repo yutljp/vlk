@@ -5,12 +5,19 @@ use std::sync::{Arc, Mutex};
 
 use vlk_base::error::LiftError;
 use vlk_ir::ir::Block;
-use vlk_loader::loader::{Image, Summary};
+use vlk_loader::loader::{Image, ParameterKinds, Summary};
 
 #[derive(Debug)]
 pub struct Program {
     pub image: Image,
     pub summaries: std::sync::RwLock<FxHashMap<u64, Summary>>,
+    /// Filled as the summaries of cycles settle, and for the others when
+    /// asked or when every function is summarized at once.
+    pub parameter_kinds: std::sync::RwLock<FxHashMap<u64, ParameterKinds>>,
+    /// The functions whose parameter kinds are left until something asks,
+    /// each with the call targets its summary was computed without a
+    /// summary of.
+    pub unkinded: std::sync::Mutex<FxHashMap<u64, Vec<u64>>>,
     /// The direct calls and jumps the code makes, by target: the address of
     /// each instruction. Built on first use.
     pub branches_to: std::sync::OnceLock<FxHashMap<u64, Vec<u64>>>,
@@ -43,6 +50,8 @@ impl Program {
         Self {
             image,
             summaries: Default::default(),
+            parameter_kinds: Default::default(),
+            unkinded: Default::default(),
             branches_to: Default::default(),
             addressed: Default::default(),
             float_readers: Default::default(),

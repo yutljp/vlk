@@ -168,9 +168,6 @@ pub(crate) fn lift_shared_with_targets(
 /// so lifts that differ only in the rest are the same lift.
 pub(crate) fn call_summary(summary: Summary) -> Summary {
     Summary {
-        promoted_parameters: None,
-        pointers: 0,
-        strings: 0,
         narrow_return: false,
         float_return: 0,
         ..summary

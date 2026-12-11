@@ -140,7 +140,7 @@ pub(super) fn neighbors(program: &Program, analysis: &Analysis) -> Vec<u64> {
         }
         let pointer_dependency = pointer_arguments
             || outputs.iter().any(|output| pointer(output.dest.index))
-            || (!image.go && analysis::summary::summary(program, *target).pointers != 0);
+            || (!image.go && analysis::summary::parameter_kinds(program, *target).pointers != 0);
         if pointer_dependency
             || stack_arguments
             || (!image.go && !function.sources.contains(&crate::loader::NameSource::Plt))

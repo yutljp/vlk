@@ -175,7 +175,9 @@ and keeps it for later requests on the same binary: summaries by address in
 - Its own lift and analysis.
 - The summary of each function it calls. A summary comes from that function's lift, which reads
   the summaries of its own callees, so this covers every function reached through direct calls
-  ([summary.rs](../crates/analysis/src/analysis/summary.rs)).
+  ([summary.rs](../crates/analysis/src/analysis/summary.rs)). Which parameters take pointers or
+  strings is read only by the analysis of a caller, so it is found only for the functions an
+  analyzed function calls, outside cycles of calls, where it gathers over the passes.
 - The analyses of at most eight neighbors it shares structure layouts and parameter types with:
   callees it passes pointers to and, when it takes pointer parameters, its callers
   ([batch.rs](../src/service/batch.rs)). What they share goes no further.
@@ -187,7 +189,8 @@ and keeps it for later requests on the same binary: summaries by address in
   callers, lifted without callee summaries, and where a caller returns the result as it got it,
   that caller's callers; for the registers past the first, through at most two such returns.
   Outside Go, the summary of a function asked about those registers, unless already computed, is
-  computed only once a caller is found reading one.
+  computed only once a caller is found reading one. The registers past the first are asked about
+  only for the callees of the function rendered, not for those of its neighbors.
 
 Some facts come from the whole program and are computed once per binary:
 

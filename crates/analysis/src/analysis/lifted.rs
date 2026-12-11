@@ -349,7 +349,13 @@ fn recover_signature(
     blocks: &[Block],
     landing_pads: &[(u64, Vec<(u64, u64)>)],
 ) -> signature::Signature {
-    let mut signature = signature::recover_for(image, function, blocks, landing_pads);
+    let mut signature = signature::recover_for(
+        image,
+        function,
+        blocks,
+        landing_pads,
+        signature::Typing::Typed,
+    );
     // Go lists the registers that pass a function's arguments: one read
     // past them, as one handed on to a callee is, is no parameter.
     if let Some(listed) = vlk_loader::loader::go::argument_registers(image, function.addr) {
@@ -541,11 +547,11 @@ pub(super) fn lift_function(program: &Program, function: &Function) -> Result<Li
     // Go's runtime metadata types its arguments.
     if !image.go {
         signature::hand_on_pointers(&blocks, image.isa, &mut signature.params, &|target| {
-            summary::summary(program, target).pointers
+            summary::parameter_kinds(program, target).pointers
         });
     }
     signature::hand_on_strings(&blocks, image.isa, &mut signature.params, &|target| {
-        summary::summary(program, target).strings
+        summary::parameter_kinds(program, target).strings
     });
     // Read only now, the results are no arguments to the signature.
     if let Some(first) = stack_results.first() {

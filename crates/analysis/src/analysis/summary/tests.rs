@@ -71,12 +71,20 @@ fn summary_body_splits_exception_boundaries_and_agrees_with_main_stack_recovery(
         first.stmts.last(),
         Some(vlk_ir::ir::Stmt::Call { .. })
     ));
-    let (summary, seen) = super::compute(&program, 0, &summaries, None, false);
+    let (summary, _, seen) =
+        super::compute(&program, 0, &summaries, None, false, super::Typing::Typed);
     let seen = seen.expect("recovered summary");
     let signature = &seen.signature;
     let repeated = super::body(&program, 0, &summaries).expect("cached exception body");
     assert!(Arc::ptr_eq(&blocks, &repeated));
-    let (_, repeated_seen) = super::compute(&program, 0, &summaries, Some(&seen), false);
+    let (_, _, repeated_seen) = super::compute(
+        &program,
+        0,
+        &summaries,
+        Some(&seen),
+        false,
+        super::Typing::Typed,
+    );
     assert!(Arc::ptr_eq(
         signature,
         &repeated_seen.expect("cached signature").signature
@@ -107,6 +115,7 @@ fn summary_body_without_exceptions_keeps_the_shared_lift() {
     let second = super::body(&program, 0, &summaries).expect("second body");
     assert!(Arc::ptr_eq(&first, &second));
 }
+/// Parameter kinds left until asked are those settled with the summaries.
 #[test]
 fn summaries_prepared_together_are_those_asked_for_one_by_one() {
     for fixture in ["cpp_virtual_x64.elf", "calls_a64.elf", "go_probe"] {
@@ -124,11 +133,26 @@ fn summaries_prepared_together_are_those_asked_for_one_by_one() {
                 .map(|(addr, summary)| (*addr, *summary))
                 .collect::<std::collections::BTreeMap<_, _>>()
         };
+        let kinds = |binary: &vlk::service::Binary| {
+            let program = binary.program();
+            let addresses: Vec<u64> = program
+                .summaries
+                .read()
+                .expect("summaries lock")
+                .keys()
+                .copied()
+                .collect();
+            addresses
+                .into_iter()
+                .map(|addr| (addr, super::parameter_kinds(program, addr)))
+                .collect::<std::collections::BTreeMap<_, _>>()
+        };
         for bodies in [super::Bodies::Kept, super::Bodies::Dropped] {
             let together = vlk::service::Binary::open(&path).expect("fixture");
             super::prepare(together.program(), None, bodies).expect("no deadline");
             assert!(!summaries(&together).is_empty(), "{fixture}");
             assert_eq!(summaries(&together), summaries(&one_by_one), "{fixture}");
+            assert_eq!(kinds(&together), kinds(&one_by_one), "{fixture}");
         }
     }
 }
@@ -178,7 +202,14 @@ fn main_and_summary_keep_metadata_for_an_outside_landing_pad() {
         super::super::exceptions::exception_starts(&pads, 0..24),
         rustc_hash::FxHashSet::from_iter([4])
     );
-    let (_, seen) = super::compute(&program, 0, &|_| Summary::default(), None, false);
+    let (_, _, seen) = super::compute(
+        &program,
+        0,
+        &|_| Summary::default(),
+        None,
+        false,
+        super::Typing::Typed,
+    );
     let signature = seen.expect("summary with missing pad").signature;
     assert_eq!(signature.stack, vec![0]);
     let main = super::super::lift_function(&program, &program.image.functions[&0])
@@ -201,11 +232,18 @@ fn summary_signature_cache_checks_ranges_even_when_lift_targets_are_unchanged() 
     ]));
     program.image.set_landing_pad(20, vec![(12, 16)]);
     let summaries = |_| Summary::default();
-    let (_, before) = super::compute(&program, 0, &summaries, None, false);
+    let (_, _, before) = super::compute(&program, 0, &summaries, None, false, super::Typing::Typed);
     let before = before.expect("late-call range");
     assert!(before.signature.stack.is_empty());
     program.image.set_landing_pad(20, vec![(0, 16)]);
-    let (_, after) = super::compute(&program, 0, &summaries, Some(&before), false);
+    let (_, _, after) = super::compute(
+        &program,
+        0,
+        &summaries,
+        Some(&before),
+        false,
+        super::Typing::Typed,
+    );
     let after = after.expect("expanded protected range");
     assert!(Arc::ptr_eq(&before.blocks, &after.blocks));
     assert!(!Arc::ptr_eq(&before.signature, &after.signature));
@@ -389,7 +427,7 @@ fn known_unlock_summary_keeps_signature_and_clobbers_separate() {
         .copied()
         .collect();
     assert_eq!(summary.arity, Some(1));
-    assert_eq!(summary.pointers, 0);
+    assert_eq!(super::parameter_kinds(&program, unlock).pointers, 0);
     assert_eq!(prototype.pointers(), 1);
     assert_eq!(summary.clobbers, Some(clobbers));
     assert_eq!(program.summaries.read().expect("summaries lock").len(), 1);
@@ -416,7 +454,7 @@ fn mcall_summary_uses_the_runtime_function_argument() {
         .copied()
         .collect();
     assert_eq!(summary.arity, Some(1));
-    assert_eq!(summary.pointers, 0);
+    assert_eq!(super::parameter_kinds(&program, mcall).pointers, 0);
     assert_eq!(prototype.pointers(), 1);
     assert_eq!(summary.clobbers, Some(clobbers));
     assert!(!summary.noreturn);

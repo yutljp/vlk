@@ -10,10 +10,10 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 use super::OpenOptions;
-use crate::loader::{ArmMode, Function, Image, Summary};
+use crate::loader::{ArmMode, Function, Image, ParameterKinds, Summary};
 use crate::program::Program;
 
-const FORMAT: u32 = 5;
+const FORMAT: u32 = 6;
 const MAX_SIZE: u64 = 256 << 20;
 static NEXT: AtomicU64 = AtomicU64::new(0);
 
@@ -55,6 +55,8 @@ pub(crate) struct Saved {
     exception_handlers: Vec<crate::loader::seh::Handler>,
     go: bool,
     summaries: BTreeMap<u64, Summary>,
+    parameter_kinds: BTreeMap<u64, ParameterKinds>,
+    unkinded: BTreeMap<u64, Vec<u64>>,
     result_reads: BTreeMap<u64, bool>,
     further_results: Vec<(u64, u8, usize)>,
     branches_to: Option<BTreeMap<u64, Vec<u64>>>,
@@ -92,6 +94,20 @@ impl Saved {
                 .expect("summaries lock")
                 .iter()
                 .map(|(key, value)| (*key, *value))
+                .collect(),
+            parameter_kinds: program
+                .parameter_kinds
+                .read()
+                .expect("parameter kinds lock")
+                .iter()
+                .map(|(key, value)| (*key, *value))
+                .collect(),
+            unkinded: program
+                .unkinded
+                .lock()
+                .expect("parameter kinds lock")
+                .iter()
+                .map(|(key, value)| (*key, value.clone()))
                 .collect(),
             result_reads: program
                 .result_reads
@@ -168,6 +184,16 @@ impl Saved {
             .write()
             .expect("summaries lock")
             .extend(self.summaries);
+        program
+            .parameter_kinds
+            .write()
+            .expect("parameter kinds lock")
+            .extend(self.parameter_kinds);
+        program
+            .unkinded
+            .lock()
+            .expect("parameter kinds lock")
+            .extend(self.unkinded);
         program
             .result_reads
             .lock()

@@ -335,6 +335,15 @@ fn recover(blocks: &[Block], isa: Isa, convention: Convention, go: bool) -> Sign
     recover_with(blocks, &[], isa, convention, go, &|_| None)
 }
 
+/// Whether a recovered signature types its parameters, its return and the
+/// accesses through its parameters, or leaves every parameter the type its
+/// register gives it.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Typing {
+    Typed,
+    Untyped,
+}
+
 /// The signature of `function` from its body `blocks`. A function known
 /// only from calls to it, or an i386 function that shows no parameter
 /// otherwise, also gets the registers it reads as parameters.
@@ -343,22 +352,31 @@ pub(super) fn recover_for(
     function: &vlk_loader::loader::Function,
     blocks: &[Block],
     landing_pads: &[(u64, Vec<(u64, u64)>)],
+    typing: Typing,
 ) -> Signature {
     let convention = crate::lift::convention_of(image, function.addr);
-    let mut signature = recover_with(
+    let mut signature = recover_in(
         blocks,
         landing_pads,
         image.isa,
         convention,
         image.go,
         &|stmt| vlk_prototypes::prototypes::called(image, stmt),
+        typing,
     );
     if function
         .sources
         .contains(&vlk_loader::loader::NameSource::Call)
         || (image.isa == Isa::I386 && signature.params.is_empty() && signature.stack.is_empty())
     {
-        add_register_parameters(&mut signature, blocks, landing_pads, image.isa, convention);
+        add_register_parameters(
+            &mut signature,
+            blocks,
+            landing_pads,
+            image.isa,
+            convention,
+            typing,
+        );
     }
     signature
 }
@@ -369,6 +387,7 @@ fn add_register_parameters(
     landing_pads: &[(u64, Vec<(u64, u64)>)],
     isa: Isa,
     convention: Convention,
+    typing: Typing,
 ) {
     let registers: Vec<u16> = match isa {
         Isa::X86_64 => (0..16).filter(|register| *register != 4).collect(),
@@ -411,13 +430,15 @@ fn add_register_parameters(
         signature.arguments.insert(register);
     }
     signature.inputs = Some(recovered.incoming);
-    signature.signed.extend(parameter_types(
-        &ir.blocks,
-        isa,
-        &|_| None,
-        &mut signature.params,
-    ));
-    signature.accesses = parameter_accesses(blocks, &signature.params);
+    if typing == Typing::Typed {
+        signature.signed.extend(parameter_types(
+            &ir.blocks,
+            isa,
+            &|_| None,
+            &mut signature.params,
+        ));
+        signature.accesses = parameter_accesses(blocks, &signature.params);
+    }
 }
 
 pub fn recover_with(
@@ -427,6 +448,26 @@ pub fn recover_with(
     convention: Convention,
     go: bool,
     callees: CalleePrototypeLookup<'_>,
+) -> Signature {
+    recover_in(
+        blocks,
+        landing_pads,
+        isa,
+        convention,
+        go,
+        callees,
+        Typing::Typed,
+    )
+}
+
+fn recover_in(
+    blocks: &[Block],
+    landing_pads: &[(u64, Vec<(u64, u64)>)],
+    isa: Isa,
+    convention: Convention,
+    go: bool,
+    callees: CalleePrototypeLookup<'_>,
+    typing: Typing,
 ) -> Signature {
     let (arguments, float_arguments) = match isa {
         Isa::Unsupported => (&[][..], &[][..]),
@@ -563,11 +604,15 @@ pub fn recover_with(
         });
     }
 
-    let signed_args = parameter_types(blocks, isa, callees, &mut params);
-
-    let ret = vlk_ir::ir::cfg::own_return(blocks).map_or(CType::U64, expression_type);
-
-    let accesses = parameter_accesses(blocks, &params);
+    let (signed_args, ret, accesses) = if typing == Typing::Typed {
+        (
+            parameter_types(blocks, isa, callees, &mut params),
+            vlk_ir::ir::cfg::own_return(blocks).map_or(CType::U64, expression_type),
+            parameter_accesses(blocks, &params),
+        )
+    } else {
+        (FxHashSet::default(), CType::U64, Vec::new())
+    };
 
     let registers_full = arguments
         .iter()

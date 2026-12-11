@@ -3888,3 +3888,81 @@ fn a_frame_address_written_as_nested_offsets_is_followed_on_both_sides() {
         assert!(not_proved(&checked(slot_read, r(5))));
     }
 }
+
+#[test]
+fn a_load_reads_the_bytes_of_the_stores_before_it_by_their_addresses() {
+    use crate::smt::validate::{MEMORY, Script};
+    let mut script = Script::default();
+    script.declare("m", MEMORY);
+    let layers = Rc::default();
+    let unshared = Rc::new(BTreeSet::new());
+    let mut side = side::Side::new("b", &unshared, "m", false, &layers);
+    let (p, x, y) = (
+        side.term(&mut script, 1),
+        side.term(&mut script, 2),
+        side.term(&mut script, 3),
+    );
+    side.store(&mut script, &format!("(bvadd {p} {})", constant(8)), &x, 8);
+    side.store(&mut script, &format!("(bvadd {p} {})", constant(16)), &y, 8);
+    let load = |side: &mut side::Side, script: &mut Script, addr: Expr| {
+        side.read(
+            script,
+            &Expr::Load {
+                addr: Box::new(addr),
+                width: 8,
+                signed: false,
+            },
+        )
+        .term
+    };
+    // At the base plus the constants the stores wrote at, the stored bytes, also across
+    // the two stores; at another constant, memory before both, without comparing addresses.
+    assert!(!load(&mut side, &mut script, plus(1, 8)).contains("select"));
+    assert!(!load(&mut side, &mut script, plus(1, 12)).contains("select"));
+    let past = load(&mut side, &mut script, plus(1, 24));
+    assert!(
+        past.contains("(select m ") && !past.contains("ite"),
+        "{past}"
+    );
+    // Through another register, each byte compared with those stored.
+    assert!(load(&mut side, &mut script, r(5)).contains("(ite (= "));
+}
+
+#[test]
+fn a_load_takes_each_byte_from_the_last_store_that_may_write_it() {
+    let checked = |stores: Vec<Stmt>, read: Expr, returned: Expr| {
+        let function = |value: Expr| {
+            let mut stmts = stores.clone();
+            stmts.push(ret(value));
+            vec![block(0x1000, stmts)]
+        };
+        let loaded = Expr::Load {
+            addr: Box::new(read),
+            width: 8,
+            signed: false,
+        };
+        verdict(function(loaded), function(returned))
+    };
+    let around = || vec![store(plus(1, 8), r(2)), store(plus(1, 16), r(3))];
+    assert_eq!(checked(around(), plus(1, 8), r(2)), Verdict::Proved);
+    assert!(not_proved(&checked(around(), plus(1, 8), r(3))));
+    // Half of each store.
+    let halves = raw_bin(
+        BinOp::Or,
+        raw_bin(BinOp::Shr, r(2), Expr::Const(32)),
+        raw_bin(BinOp::Shl, r(3), Expr::Const(32)),
+    );
+    assert_eq!(checked(around(), plus(1, 12), halves), Verdict::Proved);
+    assert!(not_proved(&checked(around(), plus(1, 12), r(2))));
+    // A store through another register may write the bytes.
+    let other = vec![store(plus(1, 8), r(2)), store(r(4), r(3))];
+    assert!(not_proved(&checked(other, plus(1, 8), r(2))));
+    assert_eq!(
+        checked(
+            vec![store(plus(1, 8), r(2)), store(plus(1, 8), r(3))],
+            plus(1, 8),
+            r(3)
+        ),
+        Verdict::Proved
+    );
+}

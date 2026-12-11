@@ -218,6 +218,15 @@ a time, the application is checked as a whole:
   before it on its path, and the inferred invariants given those of the edge's block, so a check
   proves an application only when every obligation holds and a store that differs fails at its own
   obligation.
+- A load reads each byte through the stores before it in the block, not from an array the
+  solver searches: the byte a store wrote where the store's address is the load's, and
+  otherwise what memory held before that store. Where both addresses are one term plus
+  constants, which of the two holds is decided as the query is built, since such addresses are
+  equal exactly when their constants are, modulo 2^64; otherwise the query compares them. A
+  load compares its address with those of at most 64 stores and reads the array the stores
+  before them leave, so that a long block of stores does not make a query of tens of
+  megabytes. On one query of the Rust fixtures this took the work Z3 counted from 56 million
+  units to one million.
 - Each block is checked from entry states related by inferred invariants: equations between the
   two sides that every edge preserves. Candidates come from where paired statements differ, from
   registers joined by copies, masks or renaming, from values kept within a mask, and from bounds

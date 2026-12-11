@@ -141,48 +141,44 @@ type Offsets = rustc_hash::FxHashMap<u16, i64>;
 pub(crate) fn stack_heights(blocks: &[Block], isa: vlk_base::target::Isa) -> Vec<Option<i64>> {
     let sp = vlk_arch::arch::stack_pointer(isa);
     let count = blocks.len();
+    if count == 0 {
+        return Vec::new();
+    }
     let successors: Vec<Vec<usize>> = (0..count)
         .map(|index| vlk_ir::ir::cfg::block_successors(blocks, index))
         .collect();
     let mut entry: Vec<Option<Offsets>> = vec![None; count];
     let mut exit: Vec<Option<Offsets>> = vec![None; count];
-    if count == 0 {
-        return Vec::new();
-    }
-    let start: Offsets = [(sp, 0)].into_iter().collect();
-    // Each round only removes registers or reaches a block, so it settles.
-    loop {
-        let mut next: Vec<Option<Offsets>> = vec![None; count];
-        next[0] = Some(start.clone());
-        for (index, out) in exit.iter().enumerate() {
-            let Some(out) = out else {
-                continue;
+    entry[0] = Some([(sp, 0)].into_iter().collect());
+    // A block's exit only loses registers as its entry does, so meeting
+    // the new exit with what its successor had is meeting them all, and
+    // the work ends.
+    let mut pending = std::collections::BTreeSet::from([0]);
+    while let Some(index) = pending.pop_first() {
+        let Some(mut state) = entry[index].clone() else {
+            continue;
+        };
+        for stmt in &blocks[index].stmts {
+            step(stmt, &mut state);
+        }
+        if exit[index].as_ref() == Some(&state) {
+            continue;
+        }
+        for &successor in &successors[index] {
+            let met = match &entry[successor] {
+                None => state.clone(),
+                Some(known) => known
+                    .iter()
+                    .filter(|(register, offset)| state.get(register) == Some(offset))
+                    .map(|(register, offset)| (*register, *offset))
+                    .collect(),
             };
-            for successor in &successors[index] {
-                next[*successor] = Some(match next[*successor].take() {
-                    None => out.clone(),
-                    Some(mut known) => {
-                        known.retain(|register, offset| out.get(register) == Some(offset));
-                        known
-                    }
-                });
+            if entry[successor].as_ref() != Some(&met) {
+                entry[successor] = Some(met);
+                pending.insert(successor);
             }
         }
-        if next == entry {
-            break;
-        }
-        for (index, block) in blocks.iter().enumerate() {
-            if next[index] == entry[index] {
-                continue;
-            }
-            exit[index] = next[index].clone().map(|mut state| {
-                for stmt in &block.stmts {
-                    step(stmt, &mut state);
-                }
-                state
-            });
-        }
-        entry = next;
+        exit[index] = Some(state);
     }
     exit.into_iter()
         .map(|state| state.and_then(|state| state.get(&sp).copied()))

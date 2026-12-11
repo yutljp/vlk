@@ -53,6 +53,9 @@ BIN=target/release/vlk bash tests/scripts/ladder.sh
 - **Compiling every function.** A check compiles the printed C of every function in every test
   binary together with the standard headers. It is split into four tests,
   `every_fixture_function_compiles_0` to `_3`, so that CI runs the parts on different jobs.
+- **One function at a time.** [single_request.rs](../tests/single_request.rs) decompiles each
+  function of a Go, two Rust, two C++ and a C test binary from a binary opened only for it, and
+  compares the C with that of the same function decompiled together with all the others.
 - **Golden output.** `tests/golden/` holds the expected output for each test binary and
   readability metrics (lines, variables, casts, gotos). Review every change to these files.
 

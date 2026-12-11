@@ -165,6 +165,46 @@ The C API type library loads compiler-checked declarations and layouts from the 
 each platform on demand: Mach-O, PE/COFF (with DLL-qualified imports) and ELF each have their own
 target layouts.
 
+### What one function's C depends on
+
+Decompiling one function computes what its C depends on and nothing else, each part on first use,
+and keeps it for later requests on the same binary: summaries by address in
+[crates/program/src/program.rs](../crates/program/src/program.rs), analyses by address in
+[src/service.rs](../src/service.rs).
+
+- Its own lift and analysis.
+- The summary of each function it calls. A summary comes from that function's lift, which reads
+  the summaries of its own callees, so this covers every function reached through direct calls
+  ([summary.rs](../crates/analysis/src/analysis/summary.rs)).
+- The analyses of at most eight neighbors it shares structure layouts and parameter types with:
+  callees it passes pointers to and, when it takes pointer parameters, its callers
+  ([batch.rs](../src/service/batch.rs)). What they share goes no further.
+- For a call through a slot of a C++ virtual table, the summaries of the functions that slot
+  holds, in address order, until a fifth one that returns is found: a call with more than four
+  candidates names none ([indirect.rs](../crates/analysis/src/analysis/indirect.rs)).
+- Whether callers read a result register
+  ([results.rs](../crates/analysis/src/analysis/results.rs)): the bodies of the function's
+  callers, lifted without callee summaries, and where a caller returns the result as it got it,
+  that caller's callers; for the registers past the first, through at most two such returns.
+  Outside Go, the summary of a function asked about those registers is read only once a caller
+  is found reading one.
+
+Some facts come from the whole program and are computed once per binary:
+
+- The functions, their boundaries and names, found when the binary is opened, and the distinct
+  names given to functions that share one.
+- The direct calls and jumps by target, from one scan of the code, which give each function's
+  callers.
+- The C++ classes and virtual tables.
+- On MIPS, the functions whose callers read the float return register after the call: the first
+  summary that asks lifts every function once. Calls through the global offset table are missing
+  from the index of direct calls, so the callers cannot be taken from it.
+
+A function printed alone is printed as it is among all the functions of the binary, which
+[tests/single_request.rs](../tests/single_request.rs) checks. The exception is a whole binary
+printed as one program, where each call passes its arguments as the callee's printed definition
+declares its parameters.
+
 ## Optimization passes ([crates/analysis/src/passes/](../crates/analysis/src/passes/), [crates/analysis/src/ssa/](../crates/analysis/src/ssa/))
 
 The passes simplify the IR without changing what it computes:

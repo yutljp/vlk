@@ -574,8 +574,8 @@ fn vtables(program: &Program) -> &BTreeSet<u64> {
 }
 
 /// The functions slot `slot` holds in the C++ tables long enough to have
-/// it, but the handler a pure virtual slot holds, which does not return.
-fn candidates(program: &Program, slot: u64) -> Vec<u64> {
+/// it.
+fn slot_functions(program: &Program, slot: u64) -> Vec<u64> {
     let image = &program.image;
     let mut found: Vec<u64> = vtables(program)
         .iter()
@@ -587,7 +587,6 @@ fn candidates(program: &Program, slot: u64) -> Vec<u64> {
         })
         .filter_map(|point| read_only_word(image, point + 8 * slot))
         .filter(|word| image.functions.contains_key(word))
-        .filter(|word| !super::summary(program, *word).noreturn)
         .collect();
     found.sort_unstable();
     found.dedup();
@@ -1056,8 +1055,9 @@ fn decide(
                 return None;
             }
             let slot = offset / 8;
-            let mut candidates = candidates(program, slot);
-            let mut typed = false;
+            let mut candidates = slot_functions(program, slot);
+            // The handler a pure virtual slot holds does not return.
+            let returns = |candidate: &u64| !super::summary(program, *candidate).noreturn;
             if let Some(Value::Sym(Base::Entry(register), 0)) = loaded.get(&table)
                 && let Some(types) = types
                 && !types.variadic
@@ -1082,11 +1082,18 @@ fn decide(
             {
                 let targets =
                     vlk_loader::loader::classes::virtual_targets(image.classes(), name, slot);
-                candidates.retain(|candidate| targets.contains(candidate));
-                typed = true;
-            }
-            if !typed && candidates.len() > MAX_CANDIDATES {
-                candidates.clear();
+                candidates.retain(|candidate| targets.contains(candidate) && returns(candidate));
+            } else {
+                // A call with more candidates than that names none, so the
+                // rest need not be summarized once one too many returns.
+                candidates = candidates
+                    .into_iter()
+                    .filter(returns)
+                    .take(MAX_CANDIDATES + 1)
+                    .collect();
+                if candidates.len() > MAX_CANDIDATES {
+                    candidates.clear();
+                }
             }
             Some(Decision::Slot(Via {
                 table: Table::Vtable,

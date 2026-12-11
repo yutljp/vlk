@@ -1917,8 +1917,8 @@ impl Origins {
                         origin.get(&source).map(|source| (dest.index, *source))
                     })
                     .collect();
-                vlk_ir::ir::visit::for_each_write(stmt, |register| {
-                    origin.remove(&register);
+                origin.retain(|register, _| {
+                    !vlk_ir::ir::visit::statement_writes_register(stmt, *register)
                 });
                 origin.extend(preserved);
             }

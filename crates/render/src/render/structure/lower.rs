@@ -467,14 +467,10 @@ fn exception_edges(original: &FunctionIr, lowered: &mut FunctionIr) {
             }
         }
     }
-    let mut sites: std::collections::BTreeMap<u64, Vec<(u64, u64)>> =
+    let mut sites: std::collections::BTreeMap<u64, std::collections::BTreeSet<(u64, u64)>> =
         std::collections::BTreeMap::new();
-    for (index, block) in original.blocks.iter().enumerate() {
-        let edges = vlk_ir::ir::cfg::block_successors_with_exceptions(
-            &original.blocks,
-            index,
-            &original.landing_pads,
-        );
+    let all_edges = vlk_ir::ir::cfg::all_edges(&original.blocks, &original.landing_pads);
+    for (block, edges) in original.blocks.iter().zip(all_edges) {
         if edges.exceptional.is_empty() {
             continue;
         }
@@ -529,7 +525,10 @@ fn exception_edges(original: &FunctionIr, lowered: &mut FunctionIr) {
             }
         }
     }
-    lowered.landing_pads = sites.into_iter().collect();
+    lowered.landing_pads = sites
+        .into_iter()
+        .map(|(pad, sites)| (pad, sites.into_iter().collect()))
+        .collect();
 }
 
 fn rewrite_test(

@@ -401,17 +401,18 @@ pub fn live_outs(ir: &FunctionIr, live_in: &[FxHashSet<u16>]) -> Vec<FxHashSet<u
 /// Every register the function's statements name, and the machine registers
 /// of either architecture, which an unmodeled effect may read.
 fn registers_used_or_machine(ir: &FunctionIr) -> Vec<u16> {
-    let mut registers: std::collections::BTreeSet<u16> = vlk_arch::arch::machine_registers()
+    let mut registers: Vec<u16> = vlk_arch::arch::machine_registers()
         .filter(|register| !vlk_arch::arch::avx512_slot(ir.isa, *register))
         .chain(crate::ir::FLAG_OPERANDS)
         .chain([crate::ir::EXCHANGE])
         .collect();
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
-        let (writes, reads) = statement_registers(stmt);
-        registers.extend(writes);
-        registers.extend(reads);
+        crate::ir::visit::for_each_write(stmt, |register| registers.push(register));
+        registers.extend(crate::ir::visit::statement_reads(stmt));
     }
-    registers.into_iter().collect()
+    registers.sort_unstable();
+    registers.dedup();
+    registers
 }
 
 fn live_out_of(live_in: &[FxHashSet<u16>], successors: &[usize]) -> FxHashSet<u16> {

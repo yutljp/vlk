@@ -169,7 +169,7 @@ impl Outputs {
                     );
                 }
                 let (writes, reads) = vlk_ir::ir::visit::statement_registers(stmt);
-                live.retain(|register| !writes.contains(register));
+                live.retain(|register| writes.binary_search(register).is_err());
                 live.extend(reads);
             }
         }
@@ -301,7 +301,7 @@ fn read_after_pointer_calls(ir: &FunctionIr) -> Vec<(&Stmt, FxHashSet<u16>)> {
                 }
             }
         }
-        live.retain(|register| !writes.contains(register));
+        live.retain(|register| writes.binary_search(register).is_err());
         live.extend(reads);
     };
     let edges = vlk_ir::ir::cfg::all_edges(&ir.blocks, &ir.landing_pads);

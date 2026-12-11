@@ -507,8 +507,8 @@ pub(super) fn drop_unread_compare_operands(blocks: &mut [Block]) {
     {
         return;
     }
-    let bits = |registers: &rustc_hash::FxHashSet<u16>| {
-        u8::from(registers.contains(&saved[0])) | (u8::from(registers.contains(&saved[1])) << 1)
+    let bits = |contains: &dyn Fn(&u16) -> bool| {
+        u8::from(contains(&saved[0])) | (u8::from(contains(&saved[1])) << 1)
     };
     let mut incoming = vec![0u8; blocks.len()];
     let mut outgoing = incoming.clone();
@@ -522,7 +522,8 @@ pub(super) fn drop_unread_compare_operands(blocks: &mut [Block]) {
             outgoing[index] = live;
             for stmt in blocks[index].stmts.iter().rev() {
                 let (writes, reads) = vlk_ir::ir::visit::statement_registers(stmt);
-                live = (live & !bits(&writes)) | bits(&reads);
+                live = (live & !bits(&|register| writes.contains(register)))
+                    | bits(&|register| reads.contains(register));
             }
             changed |= incoming[index] != live;
             incoming[index] = live;
@@ -539,7 +540,8 @@ pub(super) fn drop_unread_compare_operands(blocks: &mut [Block]) {
                 continue;
             }
             let (writes, reads) = vlk_ir::ir::visit::statement_registers(&stmt);
-            live = (live & !bits(&writes)) | bits(&reads);
+            live = (live & !bits(&|register| writes.contains(register)))
+                | bits(&|register| reads.contains(register));
             kept.push(stmt);
         }
         kept.reverse();

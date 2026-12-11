@@ -76,7 +76,11 @@ fn components(functions: &[&mut FunctionIr], data_ranges: &[(u64, u64)]) -> Comp
                 // live results have explicit destinations of their own.
                 let defined = match stmt {
                     Stmt::Call { outputs, .. } => {
-                        outputs.iter().map(|output| output.dest.index).collect()
+                        let mut defined: Vec<u16> =
+                            outputs.iter().map(|output| output.dest.index).collect();
+                        defined.sort_unstable();
+                        defined.dedup();
+                        defined
                     }
                     _ => vlk_ir::ir::visit::statement_writes(stmt),
                 };

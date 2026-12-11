@@ -222,7 +222,7 @@ fn inputs_known(blocks: &[Block], landing_pads: &[(u64, Vec<(u64, u64)>)]) -> bo
 /// aggregate results can use further vector registers.
 fn needed_assignments(
     blocks: &[Block],
-    registers: &[Vec<(rustc_hash::FxHashSet<u16>, rustc_hash::FxHashSet<u16>)>],
+    registers: &[Vec<(Vec<u16>, rustc_hash::FxHashSet<u16>)>],
     isa: Isa,
     convention: Convention,
 ) -> Vec<Vec<bool>> {
@@ -280,7 +280,7 @@ fn needed_assignments(
                     continue;
                 }
                 needed[index][position] = true;
-                live.retain(|register| !writes.contains(register));
+                live.retain(|register| writes.binary_search(register).is_err());
                 live.extend(reads.iter().copied());
             }
             if live != incoming[index] {

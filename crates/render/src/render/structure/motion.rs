@@ -47,9 +47,12 @@ fn independent(left: &Stmt, right: &Stmt) -> bool {
     }
     let (left_writes, left_reads) = statement_registers(left);
     let (right_writes, right_reads) = statement_registers(right);
-    left_writes.is_disjoint(&right_writes)
-        && left_writes.is_disjoint(&right_reads)
-        && right_writes.is_disjoint(&left_reads)
+    left_writes
+        .iter()
+        .all(|register| !right_writes.contains(register) && !right_reads.contains(register))
+        && right_writes
+            .iter()
+            .all(|register| !left_reads.contains(register))
 }
 
 fn body_end(stmts: &[Stmt]) -> usize {
@@ -197,7 +200,7 @@ pub(super) fn share_assignments(ir: &FunctionIr) -> Option<FunctionIr> {
             }
             let writes = vlk_ir::ir::visit::statement_writes(&stmt);
             let reads = vlk_ir::ir::visit::statement_reads(test);
-            if !writes.is_disjoint(&reads) {
+            if writes.iter().any(|register| reads.contains(register)) {
                 break;
             }
             for to in successors {

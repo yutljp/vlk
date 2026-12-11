@@ -236,11 +236,12 @@ pub fn statement_destinations_mut(stmt: &mut Stmt) -> Vec<&mut super::RegRef> {
     }
 }
 
-pub fn statement_writes(stmt: &Stmt) -> FxHashSet<u16> {
-    let mut writes = FxHashSet::default();
-    for_each_write(stmt, |register| {
-        writes.insert(register);
-    });
+/// The registers `stmt` writes, ascending and each once.
+pub fn statement_writes(stmt: &Stmt) -> Vec<u16> {
+    let mut writes = Vec::new();
+    for_each_write(stmt, |register| writes.push(register));
+    writes.sort_unstable();
+    writes.dedup();
     writes
 }
 
@@ -310,7 +311,7 @@ pub fn statement_writes_register(stmt: &Stmt, register: u16) -> bool {
     }
 }
 
-pub fn statement_registers(stmt: &Stmt) -> (FxHashSet<u16>, FxHashSet<u16>) {
+pub fn statement_registers(stmt: &Stmt) -> (Vec<u16>, FxHashSet<u16>) {
     let writes = statement_writes(stmt);
     let mut reads = FxHashSet::default();
     collect_statement_reads(stmt, &mut reads);

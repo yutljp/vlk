@@ -476,7 +476,7 @@ fn live_call_outputs(ir: &FunctionIr) -> LiveCallOutputs {
                 }
             }
             let (writes, reads) = statement_registers(stmt);
-            live.retain(|register| !writes.contains(register));
+            live.retain(|register| writes.binary_search(register).is_err());
             live.extend(reads);
         }
     }

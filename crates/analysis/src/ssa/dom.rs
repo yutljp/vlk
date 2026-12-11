@@ -106,7 +106,8 @@ pub(crate) fn frontiers(successors: &[Vec<usize>], dominators: &Dominators) -> V
         for predecessor in reaching {
             let mut runner = predecessor;
             while Some(runner) != dominators.idom[block] {
-                if !frontier[runner].contains(&block) {
+                // Blocks are taken in order, so one already in the frontier was the last added.
+                if frontier[runner].last() != Some(&block) {
                     frontier[runner].push(block);
                 }
                 match dominators.idom[runner] {

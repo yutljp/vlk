@@ -1,8 +1,7 @@
-//! Sorts the gotos structuring leaves by cause. The ignored `goto_causes` test checks
-//! every fixture with recorded gotos; `VLK_FIXTURES` selects a comma-separated subset.
+//! Sorts the gotos structuring leaves by cause, for the ignored test in
+//! `tests/goto_causes.rs`.
 
 use rustc_hash::{FxHashMap, FxHashSet};
-use std::collections::BTreeMap;
 
 use super::Node;
 use crate::render::structure::compare_chain::successors;
@@ -10,7 +9,7 @@ use vlk_ir::ir::{FunctionIr, Stmt};
 
 /// What makes a goto, tried in this order: the first that fits counts.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
-pub(crate) enum Cause {
+pub enum Cause {
     /// A jump the lifter left on flags or through a computed address.
     Unresolved,
     /// To a block made by copying or merging, with no address of its own.
@@ -43,7 +42,7 @@ pub(crate) enum Cause {
 }
 
 impl Cause {
-    pub(crate) fn describe(self) -> &'static str {
+    pub fn describe(self) -> &'static str {
         match self {
             Cause::Unresolved => "unresolved branch (flags, indirect)",
             Cause::Synthetic => "synthetic block (copy or merged test)",
@@ -461,6 +460,10 @@ thread_local! {
     };
 }
 
+pub(crate) fn capturing() -> bool {
+    CAPTURES.with_borrow(Option::is_some)
+}
+
 pub(crate) fn record(ir: &FunctionIr, nodes: &[Node], code: &str) {
     CAPTURES.with_borrow_mut(|captures| {
         if let Some(captures) = captures
@@ -475,36 +478,22 @@ pub(crate) fn record(ir: &FunctionIr, nodes: &[Node], code: &str) {
     });
 }
 
-fn printed_causes(code: &str, fixture: &str) -> Vec<(Cause, u64)> {
+/// Runs `decompile` and sorts every goto in the code it returns by cause,
+/// each with its target.
+pub fn printed_causes<E>(
+    decompile: impl FnOnce() -> Result<String, E>,
+) -> Result<(String, Vec<(Cause, u64)>), E> {
+    CAPTURES.with_borrow_mut(|captures| *captures = Some(Vec::new()));
+    let code = decompile();
     let captures = CAPTURES
         .with_borrow_mut(Option::take)
         .expect("capture was enabled");
-    let selected = captures
+    let code = code?;
+    let mut sites = captures
         .into_iter()
         .rev()
-        .find(|capture| code.ends_with(&capture.code));
-    if let Some(capture) = &selected
-        && let Ok(directory) = std::env::var("VLK_DUMP")
-    {
-        use std::io::Write as _;
-
-        let mut shape = String::new();
-        sketch(&capture.nodes, 0, &mut shape);
-        let mut file = std::fs::OpenOptions::new()
-            .create(true)
-            .append(true)
-            .open(std::path::Path::new(&directory).join("cfg.txt"))
-            .expect("a CFG dump file");
-        writeln!(
-            file,
-            "==== {fixture} {} @ {:#x}\n{}\n{shape}",
-            capture.ir.name.as_deref().unwrap_or("unnamed"),
-            capture.ir.addr,
-            capture.ir.render(),
-        )
-        .expect("writing the CFG and structured shape");
-    }
-    let mut sites = selected.map_or_else(Vec::new, |capture| causes(&capture.ir, &capture.nodes));
+        .find(|capture| code.ends_with(&capture.code))
+        .map_or_else(Vec::new, |capture| causes(&capture.ir, &capture.nodes));
     let mut printed = Vec::new();
     for (offset, _) in code.match_indices("goto ") {
         let target = &code[offset + "goto ".len()..];
@@ -517,199 +506,11 @@ fn printed_causes(code: &str, fixture: &str) -> Vec<(Cause, u64)> {
             .expect("every printed goto has a structured branch");
         printed.push(sites.remove(position));
     }
-    printed
-}
-
-#[test]
-#[ignore]
-fn goto_causes() {
-    use std::fmt::Write as _;
-    let root = std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."));
-    let selected = std::env::var("VLK_FIXTURES");
-    let fixtures = selected.clone().unwrap_or_else(|_| {
-        let path = root.join("tests/golden/readability.txt");
-        let text = std::fs::read_to_string(&path).expect("recorded fixture readability");
-        let mut fixtures = Vec::new();
-        for line in text.lines() {
-            if line.starts_with('#') || line.contains(", 0 gotos,") {
-                continue;
-            }
-            if let Some((fixture, _)) = line.split_once(": ") {
-                fixtures.push(fixture);
-            }
-        }
-        fixtures.join(",")
-    });
-    let examples: usize = std::env::var("VLK_EXAMPLES")
-        .ok()
-        .and_then(|count| count.parse().ok())
-        .unwrap_or(3);
-    let mut table: BTreeMap<Cause, BTreeMap<String, usize>> = BTreeMap::new();
-    // Per cause, one goto of each function: its size, fixture, function,
-    // target and text.
-    type Example = (usize, String, String, u64, std::rc::Rc<String>);
-    let mut found: BTreeMap<Cause, Vec<Example>> = BTreeMap::new();
-    let mut report = String::new();
-    let mut every = String::new();
-    let mut texts = String::new();
-    for fixture in fixtures.split(',') {
-        let mut binary = vlk::service::Binary::open(&root.join("tests/fixtures").join(fixture))
-            .unwrap_or_else(|error| panic!("{error}"));
-        let addresses: Vec<u64> = binary.image().functions.keys().copied().collect();
-        let (mut lines, mut printed) = (0, 0);
-        let mut heaviest: Vec<(usize, String)> = Vec::new();
-        for addr in addresses {
-            CAPTURES.with_borrow_mut(|captures| *captures = Some(Vec::new()));
-            let Ok(text) = binary.decompile(addr, None, None) else {
-                CAPTURES.with_borrow_mut(|captures| *captures = None);
-                continue;
-            };
-            let classified = printed_causes(&text, fixture);
-            lines += text.lines().count();
-            let gotos = text.matches("goto ").count();
-            printed += gotos;
-            let name = binary
-                .function(addr)
-                .ok()
-                .and_then(|function| function.name.clone())
-                .unwrap_or_else(|| vlk_base::addr::format(addr));
-            if gotos > 0 {
-                write!(texts, "==== {fixture} {name}\n{text}\n").expect("writing to a String");
-                heaviest.push((gotos, format!("{name} ({} lines)", text.lines().count())));
-            }
-            let text = std::rc::Rc::new(text);
-            let mut seen = FxHashSet::default();
-            for (cause, target) in classified {
-                writeln!(
-                    every,
-                    "{fixture} {name} {} lines -> L_{target:x}: {cause:?}",
-                    text.lines().count()
-                )
-                .expect("writing to a String");
-                *table
-                    .entry(cause)
-                    .or_default()
-                    .entry(fixture.to_owned())
-                    .or_default() += 1;
-                if seen.insert(cause) {
-                    found.entry(cause).or_default().push((
-                        text.len(),
-                        fixture.to_owned(),
-                        name.clone(),
-                        target,
-                        text.clone(),
-                    ));
-                }
-            }
-        }
-        heaviest.sort_by(|a, b| b.cmp(a));
-        writeln!(
-            report,
-            "{fixture}: {lines} lines, {printed} gotos printed; most in"
-        )
-        .expect("writing to a String");
-        for (gotos, name) in heaviest.iter().take(8) {
-            writeln!(report, "    {gotos} {name}").expect("writing to a String");
-        }
-        eprintln!("{fixture}: {printed} printed gotos classified");
-    }
-    // The shortest functions show each cause most plainly.
-    for (cause, list) in &mut found {
-        list.sort_by_key(|example| example.0);
-        writeln!(report, "{} in {} functions:", cause.describe(), list.len())
-            .expect("writing to a String");
-        for (_, fixture, name, target, text) in list.iter().take(examples) {
-            writeln!(report, "  {fixture} {name} -> L_{target:x}").expect("writing to a String");
-            if let Ok(dir) = std::env::var("VLK_DUMP") {
-                let path = std::path::Path::new(&dir).join(format!("{cause:?}.txt").to_lowercase());
-                let mut file = std::fs::OpenOptions::new()
-                    .create(true)
-                    .append(true)
-                    .open(path)
-                    .expect("a dump file");
-                std::io::Write::write_all(
-                    &mut file,
-                    format!("==== {fixture} {name} -> L_{target:x}\n{text}\n").as_bytes(),
-                )
-                .expect("writing the dump");
-            }
-        }
-    }
-    if let Ok(dir) = std::env::var("VLK_DUMP") {
-        std::fs::write(std::path::Path::new(&dir).join("all.txt"), &every)
-            .expect("writing the list");
-        std::fs::write(std::path::Path::new(&dir).join("gotos.c"), &texts)
-            .expect("writing the code");
-    }
-    println!("{report}");
-    let names: Vec<&str> = fixtures.split(',').collect();
-    println!("cause | {} | total", names.join(" | "));
-    for (cause, counts) in &table {
-        let row: Vec<String> = names
-            .iter()
-            .map(|name| counts.get(*name).copied().unwrap_or(0).to_string())
-            .collect();
-        println!(
-            "{} | {} | {}",
-            cause.describe(),
-            row.join(" | "),
-            counts.values().sum::<usize>()
-        );
-    }
-    let mut summary = String::from(
-        "# Every printed goto, counted once by the first matching control-flow shape.\n\
-         # Reproduce: cargo test --release -p vlk-render --lib goto_causes -- --ignored --nocapture\n\
-         # Includes named, stripped, x86-64, AArch64 and ARM fixtures.\n\
-         # These are structural classifications, not recovered source constructs.\n\
-         shape | Rust | Go | C/C++ | total\n",
-    );
-    for (cause, counts) in &table {
-        let mut groups = [0; 3];
-        for (fixture, count) in counts {
-            let name = fixture.rsplit('/').next().unwrap_or(fixture);
-            let group = if name.starts_with("rust_") {
-                0
-            } else if name.starts_with("go_") {
-                1
-            } else {
-                2
-            };
-            groups[group] += count;
-        }
-        writeln!(
-            summary,
-            "{} | {} | {} | {} | {}",
-            cause.describe(),
-            groups[0],
-            groups[1],
-            groups[2],
-            groups.iter().sum::<usize>()
-        )
-        .expect("writing to a String");
-    }
-    summary.push_str("\n# One example per shape: fixture, function, destination.\n");
-    for (cause, examples) in &found {
-        if let Some((_, fixture, name, target, _)) = examples.first() {
-            writeln!(
-                summary,
-                "{}: {fixture} {name} -> L_{target:x}",
-                cause.describe()
-            )
-            .expect("writing to a String");
-        }
-    }
-    println!("{summary}");
-    if let Ok(dir) = std::env::var("VLK_DUMP") {
-        std::fs::write(std::path::Path::new(&dir).join("report.txt"), &summary)
-            .expect("writing the counts and examples");
-    }
-    if selected.is_err() && std::env::var("VLK_BLESS").as_deref() == Ok("1") {
-        std::fs::write(root.join("tests/golden/goto_shapes.txt"), &summary)
-            .expect("writing the recorded counts and examples");
-    }
+    Ok((code, printed))
 }
 
 /// The shape of structured code, statements left out but jumps kept.
+#[cfg(test)]
 fn sketch(nodes: &[Node], depth: usize, out: &mut String) {
     use std::fmt::Write as _;
     let pad = "  ".repeat(depth);
@@ -766,6 +567,7 @@ fn sketch(nodes: &[Node], depth: usize, out: &mut String) {
     }
 }
 
+#[cfg(test)]
 fn stmt_kind(stmt: &Stmt) -> &'static str {
     match stmt {
         Stmt::Assign { .. } => "=",

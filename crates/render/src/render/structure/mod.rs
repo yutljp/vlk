@@ -1,6 +1,6 @@
 mod build;
-#[cfg(test)]
-pub(super) mod classify;
+#[doc(hidden)]
+pub mod classify;
 mod cleanup;
 pub(in crate::render) use cleanup::children_mut;
 pub mod compare_chain;

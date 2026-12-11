@@ -5,6 +5,8 @@
 mod common;
 #[path = "../crates/render/src/render/cost.rs"]
 mod cost;
+#[path = "golden/goto_causes.rs"]
+mod goto_causes;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;

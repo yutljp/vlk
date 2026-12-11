@@ -275,8 +275,8 @@ fn render_prepared(
         &objects,
     );
     locals.bind_register_tops(original);
-    #[cfg(test)]
-    let classification = (structured_ir.clone().into_owned(), nodes.clone());
+    let classification = super::structure::classify::capturing()
+        .then(|| (structured_ir.clone().into_owned(), nodes.clone()));
     let (mut split, split_locations) = match variables {
         Variables::Merged => (folded.clone(), None),
         Variables::Split => match super::structure::lower::split_variables_before_copy_coalescing(
@@ -329,7 +329,6 @@ fn render_prepared(
         PreparedBody {
             nodes,
             trimmed_calls,
-            #[cfg(test)]
             classification,
             roles,
             block_addresses,
@@ -349,8 +348,7 @@ struct EntryStorage<'a> {
 struct PreparedBody {
     nodes: Vec<Node>,
     trimmed_calls: Vec<(vlk_ir::ir::Stmt, vlk_ir::ir::Stmt)>,
-    #[cfg(test)]
-    classification: (FunctionIr, Vec<Node>),
+    classification: Option<(FunctionIr, Vec<Node>)>,
     block_addresses: rustc_hash::FxHashSet<u64>,
     landing_pads: Vec<(u64, Vec<(u64, u64)>)>,
     roles: naming::roles::Roles,
@@ -369,7 +367,6 @@ fn render_with(
     let PreparedBody {
         mut nodes,
         trimmed_calls,
-        #[cfg(test)]
         classification,
         roles,
         block_addresses,
@@ -805,8 +802,9 @@ fn render_with(
             })
             .collect(),
     };
-    #[cfg(test)]
-    super::structure::classify::record(&classification.0, &classification.1, &rendered.code);
+    if let Some((ir, nodes)) = classification {
+        super::structure::classify::record(&ir, &nodes, &rendered.code);
+    }
     rendered
 }
 

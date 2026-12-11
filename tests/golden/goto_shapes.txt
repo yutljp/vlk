@@ -1,29 +1,29 @@
 # Every printed goto, counted once by the first matching control-flow shape.
-# Reproduce: cargo test --release -p vlk-render --lib goto_causes -- --ignored --nocapture
+# Reproduce: cargo test --release --test golden goto_causes -- --ignored --nocapture
 # Includes named, stripped, x86-64, AArch64 and ARM fixtures.
 # These are structural classifications, not recovered source constructs.
 shape | Rust | Go | C/C++ | total
-unresolved branch (flags, indirect) | 45 | 0 | 0 | 45
-join with unwind/handler code | 1356 | 0 | 0 | 1356
-irreducible loop | 165 | 0 | 0 | 165
-multi-level break/continue | 321 | 8 | 0 | 329
-short-circuit condition | 670 | 14 | 4 | 688
-jump threading | 909 | 14 | 6 | 929
-loop rotation (bottom test) | 366 | 0 | 2 | 368
-early return / noreturn merging | 1145 | 6 | 0 | 1151
-loop with several exits | 633 | 30 | 0 | 663
-switch lowering | 635 | 62 | 0 | 697
-common tail merging | 1530 | 130 | 1 | 1661
+unresolved branch (flags, indirect) | 15 | 0 | 0 | 15
+join with unwind/handler code | 1723 | 0 | 0 | 1723
+irreducible loop | 227 | 0 | 0 | 227
+multi-level break/continue | 774 | 80 | 0 | 854
+short-circuit condition | 1060 | 38 | 8 | 1106
+jump threading | 1719 | 42 | 15 | 1776
+loop rotation (bottom test) | 695 | 0 | 4 | 699
+early return / noreturn merging | 2277 | 18 | 0 | 2295
+loop with several exits | 1023 | 68 | 0 | 1091
+switch lowering | 1371 | 250 | 0 | 1621
+common tail merging | 2560 | 405 | 2 | 2967
 
 # One example per shape: fixture, function, destination.
 unresolved branch (flags, indirect): rust_probe_arm64_stripped 0x100011598 -> L_100011c5c
 join with unwind/handler code: rust_probe_stripped 0x393f0 -> L_39468
-irreducible loop: rust_demo <std::sys::sync::once::futex::Once>::call -> L_2ce27
-multi-level break/continue: rust_demo <core::ffi::c_str::CStr>::from_bytes_with_nul -> L_4df63
-short-circuit condition: rust_demo core::slice::memchr::memchr_aligned -> L_506a5
-jump threading: metrics/memory.win64.O2.debug.dll copy_bytes -> L_1800010a6
+irreducible loop: compilers/rust_probe.rust1.92 core::str::count::char_count_general_case -> L_527c8
+multi-level break/continue: rust_probe_stripped 0x4de80 -> L_4df63
+short-circuit condition: go_probe_arm64_1_27 runtime.(*mspan).initHeapBits -> L_2bba4
+jump threading: compilers/rust_probe.rust1.100 core::slice::index::range::<core::ops::range::RangeInclusive<usize>> -> L_4730c
 loop rotation (bottom test): metrics/control.win64.O2.stripped.dll 0x180001000 -> L_180001040
-early return / noreturn merging: rust_probe_stripped 0x3aae0 -> L_3abb9
-loop with several exits: rust_demo_arm64 <alloc::collections::btree::map::BTreeMap<u64, gimli::read::abbrev::Abbreviation>>::entry -> L_100025170
-switch lowering: go_probe runtime/debug.SetTraceback -> L_45e1f3
-common tail merging: go_probe_arm64 runtime.traceReader -> L_5f3e8
+early return / noreturn merging: compilers/rust_probe.rust1.92 std::panicking::panic_handler::{{closure}} -> L_27426
+loop with several exits: rust_demo_arm64 <std::thread::thread::thread_name_string::ThreadNameString as core::convert::From<alloc::string::String>>::from -> L_10001deb4
+switch lowering: compilers/rust_probe.rust1.75 core::char::methods::<impl char>::escape_debug_ext -> L_37f7f
+common tail merging: go_probe_arm64_1_27 runtime.traceReader -> L_6e804

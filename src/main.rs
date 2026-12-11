@@ -35,14 +35,39 @@ fn parse_address(text: &str) -> std::result::Result<u64, String> {
     vlk::addr::parse(text).ok_or_else(|| format!("invalid address: {text}"))
 }
 
+/// A binary the process keeps until it exits: dropping one saves its cache
+/// and leaves its memory to the operating system, which frees it at once.
+struct Opened(std::mem::ManuallyDrop<Binary>);
+
+impl std::ops::Deref for Opened {
+    type Target = Binary;
+    fn deref(&self) -> &Binary {
+        &self.0
+    }
+}
+
+impl std::ops::DerefMut for Opened {
+    fn deref_mut(&mut self) -> &mut Binary {
+        &mut self.0
+    }
+}
+
+impl Drop for Opened {
+    fn drop(&mut self) {
+        if !std::thread::panicking() {
+            self.0.save_cache();
+        }
+    }
+}
+
 fn open_binary(
     path: &Path,
     project: Option<&Path>,
     options: &vlk::service::OpenOptions,
     signatures: &vlk::service::SignatureOptions,
-) -> Result<Binary> {
+) -> Result<Opened> {
     let binary = match Binary::open_input_with_signatures(path, project, options, signatures) {
-        Ok(binary) => binary,
+        Ok(binary) => Opened(std::mem::ManuallyDrop::new(binary)),
         Err(error) => return Err(error),
     };
     if let Some(report) = &binary.image().packing {

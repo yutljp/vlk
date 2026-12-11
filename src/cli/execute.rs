@@ -139,7 +139,7 @@ pub(crate) fn run(
                 };
             }
             if opaque {
-                let report = match vlk::symbolic::branch_feasibility(&binary, &start, &options) {
+                let report = match vlk::symbolic::branch_feasibility(&*binary, &start, &options) {
                     Ok(report) => report,
                     Err(error) => return Err(error),
                 };
@@ -147,9 +147,9 @@ pub(crate) fn run(
                 return Ok(ExitCode::SUCCESS);
             }
             let result = if options.returns.is_some() {
-                vlk::symbolic::solve(&binary, &start, &options)
+                vlk::symbolic::solve(&*binary, &start, &options)
             } else {
-                vlk::symbolic::explore(&binary, &start, &options)
+                vlk::symbolic::explore(&*binary, &start, &options)
             };
             let report = match result {
                 Ok(report) => report,
@@ -188,7 +188,7 @@ pub(crate) fn run(
                 },
                 None => vlk::emulation::Options::default(),
             };
-            let report = match vlk::emulation::run(&binary, &start, &options, None) {
+            let report = match vlk::emulation::run(&*binary, &start, &options, None) {
                 Ok(report) => report,
                 Err(error) => return Err(error),
             };

@@ -784,13 +784,20 @@ impl crate::emulation::Executable for Binary {
     }
 }
 
+impl Binary {
+    /// Writes what the analysis cache does not hold yet; dropping the binary
+    /// does the same.
+    pub fn save_cache(&mut self) {
+        if let Some(mut cache) = self.cache.take() {
+            cache.write(&self.program, self.navigation.as_ref());
+        }
+    }
+}
+
 impl Drop for Binary {
     fn drop(&mut self) {
-        if std::thread::panicking() {
-            return;
-        }
-        if let Some(cache) = &mut self.cache {
-            cache.write(&self.program, self.navigation.as_ref());
+        if !std::thread::panicking() {
+            self.save_cache();
         }
     }
 }

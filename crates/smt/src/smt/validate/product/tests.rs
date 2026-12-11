@@ -3923,6 +3923,27 @@ fn horn_clauses_take_products_as_values_equal_where_their_arguments_are() {
         solver.horn(&clauses(&step("(bvmul y a)")), 10_000_000),
         Reply::Sat(_)
     ));
+    // An operand bound by a `let` is equal where what it stands for is, and the clause
+    // states that outside the `let`.
+    for bound in [
+        "(let ((t a) (u z)) (let ((t (bvadd t #x0000000000000000))) (bvmul t u)))",
+        "(let ((t y)) (bvmul (let ((t a)) t) z))",
+    ] {
+        assert!(
+            matches!(
+                solver.horn(&clauses(&step(bound)), 10_000_000),
+                Reply::Sat(_)
+            ),
+            "{bound}"
+        );
+    }
+    assert!(!matches!(
+        solver.horn(
+            &clauses(&step("(let ((t y)) (let ((u z)) (bvmul t a)))")),
+            10_000_000
+        ),
+        Reply::Sat(_)
+    ));
     assert_eq!(
         opaque_clause("(assert (forall ((x (_ BitVec 8))) (=> (= x (bvmul x #x02)) false)))"),
         None

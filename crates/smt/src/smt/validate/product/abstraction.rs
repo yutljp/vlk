@@ -475,7 +475,7 @@ pub(super) fn opaque_clause(clause: &str) -> Option<String> {
     }
     let mut values: FxHashMap<String, String> = FxHashMap::default();
     let mut applications: Vec<(String, Vec<Sexp>, String)> = Vec::new();
-    let body = abstraction.valued(&body, &mut values, &mut applications)?;
+    let body = abstraction.valued(&body, &[], &mut values, &mut applications)?;
     let mut declared_values = String::new();
     let mut premises = String::new();
     for (at, (function, arguments, value)) in applications.iter().enumerate() {
@@ -512,10 +512,13 @@ pub(super) fn opaque_clause(clause: &str) -> Option<String> {
 
 impl Abstraction {
     /// `term` with each application of an unknown function a value of its own, the same
-    /// for the same application, listed in `applications` with its arguments.
+    /// for the same application, listed in `applications` with its arguments. The
+    /// arguments are stated outside any `let`, so the names `bound` by those around
+    /// `term` are replaced in them by what they stand for.
     fn valued(
         &self,
         term: &Sexp,
+        bound: &[(String, Sexp)],
         values: &mut FxHashMap<String, String>,
         applications: &mut Vec<(String, Vec<Sexp>, String)>,
     ) -> Option<Sexp> {
@@ -532,12 +535,38 @@ impl Abstraction {
             Sexp::Atom(_) => return Some(term.clone()),
             Sexp::List(items) => items,
         };
+        if let [Sexp::Atom(keyword), Sexp::List(bindings), body] = items.as_slice()
+            && keyword == "let"
+        {
+            let mut inner = bound.to_vec();
+            let mut valued = Vec::new();
+            for binding in bindings {
+                let Sexp::List(pair) = binding else {
+                    return None;
+                };
+                let [Sexp::Atom(name), value] = pair.as_slice() else {
+                    return None;
+                };
+                let value = self.valued(value, bound, values, applications)?;
+                inner.push((name.clone(), substituted(&value, bound)));
+                valued.push(Sexp::List(vec![Sexp::Atom(name.clone()), value]));
+            }
+            let body = self.valued(body, &inner, values, applications)?;
+            return Some(Sexp::List(vec![
+                Sexp::Atom(keyword.clone()),
+                Sexp::List(valued),
+                body,
+            ]));
+        }
         if let Some(Sexp::Atom(name)) = items.first()
             && opaque(name)
         {
             let arguments = items[1..]
                 .iter()
-                .map(|item| self.valued(item, values, applications))
+                .map(|item| {
+                    self.valued(item, bound, values, applications)
+                        .map(|item| substituted(&item, bound))
+                })
                 .collect::<Option<Vec<Sexp>>>()?;
             return Some(Sexp::Atom(self.value(
                 name,
@@ -548,7 +577,7 @@ impl Abstraction {
         }
         let items = items
             .iter()
-            .map(|item| self.valued(item, values, applications))
+            .map(|item| self.valued(item, bound, values, applications))
             .collect::<Option<Vec<Sexp>>>()?;
         Some(Sexp::List(items))
     }
@@ -571,4 +600,42 @@ impl Abstraction {
         applications.push((function.to_owned(), arguments, value.clone()));
         value
     }
+}
+
+/// `term` with each name in `bound` replaced by what it stands for, the latest binding of
+/// a name first; a `let` in `term` that binds a name again hides it in its body.
+fn substituted(term: &Sexp, bound: &[(String, Sexp)]) -> Sexp {
+    let items = match term {
+        Sexp::Atom(atom) => {
+            return bound
+                .iter()
+                .rev()
+                .find(|(name, _)| name == atom)
+                .map_or_else(|| term.clone(), |(_, value)| value.clone());
+        }
+        Sexp::List(items) => items,
+    };
+    if let [Sexp::Atom(keyword), Sexp::List(bindings), body] = items.as_slice()
+        && keyword == "let"
+    {
+        let mut inner = bound.to_vec();
+        let bindings = bindings
+            .iter()
+            .map(|binding| match binding {
+                Sexp::List(pair) if pair.len() == 2 => {
+                    if let Sexp::Atom(name) = &pair[0] {
+                        inner.retain(|(other, _)| other != name);
+                    }
+                    Sexp::List(vec![pair[0].clone(), substituted(&pair[1], bound)])
+                }
+                other => other.clone(),
+            })
+            .collect();
+        return Sexp::List(vec![
+            Sexp::Atom(keyword.clone()),
+            Sexp::List(bindings),
+            substituted(body, &inner),
+        ]);
+    }
+    Sexp::List(items.iter().map(|item| substituted(item, bound)).collect())
 }

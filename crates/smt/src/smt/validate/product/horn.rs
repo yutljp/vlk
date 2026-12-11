@@ -3,6 +3,7 @@ use std::fmt::Write as _;
 use std::io::{Read as _, Write as _};
 use std::process::{Child, Command, Stdio};
 
+use super::abstraction::opaque_clause;
 use super::solver::{Reply, units};
 use super::{Application, Checked, NARROW_STACK};
 use crate::smt::constant;
@@ -89,10 +90,16 @@ impl Drop for Asked {
     }
 }
 
-/// One relation per block between the two sides' entry states, satisfiable exactly when
-/// some invariant keeps every obligation from failing. A relation takes only what its
-/// block or a later one still reads.
-pub(super) fn horn(application: &Application, checked: &[Checked], registers: &[u16]) -> String {
+/// One relation per block between the two sides' entry states, satisfiable when some
+/// invariant keeps every obligation the equations left open from failing, and whether
+/// exactly then: slow computations are values of their own in the clauses, which then
+/// admit more states than the function reaches. A relation takes only what its block or
+/// a later one still reads.
+pub(super) fn horn(
+    application: &Application,
+    checked: &[Checked],
+    registers: &[u16],
+) -> (String, bool) {
     let position: BTreeMap<usize, usize> = checked
         .iter()
         .enumerate()
@@ -129,10 +136,9 @@ pub(super) fn horn(application: &Application, checked: &[Checked], registers: &[
         .enumerate()
         .map(|(block, checked)| {
             let mut texts: Vec<&str> = checked
-                .run
-                .obligations
+                .open
                 .iter()
-                .map(|(_, mismatch)| mismatch.as_str())
+                .map(|&number| checked.run.obligations[number].1.as_str())
                 .collect();
             texts.extend(checked.run.edges.iter().map(|edge| edge.path.as_str()));
             entries(block, &texts)
@@ -251,6 +257,14 @@ pub(super) fn horn(application: &Application, checked: &[Checked], registers: &[
         )
     }
     .expect("writing to a String");
+    let mut exact = true;
+    let mut push = |clause: &str| match opaque_clause(clause) {
+        Some(opaque) => {
+            exact = false;
+            clauses.push_str(&opaque);
+        }
+        None => clauses.push_str(clause),
+    };
     for (block, checked_block) in checked.iter().enumerate() {
         let names: Vec<&str> = taken(block).iter().map(|(name, _)| name.as_str()).collect();
         let held: Vec<&str> = checked_block
@@ -280,13 +294,14 @@ pub(super) fn horn(application: &Application, checked: &[Checked], registers: &[
                 .run
                 .script
                 .clause(&body, &relation(target, &values));
-            clauses.push_str(&clause);
+            push(&clause);
             counts |= count;
         }
-        for (_, mismatch) in &checked_block.run.obligations {
+        for &number in &checked_block.open {
+            let mismatch = &checked_block.run.obligations[number].1;
             let body = format!("(and {holds} {mismatch})");
             let (clause, count) = checked_block.run.script.clause(&body, "false");
-            clauses.push_str(&clause);
+            push(&clause);
             counts |= count;
         }
     }
@@ -295,7 +310,7 @@ pub(super) fn horn(application: &Application, checked: &[Checked], registers: &[
     }
     text.push_str(&clauses);
     text.push_str("(check-sat)\n");
-    text
+    (text, exact)
 }
 
 pub(super) fn is_entry(name: &str) -> bool {

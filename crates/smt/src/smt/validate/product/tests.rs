@@ -3888,3 +3888,43 @@ fn a_frame_address_written_as_nested_offsets_is_followed_on_both_sides() {
         assert!(not_proved(&checked(slot_read, r(5))));
     }
 }
+
+#[test]
+fn horn_clauses_take_products_as_values_equal_where_their_arguments_are() {
+    use super::abstraction::opaque_clause;
+    if !crate::smt::z3_available("horn clause abstraction") {
+        return;
+    }
+    let clauses = |step: &str| {
+        let step = opaque_clause(step).expect("an abstraction");
+        assert!(!step.contains("bvmul"), "{step}");
+        format!(
+            "(set-logic HORN)\n(declare-fun p ((_ BitVec 64) (_ BitVec 64)) Bool)\n\
+             (assert (forall ((x (_ BitVec 64))) (p x x)))\n{step}\
+             (assert (forall ((b (_ BitVec 64)) (a (_ BitVec 64))) \
+             (=> (and (p b a) (distinct b a)) false)))\n(check-sat)\n"
+        )
+    };
+    let step = |rewritten: &str| {
+        format!(
+            "(assert (forall ((b (_ BitVec 64)) (a (_ BitVec 64)) (y (_ BitVec 64)) \
+             (z (_ BitVec 64))) (=> (and (p b a) (= y z)) (p (bvmul b y) {rewritten}))))\n"
+        )
+    };
+    let mut solver = Solver::start().expect("z3");
+    // Both sides multiply equal values: the products are equal however they are computed.
+    assert!(matches!(
+        solver.horn(&clauses(&step("(bvmul a z)")), 10_000_000),
+        Reply::Sat(_)
+    ));
+    // The rewritten side multiplies other values, which the original does not
+    // tell apart without knowing the product.
+    assert!(!matches!(
+        solver.horn(&clauses(&step("(bvmul y a)")), 10_000_000),
+        Reply::Sat(_)
+    ));
+    assert_eq!(
+        opaque_clause("(assert (forall ((x (_ BitVec 8))) (=> (= x (bvmul x #x02)) false)))"),
+        None
+    );
+}

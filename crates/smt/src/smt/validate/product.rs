@@ -380,23 +380,18 @@ fn check_model(
     }
     // The check is made again taking no guesses, which mostly proves it; the clauses, which
     // prove others sooner, are solved meanwhile.
-    if matches!(failed, Verdict::NotProved { .. }) && solver.guessed && !solver.exact {
-        solver.horn_ahead(
-            &horn(application, &first.checked, &product.registers),
-            bounded_rlimit,
-        );
-        return failed;
-    }
-    if solver.horn_awaited() {
+    let ahead = matches!(failed, Verdict::NotProved { .. }) && solver.guessed && !solver.exact;
+    if !ahead && solver.horn_awaited() {
         return Verdict::Proved;
     }
-    let horned = solver.horn(
-        &horn(application, &first.checked, &product.registers),
-        bounded_rlimit,
-    );
-    match horned {
+    let (text, exact) = horn(application, &first.checked, &product.registers);
+    if ahead {
+        solver.horn_ahead(&text, bounded_rlimit);
+        return failed;
+    }
+    match solver.horn(&text, bounded_rlimit) {
         Reply::Sat(_) => Verdict::Proved,
-        Reply::Unsat => match failed {
+        Reply::Unsat if exact => match failed {
             Verdict::NotProved { what, state } => Verdict::NotProved {
                 what,
                 state: format!("{state}, on a path from the function's start"),
@@ -407,7 +402,7 @@ fn check_model(
             },
             other => other,
         },
-        Reply::Unknown(_) => failed,
+        Reply::Unsat | Reply::Unknown(_) => failed,
     }
 }
 
@@ -788,25 +783,28 @@ impl Product {
                 let facts = starting(application, &self.registers, &shared, &mut run.script);
                 assumed = format!("(and {assumed} {facts})");
             }
-            if failed.is_none() {
-                for (what, mismatch) in &run.obligations {
-                    let assertion = format!("(and {assumed} {mismatch})");
-                    let (query, symbols) = run.script.query(&assertion);
-                    let reply = ask(solver, &query, &[], true, false);
-                    let what = format!("block {:#x}: {what}", before[index].start);
-                    failed = match reply {
-                        Reply::Unsat => continue,
-                        Reply::Sat(_) => Some(match undecided.take() {
-                            Some(reason) => Verdict::Unknown { what, reason },
-                            None => Verdict::NotProved {
-                                state: solver.model(&query, &symbols),
-                                what,
-                            },
-                        }),
-                        Reply::Unknown(reason) => Some(Verdict::Unknown { what, reason }),
-                    };
-                    break;
+            let mut open = Vec::new();
+            for (number, (what, mismatch)) in run.obligations.iter().enumerate() {
+                if failed.is_some() {
+                    open.push(number);
+                    continue;
                 }
+                let assertion = format!("(and {assumed} {mismatch})");
+                let (query, symbols) = run.script.query(&assertion);
+                let reply = ask(solver, &query, &[], true, false);
+                let what = format!("block {:#x}: {what}", before[index].start);
+                failed = match reply {
+                    Reply::Unsat => continue,
+                    Reply::Sat(_) => Some(match undecided.take() {
+                        Some(reason) => Verdict::Unknown { what, reason },
+                        None => Verdict::NotProved {
+                            state: solver.model(&query, &symbols),
+                            what,
+                        },
+                    }),
+                    Reply::Unknown(reason) => Some(Verdict::Unknown { what, reason }),
+                };
+                open.push(number);
             }
             checked.push(Checked {
                 index,
@@ -815,6 +813,7 @@ impl Product {
                     .iter()
                     .map(|&candidate| run.assumed[candidate].clone())
                     .collect(),
+                open,
                 run,
             });
         }
@@ -874,6 +873,9 @@ struct Checked {
     /// The registers the invariants make equal, one symbol on both sides.
     shared: BTreeSet<u16>,
     invariant: Vec<String>,
+    /// The obligations the equations do not prove, by their place in the run: the
+    /// first that failed and those after it, which were not asked.
+    open: Vec<usize>,
     run: Run,
 }
 

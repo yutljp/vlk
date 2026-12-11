@@ -276,6 +276,22 @@ a time, the application is checked as a whole:
   stays private is checked first with callees that may write any memory and then, unless that
   proves it, with the frame's bytes kept across calls; only the second check asks the Horn engine,
   as it assumes more.
+- The engine is asked for a relation at each block's entry that the function's start meets,
+  every edge keeps, and under which no obligation the equations left open fails: the first that
+  failed and those after it, which were not asked. The equations' proofs and the engine's
+  together cover every obligation, since on any run the first obligation to fail would be one of
+  either kind, each proved from facts that hold up to it. A relation takes what those
+  obligations and the branch conditions read, through what each edge hands on: a range comes
+  from the branches, and a register the rewritten side reads from memory is related to the
+  memory, so neither can be left out.
+- In the clauses, products of two values that are not constants, quotients by such a value, and
+  floating-point computations yielding a bit-vector or a truth value are values of their own,
+  equal within a clause where their arguments are. The engine encodes each computation bit by bit
+  at every relation it learns about, and a few dozen 64-bit products took most of its 2 GB. Such
+  clauses hold in more states than the function reaches, so a relation they admit is one the
+  exact clauses admit too: their proofs are taken, but finding no relation reports no path, as
+  that path may not exist. On four applications of a Rust fixture whose clauses ran out of memory
+  in seconds, the abstracted clauses are answered in about a second.
 - An undefined value, such as a register a call leaves without a value, may be any value, chosen
   independently at each place. When both sides assign one alike at the same place, it has the same
   value on both sides. Where the rewritten side has an undefined value in place of an expression

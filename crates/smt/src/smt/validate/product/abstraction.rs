@@ -434,3 +434,141 @@ impl Abstraction {
         Some(Sexp::List(form))
     }
 }
+
+/// The Horn clause `clause`, `(assert (forall (...) body))`, with its slow computations
+/// values of their own, equal where their arguments are: the clause implies the given
+/// one, so a solution of such clauses solves the given ones. None when it has none or a
+/// form the abstraction does not know.
+pub(super) fn opaque_clause(clause: &str) -> Option<String> {
+    if !["(fp.", "(bvmul", "div ", "rem ", "(bvsmod"]
+        .iter()
+        .any(|operation| clause.contains(operation))
+    {
+        return None;
+    }
+    let commands = parse(clause)?;
+    let [Sexp::List(command)] = commands.as_slice() else {
+        return None;
+    };
+    let [Sexp::Atom(assert), Sexp::List(quantified)] = command.as_slice() else {
+        return None;
+    };
+    let [Sexp::Atom(forall), Sexp::List(variables), body] = quantified.as_slice() else {
+        return None;
+    };
+    if assert != "assert" || forall != "forall" {
+        return None;
+    }
+    let mut abstraction = Abstraction::default();
+    for variable in variables {
+        let Sexp::List(pair) = variable else {
+            return None;
+        };
+        let [Sexp::Atom(name), sort] = pair.as_slice() else {
+            return None;
+        };
+        abstraction.symbols.insert(name.clone(), declared(sort));
+    }
+    let body = abstraction.term(body)?;
+    if abstraction.order.is_empty() {
+        return None;
+    }
+    let mut values: FxHashMap<String, String> = FxHashMap::default();
+    let mut applications: Vec<(String, Vec<Sexp>, String)> = Vec::new();
+    let body = abstraction.valued(&body, &mut values, &mut applications)?;
+    let mut declared_values = String::new();
+    let mut premises = String::new();
+    for (at, (function, arguments, value)) in applications.iter().enumerate() {
+        let (_, _, result) = abstraction
+            .order
+            .iter()
+            .find(|(name, ..)| name == function)?;
+        let sort = match result {
+            Sort::Bool => "Bool".to_owned(),
+            Sort::Bits(width) => format!("(_ BitVec {width})"),
+            Sort::Other => return None,
+        };
+        declared_values.push_str(&format!("({value} {sort})"));
+        for (other, other_arguments, other_value) in &applications[..at] {
+            if other == function {
+                let same: Vec<String> = arguments
+                    .iter()
+                    .zip(other_arguments)
+                    .map(|(a, b)| format!("(= {} {})", print(a), print(b)))
+                    .collect();
+                premises.push_str(&format!(
+                    "(=> (and true {}) (= {value} {other_value})) ",
+                    same.join(" ")
+                ));
+            }
+        }
+    }
+    let variables: String = variables.iter().map(print).collect();
+    Some(format!(
+        "(assert (forall ({variables}{declared_values}) (=> (and true {premises}) {})))\n",
+        print(&body)
+    ))
+}
+
+impl Abstraction {
+    /// `term` with each application of an unknown function a value of its own, the same
+    /// for the same application, listed in `applications` with its arguments.
+    fn valued(
+        &self,
+        term: &Sexp,
+        values: &mut FxHashMap<String, String>,
+        applications: &mut Vec<(String, Vec<Sexp>, String)>,
+    ) -> Option<Sexp> {
+        let opaque = |name: &str| self.order.iter().any(|(function, ..)| function == name);
+        let items = match term {
+            Sexp::Atom(atom) if opaque(atom) => {
+                return Some(Sexp::Atom(self.value(
+                    atom,
+                    Vec::new(),
+                    values,
+                    applications,
+                )));
+            }
+            Sexp::Atom(_) => return Some(term.clone()),
+            Sexp::List(items) => items,
+        };
+        if let Some(Sexp::Atom(name)) = items.first()
+            && opaque(name)
+        {
+            let arguments = items[1..]
+                .iter()
+                .map(|item| self.valued(item, values, applications))
+                .collect::<Option<Vec<Sexp>>>()?;
+            return Some(Sexp::Atom(self.value(
+                name,
+                arguments,
+                values,
+                applications,
+            )));
+        }
+        let items = items
+            .iter()
+            .map(|item| self.valued(item, values, applications))
+            .collect::<Option<Vec<Sexp>>>()?;
+        Some(Sexp::List(items))
+    }
+
+    fn value(
+        &self,
+        function: &str,
+        arguments: Vec<Sexp>,
+        values: &mut FxHashMap<String, String>,
+        applications: &mut Vec<(String, Vec<Sexp>, String)>,
+    ) -> String {
+        let mut applied = vec![Sexp::Atom(function.to_owned())];
+        applied.extend(arguments.iter().cloned());
+        let key = print(&Sexp::List(applied));
+        if let Some(value) = values.get(&key) {
+            return value.clone();
+        }
+        let value = format!("vlk.value{}", applications.len());
+        values.insert(key, value.clone());
+        applications.push((function.to_owned(), arguments, value.clone()));
+        value
+    }
+}

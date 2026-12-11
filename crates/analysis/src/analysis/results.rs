@@ -99,7 +99,7 @@ pub(crate) fn callee_float_returns(
     found
 }
 
-pub(crate) fn callee_results(
+pub fn callee_results(
     program: &Program,
     ir: &vlk_ir::ir::FunctionIr,
 ) -> std::collections::BTreeMap<u64, usize> {

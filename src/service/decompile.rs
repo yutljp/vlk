@@ -88,6 +88,10 @@ impl Binary {
         }
         let mut ir = std::borrow::Cow::Borrowed(&analysis.ir);
         let mut symbols = std::borrow::Cow::Borrowed(&self.symbols);
+        let callee_results = crate::analysis::results::callee_results(&self.program, &ir);
+        if !callee_results.is_empty() {
+            ir.to_mut().callee_results = callee_results;
+        }
         if let Err(error) = self.apply_project(&mut ir, &mut symbols, overrides) {
             return Err(error);
         }

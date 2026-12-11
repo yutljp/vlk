@@ -228,16 +228,20 @@ a time, the application is checked as a whole:
   when a model drops some of a group, the rest of the group is tested again at once. The inference
   first runs with a tenth of the solver limits, and only an application left unproved is checked
   again with the full limits.
-- A block starts without the candidates that nothing the block or a later one compares depends
-  on. It keeps a candidate that reads memory, or a register its side reads from that block on
-  before assigning it, counting what calls read as read; a register a kept candidate reads then
-  counts as read in that block too, since two kept candidates that read it relate the other
-  registers they read through it. Where one side splits a parameter's variable into its two
-  registers, for example, the equations between the variable on the original side and the
-  registers on the other carry the parameter into a loop, though the original never reads the
-  variable. A register that an equation of a block's entry state makes equal on the two sides is
-  one symbol on both sides, in the inference as in the final check, so a value both sides compute
-  alike from it is one term, and an equation of that term holds without asking the solver.
+- A block starts without the candidates that read no memory and only registers neither side
+  reads from that block on before assigning them; the registers calls read count as read. A
+  register's equation with itself stays where a candidate that reads memory, which every block
+  keeps, reads the register: it makes the two sides' addresses one term, and without it the
+  inference has to drop the candidate by finding memory that tells the two loads apart. A
+  candidate left out can still matter, as two kept candidates that read a register it reads
+  relate, through it, the other registers they read. Where one side keeps a parameter's high half
+  in a register and the other computes it again from the parameter, the equation of the
+  parameter on the first side with the register on the other is what relates the two at a later
+  block. So when the inference with a tenth of the limits fails without these candidates, it is
+  made again with them, and so is the rest of the check. A register that an equation of a
+  block's entry state makes equal on the two sides is one symbol on both sides, in the inference
+  as in the final check, so a value both sides compute alike from it is one term, and an equation
+  of that term holds without asking the solver.
 - When Bitwuzla is installed, each word-level query goes to it first, with half a second at the
   first limits and five seconds at the full ones. Its proofs are taken, and so are its models
   during the inference, where they only drop candidates. A model for an obligation is left to Z3,

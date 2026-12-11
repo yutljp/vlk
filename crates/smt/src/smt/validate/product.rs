@@ -329,7 +329,7 @@ fn check_model(
     {
         return Verdict::Unchecked("blocks were added, removed or reordered");
     }
-    let product = match Product::new(application) {
+    let mut product = match Product::new(application) {
         Ok(product) => product,
         Err(reason) => return Verdict::Unchecked(reason),
     };
@@ -347,12 +347,18 @@ fn check_model(
     // with them mostly stays so with all; only an application left unproved gets the
     // whole limits.
     let tenth = strategies.map(|(strategy, limit)| (strategy, limit / 10));
-    solver.wholly = false;
-    if product
-        .equations(application, solver, &tenth, false)
-        .failed
-        .is_none()
-    {
+    let quickly_proved = |product: &Product, solver: &mut Solver| {
+        solver.wholly = false;
+        product
+            .equations(application, solver, &tenth, false)
+            .failed
+            .is_none()
+    };
+    if quickly_proved(&product, solver) {
+        return Verdict::Proved;
+    }
+    // The candidates dropped as unread may have related those kept.
+    if product.keep_unread() && quickly_proved(&product, solver) {
         return Verdict::Proved;
     }
     solver.wholly = true;
@@ -420,8 +426,9 @@ struct Product {
     /// original side.
     left: Vec<BTreeSet<u16>>,
     /// The candidates each block starts without: those a concrete run breaks on
-    /// entering it, and those it need not keep.
+    /// entering it, and, until the quick inference without them fails, those it need not keep.
     dropped: Vec<BTreeSet<usize>>,
+    broken: Vec<BTreeSet<usize>>,
 }
 
 /// The fewest candidates on an edge that are sampled before they are asked
@@ -502,7 +509,8 @@ impl Product {
             .iter()
             .map(|run| run.edges.iter().map(|edge| edge.target).collect())
             .collect();
-        let mut dropped = samples::broken(application, &candidates);
+        let broken = samples::broken(application, &candidates);
+        let mut dropped = broken.clone();
         for (dropped, unread) in
             dropped
                 .iter_mut()
@@ -524,7 +532,16 @@ impl Product {
             entered_again,
             left,
             dropped,
+            broken,
         })
+    }
+
+    /// Starts the blocks with the candidates they need not keep, and tells whether any were
+    /// left out.
+    fn keep_unread(&mut self) -> bool {
+        let trimmed = self.dropped != self.broken;
+        self.dropped.clone_from(&self.broken);
+        trimmed
     }
 
     /// The part of an undecided group of candidates is asked with the first strategy only,

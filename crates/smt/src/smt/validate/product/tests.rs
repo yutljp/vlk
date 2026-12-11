@@ -3802,7 +3802,7 @@ fn a_register_a_memory_candidate_reads_keeps_its_equation() {
 }
 
 #[test]
-fn equations_through_a_register_nothing_reads_relate_those_read() {
+fn equations_through_a_register_neither_side_reads_relate_those_read() {
     // A parameter in two registers split from its variable on one side, the
     // registers stored in a loop: the loop's equations of the two registers follow
     // on entry from those relating each to the variable, which the original never
@@ -3842,13 +3842,6 @@ fn equations_through_a_register_nothing_reads_relate_those_read() {
             ..application(body(Vec::new()), after)
         }
     };
-    let split = paired(high.clone());
-    let found = candidates(&split);
-    let linked = found
-        .iter()
-        .position(|candidate| *candidate == (high.clone(), r(1)))
-        .expect("the high half's candidate");
-    assert!(!unread(&split, &[vec![1], vec![1, 2], Vec::new()], &found)[0].contains(&linked));
     let paired = |high: Expr| check(&paired(high), 50_000_000, 1_000_000_000);
     assert_eq!(paired(high), Verdict::Proved);
     assert!(not_proved(&paired(raw_bin(

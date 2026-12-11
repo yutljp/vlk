@@ -731,13 +731,13 @@ pub(super) fn loads(expr: &Expr) -> bool {
     matches!(expr, Expr::Load { .. }) || vlk_ir::ir::visit::children(expr).into_iter().any(loads)
 }
 
-/// The candidates each block need not keep. A block keeps a candidate that reads
-/// memory, or a register its side reads from that block on before assigning it; a
-/// register a kept candidate reads then counts as read in that block too, as two kept
-/// candidates that read it relate the other registers they read through it. A register
-/// a call reads counts as read, and so do the stack pointer and the undefined-bit masks,
-/// which every block's facts and comparisons may read. The candidates left constrain
-/// only registers nothing the block or a later one compares depends on.
+/// The candidates each block mostly does without: those that read no memory and only
+/// registers neither side reads from that block on before assigning them, which matter
+/// only where they relate kept candidates through a register. A register a call
+/// reads counts as read, and so do the stack pointer and the undefined-bit masks,
+/// which every block's facts and comparisons may read. A register's equation with
+/// itself stays where a candidate that reads memory reads the register, as it makes
+/// the two sides' addresses one term.
 pub(super) fn unread(
     application: &Application,
     successors: &[Vec<usize>],
@@ -749,8 +749,8 @@ pub(super) fn unread(
             || application.private_frame == Some(register)
             || application.narrow_stack == Some(register)
     };
-    let effects = |blocks: &[Block]| -> Vec<(BTreeSet<u16>, BTreeSet<u16>)> {
-        blocks
+    let live = |blocks: &[Block]| -> Vec<BTreeSet<u16>> {
+        let effects: Vec<(BTreeSet<u16>, BTreeSet<u16>)> = blocks
             .iter()
             .map(|block| {
                 let (mut reads, mut writes) = (BTreeSet::new(), BTreeSet::new());
@@ -769,18 +769,11 @@ pub(super) fn unread(
                 }
                 (reads, writes)
             })
-            .collect()
-    };
-    // The registers read from each block on, given those the kept candidates read.
-    let live = |effects: &[(BTreeSet<u16>, BTreeSet<u16>)], kept: &[BTreeSet<u16>]| {
-        let mut live: Vec<BTreeSet<u16>> = effects
-            .iter()
-            .zip(kept)
-            .map(|((reads, _), kept)| reads.union(kept).copied().collect())
             .collect();
+        let mut live: Vec<BTreeSet<u16>> = effects.iter().map(|(reads, _)| reads.clone()).collect();
         loop {
             let mut changed = false;
-            for index in (0..effects.len()).rev() {
+            for index in (0..blocks.len()).rev() {
                 let mut next = live[index].clone();
                 for &successor in &successors[index] {
                     next.extend(
@@ -799,6 +792,7 @@ pub(super) fn unread(
             }
         }
     };
+    let (old, new) = (live(&application.before), live(&application.after));
     let reads = |expr: &Expr, live: &BTreeSet<u16>| {
         let mut read = BTreeSet::new();
         registers_read(expr, &mut read);
@@ -807,29 +801,27 @@ pub(super) fn unread(
                 .into_iter()
                 .any(|register| read_anywhere(register) || live.contains(&register))
     };
-    let sides = [effects(&application.before), effects(&application.after)];
-    let blocks = application.before.len();
-    let mut read_by_kept = [vec![BTreeSet::new(); blocks], vec![BTreeSet::new(); blocks]];
-    loop {
-        let [old, new] = [0, 1].map(|side| live(&sides[side], &read_by_kept[side]));
-        let mut next = [vec![BTreeSet::new(); blocks], vec![BTreeSet::new(); blocks]];
-        let unread: Vec<BTreeSet<usize>> = (0..blocks)
-            .map(|block| {
-                let mut unread = BTreeSet::new();
-                for (candidate, (a, b)) in candidates.iter().enumerate() {
-                    if reads(a, &old[block]) || reads(b, &new[block]) {
-                        registers_read(a, &mut next[0][block]);
-                        registers_read(b, &mut next[1][block]);
-                    } else {
-                        unread.insert(candidate);
-                    }
-                }
-                unread
-            })
-            .collect();
-        if next == read_by_kept {
-            return unread;
+    let mut addressing = BTreeSet::new();
+    for (a, b) in candidates {
+        if loads(a) || loads(b) {
+            registers_read(a, &mut addressing);
+            registers_read(b, &mut addressing);
         }
-        read_by_kept = next;
     }
+    let addresses = |a: &Expr, b: &Expr| {
+        matches!((a, b), (Expr::Reg { index, .. }, Expr::Reg { index: other, .. })
+            if index == other && addressing.contains(index))
+    };
+    (0..application.before.len())
+        .map(|block| {
+            candidates
+                .iter()
+                .enumerate()
+                .filter(|(_, (a, b))| {
+                    !reads(a, &old[block]) && !reads(b, &new[block]) && !addresses(a, b)
+                })
+                .map(|(candidate, _)| candidate)
+                .collect()
+        })
+        .collect()
 }

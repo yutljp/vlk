@@ -214,6 +214,9 @@ fn fold_forward_exits_to(nodes: &mut Vec<Node>, follow: Option<u64>) {
             *cond = cond.invert();
             std::mem::swap(then, els);
         }
+        // The arms now run on to the label, which can take in jumps nested deeper.
+        fold_forward_exits_to(then, Some(target));
+        fold_forward_exits_to(els, Some(target));
     }
 }
 

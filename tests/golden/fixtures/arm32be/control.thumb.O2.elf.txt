@@ -930,25 +930,25 @@ int find_pair(int *p, int n, int target) {
                     struct S2 *v9 = (struct S2 *)((uint32_t)(uintptr_t)p + (v8 << 2));
                     if (v9->f_4 + v7 != target) {
                         uint32_t v10 = v4 + v8;
-                        if (v10 == 0xfffffffe) {
-                            break;
-                        }
-                        if (v9->f_8 + v7 == target) {
-                            return v8 + 2 + v5 * n;
-                        }
-                        if (v10 != 0xfffffffd) {
-                            if (v9->f_c + v7 == target) {
-                                return v8 + 3 + v5 * n;
+                        if (v10 != 0xfffffffe) {
+                            if (v9->f_8 + v7 == target) {
+                                return v8 + 2 + v5 * n;
                             }
-                            if (v10 + 4 != 0) {
-                                v8 += 4;
-                                if (v9->f_10 + v7 == target) {
-                                    return v8 + v5 * n;
+                            if (v10 != 0xfffffffd) {
+                                if (v9->f_c + v7 == target) {
+                                    return v8 + 3 + v5 * n;
                                 }
-                                if (v3 == v8) {
-                                    break;
+                                if (v10 + 4 != 0) {
+                                    v8 += 4;
+                                    if (v9->f_10 + v7 == target) {
+                                        return v8 + v5 * n;
+                                    }
+                                    if (v3 == v8) {
+                                        break;
+                                    }
+                                    continue;
                                 }
-                                continue;
+                                break;
                             }
                             break;
                         }

@@ -314,7 +314,7 @@ fn by_dominance(ir: &FunctionIr) -> Option<Vec<Node>> {
                 && untried(&absorbing)
             {
                 cleanup_structure(&mut absorbing, entries.clone(), ir);
-                if cost(&absorbing) < cost(&best) && labels_resolve(ir, &absorbing) {
+                if fewer_jumps(&absorbing, &best) && labels_resolve(ir, &absorbing) {
                     best = absorbing;
                 }
             }
@@ -325,7 +325,7 @@ fn by_dominance(ir: &FunctionIr) -> Option<Vec<Node>> {
                 && untried(&candidate)
             {
                 cleanup_structure(&mut candidate, entries.clone(), ir);
-                if cost(&candidate) < cost(&best) && labels_resolve(ir, &candidate) {
+                if fewer_jumps(&candidate, &best) && labels_resolve(ir, &candidate) {
                     best = candidate;
                 }
             }
@@ -397,6 +397,16 @@ fn labels_resolve(ir: &FunctionIr, nodes: &[Node]) -> bool {
         .iter()
         .filter(|target| ir.blocks.iter().any(|block| block.start == **target))
         .all(|target| found.iter().filter(|label| *label == target).count() == 1)
+}
+
+/// Whether `candidate` leaves fewer jumps than `best` without growing by more code
+/// than the jumps it removes.
+fn fewer_jumps(candidate: &[Node], best: &[Node]) -> bool {
+    let (labels, gotos) = cost(candidate);
+    let (best_labels, best_gotos) = cost(best);
+    let removed = (best_labels + best_gotos).saturating_sub(labels + gotos);
+    (labels, gotos) < (best_labels, best_gotos)
+        && dominance::size(candidate) <= dominance::size(best) + removed
 }
 
 /// What a structure leaves to read as jumps: its labels, then its gotos.
@@ -582,5 +592,42 @@ mod tests {
             assert!(!breaks_out(slice::from_ref(&node)), "{node:?}");
             assert!(!breaks_out(&[conditional(vec![node], Vec::new())]));
         }
+    }
+
+    #[test]
+    fn fewer_jumps_never_cost_more_code_than_the_jumps_they_remove() {
+        let statement = |value| {
+            Node::Stmt(Stmt::Ret {
+                value: Expr::Const(value),
+                at: None,
+            })
+        };
+        let jump = || {
+            Node::Stmt(Stmt::Br {
+                target: Some(0x10),
+                at: None,
+            })
+        };
+        let best = vec![
+            jump(),
+            jump(),
+            statement(0),
+            Node::Label(0x10),
+            statement(1),
+        ];
+        // Two gotos fewer for two nodes more.
+        let close: Vec<Node> = (0..5)
+            .map(statement)
+            .chain([Node::Label(0x10), statement(1)])
+            .collect();
+        assert!(fewer_jumps(&close, &best));
+        // Two gotos fewer for three nodes more.
+        let large: Vec<Node> = (0..6)
+            .map(statement)
+            .chain([Node::Label(0x10), statement(1)])
+            .collect();
+        assert!(!fewer_jumps(&large, &best));
+        // As many jumps is never fewer, however small.
+        assert!(!fewer_jumps(&best[1..], &[jump(), Node::Label(0x10)]));
     }
 }

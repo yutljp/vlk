@@ -561,7 +561,7 @@ fn comparison_chains_preserve_order_and_the_existing_limit() {
         (30, 32),
         (31, 30),
         (32, 31),
-        (40, 40),
+        (40, 50),
         (50, 50),
         (99, 99),
     ] {

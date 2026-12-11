@@ -590,3 +590,78 @@ fn a_test_that_completes_another_joins_it() {
     let nodes = crate::render::structure::structure_best(&ir);
     assert_eq!(gotos(&nodes), 0, "{nodes:#?}");
 }
+
+/// `if (r5 != r6) do { r4 += 1; if (r7 == r6) goto out; } while (r1 != r4); r8 = r4;`
+/// then `out:` and a tail too long to copy; `exit` is the code the latch's test leaves to.
+fn loop_leaving_to_its_dominator_join(exit: Vec<Stmt>) -> FunctionIr {
+    let test = |cond: Cond, lhs: u16, rhs: u16, target: u64| Stmt::Brif {
+        cond,
+        lhs: Expr::reg(lhs, 64),
+        rhs: Expr::reg(rhs, 64),
+        target,
+        at: None,
+    };
+    let tail: Vec<Stmt> = (0..8)
+        .map(|offset| Stmt::Store {
+            addr: Expr::bin(BinOp::Add, Expr::reg(7, 64), Expr::Const(offset * 8)),
+            value: Expr::reg(8, 64),
+            width: 8,
+            at: None,
+        })
+        .chain(std::iter::once(ret()))
+        .collect();
+    function(vec![
+        (0x0, vec![test(Cond::Eq, 5, 6, 0x50)]),
+        (
+            0x10,
+            vec![
+                assign(4, Expr::bin(BinOp::Add, Expr::reg(4, 64), Expr::Const(1))),
+                test(Cond::Eq, 7, 6, 0x50),
+            ],
+        ),
+        (0x18, vec![test(Cond::Ne, 1, 4, 0x10)]),
+        (0x20, exit),
+        (0x50, tail),
+    ])
+}
+
+#[test]
+fn a_loop_exit_breaks_to_a_join_the_code_before_the_loop_dominates() {
+    let ir = loop_leaving_to_its_dominator_join(vec![assign(8, Expr::reg(4, 64))]);
+    // The latch's exit is the one block the loop leaves to that it dominates; the other
+    // place it leaves to still makes two, so that exit's code sits at its branch.
+    let graph = super::Graph::new(&ir);
+    let exit = ir.blocks.iter().position(|block| block.start == 0x20);
+    assert_eq!(
+        graph.absorbed_exits(super::Absorb::Every),
+        exit.into_iter().collect(),
+    );
+    let nodes = crate::render::structure::structure_best(&ir);
+    assert_eq!(gotos(&nodes), 0, "{nodes:#?}");
+}
+
+#[test]
+fn a_loop_leaving_to_one_place_keeps_its_exit_after_it() {
+    // Without the jump out of the body, the latch's exit is the only place left to.
+    let mut ir = loop_leaving_to_its_dominator_join(vec![assign(8, Expr::reg(4, 64))]);
+    ir.blocks[1].stmts.pop();
+    let graph = super::Graph::new(&ir);
+    assert!(graph.absorbed_exits(super::Absorb::Every).is_empty());
+    // An exit that is itself a join stays where its paths meet.
+    let mut joined = loop_leaving_to_its_dominator_join(vec![
+        assign(8, Expr::reg(4, 64)),
+        Stmt::Br {
+            target: Some(0x50),
+            at: None,
+        },
+    ]);
+    joined.blocks[0].stmts[0] = Stmt::Brif {
+        cond: Cond::Eq,
+        lhs: Expr::reg(5, 64),
+        rhs: Expr::reg(6, 64),
+        target: 0x20,
+        at: None,
+    };
+    let graph = super::Graph::new(&joined);
+    assert!(graph.absorbed_exits(super::Absorb::Every).is_empty());
+}

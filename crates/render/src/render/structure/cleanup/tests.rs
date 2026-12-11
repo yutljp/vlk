@@ -903,3 +903,78 @@ fn reachable_continues_and_label_entries_are_preserved() {
         }
     }
 }
+
+#[test]
+fn statements_moved_before_a_label_let_earlier_exits_fold_too() {
+    use crate::render::structure::lower;
+    use vlk_base::target::Isa;
+    use vlk_ir::ir::{BinOp, FunctionIr};
+    use vlk_smt::smt::Proofs;
+
+    let guard = |register, then| Node::If {
+        cond: Cond::Eq,
+        lhs: Expr::reg(register, 64),
+        rhs: Expr::Const(0),
+        then,
+        els: Vec::new(),
+        at: None,
+    };
+    let jump = || {
+        Node::Stmt(Stmt::Br {
+            target: Some(10),
+            at: None,
+        })
+    };
+    let load = Expr::Load {
+        addr: Box::new(Expr::reg(3, 64)),
+        width: 8,
+        signed: false,
+    };
+    let store = |offset| {
+        Node::Stmt(Stmt::Store {
+            addr: Expr::bin(BinOp::Add, Expr::reg(3, 64), Expr::Const(offset)),
+            value: Expr::bin(BinOp::Add, load.clone(), Expr::Const(1)),
+            width: 8,
+            at: None,
+        })
+    };
+    // if (r0 == 0) { if (r1 == 0) goto L; s; if (r2 == 0) goto L; } skipped; L: s; return
+    let shape = |skipped: usize| {
+        let mut nodes = vec![guard(
+            0,
+            vec![guard(1, vec![jump()]), store(0), guard(2, vec![jump()])],
+        )];
+        nodes.extend((0..skipped as u64).map(|offset| store(8 + offset * 8)));
+        nodes.extend([
+            Node::Label(10),
+            store(0),
+            Node::Stmt(Stmt::Ret {
+                value: load.clone(),
+                at: None,
+            }),
+        ]);
+        nodes
+    };
+    let before = shape(1);
+    let mut after = before.clone();
+    super::fold_forward_exits(&mut after);
+    let mut targets = rustc_hash::FxHashSet::default();
+    super::collect_targets(&after, &mut targets);
+    assert!(targets.is_empty(), "{after:#?}");
+    if Proofs::available() {
+        let mut proofs = Proofs::default();
+        let ir = FunctionIr::single_block(Isa::X86_64, Vec::new());
+        proofs.function(
+            "exits folded after the skipped code moves".to_owned(),
+            &lower::lower(&ir, &before),
+            &lower::lower(&ir, &after),
+        );
+        proofs.check();
+    }
+    // Skipped code too long to copy into each path stays, and so do the jumps past it.
+    let mut long = shape(4);
+    super::fold_forward_exits(&mut long);
+    let mut targets = rustc_hash::FxHashSet::default();
+    super::collect_targets(&long, &mut targets);
+    assert_eq!(targets, [10].into_iter().collect(), "{long:#?}");
+}

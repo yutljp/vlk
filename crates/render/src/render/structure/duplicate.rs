@@ -463,10 +463,57 @@ pub(super) fn unthreaded(ir: &FunctionIr) -> Option<FunctionIr> {
     Some(ir)
 }
 
-/// What a test `(cond, lhs, rhs)` comes to where `fact` is known to hold
-/// or not, when the two compare the same values.
+type Fact<'a> = (
+    vlk_ir::ir::Cond,
+    &'a vlk_ir::ir::Expr,
+    &'a vlk_ir::ir::Expr,
+    bool,
+);
+
+/// What a test `(cond, lhs, rhs)` comes to where `fact` is known to hold or not: when the
+/// two compare the same values, or when the test's operands come to constants once each
+/// selection made on the fact's comparison takes the side the fact decides.
 fn implied(
-    fact: (vlk_ir::ir::Cond, &vlk_ir::ir::Expr, &vlk_ir::ir::Expr, bool),
+    fact: Fact<'_>,
+    test: (vlk_ir::ir::Cond, &vlk_ir::ir::Expr, &vlk_ir::ir::Expr),
+) -> Option<bool> {
+    if let Some(outcome) = same_comparison(fact, test) {
+        return Some(outcome);
+    }
+    use vlk_ir::ir::semantics;
+    let (cond, lhs, rhs) = test;
+    let value = |operand: &vlk_ir::ir::Expr| {
+        let mut operand = operand.clone();
+        decide(&mut operand, fact);
+        semantics::evaluate(&operand, &|_| None)
+    };
+    let bits = semantics::operand_width(lhs, rhs);
+    Some(semantics::holds(cond, value(lhs)?, value(rhs)?, bits))
+}
+
+/// Replaces each selection on the fact's comparison with the side it takes.
+fn decide(expr: &mut vlk_ir::ir::Expr, fact: Fact<'_>) {
+    if let vlk_ir::ir::Expr::Select {
+        cond,
+        lhs,
+        rhs,
+        then,
+        els,
+    } = expr
+        && let Some(outcome) = same_comparison(fact, (*cond, lhs, rhs))
+    {
+        let side = if outcome { then } else { els };
+        *expr = std::mem::replace(side.as_mut(), vlk_ir::ir::Expr::Const(0));
+        decide(expr, fact);
+        return;
+    }
+    for child in vlk_ir::ir::visit::children_mut(expr) {
+        decide(child, fact);
+    }
+}
+
+fn same_comparison(
+    fact: Fact<'_>,
     test: (vlk_ir::ir::Cond, &vlk_ir::ir::Expr, &vlk_ir::ir::Expr),
 ) -> Option<bool> {
     use vlk_ir::ir::Cond;
@@ -497,6 +544,9 @@ fn implied(
         Some(holds)
     } else if cond == known.invert() {
         Some(!holds)
+    } else if (known == Cond::Eq) == holds && matches!(known, Cond::Eq | Cond::Ne) {
+        // The values are equal, which decides every comparison between them.
+        Some(vlk_ir::ir::semantics::holds(cond, 0, 0, 64))
     } else {
         None
     }
@@ -601,5 +651,120 @@ mod tests {
             },
         ];
         assert_eq!(format!("{:?}", copied.blocks), format!("{expected:?}"));
+    }
+
+    #[test]
+    fn equal_values_decide_every_comparison_and_the_selections_on_them() {
+        use super::implied;
+        let (a, b, c) = (Expr::reg(1, 64), Expr::reg(2, 64), Expr::reg(3, 64));
+        // `a != b` is false: a and b are equal.
+        let equal = (Cond::Ne, &a, &b, false);
+        assert_eq!(implied(equal, (Cond::Cc, &a, &b)), Some(false));
+        assert_eq!(implied(equal, (Cond::Ls, &b, &a)), Some(true));
+        assert_eq!(implied(equal, (Cond::Ge, &a, &b)), Some(true));
+        // `a < b` holding says nothing about whether they are equal the other way round.
+        assert_eq!(implied((Cond::Lt, &a, &b, true), (Cond::Le, &a, &b)), None);
+        assert_eq!(implied((Cond::Lt, &a, &b, false), (Cond::Eq, &a, &b)), None);
+        // (a < b ? -1 : 1) & 0x80000000 == 0, as a three-way compare's sign test.
+        let sign = |left: &Expr, right: &Expr| {
+            Expr::bin(
+                vlk_ir::ir::BinOp::And,
+                Expr::Select {
+                    cond: Cond::Cc,
+                    lhs: Box::new(left.clone()),
+                    rhs: Box::new(right.clone()),
+                    then: Box::new(Expr::Const(0xffff_ffff)),
+                    els: Box::new(Expr::Const(0xffff_ffff_0000_0001)),
+                },
+                Expr::Const(0x8000_0000),
+            )
+        };
+        let zero = Expr::Const(0);
+        assert_eq!(implied(equal, (Cond::Eq, &sign(&a, &b), &zero)), Some(true));
+        // A selection on other values, or a value read elsewhere, stays unknown.
+        assert_eq!(implied(equal, (Cond::Eq, &sign(&a, &c), &zero)), None);
+        assert_eq!(implied(equal, (Cond::Eq, &sign(&a, &b), &c)), None);
+    }
+
+    #[test]
+    fn a_branch_past_a_three_way_compare_it_decided_goes_through_it_again() {
+        // *r7 = r1; if (r1 != r2) goto test; goto join; test: if (sign of r1 <=> r2 is clear) goto join;
+        let test = |rhs: u16| Stmt::Brif {
+            cond: Cond::Eq,
+            lhs: Expr::bin(
+                vlk_ir::ir::BinOp::And,
+                Expr::Select {
+                    cond: Cond::Cc,
+                    lhs: Box::new(Expr::reg(1, 64)),
+                    rhs: Box::new(Expr::reg(rhs, 64)),
+                    then: Box::new(Expr::Const(0xffff_ffff)),
+                    els: Box::new(Expr::Const(1)),
+                },
+                Expr::Const(0x8000_0000),
+            ),
+            rhs: Expr::Const(0),
+            target: 40,
+            at: None,
+        };
+        let ret = |value| Stmt::Ret {
+            value: Expr::Const(value),
+            at: None,
+        };
+        let shape = |rhs| {
+            let mut ir = FunctionIr::single_block(Isa::X86_64, Vec::new());
+            ir.blocks = vec![
+                Block {
+                    start: 0,
+                    stmts: vec![
+                        Stmt::Store {
+                            addr: Expr::reg(7, 64),
+                            value: Expr::reg(1, 64),
+                            width: 8,
+                            at: None,
+                        },
+                        Stmt::Brif {
+                            cond: Cond::Ne,
+                            lhs: Expr::reg(1, 64),
+                            rhs: Expr::reg(2, 64),
+                            target: 24,
+                            at: None,
+                        },
+                    ],
+                },
+                Block {
+                    start: 8,
+                    stmts: Vec::new(),
+                },
+                Block {
+                    start: 16,
+                    stmts: vec![Stmt::Br {
+                        target: Some(40),
+                        at: None,
+                    }],
+                },
+                Block {
+                    start: 24,
+                    stmts: vec![test(rhs)],
+                },
+                Block {
+                    start: 32,
+                    stmts: vec![ret(1)],
+                },
+                Block {
+                    start: 40,
+                    stmts: vec![ret(0)],
+                },
+            ];
+            ir
+        };
+        let again = super::unthreaded(&shape(2)).expect("the equal path goes through the test");
+        assert!(again.blocks.iter().any(|block| matches!(
+            block.stmts.as_slice(),
+            [Stmt::Br {
+                target: Some(24),
+                ..
+            }]
+        )));
+        assert!(super::unthreaded(&shape(3)).is_none());
     }
 }

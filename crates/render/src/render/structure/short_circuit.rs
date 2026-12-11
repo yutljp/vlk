@@ -326,24 +326,23 @@ fn same_place(ir: &FunctionIr, index: &FxHashMap<u64, usize>, one: u64, other: u
     }
 }
 
-/// Where control goes from a block start, past blocks that only jump.
+/// Where control goes from a block start, past blocks that only jump or are empty.
 pub(super) fn follow_branches(
     ir: &FunctionIr,
     index: &FxHashMap<u64, usize>,
     mut target: u64,
 ) -> u64 {
     for _ in 0..8 {
-        match index
-            .get(&target)
-            .map(|position| ir.blocks[*position].stmts.as_slice())
-        {
-            Some(
-                [
-                    Stmt::Br {
-                        target: Some(next), ..
-                    },
-                ],
-            ) if *next != target => target = *next,
+        let Some(position) = index.get(&target).copied() else {
+            break;
+        };
+        match ir.blocks[position].stmts.as_slice() {
+            [
+                Stmt::Br {
+                    target: Some(next), ..
+                },
+            ] if *next != target => target = *next,
+            [] if let Some(next) = ir.blocks.get(position + 1) => target = next.start,
             _ => break,
         }
     }

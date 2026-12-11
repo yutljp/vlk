@@ -227,7 +227,17 @@ impl<'a> Graph<'a> {
         let mut absorbed = rustc_hash::FxHashSet::default();
         for header in self.loops.keys() {
             let exits: &[usize] = self.leaving.get(header).map_or(&[], Vec::as_slice);
-            if exits.len() < 2 {
+            // A place the loop leaves to that code before the loop dominates
+            // counts too: it can be the follow the other exits break to.
+            let body = &self.loops[header];
+            let mut targets: Vec<usize> = (0..body.len())
+                .filter(|block| body[*block])
+                .flat_map(|block| self.successors[block].iter().copied())
+                .filter(|target| !body[*target])
+                .collect();
+            targets.sort_unstable();
+            targets.dedup();
+            if exits.is_empty() || targets.len() < 2 {
                 continue;
             }
             // A short return already reads in place at each branch to it.
@@ -241,7 +251,11 @@ impl<'a> Graph<'a> {
                         .is_some_and(|end| self.returns_only(end))
             };
             let mut candidates: Vec<usize> = exits.iter().copied().filter(private).collect();
-            if candidates.len() == exits.len() && absorb == Absorb::Private {
+            let nothing_stays = exits
+                .iter()
+                .chain(&targets)
+                .all(|exit| candidates.contains(exit));
+            if nothing_stays && absorb == Absorb::Private {
                 let largest = candidates
                     .iter()
                     .copied()
@@ -999,7 +1013,7 @@ fn flatten_exits(nodes: &mut Vec<Node>) {
     *nodes = flat;
 }
 
-fn size(nodes: &[Node]) -> usize {
+pub(super) fn size(nodes: &[Node]) -> usize {
     nodes
         .iter()
         .map(|node| {

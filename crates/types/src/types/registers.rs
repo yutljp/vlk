@@ -7,48 +7,57 @@ pub struct Registers([u128; 3]);
 impl Registers {
     pub const LIMIT: u16 = 384;
 
+    #[inline]
     #[must_use]
     pub const fn from_low(bits: u128) -> Self {
         Self([bits, 0, 0])
     }
 
+    #[inline]
     #[must_use]
     pub fn is_empty(self) -> bool {
         self.0.iter().all(|&word| word == 0)
     }
 
+    #[inline]
     pub fn remove(&mut self, index: u16) {
         if index < Self::LIMIT {
             self.0[usize::from(index / 128)] &= !(1 << (index % 128));
         }
     }
 
+    #[inline]
     pub fn insert(&mut self, index: u16) {
         if index < Self::LIMIT {
             self.0[usize::from(index / 128)] |= 1 << (index % 128);
         }
     }
 
+    #[inline]
     #[must_use]
     pub fn contains(self, index: u16) -> bool {
         index < Self::LIMIT && self.0[usize::from(index / 128)] & 1 << (index % 128) != 0
     }
 
+    #[inline]
     #[must_use]
     pub fn union(self, other: Self) -> Self {
         Self(std::array::from_fn(|word| self.0[word] | other.0[word]))
     }
 
+    #[inline]
     #[must_use]
     pub fn intersection(self, other: Self) -> Self {
         Self(std::array::from_fn(|word| self.0[word] & other.0[word]))
     }
 
+    #[inline]
     #[must_use]
     pub fn difference(self, other: Self) -> Self {
         Self(std::array::from_fn(|word| self.0[word] & !other.0[word]))
     }
 
+    #[inline]
     pub fn iter(self) -> Iter {
         Iter {
             words: self.0,
@@ -65,6 +74,7 @@ pub struct Iter {
 impl Iterator for Iter {
     type Item = u16;
 
+    #[inline]
     fn next(&mut self) -> Option<u16> {
         while let Some(bits) = self.words.get_mut(self.word) {
             if *bits != 0 {
@@ -77,6 +87,7 @@ impl Iterator for Iter {
         None
     }
 
+    #[inline]
     fn size_hint(&self) -> (usize, Option<usize>) {
         let left = self.words[self.word.min(3)..]
             .iter()
@@ -89,6 +100,7 @@ impl Iterator for Iter {
 impl ExactSizeIterator for Iter {}
 
 impl FromIterator<u16> for Registers {
+    #[inline]
     fn from_iter<I: IntoIterator<Item = u16>>(iter: I) -> Self {
         let mut set = Registers::default();
         for index in iter {

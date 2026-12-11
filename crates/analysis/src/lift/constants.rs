@@ -203,16 +203,11 @@ pub(super) fn apply(known: &mut Facts, stmt: &Stmt, image: &Image, rules: &Rules
             outputs,
             ..
         } => {
-            for register in convention.clobbered_by(*clobbers) {
-                if !rules.fixed.contains(&register) {
-                    known.registers.remove(&register);
-                }
-            }
-            for output in outputs {
-                if !rules.fixed.contains(&output.dest.index) {
-                    known.registers.remove(&output.dest.index);
-                }
-            }
+            known.registers.retain(|register, _| {
+                rules.fixed.contains(register)
+                    || !(convention.clobbers_register(*clobbers, *register)
+                        || outputs.iter().any(|output| output.dest.index == *register))
+            });
             known.forget_taken();
         }
         stmt => {

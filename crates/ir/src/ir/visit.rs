@@ -238,11 +238,22 @@ pub fn statement_destinations_mut(stmt: &mut Stmt) -> Vec<&mut super::RegRef> {
 
 /// The registers `stmt` writes, ascending and each once.
 pub fn statement_writes(stmt: &Stmt) -> Vec<u16> {
-    let mut writes = Vec::new();
-    for_each_write(stmt, |register| writes.push(register));
-    writes.sort_unstable();
-    writes.dedup();
-    writes
+    use vlk_types::types::Registers;
+    let mut machine = Registers::default();
+    let mut others = Vec::new();
+    for_each_write(stmt, |register| {
+        if register < Registers::LIMIT {
+            machine.insert(register);
+        } else {
+            others.push(register);
+        }
+    });
+    others.sort_unstable();
+    others.dedup();
+    if machine.is_empty() {
+        return others;
+    }
+    machine.iter().chain(others).collect()
 }
 
 /// Calls `write` with each register `stmt` writes; one it writes in two

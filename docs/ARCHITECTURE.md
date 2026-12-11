@@ -186,8 +186,8 @@ and keeps it for later requests on the same binary: summaries by address in
   ([results.rs](../crates/analysis/src/analysis/results.rs)): the bodies of the function's
   callers, lifted without callee summaries, and where a caller returns the result as it got it,
   that caller's callers; for the registers past the first, through at most two such returns.
-  Outside Go, the summary of a function asked about those registers is read only once a caller
-  is found reading one.
+  Outside Go, the summary of a function asked about those registers, unless already computed, is
+  computed only once a caller is found reading one.
 
 Some facts come from the whole program and are computed once per binary:
 

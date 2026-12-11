@@ -368,9 +368,14 @@ fn read_further_results(program: &Program, addr: u64, passes: u8) -> (usize, boo
         return (0, false);
     }
     // Go's summary says which registers to follow. Elsewhere there is one
-    // further result register, which the summary can only rule out: it is
-    // asked once a caller is found reading that register.
-    let summary = go.then(|| super::summary::summary(program, addr));
+    // further result register, which the summary can only rule out: unless
+    // it is known already, it is asked once a caller is found reading that
+    // register.
+    let summary = if go {
+        Some(super::summary::summary(program, addr))
+    } else {
+        super::summary::known(program, addr)
+    };
     let ruled_out = |summary: &vlk_loader::loader::Summary| {
         summary.noreturn || further_result_registers(convention, summary).is_empty()
     };

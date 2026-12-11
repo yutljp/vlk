@@ -95,6 +95,20 @@ fn runtime_noreturn(name: &str) -> bool {
         })
 }
 
+/// The summary of the function at `addr` if it was already computed.
+///
+/// # Panics
+///
+/// Panics if the summaries lock was poisoned by another thread.
+pub fn known(program: &Program, addr: u64) -> Option<Summary> {
+    program
+        .summaries
+        .read()
+        .expect("summaries lock")
+        .get(&addr)
+        .copied()
+}
+
 /// The summary of the function at `addr`, computing it and those of every
 /// function it reaches on first use.
 ///

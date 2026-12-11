@@ -364,14 +364,21 @@ fn read_further_results(program: &Program, addr: u64, passes: u8) -> (usize, boo
         return (0, false);
     }
     let go = convention.go_registers();
-    let summary = super::summary::summary(program, addr);
-    if summary.noreturn || assembly(image, addr) {
+    if assembly(image, addr) {
         return (0, false);
     }
+    // Go's summary says which registers to follow. Elsewhere there is one
+    // further result register, which the summary can only rule out: it is
+    // asked once a caller is found reading that register.
+    let summary = go.then(|| super::summary::summary(program, addr));
+    let ruled_out = |summary: &vlk_loader::loader::Summary| {
+        summary.noreturn || further_result_registers(convention, summary).is_empty()
+    };
+    if summary.as_ref().is_some_and(ruled_out) {
+        return (0, false);
+    }
+    let summary = summary.unwrap_or_default();
     let results = further_result_registers(convention, &summary);
-    if results.is_empty() {
-        return (0, false);
-    }
     // No more than it sets itself or takes as arguments, which it may
     // return as it got them: what else it returns with as it was on entry
     // is no result of its own.
@@ -422,7 +429,10 @@ fn read_further_results(program: &Program, addr: u64, passes: u8) -> (usize, boo
     }
     let (furthest, returned) = (search.furthest, search.returned);
     // Looked up last: few functions get this far.
-    if furthest > 0 && !go && declared(image, addr) {
+    if furthest > 0
+        && !go
+        && (ruled_out(&super::summary::summary(program, addr)) || declared(image, addr))
+    {
         return (0, returned);
     }
     (furthest, returned)

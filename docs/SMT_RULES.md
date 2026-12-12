@@ -225,9 +225,13 @@ a time, the application is checked as a whole:
   stack pointer is known as the load's is, gives the bytes it wrote and is passed by for the
   others while the query is built: such addresses are equal exactly when their constants or
   distances are, modulo 2^64. Past any other store the query names the distance between the
-  terms the two addresses add their constants to, once for each pair of such terms, and
-  each byte still to be read is the stored byte that distance and the two constants make it
+  two addresses, and each byte still to be read is the stored byte that distance makes it
   meet, where one does and the store wrote it, and otherwise what memory held before the store.
+  The distance is between the whole addresses, not between the terms they add constants to:
+  where the two sides split an address they agree on into a term and a constant differently,
+  as when one keeps a pointer past a table and the other the table's start, distances between
+  those terms are compared with different constants on the two sides, and Z3 then has to
+  relate them through arithmetic modulo 2^64, which left checks it proved in seconds undecided.
   Past a call, an atomic or a barrier, the bytes the rules below keep are read from before
   it, under the condition those rules give, and the others from the memory it leaves. Every
   choice is the read-over-write law of arrays applied ahead of the solver, so the encoding adds

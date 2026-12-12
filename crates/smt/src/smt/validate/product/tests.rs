@@ -4036,10 +4036,10 @@ fn a_load_reads_the_bytes_of_the_stores_before_it_by_their_addresses() {
         past.contains("(select m ") && !past.contains("ite"),
         "{past}"
     );
-    // Through another register, a comparison with each store of the one distance between
-    // the two registers.
+    // Through another register, a comparison with each store of the distance between the
+    // two addresses.
     let other = load(r(5));
-    assert_eq!(other.matches("(bvsub ").count(), 1, "{other}");
+    assert_eq!(other.matches("(bvsub ").count(), 2, "{other}");
     assert_eq!(other.matches("(ite (= ").count(), 2 * 64, "{other}");
 }
 
@@ -4101,12 +4101,14 @@ fn a_load_makes_a_bounded_number_of_comparisons() {
             text.matches('(').count(),
         )
     };
-    // Stores at one base and other constants share the distance from the load's base.
     let (some, distances, size) = comparisons(side::COMPARED, false);
-    assert_eq!((some, distances), (side::COMPARED, 1));
+    assert_eq!((some, distances), (side::COMPARED, side::COMPARED));
     // A load at an address another load reads makes its own comparisons and no more.
     let (nested, distances, nested_size) = comparisons(side::COMPARED, true);
-    assert_eq!((nested, distances), (2 * side::COMPARED, 2));
+    assert_eq!(
+        (nested, distances),
+        (2 * side::COMPARED, 2 * side::COMPARED)
+    );
     assert!(nested_size <= 2 * size, "{nested_size} against {size}");
     // Past more stores than the bound, a load compares with none and reads the memory.
     let (none, distances, plain) = comparisons(side::COMPARED + 1, false);
@@ -4575,6 +4577,102 @@ fn registers_equal_across_the_sides_read_as_one_symbol() {
         "{:?}",
         looped.run.obligations
     );
+    assert_eq!(
+        check(&application, 50_000_000, 1_000_000_000),
+        Verdict::Proved
+    );
+}
+
+#[test]
+fn a_load_both_sides_split_differently_compares_its_address_alike() {
+    // The original keeps a pointer past a table and loads at a small constant from it;
+    // the rewrite loads from the table's start at the whole constant. Each loop pass
+    // stores through another pointer first.
+    let load = |addr: Expr| Expr::Load {
+        addr: Box::new(addr),
+        width: 8,
+        signed: false,
+    };
+    let table = raw_bin(BinOp::Mul, r(2), Expr::Const(8));
+    let blocks = |entry: Vec<Stmt>, at: Expr| {
+        vec![
+            block(0, [entry, vec![br(1)]].concat()),
+            block(
+                1,
+                vec![
+                    store(r(6), r(4)),
+                    assign(3, load(at)),
+                    store(plus(6, 8), r(3)),
+                    assign(6, plus(6, 16)),
+                    Stmt::Brif {
+                        at: None,
+                        cond: Cond::Ne,
+                        lhs: r(3),
+                        rhs: Expr::Const(0),
+                        target: 1,
+                    },
+                ],
+            ),
+            block(2, vec![ret(r(3))]),
+        ]
+    };
+    let application = application(
+        blocks(
+            vec![assign(
+                1,
+                raw_bin(BinOp::Add, table.clone(), Expr::Const(0x10000)),
+            )],
+            plus(1, 520),
+        ),
+        blocks(vec![assign(9, table)], plus(9, 0x10000 + 520)),
+    );
+    let product = Product::new(&application).expect("a product");
+    let mut solver = Solver::start().expect("z3");
+    let equations = product.equations(
+        &application,
+        &mut solver,
+        &[(Strategy::WordLevel, 50_000_000)],
+        false,
+    );
+    assert!(equations.failed.is_none());
+    let looped = equations
+        .checked
+        .iter()
+        .find(|checked| checked.index == 1)
+        .expect("the loop is checked");
+    // The two loads compare the distance from the store's address to an address both
+    // sides hold, the original's pointer being the rewrite's table plus a constant, with
+    // the same constants.
+    let (_, stored) = &looped.run.obligations[0];
+    let loads: Vec<&str> = stored
+        .rsplit_once("(= ")
+        .expect("the stored values compared")
+        .1
+        .trim_end_matches(')')
+        .split(' ')
+        .collect();
+    let compared: Vec<BTreeSet<String>> = loads
+        .iter()
+        .map(|load| {
+            needed_text(&looped.run.script, load)
+                .split("(= ")
+                .skip(1)
+                .filter_map(|equation| {
+                    Some(
+                        equation
+                            .split_once(" (_ bv")?
+                            .1
+                            .split(' ')
+                            .next()?
+                            .to_owned(),
+                    )
+                })
+                .collect()
+        })
+        .collect();
+    assert_eq!(loads.len(), 2, "{stored}");
+    assert_eq!(compared[0].len(), 15, "{compared:?}");
+    assert_eq!(compared[0], compared[1]);
     assert_eq!(
         check(&application, 50_000_000, 1_000_000_000),
         Verdict::Proved

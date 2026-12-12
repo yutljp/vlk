@@ -41,8 +41,9 @@ pub(super) struct Layer {
     pub(super) stored: Option<Stored>,
 }
 
-/// A store of the `width` low bytes of `value` at `base` plus `offset`.
+/// A store of the `width` low bytes of `value` at `address`, which is `base` plus `offset`.
 pub(super) struct Stored {
+    address: String,
     base: String,
     offset: u64,
     value: String,
@@ -327,8 +328,9 @@ impl Side {
     /// The bytes `pending` of `load` past a store whose address the query compares with the
     /// load's: each the stored byte whose address is the load's byte's, where the store wrote
     /// it, and otherwise the byte memory held before the store, in `before`. The query names
-    /// the distance between the two addresses' bases, which loads and stores at other
-    /// constants from the same bases share, and compares it with constants.
+    /// the distance between the two addresses and compares it with constants, so the
+    /// comparison is one term wherever the two sides load and store at the same addresses,
+    /// however each side splits them into a base and a constant.
     fn compared(
         &self,
         script: &mut Script,
@@ -337,7 +339,7 @@ impl Side {
         pending: &[u8],
         before: String,
     ) -> String {
-        let distance = script.define(BITS, format!("(bvsub {} {})", load.base, stored.base));
+        let distance = script.define(BITS, format!("(bvsub {} {})", load.address, stored.address));
         let before = script.define(BITS, before);
         let bytes: Vec<(u8, String)> = pending
             .iter()
@@ -349,18 +351,11 @@ impl Side {
                 });
                 let mut held = format!("((_ extract {} {}) {before})", place * 8 + 7, place * 8);
                 // The load's byte is the store's `past` exactly when the load's address is
-                // `past - byte` past the store's, modulo 2^64, so when the load's base is that
-                // plus the store's offset less the load's past the store's base.
+                // `past - byte` past the store's, modulo 2^64.
                 for past in 0..stored.width {
                     let at = format!(
                         "(= {distance} {})",
-                        constant(
-                            stored
-                                .offset
-                                .wrapping_add(u64::from(past))
-                                .wrapping_sub(load.offset)
-                                .wrapping_sub(u64::from(byte))
-                        )
+                        constant(u64::from(past).wrapping_sub(u64::from(byte)))
                     );
                     let at = match &stored.within[usize::from(past)] {
                         Some(within) => format!("(and {at} (not {within}))"),
@@ -627,6 +622,7 @@ impl Side {
             inner,
             writes: None,
             stored: Some(Stored {
+                address,
                 base,
                 offset,
                 value: stored,

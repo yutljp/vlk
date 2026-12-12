@@ -111,12 +111,19 @@ pub(super) fn horn(
         .iter()
         .map(|block| {
             let mut all = Vec::new();
-            for (number, &register) in registers.iter().enumerate() {
-                if block.shared.contains(&register) {
-                    all.push((format!("s{register}"), number));
-                } else {
-                    all.push((format!("b{register}"), number));
-                    all.push((format!("a{register}"), registers.len() + number));
+            for (side, prefix) in ["b", "a"].into_iter().enumerate() {
+                for (number, &register) in registers.iter().enumerate() {
+                    let name = block.shared[side]
+                        .get(&register)
+                        .cloned()
+                        .unwrap_or_else(|| format!("{prefix}{register}"));
+                    // A symbol registers share is the argument where it holds the register
+                    // it is named after, whose entry value the first block starts with.
+                    if name[1..] == register.to_string()
+                        && all.iter().all(|(known, _)| *known != name)
+                    {
+                        all.push((name, side * registers.len() + number));
+                    }
                 }
             }
             all.push(("m".to_owned(), 2 * registers.len()));

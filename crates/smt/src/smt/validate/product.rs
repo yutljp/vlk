@@ -36,7 +36,6 @@ pub(super) use solver::{Reply, Solver};
 
 use rustc_hash::FxHashSet;
 use std::collections::{BTreeMap, BTreeSet};
-use std::rc::Rc;
 
 use super::{Script, Strategy};
 use crate::smt::constant;
@@ -205,6 +204,10 @@ pub enum Verdict {
 /// Equations between an expression of the original function, evaluated by
 /// its side, and one of the rewritten function, evaluated by the other.
 type Candidate = (Expr, Expr);
+
+/// For the original side and then the rewritten one, the symbol each register enters as
+/// where both sides read one symbol.
+type Shared = [BTreeMap<u16, String>; 2];
 
 #[must_use]
 pub fn check(application: &Application, rlimit: u64, bounded_rlimit: u64) -> Verdict {
@@ -483,7 +486,6 @@ impl Product {
             })
             .collect();
         registers.extend(masked.iter().map(|&register| poison::of(register)));
-        let unshared = Rc::new(BTreeSet::new());
         let left = left_on_entry(before);
         let runs = (0..before.len())
             .map(|index| {
@@ -493,7 +495,7 @@ impl Product {
                     &blocks,
                     &candidates,
                     &registers,
-                    &unshared,
+                    &Shared::default(),
                     &left[index],
                 )
             })
@@ -605,7 +607,7 @@ impl Product {
         // Each source block's run, with the registers its invariants make equal read as
         // one symbol on both sides: a value both sides compute alike is then one term,
         // and an equation of it holds without asking.
-        let mut sharing: Vec<Option<(BTreeSet<u16>, Run)>> = std::iter::repeat_with(|| None)
+        let mut sharing: Vec<Option<(Shared, Run)>> = std::iter::repeat_with(|| None)
             .take(self.runs.len())
             .collect();
         // Edges a sample left every candidate standing on, which are not
@@ -835,10 +837,12 @@ impl Product {
 }
 
 impl Product {
-    /// The registers `invariant` makes equal on the two sides, with the
-    /// undefined-bit masks, which both sides read as one.
-    fn shared(&self, invariant: &BTreeSet<usize>) -> BTreeSet<u16> {
-        invariant
+    /// The symbols each side reads registers as that `invariant` makes equal across the
+    /// two sides, with the undefined-bit masks: registers equal through a chain of its
+    /// equations are one symbol, named after the least original register among them.
+    fn shared(&self, invariant: &BTreeSet<usize>) -> Shared {
+        let mut class: BTreeMap<(usize, u16), usize> = BTreeMap::new();
+        let equal = invariant
             .iter()
             .filter_map(|&candidate| match &self.candidates[candidate] {
                 (
@@ -850,26 +854,53 @@ impl Product {
                         index: b,
                         width: 64,
                     },
-                ) if a == b => Some(*a),
+                ) => Some((*a, *b)),
                 _ => None,
             })
             .chain(
                 self.registers
                     .iter()
-                    .copied()
-                    .filter(|&register| poison::is(register)),
-            )
-            .collect()
+                    .filter(|&&register| poison::is(register))
+                    .map(|&register| (register, register)),
+            );
+        for (number, (a, b)) in equal.enumerate() {
+            let (a, b) = ((0, a), (1, b));
+            let joined = match (class.get(&a).copied(), class.get(&b).copied()) {
+                (Some(first), Some(second)) => {
+                    for value in class.values_mut() {
+                        if *value == second {
+                            *value = first;
+                        }
+                    }
+                    first
+                }
+                (Some(found), None) | (None, Some(found)) => found,
+                (None, None) => number,
+            };
+            class.insert(a, joined);
+            class.insert(b, joined);
+        }
+        let mut names: BTreeMap<usize, u16> = BTreeMap::new();
+        for (&(side, register), &joined) in &class {
+            if side == 0 {
+                names.entry(joined).or_insert(register);
+            }
+        }
+        let mut shared = Shared::default();
+        for ((side, register), joined) in class {
+            shared[side].insert(register, format!("s{}", names[&joined]));
+        }
+        shared
     }
 
-    fn run(&self, application: &Application, index: usize, shared: &BTreeSet<u16>) -> Run {
+    fn run(&self, application: &Application, index: usize, shared: &Shared) -> Run {
         run(
             application,
             index,
             &self.blocks,
             &self.candidates,
             &self.registers,
-            &Rc::new(shared.clone()),
+            shared,
             &self.left[index],
         )
         .expect("a block that ran once runs again")
@@ -880,7 +911,7 @@ impl Product {
 struct Checked {
     index: usize,
     /// The registers the invariants make equal, one symbol on both sides.
-    shared: BTreeSet<u16>,
+    shared: Shared,
     invariant: Vec<String>,
     /// The obligations the equations do not prove, by their place in the run: the
     /// first that failed and those after it, which were not asked.

@@ -263,10 +263,11 @@ a time, the application is checked as a whole:
   in a register and the other computes it again from the parameter, the equation of the
   parameter on the first side with the register on the other is what relates the two at a later
   block. So when the inference with a tenth of the limits fails without these candidates, it is
-  made again with them, and so is the rest of the check. A register that an equation of a
-  block's entry state makes equal on the two sides is one symbol on both sides, in the inference
-  as in the final check, so a value both sides compute alike from it is one term, and an equation
-  of that term holds without asking the solver.
+  made again with them, and so is the rest of the check. Registers that equations of a block's
+  entry state make equal across the two sides, the same register or one the rewrite renamed,
+  directly or through a chain of such equations, are one symbol on both sides, in the inference
+  as in the final check, so a value both sides compute alike from them is one term, and an
+  equation of that term holds without asking the solver.
 - When Bitwuzla is installed, each word-level query goes to it first, with half a second at the
   first limits and five seconds at the full ones. Its proofs are taken, and so are its models
   during the inference, where they only drop candidates. A model for an obligation is left to Z3,

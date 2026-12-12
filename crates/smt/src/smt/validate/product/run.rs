@@ -3,7 +3,7 @@ use std::rc::Rc;
 
 use super::poison;
 use super::side::{Kept, Layer, Side, Writes, undefined_count};
-use super::{Application, Candidate, NARROW_STACK};
+use super::{Application, Candidate, NARROW_STACK, Shared};
 use crate::smt::validate::{BITS, MEMORY, Script, expressions, registers_read, shape, unmodeled};
 use crate::smt::{Value, condition, constant, low};
 use vlk_ir::ir::memory::{CallReach, call_reach, sp_offset};
@@ -34,26 +34,25 @@ pub(super) struct Run {
 pub(super) fn starting(
     application: &Application,
     registers: &[u16],
-    shared: &BTreeSet<u16>,
+    shared: &Shared,
     script: &mut Script,
 ) -> String {
-    let mut name = |prefix: &str, register: u16| {
-        let name = if shared.contains(&register) {
-            format!("s{register}")
-        } else {
-            format!("{prefix}{register}")
-        };
+    let mut name = |side: usize, register: u16| {
+        let name = shared[side]
+            .get(&register)
+            .cloned()
+            .unwrap_or_else(|| format!("{}{register}", ["b", "a"][side]));
         script.declare(&name, BITS);
         name
     };
     let mut facts = Vec::new();
     for &register in registers {
         if poison::is(register) {
-            let mask = name("s", register);
+            let mask = name(0, register);
             facts.push(format!("(= {mask} {})", constant(0)));
             continue;
         }
-        let (before, after) = (name("b", register), name("a", register));
+        let (before, after) = (name(0, register), name(1, register));
         if before != after {
             facts.push(format!("(= {before} {after})"));
         }
@@ -77,7 +76,7 @@ pub(super) fn starting(
             ));
         }
         if let Some(&(low, high)) = application.entry_pairs.get(&register) {
-            let (low, high) = (name("b", low), name("b", high));
+            let (low, high) = (name(0, low), name(0, high));
             facts.push(format!(
                 "(= {before} (bvor (bvshl {high} {}) (bvand {low} {})))",
                 constant(32),
@@ -91,7 +90,7 @@ pub(super) fn starting(
 pub(super) fn start(application: &Application, candidates: &[Candidate]) -> (Script, Vec<String>) {
     let mut script = Script::default();
     script.declare("m", MEMORY);
-    let unshared = Rc::new(BTreeSet::new());
+    let unshared = Rc::default();
     let layers = Rc::default();
     let mut before = Side::new("r", &unshared, "m", application.big_endian, &layers);
     let mut after = Side::new("r", &unshared, "m", application.big_endian, &layers);
@@ -201,7 +200,7 @@ pub(super) fn run(
     blocks: &BTreeMap<u64, usize>,
     candidates: &[Candidate],
     registers: &[u16],
-    shared: &Rc<BTreeSet<u16>>,
+    shared: &Shared,
     left: &BTreeSet<u16>,
 ) -> Result<Run, &'static str> {
     let masked = &poison::masked(registers);
@@ -219,8 +218,9 @@ pub(super) fn run(
         script.declare(&format!("a{register}"), BITS);
     }
     let layers = Rc::default();
-    let mut before = Side::new("b", shared, "m", application.big_endian, &layers);
-    let mut after = Side::new("a", shared, "m", application.big_endian, &layers);
+    let [before, after] = shared.clone().map(Rc::new);
+    let mut before = Side::new("b", &before, "m", application.big_endian, &layers);
+    let mut after = Side::new("a", &after, "m", application.big_endian, &layers);
     for (side, entries) in [&mut before, &mut after]
         .into_iter()
         .zip(&application.frame_addresses)

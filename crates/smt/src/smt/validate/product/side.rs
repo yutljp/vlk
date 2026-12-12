@@ -19,9 +19,9 @@ pub(super) const COMPARED: usize = 16;
 pub(super) struct Side {
     /// The prefix of the symbols for the registers' values on entry.
     pub(super) entry: &'static str,
-    /// Registers the block's invariants make equal on the two sides on
-    /// entry, which both sides read as one symbol.
-    pub(super) shared: Rc<BTreeSet<u16>>,
+    /// The symbols of registers the block's invariants make equal to registers of the
+    /// other side on entry, which both sides read as one symbol.
+    pub(super) shared: Rc<BTreeMap<u16, String>>,
     pub(super) registers: BTreeMap<u16, String>,
     pub(super) memory: String,
     pub(super) big_endian: bool,
@@ -115,7 +115,7 @@ impl Kept {
 impl Side {
     pub(super) fn new(
         entry: &'static str,
-        shared: &Rc<BTreeSet<u16>>,
+        shared: &Rc<BTreeMap<u16, String>>,
         memory: &str,
         big_endian: bool,
         layers: &Rc<RefCell<Vec<Layer>>>,
@@ -479,10 +479,10 @@ impl Side {
         if let Some(term) = self.registers.get(&index) {
             return term.clone();
         }
-        let name = if self.shared.contains(&index) || super::poison::is(index) {
-            format!("s{index}")
-        } else {
-            format!("{}{index}", self.entry)
+        let name = match self.shared.get(&index) {
+            Some(name) => name.clone(),
+            None if super::poison::is(index) => format!("s{index}"),
+            None => format!("{}{index}", self.entry),
         };
         script.declare(&name, BITS);
         self.registers.insert(index, name.clone());

@@ -3982,8 +3982,13 @@ fn loading() -> (crate::smt::validate::Script, side::Side) {
     use crate::smt::validate::{MEMORY, Script};
     let mut script = Script::default();
     script.declare("m", MEMORY);
-    let unshared = Rc::new(BTreeSet::new());
-    let side = side::Side::new("b", &unshared, "m", false, &Rc::default());
+    let side = side::Side::new(
+        "b",
+        &std::rc::Rc::default(),
+        "m",
+        false,
+        &std::rc::Rc::default(),
+    );
     (script, side)
 }
 
@@ -4509,4 +4514,69 @@ fn loads_read_through_stores_translate_to_integers() {
     );
     let (query, _) = script.query(&format!("(not (= {} {}))", loads[1], loads[2]));
     assert!(crate::smt::validate::integer::translate(&query).is_some());
+}
+
+#[test]
+fn registers_equal_across_the_sides_read_as_one_symbol() {
+    // The rewrite keeps a loop's pointer and index in registers of its own, as splitting
+    // variables does, and the loop stores through another base before each load.
+    let load = |addr: Expr| Expr::Load {
+        addr: Box::new(addr),
+        width: 1,
+        signed: false,
+    };
+    let blocks = |pointer: u16, index: u16| {
+        vec![
+            block(
+                0,
+                vec![assign(pointer, r(1)), assign(index, Expr::Const(0)), br(1)],
+            ),
+            block(
+                1,
+                vec![
+                    store(r(6), r(2)),
+                    assign(3, load(raw_bin(BinOp::Add, r(pointer), r(index)))),
+                    store(plus(6, 8), r(3)),
+                    assign(index, plus(index, 1)),
+                    Stmt::Brif {
+                        at: None,
+                        cond: Cond::Ne,
+                        lhs: r(index),
+                        rhs: Expr::Const(16),
+                        target: 1,
+                    },
+                ],
+            ),
+            block(2, vec![ret(r(3))]),
+        ]
+    };
+    let application = application(blocks(10, 9), blocks(20, 21));
+    let product = Product::new(&application).expect("a product");
+    let mut solver = Solver::start().expect("z3");
+    let equations = product.equations(
+        &application,
+        &mut solver,
+        &[(Strategy::WordLevel, 50_000_000)],
+        false,
+    );
+    assert!(equations.failed.is_none());
+    let looped = equations
+        .checked
+        .iter()
+        .find(|checked| checked.index == 1)
+        .expect("the loop is checked");
+    // The pointer equals the entry's register 1 on both sides too, so the four registers
+    // are one symbol, and the loads on the two sides are one term with nothing to compare.
+    let [before, after] = &looped.shared;
+    assert_eq!((&before[&10], &after[&20]), (&before[&1], &after[&1]));
+    assert_eq!(after[&21], before[&9]);
+    assert!(
+        looped.run.obligations.is_empty(),
+        "{:?}",
+        looped.run.obligations
+    );
+    assert_eq!(
+        check(&application, 50_000_000, 1_000_000_000),
+        Verdict::Proved
+    );
 }

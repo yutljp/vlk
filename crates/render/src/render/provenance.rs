@@ -307,40 +307,6 @@ fn allocation_size(name: &str, args: Option<&[Expr]>, facts: &Facts) -> Option<u
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn allocation_effects_preserve_sizes_and_symbol_handling() {
-        let facts = Facts {
-            values: FxHashMap::default(),
-        };
-        let args = [
-            Expr::Const(7),
-            Expr::Const(11),
-            Expr::Const(13),
-            Expr::Const(17),
-        ];
-        for (name, reallocated, size) in [
-            ("___malloc", false, Some(7)),
-            ("calloc", false, Some(77)),
-            ("realloc", true, Some(11)),
-            ("__rustc::__rust_realloc", true, Some(17)),
-            ("rdl_realloc", true, Some(17)),
-            ("runtime.newobject", false, None),
-        ] {
-            assert_eq!(allocation_is_reallocated(name), Some(reallocated));
-            assert_eq!(allocation_size(name, Some(&args), &facts), size);
-        }
-        assert_eq!(allocation_is_reallocated("unknown"), None);
-        assert_eq!(allocation_size("unknown", Some(&args), &facts), Some(7));
-        assert_eq!(allocation_size("malloc", None, &facts), None);
-        let overflow = [Expr::Const(u64::MAX), Expr::Const(2)];
-        assert_eq!(allocation_size("calloc", Some(&overflow), &facts), None);
-    }
-}
-
 /// The registers a 32-bit target uses as addresses: declared `uintptr_t`
 /// so the C reaches the memory they name on any host.
 pub(super) fn address_locals(
@@ -375,4 +341,38 @@ pub(super) fn address_locals(
         }
     }
     addresses
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn allocation_effects_preserve_sizes_and_symbol_handling() {
+        let facts = Facts {
+            values: FxHashMap::default(),
+        };
+        let args = [
+            Expr::Const(7),
+            Expr::Const(11),
+            Expr::Const(13),
+            Expr::Const(17),
+        ];
+        for (name, reallocated, size) in [
+            ("___malloc", false, Some(7)),
+            ("calloc", false, Some(77)),
+            ("realloc", true, Some(11)),
+            ("__rustc::__rust_realloc", true, Some(17)),
+            ("rdl_realloc", true, Some(17)),
+            ("runtime.newobject", false, None),
+        ] {
+            assert_eq!(allocation_is_reallocated(name), Some(reallocated));
+            assert_eq!(allocation_size(name, Some(&args), &facts), size);
+        }
+        assert_eq!(allocation_is_reallocated("unknown"), None);
+        assert_eq!(allocation_size("unknown", Some(&args), &facts), Some(7));
+        assert_eq!(allocation_size("malloc", None, &facts), None);
+        let overflow = [Expr::Const(u64::MAX), Expr::Const(2)];
+        assert_eq!(allocation_size("calloc", Some(&overflow), &facts), None);
+    }
 }

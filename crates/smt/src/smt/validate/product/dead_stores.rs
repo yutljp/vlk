@@ -98,7 +98,7 @@ fn link_register(convention: vlk_types::types::Convention) -> Option<u16> {
         }
         Convention::Lp64 | Convention::Ilp32 => Some(vlk_arch::arch::riscv64::RA),
         Convention::O32 | Convention::N64 => Some(vlk_arch::arch::mips32::RA),
-        Convention::PowerPc => Some(vlk_arch::arch::powerpc::LR),
+        Convention::PowerPc | Convention::Elfv2 => Some(vlk_arch::arch::powerpc::LR),
         _ => None,
     }
 }

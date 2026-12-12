@@ -74,6 +74,7 @@ pub(super) fn stack_arguments(
                 | Convention::O32
                 | Convention::N64
                 | Convention::PowerPc
+                | Convention::Elfv2
                 | Convention::GoAmd64
                 | Convention::GoArm64
         ),

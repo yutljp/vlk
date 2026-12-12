@@ -1169,6 +1169,7 @@ fn place_parameters(types: &vlk_loader::loader::dwarf::FunctionTypes, ir: &mut F
             return;
         }
         Convention::SysV | Convention::PowerPc => 8,
+        Convention::Elfv2 => 96,
         Convention::Win64 => 40,
         Convention::O32 => 16,
         Convention::Aapcs32
@@ -1185,6 +1186,7 @@ fn place_parameters(types: &vlk_loader::loader::dwarf::FunctionTypes, ir: &mut F
         | Convention::SyscallMips
         | Convention::SyscallMips64
         | Convention::SyscallPowerPc
+        | Convention::SyscallPowerPc64
         | Convention::GoWriteBarrier => return,
         Convention::GoAbi0 | Convention::GoAbi0Arm64 => 8,
     };
@@ -1239,6 +1241,20 @@ fn place_parameters(types: &vlk_loader::loader::dwarf::FunctionTypes, ir: &mut F
                     integers[index]
                 }
             }),
+            // Each argument has a doubleword place: an integer goes in
+            // the general register of its place, a float in the next float
+            // register, and past them the stack holds the place.
+            Convention::Elfv2 => {
+                if float && next_float < floats.len() {
+                    next_float += 1;
+                    Some(floats[next_float - 1])
+                } else if !float && index < integers.len() {
+                    Some(integers[index])
+                } else {
+                    stack = 32 + 8 * index as i64;
+                    None
+                }
+            }
             _ if float => (next_float < floats.len()).then(|| {
                 next_float += 1;
                 floats[next_float - 1]
@@ -1323,7 +1339,7 @@ pub(crate) fn apply_dwarf_types(
     }
     // A PowerPC float register holds a float argument or result as a
     // double, which is what the code reads.
-    if ir.isa == vlk_base::target::Isa::PowerPc {
+    if ir.isa.powerpc() {
         let promoted = |ty: &mut CType| {
             if ty.precision() == Some(vlk_types::types::Precision::Single) {
                 *ty = CType::Named("double".to_owned());

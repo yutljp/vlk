@@ -1,0 +1,54 @@
+# powerpc64/frame_bounds.O2.elf: elf powerpc64 no entry, 1 functions, 0 lift failures, 0 unsupported, 0 gotos
+0x100101a0 104 frame_bounds symtab,dwarf,unwind
+/* vlk prelude */
+#include <stdint.h>
+/* end vlk prelude */
+
+== 0x100101a0 frame_bounds
+-- decompile
+/* vlk pseudo-C: frame_bounds @ 0x100101a0 */
+unsigned long long frame_bounds(unsigned long long seed) {
+    _Alignas(16) uint8_t local_0[0x220]; /* [sp-220] */
+
+    uint64_t *v1 = (uint64_t *)(local_0 + 0x20);
+    int64_t v2 = (uintptr_t)(local_0 + 0x220);
+    do {
+        *v1 = seed;
+        ++v1;
+        seed = seed * 0x19660d + 0x3c6ef35f;
+    } while ((uintptr_t)v1 != v2);
+    int64_t result = 0;
+    uint64_t *v10 = (uint64_t *)(local_0 + 0x20);
+    do {
+        int64_t v8 = *v10;
+        ++v10;
+        result = v8 ^ result;
+    } while ((uintptr_t)v10 != v2);
+    return result;
+}
+-- signature
+unsigned long long (unsigned long long seed)
+-- references
+
+-- ir
+fn frame_bounds @ 0x100101a0 (size 104)
+  blk0 @ 0x100101a0:
+    v1 = (sp + #0xfffffffffffffe00)
+    v2 = sp
+  blk1 @ 0x100101c0:
+    store64(r3, v1)
+    v1 = (v1 + #0x8)
+    r3 = ((r3 * #0x19660d) + #0x3c6ef35f)
+    brif eq select eq v1, v2 ? #0x1, #0x0, #0x0 -> 0x100101c0
+  blk2 @ 0x100101d8:
+    v6 = #0x0
+    v1 = (sp + #0xfffffffffffffe00)
+  blk3 @ 0x100101e0:
+    v8 = load64(v1)
+    v1 = (v1 + #0x8)
+    v6 = (v8 ^ v6)
+    brif eq select eq v1, v2 ? #0x1, #0x0, #0x0 -> 0x100101e0
+  blk4 @ 0x100101f4:
+    ret v6
+-- card
+{"addr":"0x100101a0","approxTokens":234,"blocks":5,"hardReasons":[],"name":"frame_bounds","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":104,"unsupported":0}

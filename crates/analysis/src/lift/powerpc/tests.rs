@@ -7,6 +7,10 @@ use vlk_ir::ir::{FunctionIr, Stmt};
 use vlk_loader::loader::Image;
 
 const RETURN: u32 = 0x4e80_0020;
+const BIG: super::Variant = super::Variant {
+    wide: false,
+    big: true,
+};
 
 fn code(words: &[u32]) -> Vec<u8> {
     words.iter().flat_map(|word| word.to_be_bytes()).collect()
@@ -74,7 +78,43 @@ fn instructions_decode_to_their_usual_text() {
             "{word:#x}"
         );
     }
-    assert_eq!(decode::decode(0, false), None);
+    // The word zero is the illegal instruction, as a function's padding.
+    let illegal = decode::decode(0, false).unwrap();
+    assert_eq!(text::text(&illegal, 0x1000, false), ".long 0x0");
+}
+
+#[test]
+fn doubleword_and_vector_instructions_decode_to_their_usual_text() {
+    for (word, expected) in [
+        (0xe861_0008u32, "ld 3, 8(1)"),
+        (0xfbe1_fff8, "std 31, -8(1)"),
+        (0xf821_ffe1, "stdu 1, -32(1)"),
+        (0xe885_0011, "ldu 4, 16(5)"),
+        (0xe865_0006, "lwa 3, 4(5)"),
+        (0x7863_0020, "clrldi 3, 3, 32"),
+        (0x7883_1f24, "sldi 3, 4, 3"),
+        (0x7883_1724, "rldicr 3, 4, 2, 60"),
+        (0x7883_4408, "rldic 3, 4, 8, 16"),
+        (0x7883_000e, "rldimi 3, 4, 32, 0"),
+        (0x7c63_fe76, "sradi 3, 3, 63"),
+        (0x7c83_07b4, "extsw 3, 4"),
+        (0x7c23_2000, "cmpd 3, 4"),
+        (0x7c63_21d2, "mulld 3, 3, 4"),
+        (0x7c63_23d2, "divd 3, 3, 4"),
+        (0x7c63_2392, "divdu 3, 3, 4"),
+        (0x7c40_1e99, "lxvd2x 34, 0, 3"),
+        (0xf001_0a50, "xxswapd 0, 1"),
+        (0xf082_1f1f, "xvcmpeqdp. 36, 34, 35"),
+    ] {
+        let instruction = decode::decode(word, true).unwrap();
+        assert_eq!(
+            text::text(&instruction, 0x1000, true),
+            expected,
+            "{word:#x}"
+        );
+    }
+    // The doubleword instructions are not 32-bit code.
+    assert_eq!(decode::decode(0xe861_0008, false), None);
 }
 
 #[test]
@@ -167,11 +207,31 @@ fn a_single_rounded_once_is_read_back_as_that_single() {
 }
 
 #[test]
+fn a_call_to_a_local_entry_starts_the_function_at_its_global_entry() {
+    let little = super::Variant {
+        wide: true,
+        big: false,
+    };
+    // f: blr; g: addis 2, 12, 2; addi 2, 2, -32680; blr; h: bl g+8
+    let bytes: Vec<u8> = [RETURN, 0x3c4c_0002, 0x3842_8058, RETURN, 0x4bff_fff9]
+        .iter()
+        .flat_map(|word| word.to_le_bytes())
+        .collect();
+    let starts = function_starts(&bytes, 0x1000, little);
+    assert!(starts.contains(&0x1004), "{starts:x?}");
+    assert!(!starts.contains(&0x100c), "{starts:x?}");
+}
+
+#[test]
 fn functions_start_after_returns_and_at_frames_opened_after_calls() {
     // f: blr; g: stwu 1, -16(1); addi 1, 1, 16; blr
-    let starts = function_starts(&code(&[RETURN, 0x9421_fff0, 0x3821_0010, RETURN]), 0x1000);
+    let starts = function_starts(
+        &code(&[RETURN, 0x9421_fff0, 0x3821_0010, RETURN]),
+        0x1000,
+        BIG,
+    );
     assert!(starts.contains(&0x1004), "{starts:x?}");
     // A conditional return does not end a function.
-    let starts = function_starts(&code(&[0x4d80_0020, 0x3860_0001, RETURN]), 0x1000);
+    let starts = function_starts(&code(&[0x4d80_0020, 0x3860_0001, RETURN]), 0x1000, BIG);
     assert!(!starts.contains(&0x1004), "{starts:x?}");
 }

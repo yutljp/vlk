@@ -92,8 +92,10 @@ fn scan(image: &Image, value: Option<u64>, deadline: Option<Instant>) -> Result<
                     return Err(error);
                 }
             }
-            Isa::PowerPc => {
-                if let Err(error) = scan_powerpc(bytes, section.vaddr, deadline, &mut add) {
+            Isa::PowerPc | Isa::PowerPc64 => {
+                let variant = crate::lift::powerpc::Variant::of(image);
+                if let Err(error) = scan_powerpc(bytes, section.vaddr, variant, deadline, &mut add)
+                {
                     return Err(error);
                 }
             }
@@ -298,10 +300,13 @@ fn scan_mips32(
 fn scan_powerpc(
     bytes: &[u8],
     base: u64,
+    variant: crate::lift::powerpc::Variant,
     deadline: Option<Instant>,
     add: &mut impl FnMut(u64, usize, u64),
 ) -> Result<()> {
     use crate::lift::powerpc::decode::{Logic, Op, decode};
+    // A 64-bit register holds an immediate sign-extended to its width.
+    let ones = if variant.wide { u64::MAX } else { 0xffff_ffff };
     let mut upper: Option<(u8, u64)> = None;
     for (index, word) in bytes.as_chunks::<4>().0.iter().enumerate() {
         if index.is_multiple_of(1024)
@@ -313,19 +318,25 @@ fn scan_powerpc(
             break;
         };
         let held = upper.take();
-        let Some(instruction) = decode(u32::from_be_bytes(*word), false) else {
+        let Some(instruction) =
+            decode(crate::lift::powerpc::word(*word, variant.big), variant.wide)
+        else {
             continue;
         };
         let joined = |register: u8, low: u64| match held {
             Some((upper, value)) if upper == register && register != 0 => {
-                Some(value.wrapping_add(low) & 0xffff_ffff)
+                Some(value.wrapping_add(low) & ones)
             }
             _ => None,
         };
-        let signed = instruction.signed_immediate() as u64 & 0xffff_ffff;
+        let signed = instruction.signed_immediate() as u64 & ones;
         match instruction.op {
             Op::AddImmediate { shifted: true } if instruction.ra() == 0 => {
-                let value = instruction.unsigned_immediate() << 16;
+                let value = if variant.wide {
+                    (instruction.signed_immediate() << 16) as u64
+                } else {
+                    instruction.unsigned_immediate() << 16
+                };
                 add(pc, 1, value);
                 upper = Some((instruction.rt(), value));
             }

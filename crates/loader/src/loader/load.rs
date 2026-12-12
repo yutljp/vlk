@@ -74,6 +74,11 @@ pub fn load(
         Ok(file) => file,
         Err(source) => return Err(object_error(source)),
     };
+    if elf_v1(&file) {
+        return Err(Error::Architecture(
+            "64-bit PowerPC code under the ELF v1 ABI is not supported".to_owned(),
+        ));
+    }
     let bases = relocate::layout(&file);
     let mut relocated = std::borrow::Cow::Borrowed(bytes);
     relocate::apply(&file, &bases, &mut relocated);
@@ -144,10 +149,11 @@ pub fn load(
         recovered,
         container,
         isa: isa_of(file.architecture()),
-        global_pointer: file
-            .symbols()
-            .find(|symbol| matches!(symbol.name(), Ok("__global_pointer$" | "_gp")))
-            .map(|symbol| symbol.address()),
+        global_pointer: relocate::toc_base(&file, &bases).or_else(|| {
+            file.symbols()
+                .find(|symbol| matches!(symbol.name(), Ok("__global_pointer$" | "_gp" | ".TOC.")))
+                .map(|symbol| symbol.address())
+        }),
         arm_modes,
         literal_sections,
         literal_relocations,
@@ -508,6 +514,10 @@ fn has_branch_type(isa: Isa, file: &ObjFile, relocation: &object::Relocation) ->
                 | object::elf::R_PPC_LOCAL24PC
                 | object::elf::R_PPC_REL14
         ),
+        Isa::PowerPc64 => matches!(
+            r_type,
+            object::elf::R_PPC64_REL24 | object::elf::R_PPC64_REL14
+        ),
         _ => false,
     }
 }
@@ -772,6 +782,16 @@ fn constant_regions(
         }
     }
     regions
+}
+
+/// Whether the file is 64-bit PowerPC code under the first ELF ABI, whose
+/// function symbols name descriptors in data: big-endian code that does not
+/// say it follows version 2.
+fn elf_v1(file: &ObjFile) -> bool {
+    file.architecture() == object::Architecture::PowerPc64
+        && !file.is_little_endian()
+        && !matches!(file.flags(), object::FileFlags::Elf { e_flags, .. }
+            if e_flags.ppc64_abi() == 2)
 }
 
 /// Finds the global pointer when the symbols did not give it: from the
@@ -1084,6 +1104,7 @@ pub fn isa_of(arch: object::Architecture) -> Isa {
         object::Architecture::Mips => Isa::Mips32,
         object::Architecture::Mips64 => Isa::Mips64,
         object::Architecture::PowerPc => Isa::PowerPc,
+        object::Architecture::PowerPc64 => Isa::PowerPc64,
         _ => Isa::Unsupported,
     }
 }

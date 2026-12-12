@@ -496,6 +496,7 @@ fn fills_call(isa: Isa, bytes: &[u8], call: &DirectCall, relocation: &object::Re
         | Isa::Mips32
         | Isa::Mips64
         | Isa::PowerPc
+        | Isa::PowerPc64
         | Isa::Unsupported => false,
     }
 }

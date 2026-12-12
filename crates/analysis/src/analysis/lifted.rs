@@ -263,7 +263,7 @@ fn settle_register_return(
     };
     // A PowerPC float register holds a float result as a double.
     let float = match float {
-        Some(_) if image.isa == vlk_base::target::Isa::PowerPc => Some(Precision::Double),
+        Some(_) if image.isa.powerpc() => Some(Precision::Double),
         float => float,
     };
     // Without debug info, a function whose callers all ignore the return register returns

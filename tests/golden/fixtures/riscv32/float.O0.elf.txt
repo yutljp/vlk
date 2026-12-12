@@ -84,7 +84,7 @@ float (float a, float b, float t)
 -- ir
 fn lerp @ 0x1121e (size 36)
   blk0 @ 0x1121e:
-    v1 = ((fa0 & #0xffffffff) | #0xffffffff00000000)
+    v1 = (fa0 & #0xffffffff)
     ret fma.s(fsub.s(fa1, (v1 & #0xffffffff)), fa2, (v1 & #0xffffffff))
 -- card
 {"addr":"0x1121e","approxTokens":192,"blocks":1,"hardReasons":[],"name":"lerp","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":36,"unsupported":0}

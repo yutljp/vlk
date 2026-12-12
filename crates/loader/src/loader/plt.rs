@@ -155,6 +155,9 @@ pub(super) fn stubs(file: &ObjFile) -> Vec<(u64, String)> {
     if file.architecture() == object::Architecture::PowerPc {
         stubs = powerpc_stubs(file, &slots);
     }
+    if file.architecture() == object::Architecture::PowerPc64 {
+        stubs = powerpc64_stubs(file, &slots);
+    }
     for section in file.sections() {
         let Ok(name) = section.name() else {
             continue;
@@ -246,6 +249,78 @@ fn powerpc_stubs(file: &ObjFile, slots: &FxHashMap<u64, String>) -> Vec<(u64, St
             {
                 stubs.push((address, name.clone()));
             }
+        }
+    }
+    stubs
+}
+
+/// `(stub address, imported name)` for each call stub of 64-bit PowerPC code:
+/// it saves the TOC pointer at 24(r1) unless the caller does, loads the
+/// slot's address into r12 from the TOC, and jumps there through ctr. The
+/// TOC pointer is 0x8000 past the start of `.got`, as linkers set it.
+fn powerpc64_stubs(file: &ObjFile, slots: &FxHashMap<u64, String>) -> Vec<(u64, String)> {
+    const SAVE: u32 = 0xf841_0018;
+    const TAIL: [u32; 2] = [0x7d89_03a6, 0x4e80_0420];
+    let Some(toc) = file
+        .symbols()
+        .find(|symbol| symbol.name() == Ok(".TOC."))
+        .map(|symbol| symbol.address())
+        .or_else(|| {
+            file.section_by_name(".got")
+                .map(|section| section.address() + 0x8000)
+        })
+    else {
+        return Vec::new();
+    };
+    let mut stubs = Vec::new();
+    for section in file.sections() {
+        if section.kind() != object::SectionKind::Text {
+            continue;
+        }
+        let Ok(bytes) = section.data() else {
+            continue;
+        };
+        let words: Vec<u32> = bytes
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .map(|word| {
+                if file.is_little_endian() {
+                    u32::from_le_bytes(*word)
+                } else {
+                    u32::from_be_bytes(*word)
+                }
+            })
+            .collect();
+        let at = |index: usize| section.address() + index as u64 * 4;
+        let low = |word: u32| i64::from(word as u16 as i16);
+        for index in 0..words.len() {
+            let found = match words[index..] {
+                // addis r12, r2, high; ld r12, low(r12)
+                [upper, load, move_to, jump, ..]
+                    if upper & 0xffff_0000 == 0x3d82_0000
+                        && load & 0xffff_0003 == 0xe98c_0000
+                        && [move_to, jump] == TAIL =>
+                {
+                    Some(toc.wrapping_add_signed((low(upper) << 16) + low(load)))
+                }
+                // ld r12, low(r2)
+                [load, move_to, jump, ..]
+                    if load & 0xffff_0003 == 0xe982_0000 && [move_to, jump] == TAIL =>
+                {
+                    Some(toc.wrapping_add_signed(low(load)))
+                }
+                _ => None,
+            };
+            let Some(name) = found.and_then(|slot| slots.get(&slot)) else {
+                continue;
+            };
+            let start = if index > 0 && words[index - 1] == SAVE {
+                index - 1
+            } else {
+                index
+            };
+            stubs.push((at(start), name.clone()));
         }
     }
     stubs

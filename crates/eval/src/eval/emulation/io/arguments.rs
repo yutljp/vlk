@@ -98,11 +98,13 @@ impl Arguments {
                     top: stack_top,
                 }
             }
-            Isa::X86_64 | Isa::AArch64 | Isa::RiscV64 | Isa::Mips64 => Variadic::Linear {
-                next: base,
-                slot: 8,
-                alignment: 8,
-            },
+            Isa::X86_64 | Isa::AArch64 | Isa::RiscV64 | Isa::Mips64 | Isa::PowerPc64 => {
+                Variadic::Linear {
+                    next: base,
+                    slot: 8,
+                    alignment: 8,
+                }
+            }
             Isa::I386 | Isa::Mips32 => Variadic::Linear {
                 next: base,
                 slot: 4,

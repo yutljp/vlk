@@ -39,6 +39,7 @@ pub fn for_isa(isa: Isa) -> &'static Database {
         | Isa::Mips32
         | Isa::Mips64
         | Isa::PowerPc
+        | Isa::PowerPc64
         | Isa::Unsupported => {
             return EMPTY.get_or_init(|| Database::new(Vec::new()));
         }
@@ -169,6 +170,7 @@ mod tests {
                 | Isa::Mips32
                 | Isa::Mips64
                 | Isa::PowerPc
+                | Isa::PowerPc64
                 | Isa::Unsupported => {
                     unreachable!()
                 }

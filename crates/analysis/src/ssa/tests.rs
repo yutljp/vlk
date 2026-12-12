@@ -1326,6 +1326,53 @@ fn partial_write_drops_unread_upper_bits() {
 }
 
 #[test]
+fn partial_write_drops_unread_bits_kept_on_either_side() {
+    // r14 = (r4 & 0x800) | (r5 & ~0x800), read only through bit 11 of a
+    // shift: r5 is never read. Through bit 10, r4 is never read.
+    let partial = |read: u64| {
+        let mut ir = FunctionIr::single_block(
+            Isa::PowerPc64,
+            vec![
+                assign(
+                    11,
+                    Expr::bin(
+                        BinOp::Or,
+                        Expr::bin(BinOp::And, Expr::reg(1, 64), Expr::Const(0x800)),
+                        Expr::bin(BinOp::And, Expr::reg(2, 64), Expr::Const(!0x800)),
+                    ),
+                ),
+                Stmt::Ret {
+                    value: Expr::Select {
+                        cond: Cond::Ne,
+                        lhs: Box::new(Expr::bin(
+                            BinOp::And,
+                            Expr::bin(BinOp::Shr, Expr::reg(11, 64), Expr::Const(read)),
+                            Expr::Const(1),
+                        )),
+                        rhs: Box::new(Expr::Const(0)),
+                        then: Box::new(Expr::Const(1)),
+                        els: Box::new(Expr::Const(0)),
+                    },
+                    at: None,
+                },
+            ],
+        );
+        super::narrow_partial_writes(&mut ir);
+        ir.render()
+    };
+    let rendered = partial(11);
+    assert!(
+        rendered.contains("r4") && !rendered.contains("r5"),
+        "{rendered}"
+    );
+    let rendered = partial(10);
+    assert!(
+        rendered.contains("r5") && !rendered.contains("r4"),
+        "{rendered}"
+    );
+}
+
+#[test]
 fn lowering_gives_every_value_its_register_back() {
     let ir = counting_loop();
     let ssa = build(&ir).expect("builds");

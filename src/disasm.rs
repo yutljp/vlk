@@ -136,7 +136,7 @@ fn decode(
             extent,
             crate::lift::mips32::decode::Variant::of(image),
         )),
-        Isa::PowerPc => Ok(powerpc(bytes, addr, max_lines, extent)),
+        Isa::PowerPc | Isa::PowerPc64 => Ok(powerpc(image, bytes, addr, max_lines, extent)),
         Isa::Arm32 | Isa::Unsupported => Err(LiftError::UnsupportedIsa),
     }
 }
@@ -489,11 +489,21 @@ fn mips32(
     lines
 }
 
-fn powerpc(bytes: &[u8], addr: u64, max_lines: usize, extent: Extent) -> Vec<RawInstruction> {
+fn powerpc(
+    image: &crate::loader::Image,
+    bytes: &[u8],
+    addr: u64,
+    max_lines: usize,
+    extent: Extent,
+) -> Vec<RawInstruction> {
     use crate::lift::powerpc::decode::{Op, decode};
+    let variant = crate::lift::powerpc::Variant::of(image);
+    let wide = variant.wide;
+    let ones = if wide { u64::MAX } else { 0xffff_ffff };
     let mut lines = Vec::new();
-    // The register a `lis` left the upper half of an address in, for the
-    // instruction after it to complete.
+    // The register a `lis`, or in 64-bit code an `addis` to the TOC
+    // pointer, left the upper half of an address in, for the instruction
+    // after it to complete.
     let mut upper: Option<(u8, u64)> = None;
     for (index, word) in bytes.as_chunks::<4>().0.iter().enumerate() {
         if lines.len() >= max_lines {
@@ -505,7 +515,7 @@ fn powerpc(bytes: &[u8], addr: u64, max_lines: usize, extent: Extent) -> Vec<Raw
         let Some(end) = pc.checked_add(4) else {
             break;
         };
-        let Some(instruction) = decode(u32::from_be_bytes(*word), false) else {
+        let Some(instruction) = decode(crate::lift::powerpc::word(*word, variant.big), wide) else {
             lines.push(RawInstruction {
                 addr: pc,
                 end,
@@ -517,20 +527,29 @@ fn powerpc(bytes: &[u8], addr: u64, max_lines: usize, extent: Extent) -> Vec<Raw
         let held = upper.take();
         let completed = |register: u8, low: u64| match held {
             Some((upper, value)) if upper == register && register != 0 => {
-                Some(value.wrapping_add(low) & 0xffff_ffff)
+                Some(value.wrapping_add(low) & ones)
             }
             _ => None,
         };
         let signed = instruction.signed_immediate() as u64;
         let reference = match instruction.op {
             Op::Branch | Op::BranchConditional => {
-                instruction.target(pc, false).map(|address| Reference {
+                instruction.target(pc, wide).map(|address| Reference {
                     address,
                     kind: ReferenceKind::Branch,
                 })
             }
             Op::AddImmediate { shifted: true } if instruction.ra() == 0 => {
                 upper = Some((instruction.rt(), instruction.unsigned_immediate() << 16));
+                None
+            }
+            Op::AddImmediate { shifted: true }
+                if wide
+                    && instruction.ra() == 2
+                    && let Some(toc) = image.global_pointer =>
+            {
+                let high = (instruction.signed_immediate() << 16) as u64;
+                upper = Some((instruction.rt(), toc.wrapping_add(high)));
                 None
             }
             Op::AddImmediate { shifted: false } => {
@@ -566,7 +585,7 @@ fn powerpc(bytes: &[u8], addr: u64, max_lines: usize, extent: Extent) -> Vec<Raw
         lines.push(RawInstruction {
             addr: pc,
             end,
-            text: crate::lift::powerpc::text::text(&instruction, pc, false),
+            text: crate::lift::powerpc::text::text(&instruction, pc, wide),
             reference,
         });
         if extent == Extent::FirstExit && (returns || jumps) {

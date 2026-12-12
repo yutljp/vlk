@@ -629,9 +629,16 @@ fn recover_in(
         {
             stack_arguments(blocks, landing_pads, isa, convention)
         }
-        (_, Isa::I386 | Isa::RiscV32 | Isa::RiscV64 | Isa::Mips32 | Isa::Mips64 | Isa::PowerPc) => {
-            stack_arguments(blocks, landing_pads, isa, convention)
-        }
+        (
+            _,
+            Isa::I386
+            | Isa::RiscV32
+            | Isa::RiscV64
+            | Isa::Mips32
+            | Isa::Mips64
+            | Isa::PowerPc
+            | Isa::PowerPc64,
+        ) => stack_arguments(blocks, landing_pads, isa, convention),
         (true, Isa::X86_64) => stack_arguments(blocks, landing_pads, isa, convention),
         (false, Isa::X86_64) if matches!(convention, Convention::SysV | Convention::GoAmd64) => {
             stack_arguments(blocks, landing_pads, isa, convention)

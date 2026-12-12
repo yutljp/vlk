@@ -102,7 +102,7 @@ pub fn convention(image: &Image) -> Convention<'static> {
                 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 24, 30, 31, 32,
             ],
         },
-        Isa::PowerPc => Convention {
+        Isa::PowerPc | Isa::PowerPc64 => Convention {
             arguments: &[0, 1, 2, 3, 4, 5, 6, 7],
             clobbered: &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 32, 33, 34],
         },

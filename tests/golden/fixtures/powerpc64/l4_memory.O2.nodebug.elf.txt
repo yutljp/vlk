@@ -1,0 +1,372 @@
+# powerpc64/l4_memory.O2.nodebug.elf: elf powerpc64 no entry, 4 functions, 0 lift failures, 0 unsupported, 1 gotos
+0x10010260 48 point_dot symtab,unwind
+0x10010290 516 array_sum symtab,unwind
+0x100104a0 40 bump symtab,unwind
+0x100104d0 36 banner_first symtab,unwind
+/* vlk prelude */
+#include <stdint.h>
+
+struct S1 { uint32_t f_0; uint32_t f_4; };
+struct S2 { uint32_t f_0; int32_t f_4; };
+
+extern uint32_t g_counter; /* address: 0x10030508 */
+extern uint64_t banner; /* address: 0x10030500 */
+
+#ifndef VLK_add_lanes32
+#define VLK_add_lanes32
+static inline uint64_t add_lanes32(uint64_t a, uint64_t b) {
+    const uint64_t mask = UINT64_MAX >> 32;
+    uint64_t out = 0;
+    for (unsigned i = 0; i < 64; i += 32) {
+        uint64_t x = (a >> i) & mask, y = (b >> i) & mask;
+        __int128 sx = (int32_t)x, sy = (int32_t)y;
+        __int128 low = -((__int128)1 << (32 - 1)), high = -low - 1;
+        out |= ((x + y) & mask) << i;
+    }
+    return out;
+}
+#endif
+/* end vlk prelude */
+
+== 0x10010260 point_dot
+-- decompile
+/* vlk pseudo-C: point_dot @ 0x10010260 */
+int64_t point_dot(struct S1 *a0, struct S2 *a1) {
+    int32_t v5 = (uint32_t)a1->f_4 * (int32_t)a0->f_4;
+    return (int32_t)(v5 + (uint32_t)(int32_t)a1->f_0 * (int32_t)a0->f_0);
+}
+-- signature
+int64_t (struct S1 * a0, struct S2 * a1)
+-- references
+
+-- ir
+fn point_dot @ 0x10010260 (size 48)
+  blk0 @ 0x10010260:
+    v5 = (sext32(load32((r4 + #0x4))) * sext32(load32((r3 + #0x4))))
+    ret sext32((v5 + (sext32(load32(r4)) * sext32(load32(r3)))))
+-- card
+{"addr":"0x10010260","approxTokens":150,"blocks":1,"hardReasons":[],"name":"point_dot","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":48,"structureLayouts":[{"elementSize":null,"fields":[{"offset":"0x0","size":4,"type":"uint32_t"},{"offset":"0x4","size":4,"type":"uint32_t"}],"minimumSize":8,"name":"S1","sourceFields":null,"sourceSize":null},{"elementSize":null,"fields":[{"offset":"0x0","size":4,"type":"uint32_t"},{"offset":"0x4","size":4,"type":"int32_t"}],"minimumSize":8,"name":"S2","sourceFields":null,"sourceSize":null}],"structures":["struct S1 { uint32_t f_0; uint32_t f_4; };","struct S2 { uint32_t f_0; int32_t f_4; };"],"unsupported":0}
+
+== 0x10010290 array_sum
+-- decompile
+/* vlk pseudo-C: array_sum @ 0x10010290 */
+int64_t array_sum(uint64_t a0, int32_t a1) {
+    uint64_t v1;
+    uint64_t v5;
+    uint64_t v6;
+    uint64_t v9;
+    uint64_t v17;
+    uint64_t v18;
+    uint64_t v19;
+    uint64_t v21;
+    uint64_t v22;
+    uint64_t v23;
+    uint64_t v24;
+    uint64_t v25;
+    uint64_t v26;
+    uint64_t v27;
+    uint64_t v28;
+    uint64_t v29;
+    uint64_t v31;
+    uint64_t v32;
+    uint64_t v38;
+    uint64_t v39;
+    uint64_t v40;
+    uint64_t v41;
+    uint64_t v42;
+    uint64_t v43;
+    uint64_t v44;
+    int32_t v3;
+    uint64_t v4;
+
+    if (a1 <= 0) {
+        return 0;
+    }
+    int64_t v2 = a1 & 0xffffffff;
+    if ((uint32_t)a1 >= 4) {
+        v4 = 0;
+        v3 = 0;
+        if ((uint32_t)a1 >= 32) {
+            v4 = v2 & 0x7fffffe0;
+            uint64_t *v7 = (uint64_t *)(a0 + 112);
+            v25 = 0;
+            v26 = 0;
+            v27 = 0;
+            v28 = 0;
+            v29 = 0;
+            v31 = 0;
+            v32 = 0;
+            v38 = 0;
+            v21 = 0;
+            v22 = 0;
+            v23 = 0;
+            v24 = 0;
+            v39 = 0;
+            v40 = 0;
+            v41 = 0;
+            v42 = 0;
+            uint64_t i = ((v4 - 0x20) >> 5) + 1;
+            do {
+                uint64_t v10 = v7[-12];
+                v5 = v7[-11];
+                uint64_t v11 = v7[-10];
+                v6 = v7[-9];
+                uint64_t v12 = v7[-8];
+                v9 = v7[-7];
+                uint64_t v13 = v7[-6];
+                v17 = v7[-5];
+                uint64_t v14 = v7[-4];
+                v18 = v7[-3];
+                uint64_t v15 = v7[-2];
+                v19 = v7[-1];
+                v43 = v7[-13];
+                v44 = v7[-14];
+                uint64_t v16 = *v7;
+                v1 = v7[1];
+                v25 = add_lanes32(v43, v25);
+                v26 = add_lanes32(v44, v26);
+                v27 = add_lanes32(v5, v27);
+                v28 = add_lanes32(v10, v28);
+                v29 = add_lanes32(v6, v29);
+                v31 = add_lanes32(v11, v31);
+                v32 = add_lanes32(v9, v32);
+                v38 = add_lanes32(v12, v38);
+                v21 = add_lanes32(v17, v21);
+                v22 = add_lanes32(v13, v22);
+                v23 = add_lanes32(v18, v23);
+                v24 = add_lanes32(v14, v24);
+                v39 = add_lanes32(v19, v39);
+                v40 = add_lanes32(v15, v40);
+                v7 += 0x10;
+                v41 = add_lanes32(v1, v41);
+                v42 = add_lanes32(v16, v42);
+                --i;
+            } while (i != 0);
+            v25 = add_lanes32(v27, v25);
+            v26 = add_lanes32(v28, v26);
+            v25 = add_lanes32(v29, v25);
+            v26 = add_lanes32(v31, v26);
+            v25 = add_lanes32(v32, v25);
+            v26 = add_lanes32(v38, v26);
+            v25 = add_lanes32(v21, v25);
+            v26 = add_lanes32(v22, v26);
+            v25 = add_lanes32(v23, v25);
+            v26 = add_lanes32(v24, v26);
+            v25 = add_lanes32(v39, v25);
+            v26 = add_lanes32(v40, v26);
+            v25 = add_lanes32(v41, v25);
+            v26 = add_lanes32(v42, v26);
+            v28 = v25;
+            v26 = add_lanes32(v26, v28);
+            v3 = add_lanes32(v26, (v26 >> 32) * 0x100000001);
+            if (v4 == v2) {
+                return v3;
+            }
+            if ((v2 & 0x1c) == 0) {
+                goto L_10010454;
+            }
+        }
+        uint64_t v20 = v4;
+        v4 = v2 & 0x7ffffffc;
+        uint64_t *v33 = (uint64_t *)(a0 + (v20 << 2));
+        uint64_t v34 = ((v4 - v20 - 0x4) >> 2) + 1;
+        v25 = 0;
+        v26 = v3 & 0xffffffff;
+        do {
+            uint64_t v35 = *v33;
+            v1 = v33[1];
+            v33 += 0x2;
+            v25 = add_lanes32(v1, v25);
+            v26 = add_lanes32(v35, v26);
+            --v34;
+        } while (v34 != 0);
+        v28 = v25;
+        v26 = add_lanes32(v26, v28);
+        v3 = add_lanes32(v26, (v26 >> 32) * 0x100000001);
+        if (v4 == v2) {
+            return v3;
+        }
+    } else {
+        v3 = 0;
+        v4 = 0;
+    }
+L_10010454:;
+    uint64_t v36 = v2 - v4;
+    uint32_t *v30 = (uint32_t *)((v4 << 2) + a0 - 4);
+    do {
+        uint32_t v37 = v30[1];
+        ++v30;
+        v3 = v37 + v3;
+        --v36;
+    } while (v36 != 0);
+    return v3;
+}
+-- signature
+int64_t (uint64_t a0, int32_t a1)
+-- references
+
+-- ir
+fn array_sum @ 0x10010290 (size 516)
+  blk0 @ 0x10010290:
+    brif eq select gt sext32(r4), #0x0 ? #0x1, #0x0, #0x0 -> 0x100102b4
+  blk1 @ 0x10010298:
+    v2 = (r4 & #0xffffffff)
+    brif eq select cc r4, #0x4 ? #0x1, #0x0, #0x0 -> 0x100102c0
+  blk2 @ 0x100102a8:
+    v3 = #0x0
+    v4 = #0x0
+    br 0x10010454
+  blk3 @ 0x100102b4:
+    ret #0x0
+  blk4 @ 0x100102c0:
+    v4 = #0x0
+    v3 = #0x0
+    brif ne select cc r4, #0x20 ? #0x1, #0x0, #0x0 -> 0x100103dc
+  blk5 @ 0x100102d4:
+    v4 = (v2 & #0x7fffffe0)
+    v7 = (r3 + #0x70)
+    v2_dw0 = #0x0
+    v2_dw1 = #0x0
+    v3_dw0 = #0x0
+    v3_dw1 = #0x0
+    v4_dw0 = #0x0
+    v4_dw1 = #0x0
+    v5_dw0 = #0x0
+    v5_dw1 = #0x0
+    v0_dw0 = #0x0
+    v0_dw1 = #0x0
+    v1_dw0 = #0x0
+    v1_dw1 = #0x0
+    v6_dw0 = #0x0
+    v6_dw1 = #0x0
+    v7_dw0 = #0x0
+    v7_dw1 = #0x0
+    v8 = (((v4 + #0xffffffffffffffe0) >> #0x5) + #0x1)
+  blk6 @ 0x10010330:
+    v10 = load64((v7 + #0xffffffffffffffa0))
+    vs1_dw1 = load64((v7 + #0xffffffffffffffa8))
+    v11 = load64((v7 + #0xffffffffffffffb0))
+    vs2_dw1 = load64((v7 + #0xffffffffffffffb8))
+    v12 = load64((v7 + #0xffffffffffffffc0))
+    vs3_dw1 = load64((v7 + #0xffffffffffffffc8))
+    v13 = load64((v7 + #0xffffffffffffffd0))
+    vs4_dw1 = load64((v7 + #0xffffffffffffffd8))
+    v14 = load64((v7 + #0xffffffffffffffe0))
+    vs5_dw1 = load64((v7 + #0xffffffffffffffe8))
+    v15 = load64((v7 + #0xfffffffffffffff0))
+    vs6_dw1 = load64((v7 + #0xfffffffffffffff8))
+    v8_dw0 = load64((v7 + #0xffffffffffffff98))
+    v8_dw1 = load64((v7 + #0xffffffffffffff90))
+    v16 = load64(v7)
+    vs0_dw1 = load64((v7 + #0x8))
+    v2_dw0 = add_lanes32(v8_dw0, v2_dw0)
+    v2_dw1 = add_lanes32(v8_dw1, v2_dw1)
+    v3_dw0 = add_lanes32(vs1_dw1, v3_dw0)
+    v3_dw1 = add_lanes32(v10, v3_dw1)
+    v4_dw0 = add_lanes32(vs2_dw1, v4_dw0)
+    v4_dw1 = add_lanes32(v11, v4_dw1)
+    v5_dw0 = add_lanes32(vs3_dw1, v5_dw0)
+    v5_dw1 = add_lanes32(v12, v5_dw1)
+    v0_dw0 = add_lanes32(vs4_dw1, v0_dw0)
+    v0_dw1 = add_lanes32(v13, v0_dw1)
+    v1_dw0 = add_lanes32(vs5_dw1, v1_dw0)
+    v1_dw1 = add_lanes32(v14, v1_dw1)
+    v6_dw0 = add_lanes32(vs6_dw1, v6_dw0)
+    v6_dw1 = add_lanes32(v15, v6_dw1)
+    v7 = (v7 + #0x80)
+    v7_dw0 = add_lanes32(vs0_dw1, v7_dw0)
+    v7_dw1 = add_lanes32(v16, v7_dw1)
+    v8 = (v8 - #0x1)
+    brif ne v8, #0x0 -> 0x10010330
+  blk7 @ 0x10010398:
+    v2_dw0 = add_lanes32(v3_dw0, v2_dw0)
+    v2_dw1 = add_lanes32(v3_dw1, v2_dw1)
+    v2_dw0 = add_lanes32(v4_dw0, v2_dw0)
+    v2_dw1 = add_lanes32(v4_dw1, v2_dw1)
+    v2_dw0 = add_lanes32(v5_dw0, v2_dw0)
+    v2_dw1 = add_lanes32(v5_dw1, v2_dw1)
+    v2_dw0 = add_lanes32(v0_dw0, v2_dw0)
+    v2_dw1 = add_lanes32(v0_dw1, v2_dw1)
+    v2_dw0 = add_lanes32(v1_dw0, v2_dw0)
+    v2_dw1 = add_lanes32(v1_dw1, v2_dw1)
+    v2_dw0 = add_lanes32(v6_dw0, v2_dw0)
+    v2_dw1 = add_lanes32(v6_dw1, v2_dw1)
+    v2_dw0 = add_lanes32(v7_dw0, v2_dw0)
+    v2_dw1 = add_lanes32(v7_dw1, v2_dw1)
+    v3_dw1 = v2_dw0
+    v2_dw1 = add_lanes32(v2_dw1, v3_dw1)
+    v3 = (add_lanes32(v2_dw1, ((v2_dw1 >> #0x20) * #0x100000001)) & #0xffffffff)
+    brif ne select eq v4, v2 ? #0x1, #0x0, #0x0 -> 0x1001047c
+  blk8 @ 0x100103d4:
+    brif ne select eq (v2 & #0x1c), #0x0 ? #0x1, #0x0, #0x0 -> 0x10010454
+  blk9 @ 0x100103dc:
+    v20 = v4
+    v4 = (v2 & #0x7ffffffc)
+    v7 = (r3 + (v20 << #0x2))
+    v8 = ((((v4 - v20) + #0xfffffffffffffffc) >> #0x2) + #0x1)
+    v2_dw0 = #0x0
+    v2_dw1 = (v3 & #0xffffffff)
+  blk10 @ 0x10010420:
+    v16 = load64(v7)
+    vs0_dw1 = load64((v7 + #0x8))
+    v7 = (v7 + #0x10)
+    v2_dw0 = add_lanes32(vs0_dw1, v2_dw0)
+    v2_dw1 = add_lanes32(v16, v2_dw1)
+    v8 = (v8 - #0x1)
+    brif ne v8, #0x0 -> 0x10010420
+  blk11 @ 0x10010434:
+    v3_dw1 = v2_dw0
+    v2_dw1 = add_lanes32(v2_dw1, v3_dw1)
+    v3 = (add_lanes32(v2_dw1, ((v2_dw1 >> #0x20) * #0x100000001)) & #0xffffffff)
+    brif ne select eq v4, v2 ? #0x1, #0x0, #0x0 -> 0x1001047c
+  blk12 @ 0x10010454:
+    v8 = (v2 - v4)
+    v30 = (((v4 << #0x2) + r3) + #0xfffffffffffffffc)
+  blk13 @ 0x10010470:
+    v2 = load32((v30 + #0x4))
+    v30 = (v30 + #0x4)
+    v3 = (v2 + v3)
+    v8 = (v8 - #0x1)
+    brif ne v8, #0x0 -> 0x10010470
+  blk14 @ 0x1001047c:
+    ret sext32(v3)
+-- card
+{"addr":"0x10010290","approxTokens":150,"blocks":15,"hardReasons":[],"name":"array_sum","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":516,"unsupported":0}
+
+== 0x100104a0 bump
+-- decompile
+/* vlk pseudo-C: bump @ 0x100104a0 */
+/* ref: 0x10030508 .bss */
+int32_t bump(void) {
+    g_counter += 1;
+    return 0x100384f8;
+}
+-- signature
+int32_t ()
+-- references
+0x10030508 .bss
+-- ir
+fn bump @ 0x100104a0 (size 40)
+  blk0 @ 0x100104a0:
+    store32((load32(#0x10030508) + #0x1), #0x10030508)
+    ret #0x100384f8
+-- card
+{"addr":"0x100104a0","approxTokens":138,"blocks":1,"hardReasons":[],"name":"bump","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":40,"unsupported":0}
+
+== 0x100104d0 banner_first
+-- decompile
+/* vlk pseudo-C: banner_first @ 0x100104d0 */
+/* ref: 0x10030500 -> 0x100001c8 "test ladder" */
+int32_t banner_first(void) {
+    return *(uint8_t *)(banner);
+}
+-- signature
+int32_t ()
+-- references
+0x10030500 -> 0x100001c8 "test ladder"
+-- ir
+fn banner_first @ 0x100104d0 (size 36)
+  blk0 @ 0x100104d0:
+    ret (load8(load64(#0x10030500)) & #0xffffffff)
+-- card
+{"addr":"0x100104d0","approxTokens":132,"blocks":1,"hardReasons":[],"name":"banner_first","nameHints":["test_ladder"],"nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":36,"strings":["test ladder"],"unsupported":0}

@@ -70,6 +70,7 @@ impl State {
                     | Convention::SyscallMips
                     | Convention::SyscallMips64
                     | Convention::SyscallPowerPc
+                    | Convention::SyscallPowerPc64
             ));
         if let Some(&register) = convention.arguments().get(index) {
             return match self.read_register(register) {

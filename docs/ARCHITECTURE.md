@@ -59,7 +59,7 @@ an `Image`: the sections, the functions with their names and sizes, data symbols
 
 ## Lifting ([crates/analysis/src/lift/](../crates/analysis/src/lift/))
 
-The lifters for x86-32, x86-64, AArch64, ARM32, 32- and 64-bit RISC-V, 32- and 64-bit MIPS and 32-bit PowerPC translate each
+The lifters for x86-32, x86-64, AArch64, ARM32, 32- and 64-bit RISC-V, 32- and 64-bit MIPS and 32- and 64-bit PowerPC translate each
 instruction into IR statements. Supported instructions are translated exactly, including flags,
 partial register writes, vector (SIMD) operations and atomic operations. Instructions that read
 machine state C cannot express (for example `cpuid` or `rdtsc`) are printed as compiler
@@ -130,6 +130,23 @@ instruction set, such as where functions start in code without symbols, is in
   functions and data its entries name, and the call stubs the linker puts after the code carry
   the names of their imports. Division by zero and overflowing division are left undefined as
   in C. `va_list` and the register saves of variadic functions are not modeled.
+- **64-bit PowerPC** handles little-endian code under the ELF v2 ABI in ELF executables, shared
+  objects and relocatable objects, and raw code in either byte order; big-endian ELF files of
+  the older ELF v1 ABI are rejected. The registers and condition bits are those of 32-bit
+  PowerPC, widened to 64 bits. Each vector-scalar register is two doubleword registers: the
+  float registers are the first doublewords of `vs0` to `vs31`, and `v0` to `v31` are `vs32` to
+  `vs63`. The scalar float, conversion, move, load and store instructions of the vector-scalar
+  set are lifted, as are the whole-register logical, merge, splat, permute, pack, lane integer
+  and double-precision arithmetic and compare instructions. Calls give each argument a
+  doubleword position: an integer goes in `r3` to `r10` by its position, a float in the next of
+  `f1` to `f13`, and the rest on the stack from 96 bytes above the stack pointer; results are in
+  `r3` and `r4` or `f1`. A call lands on a function's local entry, after the `addis r2, r12` and
+  `addi r2, r2` pair of its global entry that sets up the TOC pointer in `r2`; the function
+  starts at the global entry, and the TOC pointer that pair computes resolves TOC-relative
+  addresses to the data and strings they name. `r2` keeps that value throughout, as callers
+  restore it after calls, and the linker's call stubs, which load their target from the TOC,
+  carry the names of their imports. The zero words a compiler leaves after a function are not
+  code.
 
 In images without symbols, RISC-V, MIPS and PowerPC functions start at call targets and after returns,
 jumps and traps.

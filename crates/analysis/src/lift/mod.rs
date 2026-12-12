@@ -456,13 +456,20 @@ fn lift_bytes(
             },
             extra_targets,
         ),
-        Isa::PowerPc => lift_continuing(
+        Isa::PowerPc | Isa::PowerPc64 => lift_continuing(
             program,
             summaries,
-            || execution::Located::new(powerpc::Lifter::new(image), mode),
+            || execution::Located::new(powerpc::Lifter::new(image, addr), mode),
             addr,
             bytes,
-            &powerpc::decode,
+            match (
+                image.isa == Isa::PowerPc64,
+                image.byte_order() == Some(object::Endianness::Big),
+            ) {
+                (false, _) => &powerpc::decode,
+                (true, false) => &powerpc::decode64,
+                (true, true) => &powerpc::decode64_big,
+            },
             extra_targets,
         ),
         Isa::Unsupported => Err(LiftError::UnsupportedIsa),
@@ -528,6 +535,7 @@ fn drop_stack_probes(blocks: &mut [Block], image: &Image) {
                     | Isa::Mips32
                     | Isa::Mips64
                     | Isa::PowerPc
+                    | Isa::PowerPc64
                     | Isa::Unsupported => false,
                 },
                 vlk_base::target::Format::Pe if image.isa == vlk_base::target::Isa::X86_64 => {

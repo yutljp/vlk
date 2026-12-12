@@ -12,9 +12,9 @@
 /* vlk prelude */
 #include <stdint.h>
 
-int32_t __LongThunk_memset();
 int32_t __LongThunk_strlen();
 uint64_t sub_0();
+void __LongThunk_memset();
 /* end vlk prelude */
 
 == 0x100101e4 copy_bytes
@@ -202,19 +202,18 @@ fn swap_ints @ 0x10010304 (size 20)
 == 0x10010318 __LongThunk_memset
 -- decompile
 /* vlk pseudo-C: __LongThunk_memset @ 0x10010318 */
-int32_t __LongThunk_memset(void) {
-    int32_t v1 = (uint32_t)(sub_0());
-    return v1;
+void __LongThunk_memset(void) {
+    sub_0();
 }
 -- signature
-int32_t ()
+void ()
 -- references
 
 -- ir
 fn __LongThunk_memset @ 0x10010318 (size 16)
   blk0 @ 0x10010318:
-    v1:r3, r4, f1, f2 = call 0x0
-    ret v1
+    r3, r4, f1, f2 = call 0x0
+    ret #0x0
 -- card
 {"addr":"0x10010318","approxTokens":120,"blocks":1,"hardReasons":[],"name":"__LongThunk_memset","nameSources":["symtab"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":16,"unsupported":0}
 

@@ -1,5 +1,12 @@
-//! The numbers Linux gives its system calls on 32-bit PowerPC, from the
-//! kernel's table of them, as of Linux 6.12.
+//! The numbers Linux gives its system calls on PowerPC, from the kernel's
+//! table of them, as of Linux 6.12. 64-bit PowerPC numbers them alike but
+//! has no calls for 64-bit file sizes and times in 32-bit words.
+
+/// The numbers only 32-bit code has.
+pub(super) const ONLY_32: &[u64] = &[
+    192, 193, 194, 195, 196, 197, 204, 226, 254, 403, 404, 405, 406, 407, 408, 409, 410, 411, 412,
+    413, 414, 416, 417, 418, 419, 420, 421, 422, 423,
+];
 
 pub(super) const NUMBERS: &[(u64, &str)] = &[
     (0, "restart_syscall"),

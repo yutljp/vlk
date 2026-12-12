@@ -494,7 +494,7 @@ pub(crate) fn call(
                 },
                 _ => true,
             });
-        } else if convention == Convention::O32 && floats {
+        } else if matches!(convention, Convention::O32 | Convention::Elfv2) && floats {
             // A float argument takes the place of general registers, which
             // then hold no argument: the call passes only what is read.
             args.retain(|arg| !unread(arg));

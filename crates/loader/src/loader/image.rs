@@ -316,17 +316,19 @@ impl Image {
 
     /// The address a MIPS or PowerPC image keeps in the entry of its global
     /// offset table at `address`: fixed before the image runs, unless the
-    /// entry names an import. PowerPC code also reads the table's offset
-    /// from a word its code holds.
+    /// entry names an import. 32-bit PowerPC code also reads the table's
+    /// offset from a word its code holds, and 64-bit PowerPC code reads
+    /// addresses from its TOC.
     pub fn fixed_table_entry(&self, address: u64) -> Option<u64> {
         let table = |section: &Section| match self.isa {
             Isa::PowerPc => matches!(section.name.as_str(), ".got" | ".got2") || section.executable,
+            Isa::PowerPc64 => matches!(section.name.as_str(), ".got" | ".toc"),
             _ => self.isa.mips() && section.name == ".got",
         };
         if self.imports.contains_key(&address) || !self.section_at(address).is_some_and(table) {
             return None;
         }
-        let bytes = if self.isa == Isa::Mips64 { 8 } else { 4 };
+        let bytes = u64::from(vlk_arch::arch::pointer_bytes(self.isa));
         let Some(bytes) = self.read_vaddr(address, bytes) else {
             return None;
         };
@@ -361,7 +363,8 @@ impl Image {
                 | Isa::RiscV32
                 | Isa::RiscV64
                 | Isa::Mips32
-                | Isa::Mips64 => Some(object::Endianness::Little),
+                | Isa::Mips64
+                | Isa::PowerPc64 => Some(object::Endianness::Little),
                 Isa::PowerPc => Some(object::Endianness::Big),
                 Isa::Unsupported => None,
             },

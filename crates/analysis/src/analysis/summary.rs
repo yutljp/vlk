@@ -1149,6 +1149,7 @@ fn recover_signature(
                 | vlk_types::types::Convention::Lp64
                 | vlk_types::types::Convention::Ilp32
                 | vlk_types::types::Convention::PowerPc
+                | vlk_types::types::Convention::Elfv2
                 | vlk_types::types::Convention::GoArm64
         ) && !blocks.iter().flat_map(|block| &block.stmts).any(|stmt| {
             vlk_ir::ir::visit::statement_writes(stmt).contains(&vlk_arch::arch::RETURN)
@@ -1167,11 +1168,13 @@ fn argument_count(
     registers: &[u16],
 ) -> usize {
     // Under o32 a float argument takes the place of general registers, and
-    // under n64 each argument has its place in either kind, so the registers
-    // a call reads run up to the last one named.
+    // under n64 and ELF v2 each argument has its place in either kind, so
+    // the registers a call reads run up to the last one named.
     if matches!(
         convention,
-        vlk_types::types::Convention::O32 | vlk_types::types::Convention::N64
+        vlk_types::types::Convention::O32
+            | vlk_types::types::Convention::N64
+            | vlk_types::types::Convention::Elfv2
     ) {
         return registers
             .iter()
@@ -1236,6 +1239,7 @@ fn compute(
             | vlk_types::types::Convention::Lp64
             | vlk_types::types::Convention::Ilp32
             | vlk_types::types::Convention::PowerPc
+            | vlk_types::types::Convention::Elfv2
     ) && count(convention.arguments()) == 1
         && signature.params[0].index == vlk_arch::arch::RETURN
         && matches!(super::calls::declaration(image, addr), Ok(Some(declaration))

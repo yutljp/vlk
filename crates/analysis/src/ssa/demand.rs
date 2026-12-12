@@ -378,7 +378,7 @@ fn narrow_partial_writes_unchecked(ir: &mut FunctionIr) {
     let Some(mut ssa) = build(ir) else {
         return;
     };
-    let demand = demanded_bits(&ssa, None, &FxHashMap::default());
+    let demand = demanded_bits(&ssa, Some(&[]), &FxHashMap::default());
     let mut changed = false;
     for stmt in ssa.ir.blocks.iter_mut().flat_map(|block| &mut block.stmts) {
         let Stmt::Assign { dest, value, .. } = stmt else {
@@ -404,15 +404,17 @@ fn narrow_partial_writes_unchecked(ir: &mut FunctionIr) {
             },
             _ => None,
         };
-        let (keep, written) = match (kept(lhs), kept(rhs)) {
-            (Some(keep), _) => (keep, rhs),
-            (None, Some(keep)) => (keep, lhs),
-            _ => continue,
+        let needed = demand.get(&dest.index).copied().unwrap_or(0);
+        let unread = |kept_side: &Expr| kept(kept_side).is_some_and(|keep| needed & keep == 0);
+        let written = if unread(lhs) {
+            rhs
+        } else if unread(rhs) {
+            lhs
+        } else {
+            continue;
         };
-        if demand.get(&dest.index).copied().unwrap_or(0) & keep == 0 {
-            *value = std::mem::replace(written.as_mut(), Expr::Const(0));
-            changed = true;
-        }
+        *value = std::mem::replace(written.as_mut(), Expr::Const(0));
+        changed = true;
     }
     if changed {
         *ir = lower(&ssa);

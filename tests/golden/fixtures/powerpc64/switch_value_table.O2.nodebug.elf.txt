@@ -1,0 +1,34 @@
+# powerpc64/switch_value_table.O2.nodebug.elf: elf powerpc64 no entry, 1 functions, 0 lift failures, 0 unsupported, 0 gotos
+0x10010200 56 dispatch symtab,unwind
+/* vlk prelude */
+#include <stdint.h>
+
+extern uint8_t g_100001c8[]; /* address: 0x100001c8 */
+/* end vlk prelude */
+
+== 0x10010200 dispatch
+-- decompile
+/* vlk pseudo-C: dispatch @ 0x10010200 */
+/* ref: 0x100001c8 .rodata */
+int32_t dispatch(uint64_t a0) {
+    uint64_t v1 = a0 - 10;
+    if ((uint32_t)v1 <= 4) {
+        return g_100001c8[v1 & 0xffffffff];
+    }
+    return 0;
+}
+-- signature
+int32_t (uint64_t a0)
+-- references
+0x100001c8 .rodata
+-- ir
+fn dispatch @ 0x10010200 (size 56)
+  blk0 @ 0x10010200:
+    v1 = (r3 + #0xfffffffffffffff6)
+    brif eq select hi v1, #0x4 ? #0x1, #0x0, #0x0 -> 0x10010218
+  blk1 @ 0x10010215:
+    ret #0x0
+  blk2 @ 0x10010218:
+    ret (load8((#0x100001c8 + (v1 & #0xffffffff))) & #0xffffffff)
+-- card
+{"addr":"0x10010200","approxTokens":162,"blocks":3,"hardReasons":[],"name":"dispatch","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":56,"unsupported":0}

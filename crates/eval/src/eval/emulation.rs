@@ -102,7 +102,7 @@ pub(crate) fn physical_registers(isa: Isa) -> Vec<u16> {
         Isa::Arm32 => (0..16).chain(64..96).collect(),
         Isa::RiscV32 | Isa::RiscV64 => (0..31).chain(32..64).collect(),
         Isa::Mips32 | Isa::Mips64 => (0..34).collect(),
-        Isa::PowerPc => (0..100).collect(),
+        Isa::PowerPc | Isa::PowerPc64 => (0..100).collect(),
         Isa::Unsupported => Vec::new(),
     }
 }
@@ -1485,8 +1485,11 @@ impl Runner<'_> {
                 Fact::constant(value),
             );
             // A call that succeeds clears cr0's summary overflow bit.
-            let failed = (convention == Convention::SyscallPowerPc)
-                .then(|| vlk_arch::arch::powerpc::condition(3));
+            let failed = matches!(
+                convention,
+                Convention::SyscallPowerPc | Convention::SyscallPowerPc64
+            )
+            .then(|| vlk_arch::arch::powerpc::condition(3));
             if let Some(failed) = failed {
                 self.assign_fact(
                     RegRef {

@@ -239,16 +239,29 @@ pub fn reg_name(isa: Isa, index: u16, width: u8) -> String {
             Some(name) => (*name).to_owned(),
             None => format!("reg{index}"),
         },
-        Isa::PowerPc => match vlk_arch::arch::powerpc::NAMES.get(usize::from(index)) {
-            Some(name) => (*name).to_owned(),
-            None if (vlk_arch::arch::powerpc::F0..vlk_arch::arch::powerpc::F0 + 32)
-                .contains(&index) =>
-            {
-                format!("f{}", index - vlk_arch::arch::powerpc::F0)
+        Isa::PowerPc | Isa::PowerPc64 => {
+            match vlk_arch::arch::powerpc::NAMES.get(usize::from(index)) {
+                Some(name) => (*name).to_owned(),
+                None if (vlk_arch::arch::powerpc::F0..vlk_arch::arch::powerpc::F0 + 32)
+                    .contains(&index) =>
+                {
+                    format!("f{}", index - vlk_arch::arch::powerpc::F0)
+                }
+                None if (vlk_arch::arch::powerpc::VS_SECOND..vlk_arch::arch::powerpc::V0)
+                    .contains(&index) =>
+                {
+                    format!("vs{}_dw1", index - vlk_arch::arch::powerpc::VS_SECOND)
+                }
+                None if (vlk_arch::arch::powerpc::V0..vlk_arch::arch::powerpc::V0 + 64)
+                    .contains(&index) =>
+                {
+                    let offset = index - vlk_arch::arch::powerpc::V0;
+                    format!("v{}_dw{}", offset / 2, offset % 2)
+                }
+                None => vlk_arch::arch::powerpc::condition_name(index)
+                    .unwrap_or_else(|| format!("reg{index}")),
             }
-            None => vlk_arch::arch::powerpc::condition_name(index)
-                .unwrap_or_else(|| format!("reg{index}")),
-        },
+        }
         Isa::Unsupported => format!("reg{index}"),
     }
 }

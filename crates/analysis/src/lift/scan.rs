@@ -109,14 +109,18 @@ impl Scan for PowerPc {
         true
     }
 
-    fn function_starts(&self, _: &Image, bytes: &[u8], base: u64) -> Vec<u64> {
-        super::powerpc::function_starts(bytes, base)
+    fn function_starts(&self, image: &Image, bytes: &[u8], base: u64) -> Vec<u64> {
+        super::powerpc::function_starts(bytes, base, super::powerpc::Variant::of(image))
     }
 
     fn opens(&self, bytes: &[u8]) -> bool {
         bytes
             .get(..4)
-            .is_some_and(|word| !matches!(word, [0, 0, 0, 0] | [0x60, 0, 0, 0]))
+            .is_some_and(|word| !matches!(word, [0, 0, 0, 0] | [0x60, 0, 0, 0] | [0, 0, 0, 0x60]))
+    }
+
+    fn global_pointer(&self, image: &Image) -> Option<u64> {
+        super::powerpc::toc_from_code(image)
     }
 }
 
@@ -131,7 +135,7 @@ pub fn scan(isa: Isa) -> Option<&'static dyn Scan> {
         Isa::RiscV32 => Some(&RiscV(super::riscv64::decode::Xlen::Rv32)),
         Isa::RiscV64 => Some(&RiscV(super::riscv64::decode::Xlen::Rv64)),
         Isa::Mips32 | Isa::Mips64 => Some(&Mips32),
-        Isa::PowerPc => Some(&PowerPc),
+        Isa::PowerPc | Isa::PowerPc64 => Some(&PowerPc),
         Isa::Arm32 | Isa::Unsupported => None,
     }
 }

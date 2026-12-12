@@ -538,7 +538,8 @@ fn guard_divisions(expr: &mut Expr, isa: vlk_base::target::Isa) {
     let value = match isa {
         vlk_base::target::Isa::Mips32
         | vlk_base::target::Isa::Mips64
-        | vlk_base::target::Isa::PowerPc => Expr::apply(Operation::Undefined, Vec::new()),
+        | vlk_base::target::Isa::PowerPc
+        | vlk_base::target::Isa::PowerPc64 => Expr::apply(Operation::Undefined, Vec::new()),
         _ if !quotient => lhs.as_ref().clone(),
         vlk_base::target::Isa::RiscV64 => Expr::Const(vlk_ir::ir::semantics::mask(
             vlk_ir::ir::semantics::operand_width(lhs, rhs),

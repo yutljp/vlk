@@ -269,7 +269,7 @@ fn registers_to_split(ir: &FunctionIr) -> Vec<u16> {
         vlk_base::target::Isa::Mips64 => (0..=32)
             .chain(vlk_arch::arch::mips64::FLAG0..vlk_arch::arch::mips64::FLAG0 + 8)
             .collect(),
-        vlk_base::target::Isa::PowerPc => (0..vlk_arch::arch::powerpc::F0)
+        isa if isa.powerpc() => (0..vlk_arch::arch::powerpc::F0)
             .chain(vlk_arch::arch::powerpc::CR0..vlk_arch::arch::powerpc::SLOTS)
             .chain(crate::lift::powerpc::TEMPORARIES)
             .collect(),

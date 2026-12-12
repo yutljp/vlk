@@ -49,6 +49,7 @@ int sum_until_zero(int *p, int n) {
 | MIPS32 (either byte order) | ✓ | | |
 | MIPS64 (n64; either byte order) | ✓ | | |
 | PowerPC (32-bit, big-endian) | ✓ | | |
+| PowerPC64 (ELF v2; little-endian) | ✓ | | |
 | RISC-V RV64GC (little-endian) | ✓ | | |
 | RISC-V RV32GC (little-endian) | ✓ | | |
 

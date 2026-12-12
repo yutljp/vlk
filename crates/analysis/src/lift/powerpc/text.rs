@@ -2,8 +2,8 @@
 //! toolchain's disassembler prints. Registers are written by number.
 
 use super::decode::{
-    Arith, Barrier, ConditionLogic, FloatArith, FloatUnary, Instruction, Logic, Op, Rotate, Shift,
-    decode,
+    Arith, Barrier, ConditionLogic, FloatArith, FloatTest, FloatUnary, Instruction, LaneOp, Logic,
+    Op, Rotate, Rounding, Shift, VectorMemory, decode,
 };
 
 fn branch_suffix(instruction: &Instruction) -> &'static str {
@@ -128,6 +128,7 @@ pub fn text(instruction: &Instruction, pc: u64, wide: bool) -> String {
             .map_or_else(String::new, |target| format!("0x{target:x}"))
     };
     match instruction.op {
+        Op::Illegal => ".long 0x0".to_owned(),
         Op::AddImmediate { shifted } => match (shifted, ra) {
             (false, 0) => format!("li {rt}, {simm}"),
             (true, 0) => format!("lis {rt}, {simm}"),
@@ -261,15 +262,21 @@ pub fn text(instruction: &Instruction, pc: u64, wide: bool) -> String {
             memory_text(instruction, name)
         }
         Op::LoadReversed { bytes } => {
-            format!(
-                "{} {rt}, {ra}, {rb}",
-                if bytes == 2 { "lhbrx" } else { "lwbrx" }
-            )
+            let name = match bytes {
+                2 => "lhbrx",
+                4 => "lwbrx",
+                _ => "ldbrx",
+            };
+            format!("{name} {rt}, {ra}, {rb}")
         }
-        Op::StoreReversed { bytes } => format!(
-            "{} {rt}, {ra}, {rb}",
-            if bytes == 2 { "sthbrx" } else { "stwbrx" }
-        ),
+        Op::StoreReversed { bytes } => {
+            let name = match bytes {
+                2 => "sthbrx",
+                4 => "stwbrx",
+                _ => "stdbrx",
+            };
+            format!("{name} {rt}, {ra}, {rb}")
+        }
         Op::LoadMultiple => memory_text(instruction, "lmw"),
         Op::StoreMultiple => memory_text(instruction, "stmw"),
         Op::LoadReserved { bytes } => {
@@ -438,16 +445,18 @@ pub fn text(instruction: &Instruction, pc: u64, wide: bool) -> String {
         Op::FloatToInteger {
             double,
             toward_zero,
-        } => {
-            let name = match (double, toward_zero) {
-                (false, false) => "fctiw",
-                (false, true) => "fctiwz",
-                (true, false) => "fctid",
-                (true, true) => "fctidz",
-            };
-            format!("{name}{dot} {rt}, {rb}")
-        }
-        Op::IntegerToFloat => format!("fcfid{dot} {rt}, {rb}"),
+            unsigned,
+        } => format!(
+            "fcti{}{}{}{dot} {rt}, {rb}",
+            if double { "d" } else { "w" },
+            if unsigned { "u" } else { "" },
+            if toward_zero { "z" } else { "" }
+        ),
+        Op::IntegerToFloat { unsigned, single } => format!(
+            "fcfid{}{}{dot} {rt}, {rb}",
+            if unsigned { "u" } else { "" },
+            if single { "s" } else { "" }
+        ),
         Op::FloatCompare { ordered } => format!(
             "{} {}, {ra}, {rb}",
             if ordered { "fcmpo" } else { "fcmpu" },
@@ -463,6 +472,189 @@ pub fn text(instruction: &Instruction, pc: u64, wide: bool) -> String {
             instruction.field_written(),
             (word >> 12) & 15
         ),
+        Op::FloatLoadWord { signed } => {
+            format!("lfiw{}x {rt}, {ra}, {rb}", if signed { "a" } else { "z" })
+        }
+        Op::PopCount { bytes } => {
+            let name = match bytes {
+                1 => "popcntb",
+                4 => "popcntw",
+                _ => "popcntd",
+            };
+            format!("{name} {ra}, {rt}")
+        }
+        _ => vector_text(instruction),
+    }
+}
+
+fn vector_text(instruction: &Instruction) -> String {
+    let (xt, xa, xb) = (instruction.xt(), instruction.xa(), instruction.xb());
+    let (ra, rb) = (instruction.ra(), instruction.rb());
+    let vector = instruction.word >> 26 == 4;
+    // A vector instruction names its registers by vector register number.
+    let (vt, va, vb) = if vector {
+        (xt - 32, xa - 32, xb - 32)
+    } else {
+        (xt, xa, xb)
+    };
+    let three = |name: &str| format!("{name} {vt}, {va}, {vb}");
+    let two = |name: &str| format!("{name} {xt}, {xb}");
+    match instruction.op {
+        Op::VectorLoad(memory) => {
+            let name = match memory {
+                VectorMemory::Double => "lxsdx",
+                VectorMemory::Word { signed: true } => "lxsiwax",
+                VectorMemory::Word { signed: false } => "lxsiwzx",
+                VectorMemory::Single => "lxsspx",
+                VectorMemory::Doublewords => "lxvd2x",
+                VectorMemory::Words => "lxvw4x",
+                VectorMemory::SplatDouble => "lxvdsx",
+            };
+            format!("{name} {xt}, {ra}, {rb}")
+        }
+        Op::VectorStore(memory) => {
+            let name = match memory {
+                VectorMemory::Double => "stxsdx",
+                VectorMemory::Word { .. } => "stxsiwx",
+                VectorMemory::Single => "stxsspx",
+                VectorMemory::Words => "stxvw4x",
+                VectorMemory::Doublewords | VectorMemory::SplatDouble => "stxvd2x",
+            };
+            format!("{name} {xt}, {ra}, {rb}")
+        }
+        Op::MoveFromVector { word } => {
+            let kind = if xt < 32 { "fpr" } else { "vsr" };
+            let size = if word { "wz" } else { "d" };
+            format!("mf{kind}{size} {ra}, {xt}")
+        }
+        Op::MoveToVector { bytes, signed } => {
+            let kind = if xt < 32 { "fpr" } else { "vsr" };
+            let size = match (bytes, signed) {
+                (8, _) => "d",
+                (_, true) => "wa",
+                _ => "wz",
+            };
+            format!("mt{kind}{size} {xt}, {ra}")
+        }
+        Op::VectorScalar {
+            op,
+            single,
+            target_multiplies,
+        } => {
+            let precision = if single { "sp" } else { "dp" };
+            let form = if target_multiplies { "m" } else { "a" };
+            let name = match op {
+                FloatArith::Add => "xsadd",
+                FloatArith::Subtract => "xssub",
+                FloatArith::Multiply => "xsmul",
+                FloatArith::Divide => "xsdiv",
+                FloatArith::SquareRoot => return two(&format!("xssqrt{precision}")),
+                FloatArith::MultiplyAdd => return three(&format!("xsmadd{form}{precision}")),
+                FloatArith::MultiplySubtract => return three(&format!("xsmsub{form}{precision}")),
+                FloatArith::NegativeMultiplyAdd => {
+                    return three(&format!("xsnmadd{form}{precision}"));
+                }
+                _ => return three(&format!("xsnmsub{form}{precision}")),
+            };
+            three(&format!("{name}{precision}"))
+        }
+        Op::VectorScalarUnary(op) => two(match op {
+            FloatUnary::Absolute => "xsabsdp",
+            FloatUnary::NegativeAbsolute => "xsnabsdp",
+            FloatUnary::Negate => "xsnegdp",
+            _ => "xsrsp",
+        }),
+        Op::VectorScalarRound(rounding) => two(match rounding {
+            Rounding::NearestAway => "xsrdpi",
+            Rounding::TowardZero => "xsrdpiz",
+            Rounding::Up => "xsrdpip",
+            _ => "xsrdpim",
+        }),
+        Op::VectorScalarCompare { ordered } => format!(
+            "{} {}, {xa}, {xb}",
+            if ordered { "xscmpodp" } else { "xscmpudp" },
+            instruction.field_written()
+        ),
+        Op::VectorScalarCopySign => three("xscpsgndp"),
+        Op::VectorScalarToInteger { double, unsigned } => two(&format!(
+            "xscvdp{}x{}s",
+            if unsigned { "u" } else { "s" },
+            if double { "d" } else { "w" }
+        )),
+        Op::VectorScalarFromInteger { unsigned, single } => two(&format!(
+            "xscv{}xd{}",
+            if unsigned { "u" } else { "s" },
+            if single { "sp" } else { "dp" }
+        )),
+        Op::VectorFloat(op) => three(match op {
+            FloatArith::Add => "xvadddp",
+            FloatArith::Subtract => "xvsubdp",
+            FloatArith::Multiply => "xvmuldp",
+            _ => "xvdivdp",
+        }),
+        Op::VectorFloatCompare { test, record } => three(&format!(
+            "xvcmp{}dp{}",
+            match test {
+                FloatTest::Equal => "eq",
+                FloatTest::Greater => "gt",
+                FloatTest::GreaterEqual => "ge",
+            },
+            if record { "." } else { "" }
+        )),
+        Op::VectorFromInteger { unsigned, words } => two(&format!(
+            "xvcv{}x{}dp",
+            if unsigned { "u" } else { "s" },
+            if words { "w" } else { "d" }
+        )),
+        Op::VectorLogical(op) => {
+            let name = logic_name(op);
+            match (vector, op) {
+                (true, Logic::Or) if va == vb => format!("vmr {vt}, {va}"),
+                (true, Logic::Nor) if va == vb => format!("vnot {vt}, {va}"),
+                (true, _) => three(&format!("v{name}")),
+                (false, _) => three(&format!("xxl{name}")),
+            }
+        }
+        Op::VectorPermuteDoublewords => match (instruction.element(), xa == xb) {
+            (2, true) => format!("xxswapd {xt}, {xa}"),
+            (0, true) => format!("xxspltd {xt}, {xa}, 0"),
+            (3, true) => format!("xxspltd {xt}, {xa}, 1"),
+            (0, false) => three("xxmrghd"),
+            (3, false) => three("xxmrgld"),
+            (choice, _) => format!("xxpermdi {xt}, {xa}, {xb}, {choice}"),
+        },
+        Op::VectorMergeWords { low } => three(if low { "xxmrglw" } else { "xxmrghw" }),
+        Op::VectorSplat { bits } => {
+            let element = instruction.element();
+            if vector {
+                let size = ["b", "h", "w"][usize::from(bits.trailing_zeros() as u8 - 3)];
+                format!("vsplt{size} {vt}, {vb}, {element}")
+            } else {
+                format!("xxspltw {xt}, {xb}, {element}")
+            }
+        }
+        Op::VectorSplatImmediate { bits } => {
+            let size = ["b", "h", "w"][usize::from(bits.trailing_zeros() as u8 - 3)];
+            format!("vspltis{size} {vt}, {}", i8::from_ne_bytes([ra << 3]) >> 3)
+        }
+        Op::VectorLanes { op, bits } => {
+            let size = ["b", "h", "w", "d"][usize::from(bits.trailing_zeros() as u8 - 3)];
+            let name = match op {
+                LaneOp::Add => format!("vaddu{size}m"),
+                LaneOp::Sub => format!("vsubu{size}m"),
+                LaneOp::Mul => format!("vmulu{size}m"),
+                LaneOp::MaxSigned => format!("vmaxs{size}"),
+                LaneOp::MaxUnsigned => format!("vmaxu{size}"),
+                LaneOp::MinSigned => format!("vmins{size}"),
+                _ => format!("vminu{size}"),
+            };
+            three(&name)
+        }
+        Op::VectorPack { from } => {
+            let size = ["h", "w", "d"][usize::from(from.trailing_zeros() as u8 - 4)];
+            three(&format!("vpku{size}um"))
+        }
+        _ => String::new(),
     }
 }
 
@@ -521,6 +713,17 @@ fn rotate_text(instruction: &Instruction, rotate: Rotate) -> String {
         Rotate::WordMask if mb == 0 && me == 31 => format!("rotlw{dot} {ra}, {rs}, {sh}"),
         Rotate::WordMask => format!("rlwnm{dot} {ra}, {rs}, {sh}, {mb}, {me}"),
         Rotate::WordImmediateInsert => format!("rlwimi{dot} {ra}, {rs}, {sh}, {mb}, {me}"),
+        Rotate::DoubleClearLeft if instruction.shift6() == 0 => {
+            format!("clrldi{dot} {ra}, {rs}, {}", instruction.mask6())
+        }
+        Rotate::DoubleClearLeft if instruction.mask6() == 0 => {
+            format!("rotldi{dot} {ra}, {rs}, {}", instruction.shift6())
+        }
+        Rotate::DoubleClearRight
+            if !instruction.record() && instruction.mask6() == 63 - instruction.shift6() =>
+        {
+            format!("sldi {ra}, {rs}, {}", instruction.shift6())
+        }
         Rotate::DoubleClearLeft
         | Rotate::DoubleClearRight
         | Rotate::DoubleClear

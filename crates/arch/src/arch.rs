@@ -215,7 +215,10 @@ pub mod powerpc {
     //! r12, r0, the saved r14 to r31, sp (r1), r2 and r13. Then the link and
     //! count registers, the carry and summary overflow bits of XER, f0 to
     //! f31, a slot each, and the 32 bits of the condition register, from cr0's
-    //! less-than bit to cr7's summary overflow bit.
+    //! less-than bit to cr7's summary overflow bit. Past those, the vector
+    //! registers: f0 to f31 are the first doublewords of vs0 to vs31, whose
+    //! second doublewords follow, and then v0 to v31 (vs32 to vs63), two
+    //! slots each, the first doubleword before the second.
     pub const R0: u16 = 10;
     pub const R31: u16 = 28;
     pub const SP: u16 = 29;
@@ -228,6 +231,21 @@ pub mod powerpc {
     pub const F0: u16 = 36;
     pub const CR0: u16 = 68;
     pub const SLOTS: u16 = 100;
+    pub const VS_SECOND: u16 = 100;
+    pub const V0: u16 = 132;
+
+    /// The slots of the first and second doublewords of vector-scalar
+    /// register `number`.
+    #[must_use]
+    pub fn doublewords(number: u8) -> (u16, u16) {
+        let number = u16::from(number & 63);
+        if number < 32 {
+            (F0 + number, VS_SECOND + number)
+        } else {
+            let first = V0 + 2 * (number - 32);
+            (first, first + 1)
+        }
+    }
 
     /// The slot of general register `number`.
     #[must_use]
@@ -287,7 +305,7 @@ pub fn machine_registers() -> std::ops::Range<u16> {
 pub fn avx512_slot(isa: Isa, register: u16) -> bool {
     match isa {
         Isa::X86_64 => (x86::ZMM_UPPER..x86::SLOTS).contains(&register),
-        Isa::PowerPc => register >= powerpc::SLOTS,
+        Isa::PowerPc | Isa::PowerPc64 => register >= powerpc::SLOTS,
         _ => register >= aarch64::V0 + 64,
     }
 }
@@ -330,10 +348,17 @@ pub fn vector_half(isa: Isa, index: u16) -> Option<bool> {
                 .contains(&index)
                 .then_some(false);
         }
-        Isa::PowerPc => {
-            return (powerpc::F0..powerpc::F0 + 32)
-                .contains(&index)
-                .then_some(false);
+        // The first doubleword of a vector-scalar register holds a scalar.
+        Isa::PowerPc | Isa::PowerPc64 => {
+            return if (powerpc::F0..powerpc::F0 + 32).contains(&index) {
+                Some(false)
+            } else if (powerpc::VS_SECOND..powerpc::VS_SECOND + 32).contains(&index) {
+                Some(true)
+            } else {
+                (powerpc::V0..powerpc::V0 + 64)
+                    .contains(&index)
+                    .then(|| (index - powerpc::V0) % 2 == 1)
+            };
         }
         Isa::Unsupported => return None,
     };
@@ -349,7 +374,7 @@ pub fn frame_pointer(isa: Isa) -> u16 {
         Isa::Arm32 => 11,
         Isa::RiscV32 | Isa::RiscV64 => riscv64::S0,
         Isa::Mips32 | Isa::Mips64 => mips32::FP,
-        Isa::PowerPc => powerpc::R31,
+        Isa::PowerPc | Isa::PowerPc64 => powerpc::R31,
         Isa::I386 | Isa::X86_64 | Isa::Unsupported => 5,
     }
 }
@@ -361,7 +386,7 @@ pub fn stack_pointer(isa: Isa) -> u16 {
         Isa::Arm32 => 13,
         Isa::RiscV32 | Isa::RiscV64 => riscv64::SP,
         Isa::Mips32 | Isa::Mips64 => mips32::SP,
-        Isa::PowerPc => powerpc::SP,
+        Isa::PowerPc | Isa::PowerPc64 => powerpc::SP,
         Isa::I386 | Isa::X86_64 | Isa::Unsupported => x86::RSP,
     }
 }
@@ -375,7 +400,7 @@ pub fn link_register(isa: Isa) -> Option<u16> {
         Isa::Arm32 => Some(14),
         Isa::RiscV32 | Isa::RiscV64 => Some(riscv64::RA),
         Isa::Mips32 | Isa::Mips64 => Some(mips32::RA),
-        Isa::PowerPc => Some(powerpc::LR),
+        Isa::PowerPc | Isa::PowerPc64 => Some(powerpc::LR),
         Isa::I386 | Isa::X86_64 | Isa::Unsupported => None,
     }
 }
@@ -410,6 +435,7 @@ pub fn narrow_registers(isa: Isa) -> std::ops::Range<u16> {
         | Isa::Mips32
         | Isa::Mips64
         | Isa::PowerPc
+        | Isa::PowerPc64
         | Isa::Unsupported => 0..0,
     }
 }
@@ -429,6 +455,7 @@ pub fn word_registers(isa: Isa) -> std::ops::RangeInclusive<u16> {
         | Isa::Arm32
         | Isa::RiscV64
         | Isa::Mips64
+        | Isa::PowerPc64
         | Isa::Unsupported => 1..=0,
     }
 }
@@ -448,6 +475,7 @@ pub fn frame_registers(isa: Isa) -> &'static [u16] {
         | Isa::Arm32
         | Isa::RiscV64
         | Isa::Mips64
+        | Isa::PowerPc64
         | Isa::Unsupported => &[],
     }
 }
@@ -457,6 +485,11 @@ pub fn frame_registers(isa: Isa) -> &'static [u16] {
 pub fn pointer_bytes(isa: Isa) -> u8 {
     match isa {
         Isa::I386 | Isa::Arm32 | Isa::RiscV32 | Isa::Mips32 | Isa::PowerPc => 4,
-        Isa::X86_64 | Isa::AArch64 | Isa::RiscV64 | Isa::Mips64 | Isa::Unsupported => 8,
+        Isa::X86_64
+        | Isa::AArch64
+        | Isa::RiscV64
+        | Isa::Mips64
+        | Isa::PowerPc64
+        | Isa::Unsupported => 8,
     }
 }

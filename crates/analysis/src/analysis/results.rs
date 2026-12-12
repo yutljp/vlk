@@ -621,7 +621,12 @@ fn reads(program: &Program, addr: u64, active: &mut FxHashSet<u64>) -> (bool, bo
         // A result passed on to the caller's return is read when the caller
         // returns a value: an explicit assignment, one its own callers read,
         // or, without callers, any value its body leaves in the register.
-        if returned {
+        // A caller declared to return a float or nothing returns no value in
+        // the register.
+        let declared_other = vlk_loader::loader::dwarf::function_types(&program.image, caller)
+            .and_then(|types| types.ret)
+            .is_some_and(|ret| ret == vlk_types::types::CType::Void || ret.precision().is_some());
+        if returned && !declared_other {
             let returns_value = if returns_value(&blocks) {
                 true
             } else if callers(program, caller).is_empty() {
@@ -743,8 +748,12 @@ fn branches(image: &Image) -> FxHashMap<u64, Vec<u64>> {
                     out.entry(target).or_default().push(site);
                 }
             }
-            Isa::PowerPc => {
-                for (site, target) in crate::lift::powerpc::direct_transfers(bytes, section.vaddr) {
+            Isa::PowerPc | Isa::PowerPc64 => {
+                for (site, target) in crate::lift::powerpc::direct_transfers(
+                    bytes,
+                    section.vaddr,
+                    crate::lift::powerpc::Variant::of(image),
+                ) {
                     out.entry(target).or_default().push(site);
                 }
             }

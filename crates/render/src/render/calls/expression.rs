@@ -30,6 +30,7 @@ fn callee_expression(call: &Stmt, named_syscall: Option<&str>, ctx: &Ctx<'_>) ->
                 | vlk_types::types::Convention::SyscallMips
                 | vlk_types::types::Convention::SyscallMips64
                 | vlk_types::types::Convention::SyscallPowerPc
+                | vlk_types::types::Convention::SyscallPowerPc64
         ) =>
         {
             named_syscall.map_or_else(|| "syscall".to_owned(), |name| format!("linux_{name}"))

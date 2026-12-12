@@ -49,6 +49,10 @@ pub enum RawArchitecture {
     #[serde(rename = "powerpc")]
     #[value(name = "powerpc")]
     PowerPc,
+    /// 64-bit PowerPC, using the ELF v2 calling convention.
+    #[serde(rename = "powerpc64")]
+    #[value(name = "powerpc64")]
+    PowerPc64,
 }
 
 /// Byte order requested for a raw image.
@@ -60,8 +64,8 @@ pub enum ByteOrder {
     /// Least significant byte first.
     #[default]
     Little,
-    /// Most significant byte first; for mips32 and mips64, and always for
-    /// powerpc.
+    /// Most significant byte first; for mips32, mips64 and powerpc64, and
+    /// always for powerpc.
     Big,
 }
 
@@ -121,6 +125,7 @@ impl RawArchitecture {
             RawArchitecture::Mips32 => Isa::Mips32,
             RawArchitecture::Mips64 => Isa::Mips64,
             RawArchitecture::PowerPc => Isa::PowerPc,
+            RawArchitecture::PowerPc64 => Isa::PowerPc64,
         }
     }
 
@@ -131,7 +136,8 @@ impl RawArchitecture {
             | RawArchitecture::Arm32
             | RawArchitecture::Mips32
             | RawArchitecture::Mips64
-            | RawArchitecture::PowerPc => 4,
+            | RawArchitecture::PowerPc
+            | RawArchitecture::PowerPc64 => 4,
             RawArchitecture::Thumb | RawArchitecture::Riscv64 | RawArchitecture::Riscv32 => 2,
             RawArchitecture::X86_64 | RawArchitecture::I386 => 1,
         }
@@ -160,11 +166,15 @@ pub(super) fn load_raw(
     if options.byte_order != ByteOrder::Little
         && !matches!(
             options.arch,
-            RawArchitecture::Mips32 | RawArchitecture::Mips64 | RawArchitecture::PowerPc
+            RawArchitecture::Mips32
+                | RawArchitecture::Mips64
+                | RawArchitecture::PowerPc
+                | RawArchitecture::PowerPc64
         )
     {
         return Err(Error::Raw(
-            "big-endian code is supported for mips32, mips64 and powerpc only".to_owned(),
+            "big-endian code is supported for mips32, mips64, powerpc and powerpc64 only"
+                .to_owned(),
         ));
     }
     let bytes = match bytes::Bytes::read(path) {

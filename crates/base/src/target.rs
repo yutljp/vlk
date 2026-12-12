@@ -46,6 +46,8 @@ pub enum Isa {
     Mips64,
     #[serde(rename = "powerpc")]
     PowerPc,
+    #[serde(rename = "powerpc64")]
+    PowerPc64,
     #[serde(rename = "unsupported")]
     Unsupported,
 }
@@ -62,6 +64,7 @@ impl fmt::Display for Isa {
             Isa::Mips32 => "mips32",
             Isa::Mips64 => "mips64",
             Isa::PowerPc => "powerpc",
+            Isa::PowerPc64 => "powerpc64",
             Isa::Unsupported => "unsupported",
         })
     }
@@ -72,6 +75,12 @@ impl Isa {
     #[must_use]
     pub fn mips(self) -> bool {
         matches!(self, Isa::Mips32 | Isa::Mips64)
+    }
+
+    /// Whether the instruction set is PowerPC of either register width.
+    #[must_use]
+    pub fn powerpc(self) -> bool {
+        matches!(self, Isa::PowerPc | Isa::PowerPc64)
     }
 }
 

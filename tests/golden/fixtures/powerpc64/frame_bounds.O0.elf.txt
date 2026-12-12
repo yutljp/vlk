@@ -1,0 +1,68 @@
+# powerpc64/frame_bounds.O0.elf: elf powerpc64 no entry, 1 functions, 0 lift failures, 0 unsupported, 0 gotos
+0x10010190 212 frame_bounds symtab,dwarf,unwind
+/* vlk prelude */
+#include <stdint.h>
+/* end vlk prelude */
+
+== 0x10010190 frame_bounds
+-- decompile
+/* vlk pseudo-C: frame_bounds @ 0x10010190 */
+unsigned long long frame_bounds(unsigned long long seed) {
+    uint64_t v7;
+    uint64_t v9;
+    _Alignas(16) struct __attribute__((packed)) { uint8_t gap_0[0x200]; int64_t f_200; } local_0; /* [sp-210] */
+    int64_t local_1; /* [sp-218] */
+    unsigned long long result; /* [sp-220] */
+
+    local_0.f_200 = seed;
+    local_1 = (uintptr_t)(local_0.gap_0);
+    do {
+        *(uint64_t *)(local_1) = local_0.f_200;
+        local_0.f_200 = (uint64_t)local_0.f_200 * 0x19660d + 0x3c6ef35f;
+        uint64_t v1 = local_1;
+        local_1 = v1;
+        v7 = v1 + 8;
+        local_1 = v7;
+    } while (v7 != (uintptr_t)(&local_0.f_200));
+    result = 0;
+    local_1 = (uintptr_t)(local_0.gap_0);
+    do {
+        result ^= *(uint64_t *)(local_1);
+        uint64_t v8 = local_1;
+        local_1 = v8;
+        v9 = v8 + 8;
+        local_1 = v9;
+    } while (v9 != (uintptr_t)(&local_0.f_200));
+    return result;
+}
+-- signature
+unsigned long long (unsigned long long seed)
+-- references
+
+-- ir
+fn frame_bounds @ 0x10010190 (size 212)
+  blk0 @ 0x10010190:
+    store64(r3, (sp + #0xfffffffffffffff0))
+    store64((sp + #0xfffffffffffffdf0), (sp + #0xfffffffffffffde8))
+  blk1 @ 0x100101a8:
+    store64(load64((sp + #0xfffffffffffffff0)), load64((sp + #0xfffffffffffffde8)))
+    store64(((load64((sp + #0xfffffffffffffff0)) * #0x19660d) + #0x3c6ef35f), (sp + #0xfffffffffffffff0))
+    v1 = load64((sp + #0xfffffffffffffde8))
+    store64(v1, (sp + #0xfffffffffffffde8))
+    v1 = (v1 + #0x8)
+    store64(v1, (sp + #0xfffffffffffffde8))
+    brif eq select eq v1, (sp + #0xfffffffffffffff0) ? #0x1, #0x0, #0x0 -> 0x100101a8
+  blk2 @ 0x100101fc:
+    store64(#0x0, (sp + #0xfffffffffffffde0))
+    store64((sp + #0xfffffffffffffdf0), (sp + #0xfffffffffffffde8))
+  blk3 @ 0x1001020c:
+    store64((load64((sp + #0xfffffffffffffde0)) ^ load64(load64((sp + #0xfffffffffffffde8)))), (sp + #0xfffffffffffffde0))
+    v1 = load64((sp + #0xfffffffffffffde8))
+    store64(v1, (sp + #0xfffffffffffffde8))
+    v1 = (v1 + #0x8)
+    store64(v1, (sp + #0xfffffffffffffde8))
+    brif eq select eq v1, (sp + #0xfffffffffffffff0) ? #0x1, #0x0, #0x0 -> 0x1001020c
+  blk4 @ 0x10010248:
+    ret load64((sp + #0xfffffffffffffde0))
+-- card
+{"addr":"0x10010190","approxTokens":240,"blocks":5,"hardReasons":[],"name":"frame_bounds","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":212,"unsupported":0}

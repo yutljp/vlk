@@ -22,7 +22,10 @@ pub(super) fn layout(file: &ObjFile) -> FxHashMap<SectionIndex, u64> {
     // from the address nothing is at, when the object does not start at zero.
     let mut cursor: u64 = if matches!(
         file.architecture(),
-        object::Architecture::Mips | object::Architecture::Mips64 | object::Architecture::PowerPc
+        object::Architecture::Mips
+            | object::Architecture::Mips64
+            | object::Architecture::PowerPc
+            | object::Architecture::PowerPc64
     ) {
         0x1_0000
     } else {
@@ -136,6 +139,7 @@ pub(super) fn apply(
     } else {
         FxHashMap::default()
     };
+    let toc = toc_base(file, bases);
     for section in file.sections() {
         let base = match bases.get(&section.index()) {
             Some(base) => *base,
@@ -148,7 +152,14 @@ pub(super) fn apply(
         for (offset, relocation) in section.relocations() {
             let target = match relocation.target() {
                 RelocationTarget::Symbol(index) => match file.symbol_by_index(index) {
-                    Ok(symbol) if !symbol.is_undefined() => symbol_address(&symbol, bases),
+                    Ok(symbol) if !symbol.is_undefined() => symbol_address(&symbol, bases)
+                        .wrapping_add(local_entry(&symbol, &relocation)),
+                    Ok(symbol)
+                        if symbol.name() == Ok(".TOC.")
+                            && let Some(toc) = toc =>
+                    {
+                        toc
+                    }
                     _ => continue,
                 },
                 RelocationTarget::Section(index) => match bases.get(&index) {
@@ -173,6 +184,18 @@ pub(super) fn apply(
                 if let RelocationFlags::Elf { r_type } = relocation.flags() {
                     let value = target.wrapping_add_signed(relocation.addend());
                     patch_powerpc(bytes.to_mut(), place, pc, value, r_type);
+                }
+                continue;
+            }
+            if file.architecture() == object::Architecture::PowerPc64 {
+                if let RelocationFlags::Elf { r_type } = relocation.flags() {
+                    let value = target.wrapping_add_signed(relocation.addend());
+                    let fields = Fields {
+                        place,
+                        pc,
+                        big: !file.is_little_endian(),
+                    };
+                    patch_powerpc64(bytes.to_mut(), fields, value, toc.unwrap_or(0), r_type);
                 }
                 continue;
             }
@@ -445,6 +468,7 @@ pub(super) fn apply_dynamic(file: &ObjFile, bytes: &mut Cow<'_, [u8]>) {
         object::Architecture::Riscv32 => (3, &[1, 5]),
         object::Architecture::Riscv64 => (3, &[2, 5]),
         object::Architecture::PowerPc => (22, &[1, 20, 21]),
+        object::Architecture::PowerPc64 => (22, &[38, 20, 21]),
         _ => return,
     };
     let word = if file.is_64() { 8 } else { 4 };
@@ -735,6 +759,109 @@ fn patch_powerpc(
         _ => return,
     };
     write_u32(bytes, place, patched.swap_bytes());
+}
+
+/// The TOC pointer a linker gives a 64-bit PowerPC object it links: 0x8000
+/// past the start of its `.got`, or else of its `.toc`, or else of where
+/// its sections are laid out.
+pub(super) fn toc_base(file: &ObjFile, bases: &FxHashMap<SectionIndex, u64>) -> Option<u64> {
+    if file.architecture() != object::Architecture::PowerPc64 || bases.is_empty() {
+        return None;
+    }
+    let placed = |name: &str| {
+        file.section_by_name(name)
+            .and_then(|section| bases.get(&section.index()).copied())
+    };
+    let start = placed(".got")
+        .or_else(|| placed(".toc"))
+        .or_else(|| bases.values().min().copied())?;
+    start.checked_add(0x8000)
+}
+
+/// How far past a function's address a branch and link to it lands: the
+/// local entry of a 64-bit PowerPC function, which its symbol gives, skips
+/// the code that sets up the TOC pointer.
+fn local_entry<'data>(symbol: &impl ObjectSymbol<'data>, relocation: &object::Relocation) -> u64 {
+    let object::SymbolFlags::Elf { st_other, .. } = symbol.flags() else {
+        return 0;
+    };
+    if relocation.flags()
+        != (RelocationFlags::Elf {
+            r_type: object::elf::R_PPC64_REL24,
+        })
+    {
+        return 0;
+    }
+    match st_other.ppc64_local() {
+        local @ 2..=6 => 1 << local,
+        _ => 0,
+    }
+}
+
+/// Where a relocated field lies: its place in the bytes, its address and
+/// the byte order of its instruction or data.
+#[derive(Clone, Copy)]
+struct Fields {
+    place: usize,
+    pc: u64,
+    big: bool,
+}
+
+fn patch_powerpc64(
+    bytes: &mut [u8],
+    fields: Fields,
+    value: u64,
+    toc: u64,
+    r_type: object::elf::RelocationType,
+) {
+    use object::elf;
+    let Fields { place, pc, big } = fields;
+    let turn32 = |word: u32| if big { word.swap_bytes() } else { word };
+    let relative = value.wrapping_sub(pc);
+    let doubleword = match r_type {
+        elf::R_PPC64_ADDR64 => Some(value),
+        elf::R_PPC64_REL64 => Some(relative),
+        _ => None,
+    };
+    if let Some(doubleword) = doubleword {
+        write_u64(
+            bytes,
+            place,
+            if big {
+                doubleword.swap_bytes()
+            } else {
+                doubleword
+            },
+        );
+        return;
+    }
+    let Some(word) = read_u32(bytes, place).map(turn32) else {
+        return;
+    };
+    let from_toc = value.wrapping_sub(toc);
+    let half = |field: u64| word & 0xffff_0000 | field as u32 & 0xffff;
+    let ds = |field: u64| word & 0xffff_0003 | field as u32 & 0xfffc;
+    let high = |field: u64| field >> 16;
+    let adjusted = |field: u64| field.wrapping_add(0x8000) >> 16;
+    let patched = match r_type {
+        elf::R_PPC64_ADDR32 => value as u32,
+        elf::R_PPC64_REL32 => relative as u32,
+        elf::R_PPC64_REL24 => word & !0x03ff_fffc | relative as u32 & 0x03ff_fffc,
+        elf::R_PPC64_REL14 => word & !0xfffc | relative as u32 & 0xfffc,
+        elf::R_PPC64_ADDR16_LO => half(value),
+        elf::R_PPC64_ADDR16_LO_DS => ds(value),
+        elf::R_PPC64_ADDR16_HI => half(high(value)),
+        elf::R_PPC64_ADDR16_HA => half(adjusted(value)),
+        elf::R_PPC64_REL16_LO => half(relative),
+        elf::R_PPC64_REL16_HI => half(high(relative)),
+        elf::R_PPC64_REL16_HA => half(adjusted(relative)),
+        elf::R_PPC64_TOC16 | elf::R_PPC64_TOC16_LO => half(from_toc),
+        elf::R_PPC64_TOC16_DS | elf::R_PPC64_TOC16_LO_DS => ds(from_toc),
+        elf::R_PPC64_TOC16_HI => half(high(from_toc)),
+        elf::R_PPC64_TOC16_HA => half(adjusted(from_toc)),
+        _ => return,
+    };
+    write_u32(bytes, place, turn32(patched));
 }
 
 fn read_u32(bytes: &[u8], place: usize) -> Option<u32> {

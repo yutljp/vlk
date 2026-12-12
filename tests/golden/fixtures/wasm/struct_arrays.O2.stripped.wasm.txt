@@ -117,7 +117,7 @@ int32_t item_last_key(uint32_t *a0, int32_t a1) {
                 v6 = *(uint32_t *)(v17);
             }
             v17 = (v17 + 12) & 0xffffffff;
-            v4 += 0xffffffff;
+            --v4;
         } while (v4 != 0);
         return v6;
     }

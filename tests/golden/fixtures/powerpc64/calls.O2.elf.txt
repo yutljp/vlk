@@ -285,7 +285,7 @@ L_1001060c:;
     uint64_t i = (uint64_t)(v96 > v4 ? 0 : v96) + 1;
     do {
         v88 = (uint32_t)(int32_t)v4 * v88;
-        v4 = v4 - 1;
+        --v4;
         --i;
     } while (i != 0);
     return v88;

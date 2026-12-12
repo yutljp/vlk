@@ -61,7 +61,7 @@ fn __wasm_call_ctors @ 0x1000001a9 (size 3)
 -- decompile
 /* vlk pseudo-C: dense @ 0x1000001ac */
 int32_t dense(uint32_t a0) {
-    switch (a0 + 0xfffffff6) {
+    switch (a0 - 10) {
     case 0:
         c0();
         return *(uint32_t *)(0x10000);

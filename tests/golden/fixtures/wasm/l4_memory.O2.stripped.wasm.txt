@@ -75,7 +75,7 @@ int32_t array_sum(uint32_t *a0, int32_t a1) {
         do {
             v6 = *(uint32_t *)(v18) + v6;
             v18 = (v18 + 4) & 0xffffffff;
-            v4 += 0xffffffff;
+            --v4;
         } while (v4 != 0);
         return v6;
     }

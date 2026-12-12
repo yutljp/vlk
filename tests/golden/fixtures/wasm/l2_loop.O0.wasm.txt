@@ -93,7 +93,7 @@ int32_t count_down(int32_t a0) {
     local_0.f_8 = 0;
     do {
         v1->f_8 += 1;
-        v2 = v1->f_c + 0xffffffff;
+        v2 = v1->f_c - 1;
         v1->f_c = v2;
         *(uint32_t *)(0x10000) = v1->f_8;
     } while (v2 > 0);

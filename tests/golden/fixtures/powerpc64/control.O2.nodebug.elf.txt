@@ -118,7 +118,7 @@ int64_t matrix_trace(uint32_t *a0, int32_t a1) {
                 v26 += v42;
                 v27 += v41;
                 v28 += v29;
-                v78 = v78 - 8;
+                v78 -= 8;
                 --v20;
             } while (v20 != 0);
             v4 = v21 + v4;
@@ -172,7 +172,7 @@ int64_t matrix_trace(uint32_t *a0, int32_t a1) {
                 if (v84 == 7) {
                     v4 = *v18 + v4;
                 }
-                v83 = v83 - 8;
+                v83 -= 8;
                 --v82;
             } while (v82 != 0);
         }

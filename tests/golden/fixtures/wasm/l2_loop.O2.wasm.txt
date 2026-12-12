@@ -40,19 +40,19 @@ int32_t sum_while(int32_t a0) {
             v4 = 7;
             v5 = 0;
             do {
-                v5 = v4 + v5 + 0xfffffff9;
+                v5 = v4 + v5 - 7;
                 *(uint32_t *)(0x10000) = v5;
-                v5 = v4 + v5 + 0xfffffffa;
+                v5 = v4 + v5 - 6;
                 *(uint32_t *)(0x10000) = v5;
-                v5 = v4 + v5 + 0xfffffffb;
+                v5 = v4 + v5 - 5;
                 *(uint32_t *)(0x10000) = v5;
-                v5 = v4 + v5 + 0xfffffffc;
+                v5 = v4 + v5 - 4;
                 *(uint32_t *)(0x10000) = v5;
-                v5 = v4 + v5 + 0xfffffffd;
+                v5 = v4 + v5 - 3;
                 *(uint32_t *)(0x10000) = v5;
-                v5 = v4 + v5 + 0xfffffffe;
+                v5 = v4 + v5 - 2;
                 *(uint32_t *)(0x10000) = v5;
-                v5 = v4 + v5 + 0xffffffff;
+                v5 = v4 + v5 - 1;
                 *(uint32_t *)(0x10000) = v5;
                 v5 = v4 + v5;
                 *(uint32_t *)(0x10000) = v5;
@@ -62,13 +62,13 @@ int32_t sum_while(int32_t a0) {
             if (v3 == 0) {
                 return v5;
             }
-            v4 += 0xfffffff9;
+            v4 -= 7;
         }
         do {
             v5 = v4 + v5;
             *(uint32_t *)(0x10000) = v5;
             ++v4;
-            v3 += 0xffffffff;
+            --v3;
         } while (v3 != 0);
         return v5;
     }
@@ -142,9 +142,9 @@ int32_t count_down(int32_t a0) {
         uint32_t v14 = -(v2 & 0xfffffff8);
         uint32_t v15 = 4;
         do {
-            *(uint32_t *)(0x10000) = v15 + 0xfffffffd;
-            *(uint32_t *)(0x10000) = v15 + 0xfffffffe;
-            *(uint32_t *)(0x10000) = v15 + 0xffffffff;
+            *(uint32_t *)(0x10000) = v15 - 3;
+            *(uint32_t *)(0x10000) = v15 - 2;
+            *(uint32_t *)(0x10000) = v15 - 1;
             *(uint32_t *)(0x10000) = v15;
             *(uint32_t *)(0x10000) = v15 + 1;
             *(uint32_t *)(0x10000) = v15 + 2;
@@ -156,13 +156,13 @@ int32_t count_down(int32_t a0) {
         if (v4 == 0) {
             return v2;
         }
-        v5 = v15 + 0xfffffffc;
+        v5 = v15 - 4;
     }
     uint32_t v16 = v5 + 1;
     do {
         *(uint32_t *)(0x10000) = v16;
         ++v16;
-        v4 += 0xffffffff;
+        --v4;
     } while (v4 != 0);
     return v2;
 }
@@ -238,7 +238,7 @@ int32_t sum_skip_odd(int32_t a0) {
                 *(uint32_t *)(0x10000) = v5;
             }
             ++v4;
-            v3 += 0xffffffff;
+            --v3;
         } while (v3 != 0);
         return v5;
     }

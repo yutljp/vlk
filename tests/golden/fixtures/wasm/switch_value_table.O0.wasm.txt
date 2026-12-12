@@ -31,7 +31,7 @@ int32_t dispatch(uint32_t a0) {
 
     struct S1 *v1 = (struct S1 *)((uint8_t *)&local_0);
     local_0.f_8 = a0;
-    switch (a0 + 0xfffffff6) {
+    switch (a0 - 10) {
     case 0:
         v1->f_c = 1;
         return v1->f_c;

@@ -75,9 +75,9 @@ int32_t record_total(uint32_t *a0, int32_t a1) {
         }
         v18 = (uint32_t)v5 * 12 + v1 + 8;
         do {
-            v6 = *(uint32_t *)((v18 + 0xfffffffc) & 0xffffffff) * *(int16_t *)(v18) + v6;
+            v6 = *(uint32_t *)((v18 - 4) & 0xffffffff) * *(int16_t *)(v18) + v6;
             v18 = (v18 + 12) & 0xffffffff;
-            v4 += 0xffffffff;
+            --v4;
         } while (v4 != 0);
         return v6;
     }

@@ -4470,7 +4470,7 @@ void reverse_words(int *out, int *a, int n) {
                 uint32_t v7 = v4;
                 while (true) {
                     struct vlk_vector vector = { .low.u64 = *(uint64_t *)(v5), .high.u64 = *(uint64_t *)((v5 + 8) & 0xffffffff) };
-                    v5 = (v5 + 0xfffffff0) & 0xffffffff;
+                    v5 = (v5 - 16) & 0xffffffff;
                     v7 -= 4;
                     vector.low.u64 = vector.low.u64 << 32 | vector.low.u64 >> 32;
                     vector.high.u64 = vector.high.u64 << 32 | vector.high.u64 >> 32;

@@ -762,8 +762,16 @@ fn arithmetic(
     let right = bytes(rhs, right);
     let usage = if pointer { ConstantUse::Hex } else { usage };
     match (op, rhs) {
-        (BinOp::Add, Expr::Const(value)) if *value >= 1 << 63 => {
-            let magnitude = value.wrapping_neg();
+        // Only the low `bits` are read, so a constant with the sign bit of
+        // their word set is a subtraction there.
+        (BinOp::Add, Expr::Const(value))
+            if *value >= 1 << 63 || (bits <= 32 && *value as u32 >= 1 << 31) =>
+        {
+            let magnitude = if bits <= 32 {
+                u64::from((*value as u32).wrapping_neg())
+            } else {
+                value.wrapping_neg()
+            };
             binary(
                 BinOp::Sub,
                 (left, lhs),

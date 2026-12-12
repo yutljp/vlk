@@ -44,7 +44,7 @@ int32_t sum_while(int32_t a0) {
             sink = v3;
             v2 += 8;
         } while (v8 + v5 + 8 != 7);
-        v2 = v2 - 7;
+        v2 -= 7;
         if (v1 == 0) {
             return v3;
         }
@@ -143,7 +143,7 @@ int32_t count_down(int32_t a0) {
             v6 = v3;
             v3 += 8;
         } while (v6 + v4 + 8 != 4);
-        v3 = v3 - 4;
+        v3 -= 4;
     }
     if (v2 == 0) {
         return v1;

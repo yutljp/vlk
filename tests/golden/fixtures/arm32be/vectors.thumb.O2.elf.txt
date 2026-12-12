@@ -4705,7 +4705,7 @@ void reverse_words(int *out, int *a, int n) {
                     vector.low.u64 = *(uint64_t *)(v5) << 32 | *(uint64_t *)(v5) >> 32;
                     t1 = (v5 + 8) & 0xffffffff;
                     vector.high.u64 = *(uint64_t *)(t1) << 32 | *(uint64_t *)(t1) >> 32;
-                    v5 = (v5 + 0xfffffff0) & 0xffffffff;
+                    v5 = (v5 - 16) & 0xffffffff;
                     v7 -= 4;
                     vector.low.u64 = vector.low.u64 << 32 | vector.low.u64 >> 32;
                     vector.high.u64 = vector.high.u64 << 32 | vector.high.u64 >> 32;

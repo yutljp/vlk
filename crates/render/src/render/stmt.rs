@@ -475,11 +475,7 @@ pub(crate) fn render_stmt(stmt: &Stmt, ctx: &Ctx<'_>) -> String {
             if let Expr::Bin { op, lhs, .. } = without_update_mask(value, bits)
                 && matches!(without_update_mask(lhs, bits), Expr::Reg { index, .. } if *index == dest.index)
                 && let Some((symbol, strength)) = match op {
-                    BinOp::Add
-                        if pointer.is_some() && text.starts_with(&format!("{target} - ")) =>
-                    {
-                        Some(("-", 10))
-                    }
+                    BinOp::Add if text.starts_with(&format!("{target} - ")) => Some(("-", 10)),
                     BinOp::Add => Some(("+", 10)),
                     BinOp::Sub => Some(("-", 10)),
                     BinOp::Mul => Some(("*", 11)),

@@ -793,5 +793,14 @@ fn a_32_bit_address_local_computes_in_the_width_it_is_declared_with() {
     ir.ret_type = CType::U32;
     let text = crate::render::render(&ir, &[], &crate::render::Symbols::default(), &[]);
     assert!(text.contains("uintptr_t v"), "{text}");
-    assert!(text.contains("+ 0xfffffffc) & 0xffffffff)"), "{text}");
+    assert!(text.contains(" - 4) & 0xffffffff)"), "{text}");
+}
+
+#[test]
+fn a_32_bit_addition_of_a_word_with_its_sign_bit_set_is_a_subtraction() {
+    let value = Expr::bin(BinOp::Add, Expr::reg(7, 64), Expr::Const(0xffff_fff0));
+    let mut ir = function(vec![Stmt::Ret { value, at: None }], &[CType::U32]);
+    ir.ret_type = CType::U32;
+    let text = crate::render::render(&ir, &[], &crate::render::Symbols::default(), &[]);
+    assert!(text.contains("return a0 - 16;"), "{text}");
 }

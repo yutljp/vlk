@@ -207,7 +207,7 @@ int factorial(int n) {
             vector_7 = (struct vlk_vector){ .low.u64 = interleave_low32(v36, v56), .high.u64 = interleave_high32(v36, v56) };
             vector.low.u64 = add_lanes32(vector.low.u64, vector_3.low.u64);
             vector.high.u64 = add_lanes32(vector.high.u64, vector_3.high.u64);
-            v54 = v54 - 8;
+            v54 -= 8;
         } while (v54 != 0);
         t1 = vector_7.low.u64 >> 32;
         uint64_t v59 = (vector_5.low.u64 >> 32) * t1;
@@ -422,7 +422,7 @@ int sum_varargs(int count, ...) {
                 local_2 = v3;
             }
             v4 += *v6;
-            v5 = v5 - 2;
+            v5 -= 2;
         } while (v5 != 0);
         if ((count & 0x1) == 0) {
             return v4;

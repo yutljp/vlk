@@ -48,7 +48,7 @@ int32_t sub_180001000(int32_t a0) {
         if (v1 == 0) {
             return v3;
         }
-        v2 = v2 - 7;
+        v2 -= 7;
     }
     do {
         v3 += v2;

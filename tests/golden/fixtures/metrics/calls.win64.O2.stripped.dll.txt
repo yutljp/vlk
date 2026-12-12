@@ -204,7 +204,7 @@ int32_t sub_180001090(int32_t a0) {
             vector_7 = (struct vlk_vector){ .low.u64 = interleave_low32(v36, v55), .high.u64 = interleave_high32(v36, v55) };
             vector.low.u64 = add_lanes32(vector.low.u64, vector_3.low.u64);
             vector.high.u64 = add_lanes32(vector.high.u64, vector_3.high.u64);
-            v53 = v53 - 8;
+            v53 -= 8;
         } while (v53 != 0);
         t1 = vector_7.low.u64 >> 32;
         uint64_t v58 = (vector_5.low.u64 >> 32) * t1;
@@ -413,7 +413,7 @@ int32_t sub_180001260(int32_t a0, int64_t a1, int64_t a2, int64_t a3) {
                 vector.low.u64 = add_lanes32(vector.low.u64, vector_3.low.u32 | vector_3.high.u64 << 32);
                 vector.high.u64 = add_lanes32(vector.high.u64, vector_3.high.u64);
                 v1 += 0x4;
-                v11 = v11 - 4;
+                v11 -= 4;
             } while (v11 != 0);
             local_0 = v1;
             uint64_t v31 = add_lanes32(vector.low.u64, vector_2.low.u64);
@@ -456,7 +456,7 @@ int32_t sub_180001260(int32_t a0, int64_t a1, int64_t a2, int64_t a3) {
         local_0 = v24 + 0x4;
         v5 += v24[2];
         v24 += 0x8;
-        v23 = v23 - 4;
+        v23 -= 4;
     } while (v23 != 0);
     return v5;
 }

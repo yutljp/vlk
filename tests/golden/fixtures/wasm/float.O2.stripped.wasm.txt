@@ -70,7 +70,7 @@ double average(uint64_t *a0, int32_t a1) {
             double v18 = *(double *)(v15);
             v6 = v6 + v18;
             v15 = (v15 + 8) & 0xffffffff;
-            v4 += 0xffffffff;
+            --v4;
         } while (v4 != 0);
         return v6 / (uint32_t)a1;
     }

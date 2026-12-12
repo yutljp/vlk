@@ -377,7 +377,7 @@ int skip_negatives(int *p, int n) {
                 vector_2.low.u64 = add_lanes32(greater_lanes32(vector_6.low.u64, 0) & vector_6.low.u64, add_lanes32(greater_lanes32(vector_4.low.u64, 0) & vector_4.low.u64, vector_2.low.u64));
                 vector_2.high.u64 = add_lanes32(greater_lanes32(vector_6.high.u64, 0) & vector_6.high.u64, add_lanes32(greater_lanes32(vector_4.high.u64, 0) & vector_4.high.u64, vector_2.high.u64));
                 v9 = (uint64_t)v9 + 16;
-                v6 = v6 - 2;
+                v6 -= 2;
             } while (v6 != 0);
         }
         if ((v5 & 0x1) != 0) {

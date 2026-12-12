@@ -64,7 +64,7 @@ fn tail_two @ 0x1000001be (size 14)
 -- decompile
 /* vlk pseudo-C: tail_three @ 0x1000001cc */
 int32_t tail_three(uint32_t a0) {
-    return a0 + 0xfffffff9;
+    return a0 - 7;
 }
 -- signature
 int32_t (uint32_t a0)

@@ -45,7 +45,7 @@ int sum_while(int n) {
             sink = v3;
             v2 += 8;
         } while (v8 + v5 + 8 != 7);
-        v2 = v2 - 7;
+        v2 -= 7;
         if (v1 == 0) {
             return v3;
         }
@@ -145,7 +145,7 @@ int count_down(int n) {
             v6 = v3;
             v3 += 8;
         } while (v6 + v4 + 8 != 4);
-        v3 = v3 - 4;
+        v3 -= 4;
     }
     if (v2 == 0) {
         return v1;

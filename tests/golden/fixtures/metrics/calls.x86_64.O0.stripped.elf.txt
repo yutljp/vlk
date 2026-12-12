@@ -150,7 +150,7 @@ fn <unnamed> @ 0x2013d0 (size 71)
 int32_t sub_201420(int32_t a0) {
     uint32_t v3 = a0;
     if (a0 != 0) {
-        uint32_t v4 = ((int32_t)(sub_201460(v3 - 1)));
+        uint32_t v4 = sub_201460(v3 - 1);
         return v4;
     }
     return 0;
@@ -181,7 +181,7 @@ fn <unnamed> @ 0x201420 (size 54)
 int32_t sub_201460(int32_t a0) {
     uint32_t v3 = a0;
     if (a0 != 0) {
-        uint32_t v4 = ((int32_t)(sub_201420(v3 - 1)));
+        uint32_t v4 = sub_201420(v3 - 1);
         return v4;
     }
     return 1;

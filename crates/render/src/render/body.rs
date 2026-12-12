@@ -479,7 +479,7 @@ fn fused_call(call: &Stmt, next: &Stmt, ctx: &Ctx<'_>) -> Option<String> {
             let Some((target, _)) = stored.split_once(" = ") else {
                 return None;
             };
-            Some(format!("{target} = {call_text};{comment}"))
+            Some(format!("{target} = {};{comment}", call_text.text()))
         }
         Stmt::Assign { value, dest, .. }
             if result.index < vlk_ir::ir::VARIABLE_BASE
@@ -491,7 +491,7 @@ fn fused_call(call: &Stmt, next: &Stmt, ctx: &Ctx<'_>) -> Option<String> {
             let Some((target, _)) = assigned.split_once(" = ") else {
                 return None;
             };
-            Some(format!("{target} = {call_text};{comment}"))
+            Some(format!("{target} = {};{comment}", call_text.text()))
         }
         _ => None,
     }

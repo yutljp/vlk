@@ -39,7 +39,7 @@ fn definition(op: Operation) -> Option<String> {
         Operation::Lanes(LaneOp::Add, 64) => return None,
         Operation::Lanes(lane, bits) => {
             let value = lane_expression(lane);
-            (bits, format!("    for (unsigned i = 0; i < 64; i += BITS) {{\n        uint64_t x = (a >> i) & mask, y = (b >> i) & mask;\n        __int128 sx = (int{bits}_t)x, sy = (int{bits}_t)y;\n        __int128 low = -((__int128)1 << (BITS - 1)), high = -low - 1;\n        out |= ((uint64_t)({value}) & mask) << i;\n    }}\n"))
+            (bits, format!("    for (unsigned i = 0; i < 64; i += BITS) {{\n        uint64_t x = (a >> i) & mask, y = (b >> i) & mask;\n        __int128 sx = (int{bits}_t)x, sy = (int{bits}_t)y;\n        __int128 low = -((__int128)1 << (BITS - 1)), high = -low - 1;\n        out |= (({value}) & mask) << i;\n    }}\n"))
         }
         Operation::Widen { bits, signed, high } => {
             let start = if high { 32 } else { 0 };

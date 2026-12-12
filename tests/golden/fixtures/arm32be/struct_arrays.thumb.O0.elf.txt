@@ -33,7 +33,7 @@ fn item_weight @ 0x200f4 (size 30)
 void cell_set(struct cell *cells, int32_t i, int v) {
     uint32_t local_0; /* [sp-4] */
 
-    local_0 = (uint32_t)(uintptr_t)cells;
+    local_0 = (uintptr_t)cells;
     *(uint32_t *)(local_0 + ((uint32_t)i * 3 << 2)) = v;
     *(uint32_t *)(local_0 + ((uint32_t)i * 3 << 2) + 8) = (uint32_t)v + 1;
 }

@@ -55,7 +55,7 @@ fn address_add @ 0x100101d4 (size 36)
 unsigned int address_store(unsigned int *pointer, unsigned int value) {
     uint32_t local_0; /* [sp-8] */
 
-    local_0 = (uint32_t)(uintptr_t)pointer;
+    local_0 = (uintptr_t)pointer;
     *(uint32_t *)(local_0) = value + 3;
     return value + 3;
 }
@@ -79,7 +79,7 @@ unsigned int address_branch(unsigned int *pointer, unsigned int value) {
     uint32_t local_0; /* [sp-8] */
     unsigned int value_2; /* [sp-c] */
 
-    local_0 = (uint32_t)(uintptr_t)pointer;
+    local_0 = (uintptr_t)pointer;
     value_2 = value;
     if ((*((uint8_t *)&value_2 + 0x3) & 0x1) == 0) {
         *(uint32_t *)(local_0) = value_2 ^ 0x55;

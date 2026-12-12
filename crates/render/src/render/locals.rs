@@ -222,6 +222,7 @@ pub(super) fn stack_locals_with_roles(
         local_parts: FxHashMap::default(),
         frame_bounds: FxHashMap::default(),
         call_returns_used: Default::default(),
+        fused: Default::default(),
         transfer_addresses: FxHashMap::default(),
         frame_origins: FxHashMap::default(),
         frame_addresses: Vec::new(),

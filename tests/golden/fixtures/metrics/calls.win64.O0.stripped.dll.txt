@@ -150,7 +150,7 @@ fn <unnamed> @ 0x1800010a0 (size 68)
 /* vlk pseudo-C: sub_1800010f0 @ 0x1800010f0 */
 int32_t sub_1800010f0(uint32_t a0) {
     if (a0 != 0) {
-        uint32_t v3 = ((int32_t)(sub_180001120((uint64_t)a0 - 1)));
+        uint32_t v3 = sub_180001120((uint64_t)a0 - 1);
         return v3;
     }
     return 0;
@@ -179,7 +179,7 @@ fn <unnamed> @ 0x1800010f0 (size 48)
 /* vlk pseudo-C: sub_180001120 @ 0x180001120 */
 int32_t sub_180001120(uint32_t a0) {
     if (a0 != 0) {
-        uint32_t v3 = ((int32_t)(sub_1800010f0((uint64_t)a0 - 1)));
+        uint32_t v3 = sub_1800010f0((uint64_t)a0 - 1);
         return v3;
     }
     return 1;

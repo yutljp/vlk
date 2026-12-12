@@ -160,7 +160,7 @@ fn factorial @ 0x20438 (size 172)
 int is_odd(int n) {
     uint32_t v4 = n;
     if (n != 0) {
-        uint32_t v5 = ((int32_t)(is_even((int32_t)(v4 - 1))));
+        uint32_t v5 = is_even((int32_t)(v4 - 1));
         return v5;
     }
     return 0;
@@ -194,7 +194,7 @@ fn is_odd @ 0x204e8 (size 156)
 int is_even(int n) {
     uint32_t v4 = n;
     if (n != 0) {
-        uint32_t v5 = ((int32_t)(is_odd((int32_t)(v4 - 1))));
+        uint32_t v5 = is_odd((int32_t)(v4 - 1));
         return v5;
     }
     return 1;

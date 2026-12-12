@@ -22,7 +22,7 @@ int32_t cpp_catch(int32_t a0) {
     uint32_t local_0; /* [sp-1c] */
     uint32_t local_1; /* [sp-14] */
 
-    local_0 = ((int32_t)(_imported_value__YAHH_Z(a0 & 0xffffffff)));
+    local_0 = _imported_value__YAHH_Z(a0 & 0xffffffff);
     return local_0;
 L_18000102f:
     return local_1;

@@ -26,6 +26,15 @@ impl Memo {
         Kept(self)
     }
 
+    /// Runs `render` without kept results, for a context that prints some
+    /// expressions differently for a while.
+    pub(in crate::render) fn paused<T>(&self, render: impl FnOnce() -> T) -> T {
+        let kept = self.kept.replace(false);
+        let result = render();
+        self.kept.set(kept);
+        result
+    }
+
     pub(in crate::render) fn printed(
         &self,
         expr: &Expr,

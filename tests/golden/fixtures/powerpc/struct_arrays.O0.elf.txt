@@ -34,7 +34,7 @@ fn item_weight @ 0x10010140 (size 60)
 void cell_set(struct cell *cells, int32_t i, int v) {
     uint32_t local_0; /* [sp-8] */
 
-    local_0 = (uint32_t)(uintptr_t)cells;
+    local_0 = (uintptr_t)cells;
     *(uint32_t *)(local_0 + (uint32_t)i * 12) = v;
     *(uint32_t *)(local_0 + (uint32_t)i * 12 + 8) = (uint32_t)v + 1;
 }
@@ -62,7 +62,7 @@ int32_t item_last_key(struct item *items, int n) {
     uint32_t key; /* [sp-10] */
     int i; /* [sp-14] */
 
-    local_0 = (uint32_t)(uintptr_t)items;
+    local_0 = (uintptr_t)items;
     key = 0;
     i = 0;
     while (true) {

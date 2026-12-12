@@ -151,7 +151,7 @@ int find_first(int *p, int n, int v) {
     uint32_t local_0; /* [sp-c] */
     int i; /* [sp-18] */
 
-    local_0 = (uint32_t)(uintptr_t)p;
+    local_0 = (uintptr_t)p;
     for (i = 0; i < n; i++) {
         if (*(uint32_t *)((local_0 + ((uint64_t)i << 2)) & 0xffffffff) == v) {
             return i;

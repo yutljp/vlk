@@ -2,6 +2,7 @@ use rustc_hash::FxHashSet;
 
 use super::{expression, identity_output, only_word, return_type, scalar_fusion, scalar_output};
 use crate::render::expr::Ctx;
+use crate::render::int::{Printed, ValueKind};
 use vlk_ir::ir::{CallOutput, Expr, Stmt, VARIABLE_BASE};
 
 pub(super) fn precision(
@@ -284,7 +285,62 @@ fn members(
     Some(lines.join("\n"))
 }
 
-pub(in crate::render) fn captured(call: &Stmt, ctx: &Ctx<'_>) -> Option<String> {
+/// A call written where the variable it is assigned to is read.
+pub(in crate::render) struct Captured {
+    value: String,
+    /// The integer type of the variable as bits and sign, when the call's
+    /// value is cast to it because it is not known to have it.
+    cast: Option<(u32, bool)>,
+}
+
+impl Captured {
+    pub(in crate::render) fn value(&self) -> &str {
+        &self.value
+    }
+
+    pub(in crate::render) fn text(&self) -> String {
+        match self.cast {
+            Some((bits, signed)) => format!(
+                "({})({})",
+                crate::render::type_of((bits / 8) as u8, signed),
+                self.value
+            ),
+            None => self.value.clone(),
+        }
+    }
+
+    /// The call read in place of `variable`, the variable printed as `name`.
+    /// An integer destination converts the call's value as the cast to the
+    /// variable's type would, so it may leave the cast out.
+    pub(in crate::render) fn read_as(&self, variable: Printed, name: &str) -> Printed {
+        let text = self.text();
+        let text = if text.starts_with('(') {
+            format!("({text})")
+        } else {
+            text
+        };
+        if variable.kind == ValueKind::Integer
+            && variable.text == name
+            && let Some((bits, _)) = self.cast
+        {
+            let operand = Printed::opaque(self.value.clone(), 13);
+            return variable.spelled_cast(text, operand, bits);
+        }
+        let Some(at) = only_word(&variable.text, name) else {
+            return variable;
+        };
+        Printed {
+            text: format!(
+                "{}{text}{}",
+                &variable.text[..at],
+                &variable.text[at + name.len()..]
+            ),
+            ..variable
+        }
+    }
+}
+
+pub(in crate::render) fn captured(call: &Stmt, ctx: &Ctx<'_>) -> Option<Captured> {
     let Some(dest) = scalar_fusion(call, ctx) else {
         return None;
     };
@@ -305,31 +361,25 @@ pub(in crate::render) fn captured(call: &Stmt, ctx: &Ctx<'_>) -> Option<String> 
         } else {
             projected(value, dest.width, &ty)
         };
-        if u32::from(dest.width) >= declared.bits
-            && matches!(ty, ValueType::Integer { bits, signed, .. } if bits == declared.bits && signed == declared.signed)
-        {
-            return Some(value);
-        }
-        return Some(format!(
-            "({})({value})",
-            crate::render::type_of((declared.bits / 8) as u8, declared.signed)
-        ));
+        let cast = !(u32::from(dest.width) >= declared.bits
+            && matches!(ty, ValueType::Integer { bits, signed, .. } if bits == declared.bits && signed == declared.signed));
+        return Some(Captured {
+            value,
+            cast: cast.then_some((declared.bits, declared.signed)),
+        });
     }
     let value = assigned_value(output, value, &ty, ctx);
-    // Substitution must keep the integer promotion supplied by the temporary.
-    if let Some(declared) = ctx.declared.get(&dest.index)
-        && declared.integer
-        && declared.bits == 64
-        && return_type(call, ctx)
-            .and_then(vlk_types::types::CType::integer)
-            .is_none_or(|(bits, signed)| bits != declared.bits || signed != declared.signed)
-    {
-        return Some(format!(
-            "({})({value})",
-            crate::render::type_of(8, declared.signed)
-        ));
-    }
-    Some(value)
+    // What reads the call in place of the variable computes at the variable's type.
+    let known = if super::results(call, ctx).is_some() {
+        Some((64, true))
+    } else {
+        return_type(call, ctx).and_then(vlk_types::types::CType::integer)
+    };
+    let cast = ctx.declared.get(&dest.index).and_then(|declared| {
+        (declared.integer && declared.bits == 64 && known != Some((declared.bits, declared.signed)))
+            .then_some((64, declared.signed))
+    });
+    Some(Captured { value, cast })
 }
 
 /// The return of the call itself, when `value` is every value the callee
@@ -393,7 +443,7 @@ pub(in crate::render) fn returned(call: &Stmt, value: &Expr, ctx: &Ctx<'_>) -> O
         let Some(value) = captured(call, ctx) else {
             return None;
         };
-        return Some(format!("return {value};"));
+        return Some(format!("return {};", value.text()));
     }
     if let (Some(returned), Some(stored)) = (ctx.returned, ctx.declared.get(&dest.index))
         && returned.integer
@@ -427,19 +477,13 @@ pub(in crate::render) fn returned(call: &Stmt, value: &Expr, ctx: &Ctx<'_>) -> O
             )
         ));
     }
-    let text = crate::render::returned(value, ctx);
-    let name = ctx.register(dest.index, dest.width);
-    let Some(at) = only_word(&text, &name) else {
+    let Some(captured) = captured(call, ctx) else {
         return None;
     };
-    let Some(value) = captured(call, ctx) else {
-        return None;
-    };
-    Some(format!(
-        "return {}({value}){};",
-        &text[..at],
-        &text[at + name.len()..]
-    ))
+    let text = super::read_in(captured, dest.index, ctx, || {
+        crate::render::returned(value, ctx)
+    });
+    text.map(|text| format!("return {text};"))
 }
 
 pub(in crate::render) fn render(call: &Stmt, ctx: &Ctx<'_>) -> String {

@@ -18,7 +18,7 @@ unsigned long long frame_bounds(unsigned long long seed) {
     local_1 = (uintptr_t)(local_0.gap_0);
     do {
         *(uint64_t *)(local_1) = local_0.f_200;
-        local_0.f_200 = (int64_t)((uint64_t)local_0.f_200 * 0x19660d + 0x3c6ef35f);
+        local_0.f_200 = (uint64_t)local_0.f_200 * 0x19660d + 0x3c6ef35f;
         uint64_t v1 = local_1;
         local_2 = v1;
         local_1 = v1;

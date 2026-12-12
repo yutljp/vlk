@@ -1000,6 +1000,16 @@ fn widen(printed: Printed, constant: bool, unsigned: WidenSign) -> Printed {
 /// A register read `width` bits wide, as the variable or parameter that
 /// holds it is declared.
 fn register(index: u16, width: u8, ctx: &Ctx<'_>) -> Printed {
+    let printed = named_register(index, width, ctx);
+    match &*ctx.fused.borrow() {
+        Some((fused, call)) if *fused == index => {
+            call.read_as(printed, &ctx.register(index, width))
+        }
+        _ => printed,
+    }
+}
+
+fn named_register(index: u16, width: u8, ctx: &Ctx<'_>) -> Printed {
     let text = ctx.register(index, width);
     let read = u32::from(width);
     if let Some(precision) = ctx.floats.get(&index) {

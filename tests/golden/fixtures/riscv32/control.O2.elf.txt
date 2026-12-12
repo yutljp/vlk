@@ -79,7 +79,7 @@ fn matrix_trace @ 0x1117c (size 68)
 /* vlk pseudo-C: cleanup_on_error @ 0x111c0 */
 int cleanup_on_error(int a, int b, int *out) {
     if (((uint32_t)a >> 31 | ((uint32_t)b < 1)) == 0) {
-        *(uint32_t *)((uint32_t)(uintptr_t)out) = (int32_t)((int64_t)a / b);
+        *(uint32_t *)((uint32_t)(uintptr_t)out) = (int64_t)a / b;
         return 0;
     }
     return -1;

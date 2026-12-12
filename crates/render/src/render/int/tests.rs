@@ -73,6 +73,30 @@ fn destination_conversion_omits_only_outer_integer_casts() {
 }
 
 #[test]
+fn a_cast_spelled_around_an_unfollowed_value_is_left_only_to_destinations() {
+    let variable = Printed::new(
+        "v".into(),
+        Int {
+            bits: 64,
+            signed: true,
+        },
+        ALL,
+        13,
+    );
+    let call = variable.spelled_cast(
+        "((int64_t)(f()))".into(),
+        Printed::opaque("f()".into(), 13),
+        64,
+    );
+    assert_eq!(call.text, "((int64_t)(f()))");
+    assert_eq!(call.clone().assigned(64).text, "f()");
+    assert_eq!(call.clone().assigned(32).text, "f()");
+    // The call's own type is not followed, so a reader of another type casts it.
+    assert_eq!(call.clone().cast(64, false, ALL).text, "(uint64_t)f()");
+    assert_eq!(call.cast(32, true, 32).text, "(int32_t)f()");
+}
+
+#[test]
 fn pointer_argument_masks_preserve_narrow_register_bits_smt() {
     use vlk_smt::smt::Proofs;
 

@@ -41,7 +41,7 @@ int32_t record_total(struct record *items, int n) {
     uint32_t total; /* [sp-10] */
     int i; /* [sp-14] */
 
-    local_0 = (uint32_t)(uintptr_t)items;
+    local_0 = (uintptr_t)items;
     total = 0;
     for (i = 0; i < n; i++) {
         v1 = local_0 + (uint32_t)i * 12;

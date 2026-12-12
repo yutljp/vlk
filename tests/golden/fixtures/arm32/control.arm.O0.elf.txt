@@ -21,7 +21,7 @@ int matrix_trace(int *m, int n) {
     int32_t i; /* [sp-18] */
     int32_t j; /* [sp-1c] */
 
-    local_0 = (uint32_t)(uintptr_t)m;
+    local_0 = (uintptr_t)m;
     result = 0;
     for (i = 0; i < n; i++) {
         for (j = 0; j < n; j++) {
@@ -81,7 +81,7 @@ int cleanup_on_error(int a, int b, int *out) {
     uint32_t local_0; /* [sp-14] */
     uint32_t result; /* [sp-18] */
 
-    local_0 = (uint32_t)(uintptr_t)out;
+    local_0 = (uintptr_t)out;
     result = 0xffffffff;
     if (a < 0 || b == 0) {
         return result;
@@ -319,7 +319,7 @@ int skip_negatives(int *p, int n) {
     uint32_t result; /* [sp-14] */
     int32_t i; /* [sp-18] */
 
-    local_0 = (uint32_t)(uintptr_t)p;
+    local_0 = (uintptr_t)p;
     result = 0;
     for (i = 0; i < n; i++) {
         if (*(int32_t *)((local_0 + ((uint64_t)i << 2)) & 0xffffffff) < 0) {
@@ -369,7 +369,7 @@ int find_pair(int *p, int n, int target) {
     int32_t i; /* [sp-1c] */
     int32_t j; /* [sp-20] */
 
-    local_0 = (uint32_t)(uintptr_t)p;
+    local_0 = (uintptr_t)p;
     for (i = 0; i < n; i++) {
         for (j = (uint32_t)i + 1; j < n; j++) {
             v1 = local_0;

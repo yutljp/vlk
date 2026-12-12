@@ -1304,8 +1304,8 @@ void main_main(void) {
     local_2 = (__typeof__(local_2)){ 1, 0, 0 };
     local_2.f_8 = 2;
     local_2.f_10 = 3;
-    local_3 = ((int64_t)(main_sumSlice(&local_2.f_0, 3)));
-    local_4 = ((int64_t)(main_add(1, 2)));
+    local_3 = main_sumSlice(&local_2.f_0, 3);
+    local_4 = main_add(1, 2);
     runtime_printlock();
     runtime_printint(local_3);
     runtime_printsp();
@@ -1316,7 +1316,7 @@ void main_main(void) {
     runtime_printint(local_1);
     runtime_printnl();
     runtime_printunlock();
-    local_3 = ((int64_t)(main_kindName((&type_int), 0x47df88)));
+    local_3 = main_kindName((&type_int), 0x47df88);
     runtime_printlock();
     runtime_printint(local_3);
     runtime_printnl();

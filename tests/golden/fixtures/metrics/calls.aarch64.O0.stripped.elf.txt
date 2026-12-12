@@ -152,7 +152,7 @@ fn <unnamed> @ 0x2103f4 (size 96)
 int32_t sub_210454(int32_t a0) {
     uint32_t v5 = a0;
     if (a0 != 0) {
-        uint32_t v6 = ((int32_t)(sub_2104a0(v5 - 1)));
+        uint32_t v6 = sub_2104a0(v5 - 1);
         return v6;
     }
     return 0;
@@ -186,7 +186,7 @@ fn <unnamed> @ 0x210454 (size 76)
 int32_t sub_2104a0(int32_t a0) {
     uint32_t v5 = a0;
     if (a0 != 0) {
-        uint32_t v6 = ((int32_t)(sub_210454(v5 - 1)));
+        uint32_t v6 = sub_210454(v5 - 1);
         return v6;
     }
     return 1;

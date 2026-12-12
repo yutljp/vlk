@@ -298,7 +298,7 @@ uint64_t *sub_180001120(uint64_t *a0, int64_t a1, int32_t a2) {
     }
     *(uint64_t *)((uint8_t *)a0 + *(int32_t *)(*a0 + 0x4)) = (uintptr_t)(&Virtual_vtable_24);
     int64_t v2 = *(int32_t *)(*a0 + 0x4);
-    *(uint32_t *)((uint8_t *)a0 + v2 - 0x4) = (int64_t)((uint64_t)v2 - 24);
+    *(uint32_t *)((uint8_t *)a0 + v2 - 0x4) = (uint64_t)v2 - 24;
     *(uint32_t *)(a0 + 0x1) = 4;
     return a0;
 }
@@ -742,7 +742,7 @@ fn catch_nested__catch_1 @ 0x180001400 (size 39)
 /* vlk pseudo-C: catch_nested__catch_0 @ 0x180001430 */
 /* ref: 0x180002488 .rdata */
 int64_t catch_nested__catch_0(int64_t a0, struct S7 *a1) {
-    a1->f_24 = ((int32_t)(_imported_value__YAHH_Z(a1->f_3c)));
+    a1->f_24 = _imported_value__YAHH_Z(a1->f_3c);
     return 0x1800013eb;
 }
 -- signature
@@ -775,7 +775,7 @@ int32_t catch_cleanup(int32_t a0) {
     local_0.f_18 = -2;
     sub_180001040(local_0.gap_0, a0 & 0xffffffff);
     uint32_t v3 = sub_180001060(local_0.gap_0);
-    local_0.f_14 = ((int32_t)(_imported_value__YAHH_Z(v3)));
+    local_0.f_14 = _imported_value__YAHH_Z(v3);
     sub_180001070(local_0.gap_0);
     return local_0.f_14;
 }

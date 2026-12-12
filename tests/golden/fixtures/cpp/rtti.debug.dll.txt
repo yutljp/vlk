@@ -335,7 +335,7 @@ void __0Virtual__QEAA_H_Z(struct Virtual *this, int value, int is_most_derived) 
     }
     *(uint64_t *)((uint8_t *)this + *(int32_t *)(*(uint64_t *)(this) + 0x4)) = (uintptr_t)(&___7Virtual__6B_);
     int64_t v2 = *(int32_t *)(*(uint64_t *)(this) + 0x4);
-    *(uint32_t *)((uint8_t *)this + v2 - 0x4) = (int64_t)((uint64_t)v2 - 24);
+    *(uint32_t *)((uint8_t *)this + v2 - 0x4) = (uint64_t)v2 - 24;
     this->extra = 4;
 }
 -- signature
@@ -567,7 +567,7 @@ fn ?dtor$2@?0?virtual_base@4HA @ 0x180001290 (size 32)
 /* vlk pseudo-C: catch_one @ 0x1800012b0 */
 /* ref: 0x180002488 .rdata */
 int catch_one(int value) {
-    return ((int32_t)(_imported_value__YAHH_Z(value)));
+    return _imported_value__YAHH_Z(value);
 }
 -- signature
 int (int value)
@@ -619,7 +619,7 @@ fn ?catch$2@?0?catch_one@4HA @ 0x1800012e0 (size 36)
 /* vlk pseudo-C: catch_many @ 0x180001310 */
 /* ref: 0x180002488 .rdata */
 int catch_many(int value) {
-    return ((int32_t)(_imported_value__YAHH_Z(value)));
+    return _imported_value__YAHH_Z(value);
 }
 -- signature
 int (int value)
@@ -723,7 +723,7 @@ fn ?catch$4@?0?catch_many@4HA @ 0x1800013a0 (size 34)
 /* vlk pseudo-C: catch_nested @ 0x1800013d0 */
 /* ref: 0x180002488 .rdata */
 int catch_nested(int value) {
-    return ((int32_t)(_imported_value__YAHH_Z(value)));
+    return _imported_value__YAHH_Z(value);
 }
 -- signature
 int (int value)
@@ -770,7 +770,7 @@ fn ?catch$2@?0?catch_nested@4HA @ 0x180001400 (size 39)
 /* vlk pseudo-C: ?catch$3@?0?catch_nested@4HA @ 0x180001430 */
 /* ref: 0x180002488 .rdata */
 int64_t _catch_3__0_catch_nested_4HA(int64_t a0, struct S5 *a1) {
-    a1->f_24 = ((int32_t)(_imported_value__YAHH_Z(a1->f_3c)));
+    a1->f_24 = _imported_value__YAHH_Z(a1->f_3c);
     return 0x1800013eb;
 }
 -- signature
@@ -803,7 +803,7 @@ int catch_cleanup(int value) {
     local_0.f_18 = -2;
     __0Single__QEAA_H_Z(local_0.gap_0, value & 0xffffffff);
     uint32_t v3 = _value_Single__UEBAHXZ(local_0.gap_0);
-    local_0.f_14 = ((int32_t)(_imported_value__YAHH_Z(v3)));
+    local_0.f_14 = _imported_value__YAHH_Z(v3);
     __1Single__UEAA_XZ(local_0.gap_0);
     return local_0.f_14;
 }

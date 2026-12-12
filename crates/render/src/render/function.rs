@@ -562,6 +562,7 @@ fn render_with(
         local_parts: locals.parts,
         frame_bounds: locals.bounds,
         call_returns_used: Default::default(),
+        fused: Default::default(),
         transfer_addresses: locals.transfer_addresses,
         frame_origins: super::provenance::frame_origins(ir),
         frame_addresses: Vec::new(),

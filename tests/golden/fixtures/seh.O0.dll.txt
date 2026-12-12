@@ -48,7 +48,7 @@ int32_t seh_except(int32_t a0) {
     uint32_t local_0; /* [sp-18] */
     uint32_t local_1; /* [sp-c] */
 
-    local_0 = ((int32_t)(imported_value(a0 & 0xffffffff)));
+    local_0 = imported_value(a0 & 0xffffffff);
     return local_0;
 L_18000102f:
     *(uint64_t *)(v3 - 0x18) = v1;
@@ -117,7 +117,7 @@ int32_t seh_finally(int32_t a0) {
 
     local_0 = a0;
     result = a0;
-    local_2 = ((int32_t)(imported_value(a0 & 0xffffffff)));
+    local_2 = imported_value(a0 & 0xffffffff);
     result = local_2;
     sub_180001100(0 /* undefined */, local_3);
     return result;
@@ -198,7 +198,7 @@ int32_t seh_nested(int32_t a0) {
     _Alignas(16) uint8_t local_4[0x8]; /* [sp-8] */
 
     local_0 = a0;
-    local_1 = ((int32_t)(imported_value(a0 & 0xffffffff)));
+    local_1 = imported_value(a0 & 0xffffffff);
     local_2 = local_1;
     sub_1800011c0(1, local_4);
     return local_2;

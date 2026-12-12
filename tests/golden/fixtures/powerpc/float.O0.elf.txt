@@ -29,7 +29,7 @@ double average(double *values, int n) {
     int i; /* [sp-1c] */
     double local_3; /* [sp-28] */
 
-    local_0 = (uint32_t)(uintptr_t)values;
+    local_0 = (uintptr_t)values;
     *(uint32_t *)((uint8_t *)&total + 0x4) = 0;
     *(uint32_t *)&total = 0;
     i = 0;

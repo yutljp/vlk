@@ -148,6 +148,81 @@ fn a_result_stays_named_beside_a_read_of_memory() {
     assert!(text.contains("v1 = sub_1000(a0);"), "{text}");
 }
 
+/// `v1 = f(a0);` then `reader` reading `v1` once, in a function returning `ret`.
+fn read_once_by(reader: Stmt, ret: CType) -> String {
+    let mut stmts = vec![
+        call(0x1000, vec![Expr::reg(7, 64)]),
+        Stmt::Assign {
+            dest: RegRef {
+                index: VARIABLE_BASE,
+                width: 64,
+            },
+            value: Expr::reg(0, 64),
+            at: None,
+        },
+        reader,
+    ];
+    if !matches!(stmts[2], Stmt::Ret { .. }) {
+        stmts.push(Stmt::Ret {
+            value: Expr::Const(0),
+            at: None,
+        });
+    }
+    let mut ir = FunctionIr::single_block(Isa::X86_64, stmts);
+    ir.ret_type = ret;
+    ir.params = vec![
+        Param {
+            index: 7,
+            name: "a0".to_owned(),
+            ty: CType::I64,
+        },
+        Param {
+            index: 6,
+            name: "a1".to_owned(),
+            ty: CType::pointer_to(CType::I64),
+        },
+    ];
+    vlk_analysis::ssa::split_variables(&mut ir, Convention::SysV.results());
+    vlk_analysis::ssa::take_results_directly(&mut ir);
+    crate::render::render(&ir, &[], &crate::render::Symbols::default(), &[])
+}
+
+#[test]
+fn a_call_read_where_its_value_is_converted_needs_no_cast_to_the_variable() {
+    let variable = Expr::reg(VARIABLE_BASE, 64);
+    let stored = read_once_by(
+        Stmt::Store {
+            addr: Expr::reg(6, 64),
+            value: variable.clone(),
+            width: 4,
+            at: None,
+        },
+        CType::I64,
+    );
+    assert!(stored.contains(" = sub_1000(a0);"), "{stored}");
+    let returned = read_once_by(
+        Stmt::Ret {
+            value: Expr::bin(
+                vlk_ir::ir::BinOp::And,
+                variable.clone(),
+                Expr::Const(0xffff_ffff),
+            ),
+            at: None,
+        },
+        CType::I32,
+    );
+    assert!(returned.contains("return sub_1000(a0);"), "{returned}");
+    // A shift computes at the type of its operand: the call keeps the variable's.
+    let shifted = read_once_by(
+        Stmt::Ret {
+            value: Expr::bin(vlk_ir::ir::BinOp::Sar, variable, Expr::Const(3)),
+            at: None,
+        },
+        CType::I64,
+    );
+    assert!(shifted.contains("(int64_t)(sub_1000(a0))"), "{shifted}");
+}
+
 fn output(register: u16, dest: u16, width: u8) -> vlk_ir::ir::CallOutput {
     vlk_ir::ir::CallOutput {
         register,

@@ -16,7 +16,7 @@ mod outputs;
 
 pub(super) use expression::expression;
 use outputs::precision;
-pub(super) use outputs::{captured, render, returned};
+pub(super) use outputs::{Captured, captured, render, returned};
 
 type Bindings = Vec<(u16, u16, u8)>;
 
@@ -666,46 +666,68 @@ pub(super) fn call_in_reader(
     if !super::via_comment(call, ctx).is_empty() {
         return None;
     }
-    let Some(text) = captured(call, ctx) else {
+    let Some(captured) = captured(call, ctx) else {
         return None;
     };
-    if condition && text.len() > CONDITION_CALL {
+    if condition && captured.text().len() > CONDITION_CALL {
         return None;
     }
     let mut rendered = String::new();
-    super::render_node(next, depth, &mut rendered, ctx);
-    let Some((first, rest)) = rendered.split_once('\n') else {
+    let Some(first) = read_in(captured, dest, ctx, || {
+        super::render_node(next, depth, &mut rendered, ctx);
+        rendered
+            .split_once('\n')
+            .map_or("", |(first, _)| first)
+            .to_owned()
+    }) else {
         return None;
     };
-    if !condition && !rest.is_empty() {
+    let rest = &rendered[first.len()..];
+    if (!condition && rest != "\n") || first.trim_start().len() > LINE {
         return None;
     }
-    let name = ctx.register(dest, 64);
-    let Some(at) = only_word(first, &name) else {
+    Some(rendered)
+}
+
+/// The text `render` prints with `captured` read in place of the variable
+/// `dest`, when that names the call just once and the variable nowhere else.
+pub(super) fn read_in(
+    captured: Captured,
+    dest: u16,
+    ctx: &Ctx<'_>,
+    render: impl FnOnce() -> String,
+) -> Option<String> {
+    let value = captured.value().to_owned();
+    ctx.fused.replace(Some((dest, captured)));
+    let text = ctx.memo.paused(render);
+    ctx.fused.take();
+    let Some(at) = only_word(&text, &value) else {
         return None;
     };
-    let text = if text.starts_with('(') {
-        format!("({text})")
-    } else {
-        text
-    };
-    let line = format!("{}{text}{}", &first[..at], &first[at + name.len()..]);
-    if line.trim_start().len() > LINE {
-        return None;
-    }
-    Some(format!("{line}\n{rest}"))
+    let around = format!("{}{}", &text[..at], &text[at + value.len()..]);
+    words(&around, &ctx.register(dest, 64))
+        .next()
+        .is_none()
+        .then_some(text)
 }
 
 /// Where `word` stands in `line` as a whole word, when it does just once.
 pub(super) fn only_word(line: &str, word: &str) -> Option<usize> {
-    let part = |c: char| c.is_ascii_alphanumeric() || c == '_';
-    let mut found = line.match_indices(word).filter(|(at, _)| {
-        !line[..*at].ends_with(part) && !line[at + word.len()..].starts_with(part)
-    });
-    let Some((at, _)) = found.next() else {
+    let mut found = words(line, word);
+    let Some(at) = found.next() else {
         return None;
     };
     found.next().is_none().then_some(at)
+}
+
+/// Where `word` stands in `line` as a whole word.
+fn words<'a>(line: &'a str, word: &'a str) -> impl Iterator<Item = usize> + 'a {
+    let part = |c: char| c.is_ascii_alphanumeric() || c == '_';
+    line.match_indices(word)
+        .filter(move |(at, _)| {
+            !line[..*at].ends_with(part) && !line[at + word.len()..].starts_with(part)
+        })
+        .map(|(at, _)| at)
 }
 
 #[cfg(test)]

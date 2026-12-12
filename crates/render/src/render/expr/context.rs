@@ -101,6 +101,8 @@ pub(crate) struct Ctx<'a> {
     /// The functions whose address the body takes, to declare ahead of it.
     pub(in crate::render) taken: std::cell::RefCell<std::collections::BTreeSet<String>>,
     pub(in crate::render) memo: Memo,
+    /// A call printed where the variable it is assigned to is read.
+    pub(in crate::render) fused: std::cell::RefCell<Option<(u16, super::super::calls::Captured)>>,
 }
 
 impl Ctx<'_> {

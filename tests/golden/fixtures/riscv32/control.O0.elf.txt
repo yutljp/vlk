@@ -80,7 +80,7 @@ int cleanup_on_error(int a, int b, int *out) {
     result = 0xffffffff;
     if (a >= 0) {
         if (b != 0) {
-            *(uint32_t *)((uint32_t)(uintptr_t)out) = (int32_t)((int64_t)a / b);
+            *(uint32_t *)((uint32_t)(uintptr_t)out) = (int64_t)a / b;
             return 0;
         }
         return result;

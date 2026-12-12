@@ -62,7 +62,7 @@ static inline uint64_t add_lanes16(uint64_t a, uint64_t b) {
         uint64_t x = (a >> i) & mask, y = (b >> i) & mask;
         __int128 sx = (int16_t)x, sy = (int16_t)y;
         __int128 low = -((__int128)1 << (16 - 1)), high = -low - 1;
-        out |= ((uint64_t)(x + y) & mask) << i;
+        out |= ((x + y) & mask) << i;
     }
     return out;
 }
@@ -76,7 +76,7 @@ static inline uint64_t add_lanes32(uint64_t a, uint64_t b) {
         uint64_t x = (a >> i) & mask, y = (b >> i) & mask;
         __int128 sx = (int32_t)x, sy = (int32_t)y;
         __int128 low = -((__int128)1 << (32 - 1)), high = -low - 1;
-        out |= ((uint64_t)(x + y) & mask) << i;
+        out |= ((x + y) & mask) << i;
     }
     return out;
 }
@@ -90,7 +90,7 @@ static inline uint64_t add_saturating_lanes_u8(uint64_t a, uint64_t b) {
         uint64_t x = (a >> i) & mask, y = (b >> i) & mask;
         __int128 sx = (int8_t)x, sy = (int8_t)y;
         __int128 low = -((__int128)1 << (8 - 1)), high = -low - 1;
-        out |= ((uint64_t)((unsigned __int128)x + y > mask ? mask : x + y) & mask) << i;
+        out |= (((unsigned __int128)x + y > mask ? mask : x + y) & mask) << i;
     }
     return out;
 }
@@ -104,7 +104,7 @@ static inline uint64_t clz_lanes32(uint64_t a, uint64_t b) {
         uint64_t x = (a >> i) & mask, y = (b >> i) & mask;
         __int128 sx = (int32_t)x, sy = (int32_t)y;
         __int128 low = -((__int128)1 << (32 - 1)), high = -low - 1;
-        out |= ((uint64_t)(x ? __builtin_clzll(x) - (64 - 32) : 32) & mask) << i;
+        out |= ((x ? __builtin_clzll(x) - (64 - 32) : 32) & mask) << i;
     }
     return out;
 }
@@ -118,7 +118,7 @@ static inline uint64_t equal_lanes32(uint64_t a, uint64_t b) {
         uint64_t x = (a >> i) & mask, y = (b >> i) & mask;
         __int128 sx = (int32_t)x, sy = (int32_t)y;
         __int128 low = -((__int128)1 << (32 - 1)), high = -low - 1;
-        out |= ((uint64_t)(x == y ? mask : 0) & mask) << i;
+        out |= ((x == y ? mask : 0) & mask) << i;
     }
     return out;
 }
@@ -132,7 +132,7 @@ static inline uint64_t greater_equal_lanes32(uint64_t a, uint64_t b) {
         uint64_t x = (a >> i) & mask, y = (b >> i) & mask;
         __int128 sx = (int32_t)x, sy = (int32_t)y;
         __int128 low = -((__int128)1 << (32 - 1)), high = -low - 1;
-        out |= ((uint64_t)(sx >= sy ? mask : 0) & mask) << i;
+        out |= ((sx >= sy ? mask : 0) & mask) << i;
     }
     return out;
 }
@@ -155,7 +155,7 @@ static inline uint64_t max_lanes32(uint64_t a, uint64_t b) {
         uint64_t x = (a >> i) & mask, y = (b >> i) & mask;
         __int128 sx = (int32_t)x, sy = (int32_t)y;
         __int128 low = -((__int128)1 << (32 - 1)), high = -low - 1;
-        out |= ((uint64_t)(sx >= sy ? x : y) & mask) << i;
+        out |= ((sx >= sy ? x : y) & mask) << i;
     }
     return out;
 }
@@ -169,7 +169,7 @@ static inline uint64_t max_lanes_u8(uint64_t a, uint64_t b) {
         uint64_t x = (a >> i) & mask, y = (b >> i) & mask;
         __int128 sx = (int8_t)x, sy = (int8_t)y;
         __int128 low = -((__int128)1 << (8 - 1)), high = -low - 1;
-        out |= ((uint64_t)(x >= y ? x : y) & mask) << i;
+        out |= ((x >= y ? x : y) & mask) << i;
     }
     return out;
 }
@@ -183,7 +183,7 @@ static inline uint64_t min_lanes32(uint64_t a, uint64_t b) {
         uint64_t x = (a >> i) & mask, y = (b >> i) & mask;
         __int128 sx = (int32_t)x, sy = (int32_t)y;
         __int128 low = -((__int128)1 << (32 - 1)), high = -low - 1;
-        out |= ((uint64_t)(sx <= sy ? x : y) & mask) << i;
+        out |= ((sx <= sy ? x : y) & mask) << i;
     }
     return out;
 }
@@ -197,7 +197,7 @@ static inline uint64_t min_lanes_u16(uint64_t a, uint64_t b) {
         uint64_t x = (a >> i) & mask, y = (b >> i) & mask;
         __int128 sx = (int16_t)x, sy = (int16_t)y;
         __int128 low = -((__int128)1 << (16 - 1)), high = -low - 1;
-        out |= ((uint64_t)(x <= y ? x : y) & mask) << i;
+        out |= ((x <= y ? x : y) & mask) << i;
     }
     return out;
 }
@@ -211,7 +211,7 @@ static inline uint64_t min_lanes_u8(uint64_t a, uint64_t b) {
         uint64_t x = (a >> i) & mask, y = (b >> i) & mask;
         __int128 sx = (int8_t)x, sy = (int8_t)y;
         __int128 low = -((__int128)1 << (8 - 1)), high = -low - 1;
-        out |= ((uint64_t)(x <= y ? x : y) & mask) << i;
+        out |= ((x <= y ? x : y) & mask) << i;
     }
     return out;
 }
@@ -225,7 +225,7 @@ static inline uint64_t mul_lanes16(uint64_t a, uint64_t b) {
         uint64_t x = (a >> i) & mask, y = (b >> i) & mask;
         __int128 sx = (int16_t)x, sy = (int16_t)y;
         __int128 low = -((__int128)1 << (16 - 1)), high = -low - 1;
-        out |= ((uint64_t)(x * y) & mask) << i;
+        out |= ((x * y) & mask) << i;
     }
     return out;
 }
@@ -239,7 +239,7 @@ static inline uint64_t mul_lanes32(uint64_t a, uint64_t b) {
         uint64_t x = (a >> i) & mask, y = (b >> i) & mask;
         __int128 sx = (int32_t)x, sy = (int32_t)y;
         __int128 low = -((__int128)1 << (32 - 1)), high = -low - 1;
-        out |= ((uint64_t)(x * y) & mask) << i;
+        out |= ((x * y) & mask) << i;
     }
     return out;
 }
@@ -289,7 +289,7 @@ static inline uint64_t popcount_lanes8(uint64_t a, uint64_t b) {
         uint64_t x = (a >> i) & mask, y = (b >> i) & mask;
         __int128 sx = (int8_t)x, sy = (int8_t)y;
         __int128 low = -((__int128)1 << (8 - 1)), high = -low - 1;
-        out |= ((uint64_t)(__builtin_popcountll(x)) & mask) << i;
+        out |= ((__builtin_popcountll(x)) & mask) << i;
     }
     return out;
 }
@@ -303,7 +303,7 @@ static inline uint64_t shift_left_lanes16(uint64_t a, uint64_t b) {
         uint64_t x = (a >> i) & mask, y = (b >> i) & mask;
         __int128 sx = (int16_t)x, sy = (int16_t)y;
         __int128 low = -((__int128)1 << (16 - 1)), high = -low - 1;
-        out |= ((uint64_t)(b < 16 ? x << b : 0) & mask) << i;
+        out |= ((b < 16 ? x << b : 0) & mask) << i;
     }
     return out;
 }
@@ -317,7 +317,7 @@ static inline uint64_t shift_left_lanes32(uint64_t a, uint64_t b) {
         uint64_t x = (a >> i) & mask, y = (b >> i) & mask;
         __int128 sx = (int32_t)x, sy = (int32_t)y;
         __int128 low = -((__int128)1 << (32 - 1)), high = -low - 1;
-        out |= ((uint64_t)(b < 32 ? x << b : 0) & mask) << i;
+        out |= ((b < 32 ? x << b : 0) & mask) << i;
     }
     return out;
 }
@@ -331,7 +331,7 @@ static inline uint64_t shift_right_lanes16(uint64_t a, uint64_t b) {
         uint64_t x = (a >> i) & mask, y = (b >> i) & mask;
         __int128 sx = (int16_t)x, sy = (int16_t)y;
         __int128 low = -((__int128)1 << (16 - 1)), high = -low - 1;
-        out |= ((uint64_t)(b < 16 ? x >> b : 0) & mask) << i;
+        out |= ((b < 16 ? x >> b : 0) & mask) << i;
     }
     return out;
 }
@@ -345,7 +345,7 @@ static inline uint64_t shift_right_lanes32(uint64_t a, uint64_t b) {
         uint64_t x = (a >> i) & mask, y = (b >> i) & mask;
         __int128 sx = (int32_t)x, sy = (int32_t)y;
         __int128 low = -((__int128)1 << (32 - 1)), high = -low - 1;
-        out |= ((uint64_t)(b < 32 ? x >> b : 0) & mask) << i;
+        out |= ((b < 32 ? x >> b : 0) & mask) << i;
     }
     return out;
 }
@@ -359,7 +359,7 @@ static inline uint64_t shift_right_lanes8(uint64_t a, uint64_t b) {
         uint64_t x = (a >> i) & mask, y = (b >> i) & mask;
         __int128 sx = (int8_t)x, sy = (int8_t)y;
         __int128 low = -((__int128)1 << (8 - 1)), high = -low - 1;
-        out |= ((uint64_t)(b < 8 ? x >> b : 0) & mask) << i;
+        out |= ((b < 8 ? x >> b : 0) & mask) << i;
     }
     return out;
 }
@@ -373,7 +373,7 @@ static inline uint64_t shift_right_lanes_s16(uint64_t a, uint64_t b) {
         uint64_t x = (a >> i) & mask, y = (b >> i) & mask;
         __int128 sx = (int16_t)x, sy = (int16_t)y;
         __int128 low = -((__int128)1 << (16 - 1)), high = -low - 1;
-        out |= ((uint64_t)(sx >> (b < 16 ? b : 16 - 1)) & mask) << i;
+        out |= ((sx >> (b < 16 ? b : 16 - 1)) & mask) << i;
     }
     return out;
 }
@@ -387,7 +387,7 @@ static inline uint64_t shift_right_lanes_s32(uint64_t a, uint64_t b) {
         uint64_t x = (a >> i) & mask, y = (b >> i) & mask;
         __int128 sx = (int32_t)x, sy = (int32_t)y;
         __int128 low = -((__int128)1 << (32 - 1)), high = -low - 1;
-        out |= ((uint64_t)(sx >> (b < 32 ? b : 32 - 1)) & mask) << i;
+        out |= ((sx >> (b < 32 ? b : 32 - 1)) & mask) << i;
     }
     return out;
 }
@@ -401,7 +401,7 @@ static inline uint64_t shift_variable_lanes_u32(uint64_t a, uint64_t b) {
         uint64_t x = (a >> i) & mask, y = (b >> i) & mask;
         __int128 sx = (int32_t)x, sy = (int32_t)y;
         __int128 low = -((__int128)1 << (32 - 1)), high = -low - 1;
-        out |= ((uint64_t)((int8_t)y >= 32 || (int8_t)y <= -32 ? 0 : ((int8_t)y >= 0 ? x << (int8_t)y : x >> -(int8_t)y)) & mask) << i;
+        out |= (((int8_t)y >= 32 || (int8_t)y <= -32 ? 0 : ((int8_t)y >= 0 ? x << (int8_t)y : x >> -(int8_t)y)) & mask) << i;
     }
     return out;
 }
@@ -415,7 +415,7 @@ static inline uint64_t sub_lanes32(uint64_t a, uint64_t b) {
         uint64_t x = (a >> i) & mask, y = (b >> i) & mask;
         __int128 sx = (int32_t)x, sy = (int32_t)y;
         __int128 low = -((__int128)1 << (32 - 1)), high = -low - 1;
-        out |= ((uint64_t)(x - y) & mask) << i;
+        out |= ((x - y) & mask) << i;
     }
     return out;
 }
@@ -429,7 +429,7 @@ static inline uint64_t sub_lanes8(uint64_t a, uint64_t b) {
         uint64_t x = (a >> i) & mask, y = (b >> i) & mask;
         __int128 sx = (int8_t)x, sy = (int8_t)y;
         __int128 low = -((__int128)1 << (8 - 1)), high = -low - 1;
-        out |= ((uint64_t)(x - y) & mask) << i;
+        out |= ((x - y) & mask) << i;
     }
     return out;
 }

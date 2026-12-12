@@ -15,7 +15,7 @@ pub(super) fn render(addr: &Expr, value: &Expr, width: &u8, ctx: &Ctx<'_>) -> St
         && let Some(address) = expr::copy_address(addr, *width, ctx)
     {
         let ty = type_of(*width, false);
-        let value = conformed(value, stored_value(value, stored_bits, ctx), None, ctx);
+        let value = conformed(value, integer_value(value, stored_bits, ctx), None, ctx);
         return format!("__builtin_memcpy({address}, &({ty}){{{value}}}, {width});");
     }
     let view = precision
@@ -38,7 +38,7 @@ pub(super) fn render(addr: &Expr, value: &Expr, width: &u8, ctx: &Ctx<'_>) -> St
                 format!("{target} {op}= {};", render_at(rhs, ctx, stored_bits))
             }
             _ => {
-                let printed = stored_value(value, stored_bits, ctx);
+                let printed = integer_value(value, stored_bits, ctx);
                 format!("{target} = {};", conformed(value, printed, None, ctx))
             }
         };
@@ -65,8 +65,12 @@ pub(super) fn render(addr: &Expr, value: &Expr, width: &u8, ctx: &Ctx<'_>) -> St
                     )
                 }
                 None => {
-                    let printed = stored_value(value, stored_bits, ctx);
                     let pointer = member.ty.is_pointer().then(|| member.ty.to_string());
+                    let printed = if pointer.is_some() {
+                        stored_value(value, stored_bits, ctx)
+                    } else {
+                        integer_value(value, stored_bits, ctx)
+                    };
                     format!(
                         "{} = {};",
                         member.text,
@@ -105,7 +109,11 @@ pub(super) fn render(addr: &Expr, value: &Expr, width: &u8, ctx: &Ctx<'_>) -> St
                         .then(|| ctx.local_pointer_types.get(name))
                         .flatten()
                         .map(String::as_str);
-                    let printed = stored_value(value, stored_bits, ctx);
+                    let printed = if pointer.is_some() {
+                        stored_value(value, stored_bits, ctx)
+                    } else {
+                        integer_value(value, stored_bits, ctx)
+                    };
                     if pointer.is_none()
                         && target == *name
                         && let Expr::Bin { op, lhs, .. } = without_update_mask(value, stored_bits)
@@ -134,7 +142,19 @@ pub(super) fn render(addr: &Expr, value: &Expr, width: &u8, ctx: &Ctx<'_>) -> St
             "*({} *)({}) = {};",
             type_of(*width, false),
             expr::local_plus_offset(addr, ctx).unwrap_or(address),
-            conformed(value, stored_value(value, stored_bits, ctx), None, ctx)
+            conformed(value, integer_value(value, stored_bits, ctx), None, ctx)
         ),
+    }
+}
+
+/// The value stored into an integer object of `bits` bits, which converts
+/// it as an outer cast to at least as many bits would. A byte may be a
+/// `_Bool`, whose conversion tests the whole value instead.
+fn integer_value(value: &Expr, bits: u32, ctx: &Ctx<'_>) -> crate::render::int::Printed {
+    let printed = stored_value(value, bits, ctx);
+    if bits > 8 {
+        printed.assigned(bits)
+    } else {
+        printed
     }
 }

@@ -102,7 +102,7 @@ int64_t big_make(struct S2 *a0, uint64_t a1) {
 
     local_0 = a1;
     a0->f_0 = local_0;
-    a0->f_8 = (int64_t)((uint64_t)local_0 + 1);
+    a0->f_8 = (uint64_t)local_0 + 1;
     a0->f_10 = (uint64_t)local_0 << 1;
     int64_t v2 = a1 * 3;
     a0->f_18 = v2;

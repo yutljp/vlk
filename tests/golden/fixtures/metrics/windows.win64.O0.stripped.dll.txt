@@ -89,7 +89,7 @@ fn <unnamed> @ 0x180001070 (size 52)
 /* vlk pseudo-C: sub_1800010b0 @ 0x1800010b0 */
 struct S1 *sub_1800010b0(struct S1 *result, int64_t a1) {
     result->f_0 = a1;
-    result->f_8 = (int64_t)((uint64_t)a1 + 1);
+    result->f_8 = (uint64_t)a1 + 1;
     result->f_10 = a1 ^ 0x9;
     return result;
 }

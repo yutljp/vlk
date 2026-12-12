@@ -250,6 +250,15 @@ impl Printed {
         }
     }
 
+    /// `self` spelled as `text`, a cast of `operand` to `bits` bits.
+    pub(crate) fn spelled_cast(self, text: String, operand: Printed, bits: u32) -> Printed {
+        Printed {
+            text,
+            conversion: Some(Box::new(Conversion { bits, operand })),
+            ..self
+        }
+    }
+
     fn without_casts(mut self, bits: u32) -> Printed {
         while self
             .conversion

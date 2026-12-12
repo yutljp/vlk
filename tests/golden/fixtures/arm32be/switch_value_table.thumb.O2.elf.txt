@@ -25,7 +25,7 @@ int dispatch(int x) {
     if (v2 > v3) {
         return v1;
     }
-    int32_t v4 = *(uint8_t *)(v5 + v1);
+    int32_t v4 = *(uint8_t *)((v5 + v1) & 0xffffffff);
     return v4;
 }
 -- signature

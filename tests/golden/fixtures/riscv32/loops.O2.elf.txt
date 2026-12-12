@@ -88,7 +88,7 @@ int sum_till_neg(int *p, int n) {
         }
         --v4;
         v2 = (uint32_t)v2 + v5;
-        v1 = (uint32_t)v1 + 4;
+        v1 = (uint64_t)(uint32_t)v1 + 4;
     } while (v4 != 0);
     return v2;
 }

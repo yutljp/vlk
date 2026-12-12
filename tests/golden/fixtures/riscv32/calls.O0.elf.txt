@@ -283,8 +283,8 @@ int sum_varargs(int count, ...) {
     local_0.f_c = 0;
     for (local_0.f_8 = 0; local_0.f_8 < local_0.f_14; local_0.f_8++) {
         v1 = local_0.f_10;
-        local_0.f_10 = (uint32_t)v1 + 4;
-        local_0.f_c += *(uint32_t *)((uint32_t)v1);
+        local_0.f_10 = v1 + 4;
+        local_0.f_c += *(uint32_t *)(v1);
     }
     return local_0.f_c;
 }

@@ -150,19 +150,19 @@ int sum_till_neg(int *p, int n) {
     if (n >= v2) {
         int32_t v4 = (uint32_t)(uintptr_t)p;
         uint32_t v5 = -(uint32_t)n;
-        v6 = (uint32_t)(uintptr_t)p + 12;
+        v6 = (uint64_t)(uint32_t)(uintptr_t)p + 12;
         uint32_t v7 = (uint32_t)n - 1;
         int32_t v8 = 0;
         uint32_t v9 = 0;
         while (true) {
-            int32_t v13 = *(uint32_t *)((uint32_t)v6 - 12);
+            int32_t v13 = *(uint32_t *)((v6 - 12) & 0xffffffff);
             if (v13 <= -1) break;
             v8 = (uint32_t)v8 + v13;
             if (v7 == v9) {
                 return v8;
             }
             v10 = v4 + (v9 << 2);
-            int32_t v11 = *(uint32_t *)((uint32_t)v10 + 4);
+            int32_t v11 = *(uint32_t *)((v10 + 4) & 0xffffffff);
             if (v11 < 0) {
                 return v8;
             }
@@ -171,7 +171,7 @@ int sum_till_neg(int *p, int n) {
             if (v12 == 0xfffffffe) {
                 return v8;
             }
-            int32_t v16 = *(uint32_t *)((uint32_t)v10 + 8);
+            int32_t v16 = *(uint32_t *)((v10 + 8) & 0xffffffff);
             if (v16 < 0) {
                 return v8;
             }
@@ -180,7 +180,7 @@ int sum_till_neg(int *p, int n) {
                 return v8;
             }
             int32_t v17 = *(uint32_t *)((uint32_t)v6);
-            v6 = (uint32_t)v6 + 16;
+            v6 = (uint64_t)(uint32_t)v6 + 16;
             if (v17 < 0) {
                 return v8;
             }
@@ -282,19 +282,19 @@ int sum_until_zero(int *p, int n) {
     if (n >= v2) {
         int32_t v3 = (uint32_t)(uintptr_t)p;
         uint32_t v4 = -(uint32_t)n;
-        v5 = (uint32_t)(uintptr_t)p + 12;
+        v5 = (uint64_t)(uint32_t)(uintptr_t)p + 12;
         uint32_t v6 = (uint32_t)n - 1;
         int32_t v7 = 0;
         uint32_t v8 = 0;
         while (true) {
-            int32_t v9 = *(uint32_t *)((uint32_t)v5 - 12);
+            int32_t v9 = *(uint32_t *)((v5 - 12) & 0xffffffff);
             if (v9 == 0) break;
             v7 += (v9 & (v9 >> 31 ^ 0xffffffff));
             if (v6 == v8) {
                 return v7;
             }
             v11 = v3 + (v8 << 2);
-            int32_t v12 = *(uint32_t *)((uint32_t)v11 + 4);
+            int32_t v12 = *(uint32_t *)((v11 + 4) & 0xffffffff);
             if (v12 == 0) {
                 break;
             }
@@ -304,7 +304,7 @@ int sum_until_zero(int *p, int n) {
             if (v16 == 0xfffffffe) {
                 return v7;
             }
-            int32_t v17 = *(uint32_t *)((uint32_t)v11 + 8);
+            int32_t v17 = *(uint32_t *)((v11 + 8) & 0xffffffff);
             if (v17 == 0) {
                 break;
             }
@@ -313,7 +313,7 @@ int sum_until_zero(int *p, int n) {
                 break;
             }
             int32_t v18 = *(uint32_t *)((uint32_t)v5);
-            v5 = (uint32_t)v5 + 16;
+            v5 = (uint64_t)(uint32_t)v5 + 16;
             if (v18 == 0) {
                 return v7;
             }

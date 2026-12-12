@@ -25,14 +25,14 @@ void copy_bytes(unsigned char *dst, unsigned char *src, uint32_t n) {
     uintptr_t v2;
 
     if (n != 0) {
-        v1 = (uint32_t)(uintptr_t)src - 1;
-        v2 = (uint32_t)(uintptr_t)dst - 1;
+        v1 = (uint64_t)(uint32_t)(uintptr_t)src - 1;
+        v2 = (uint64_t)(uint32_t)(uintptr_t)dst - 1;
         uint32_t i = n;
         do {
-            uint8_t v4 = *(uint8_t *)((uint32_t)v1 + 1);
-            v1 = (uint32_t)v1 + 1;
-            *(uint8_t *)((uint32_t)v2 + 1) = v4;
-            v2 = (uint32_t)v2 + 1;
+            uint8_t v4 = *(uint8_t *)((v1 + 1) & 0xffffffff);
+            v1 = (uint64_t)(uint32_t)v1 + 1;
+            *(uint8_t *)((v2 + 1) & 0xffffffff) = v4;
+            v2 = (uint64_t)(uint32_t)v2 + 1;
             --i;
         } while (i != 0);
         return;

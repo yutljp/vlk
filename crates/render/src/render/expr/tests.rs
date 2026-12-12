@@ -751,3 +751,47 @@ fn masked_wrapping_right_shifts_keep_their_result_mask() {
         assert!(!text.contains("0x41"), "{text}");
     }
 }
+
+#[test]
+fn a_32_bit_address_local_computes_in_the_width_it_is_declared_with() {
+    let mask = |value| Expr::bin(BinOp::And, value, Expr::Const(0xffff_ffff));
+    let load = |addr| Expr::Load {
+        addr: Box::new(addr),
+        width: 4,
+        signed: false,
+    };
+    let address = Stmt::Assign {
+        dest: vlk_ir::ir::RegRef {
+            index: 0,
+            width: 64,
+        },
+        value: mask(Expr::bin(
+            BinOp::Add,
+            Expr::bin(BinOp::Mul, Expr::reg(7, 64), Expr::Const(12)),
+            Expr::Const(8),
+        )),
+        at: None,
+    };
+    let read = Stmt::Ret {
+        value: Expr::bin(
+            BinOp::Add,
+            load(mask(Expr::bin(
+                BinOp::Add,
+                Expr::reg(0, 64),
+                Expr::Const(0xffff_fffc),
+            ))),
+            Expr::bin(
+                BinOp::Add,
+                load(Expr::reg(0, 64)),
+                Expr::bin(BinOp::Mul, Expr::reg(0, 64), Expr::Const(3)),
+            ),
+        ),
+        at: None,
+    };
+    let mut ir = function(vec![address, read], &[CType::U32]);
+    ir.isa = Isa::I386;
+    ir.ret_type = CType::U32;
+    let text = crate::render::render(&ir, &[], &crate::render::Symbols::default(), &[]);
+    assert!(text.contains("uintptr_t v"), "{text}");
+    assert!(text.contains("+ 0xfffffffc) & 0xffffffff)"), "{text}");
+}

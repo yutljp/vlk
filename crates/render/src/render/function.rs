@@ -529,6 +529,18 @@ fn render_with(
     }
     let caller_argument = locals.caller_argument;
     let results = super::results::count(ir);
+    let frame_origins = super::provenance::frame_origins(ir);
+    let address_locals = super::provenance::address_locals(ir, &frame_origins);
+    // Declared `uintptr_t`, they compute in the host's address width.
+    for index in &address_locals {
+        if let Some(declared) = declared_registers.get_mut(index)
+            && !declared.param
+            && declared.bits <= 32
+        {
+            declared.bits = 64;
+            declared.signed = false;
+        }
+    }
     let mut ctx = Ctx {
         inline_functions: Default::default(),
         ir,
@@ -564,7 +576,8 @@ fn render_with(
         call_returns_used: Default::default(),
         fused: Default::default(),
         transfer_addresses: locals.transfer_addresses,
-        frame_origins: super::provenance::frame_origins(ir),
+        address_locals,
+        frame_origins,
         frame_addresses: Vec::new(),
         local_widths: locals.widths,
         local_aggregates: super::aggregates::layouts(&locals.declarations),

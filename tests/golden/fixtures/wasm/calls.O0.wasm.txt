@@ -283,8 +283,8 @@ int32_t sum_varargs(int32_t a0, int32_t a1) {
         int32_t v2 = (int32_t)v1->f_0 < (int32_t)v1->f_c;
         if (v2 == 0) break;
         v5 = v1->f_8;
-        v1->f_8 = (uint32_t)v5 + 4;
-        v1->f_4 += *(uint32_t *)((uint32_t)v5);
+        v1->f_8 = v5 + 4;
+        v1->f_4 += *(uint32_t *)(v5);
         v1->f_0 += 1;
     }
     return v1->f_4;

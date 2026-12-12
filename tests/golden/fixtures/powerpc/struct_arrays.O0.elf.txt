@@ -13,8 +13,8 @@
 int item_weight(struct item *items, int i) {
     uintptr_t v3;
 
-    v3 = (uint32_t)(uintptr_t)items + (uint32_t)i * 12;
-    return *(int16_t *)((uint32_t)v3 + 8) * *(uint32_t *)((uint32_t)v3 + 4);
+    v3 = (uint64_t)(uint32_t)(uintptr_t)items + (uint32_t)i * 12;
+    return *(int16_t *)((v3 + 8) & 0xffffffff) * *(uint32_t *)((v3 + 4) & 0xffffffff);
 }
 -- signature
 int (struct item * items, int i)

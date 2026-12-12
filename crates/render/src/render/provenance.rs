@@ -340,3 +340,39 @@ mod tests {
         assert_eq!(allocation_size("calloc", Some(&overflow), &facts), None);
     }
 }
+
+/// The registers a 32-bit target uses as addresses: declared `uintptr_t`
+/// so the C reaches the memory they name on any host.
+pub(super) fn address_locals(
+    ir: &vlk_ir::ir::FunctionIr,
+    frame_origins: &FxHashMap<u16, i64>,
+) -> rustc_hash::FxHashSet<u16> {
+    let mut addresses = rustc_hash::FxHashSet::default();
+    if vlk_arch::arch::pointer_bytes(ir.isa) == 4 {
+        addresses.extend(frame_origins.keys().copied());
+        fn base(expr: &vlk_ir::ir::Expr) -> Option<u16> {
+            match expr {
+                vlk_ir::ir::Expr::Reg { index, .. } => Some(*index),
+                vlk_ir::ir::Expr::Bin {
+                    op: vlk_ir::ir::BinOp::Add | vlk_ir::ir::BinOp::Sub | vlk_ir::ir::BinOp::And,
+                    lhs,
+                    ..
+                } => base(lhs),
+                _ => None,
+            }
+        }
+        for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
+            if let vlk_ir::ir::Stmt::Store { addr, .. } = stmt {
+                addresses.extend(base(addr));
+            }
+            let mut pending = stmt.operands();
+            while let Some(expr) = pending.pop() {
+                if let vlk_ir::ir::Expr::Load { addr, .. } = expr {
+                    addresses.extend(base(addr));
+                }
+                pending.extend(vlk_ir::ir::visit::children(expr));
+            }
+        }
+    }
+    addresses
+}

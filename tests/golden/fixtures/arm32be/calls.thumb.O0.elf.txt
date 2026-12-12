@@ -276,8 +276,8 @@ int sum_varargs(int count, ...) {
     local_0 = (__typeof__(local_0)){ 0, 0, (uintptr_t)(&local_0.f_10), count, v2, v3, v4 };
     while (local_0.f_0 < local_0.f_c) {
         v1 = local_0.f_8;
-        local_0.f_8 = (uint32_t)v1 + 4;
-        local_0.f_4 += *(uint32_t *)((uint32_t)v1);
+        local_0.f_8 = v1 + 4;
+        local_0.f_4 += *(uint32_t *)(v1);
         local_0.f_0 += 1;
     }
     return local_0.f_4;

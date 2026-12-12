@@ -12,8 +12,8 @@
 int item_weight(struct item *items, int i) {
     uintptr_t v1;
 
-    v1 = (uint32_t)(uintptr_t)items + (uint32_t)i * 12;
-    return *(uint32_t *)((uint32_t)v1 + 4) * *(int16_t *)((uint32_t)v1 + 8);
+    v1 = (uint64_t)(uint32_t)(uintptr_t)items + (uint32_t)i * 12;
+    return *(uint32_t *)((v1 + 4) & 0xffffffff) * *(int16_t *)((v1 + 8) & 0xffffffff);
 }
 -- signature
 int (struct item * items, int i)
@@ -33,8 +33,8 @@ fn item_weight @ 0x20150 (size 32)
 void cell_set(struct cell *cells, int32_t i, int v) {
     uintptr_t v1;
 
-    v1 = (uint32_t)(uintptr_t)cells + (uint32_t)i * 12;
-    *(uint32_t *)((uint32_t)v1 + 8) = (uint32_t)v + 1;
+    v1 = (uint64_t)(uint32_t)(uintptr_t)cells + (uint32_t)i * 12;
+    *(uint32_t *)((v1 + 8) & 0xffffffff) = (uint32_t)v + 1;
     *(uint32_t *)((uint32_t)v1) = v;
 }
 -- signature
@@ -60,15 +60,15 @@ int32_t item_last_key(struct item *items, int n) {
     if (n <= 0) {
         return 0;
     }
-    v1 = (uint32_t)(uintptr_t)items + 4;
+    v1 = (uint64_t)(uint32_t)(uintptr_t)items + 4;
     uint32_t v2 = v1 + (uint32_t)n * 12;
     int32_t v3 = 0;
     do {
         if (*(int32_t *)((uint32_t)v1) > 0) {
-            v3 = *(uint32_t *)((uint32_t)v1 - 4);
+            v3 = *(uint32_t *)((v1 - 4) & 0xffffffff);
         }
-        v1 = (uint32_t)v1 + 12;
-    } while (v1 != v2);
+        v1 = (uint64_t)(uint32_t)v1 + 12;
+    } while ((uint32_t)v1 != v2);
     return v3;
 }
 -- signature

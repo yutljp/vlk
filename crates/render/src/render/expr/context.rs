@@ -54,6 +54,8 @@ pub(crate) struct Ctx<'a> {
     /// Frame addresses within one declared object, with their remaining byte extent.
     pub(in crate::render) transfer_addresses: FxHashMap<String, (String, u64)>,
     pub(in crate::render) frame_origins: FxHashMap<u16, i64>,
+    /// Variables declared `uintptr_t` though they hold 32-bit addresses.
+    pub(in crate::render) address_locals: rustc_hash::FxHashSet<u16>,
     pub(in crate::render) frame_addresses: Vec<(Expr, String)>,
     /// Declared width of each local, so a mask to that width can be dropped.
     pub(in crate::render) local_widths: FxHashMap<String, u8>,

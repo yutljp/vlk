@@ -51,12 +51,12 @@ void copy_bytes(uint8_t *a0, uint8_t *a1, int32_t a2) {
         int32_t v8 = a2 & 0xfffffffc;
         i = 0;
         do {
-            v9 = (uint32_t)v1 + i;
-            v11 = (uint32_t)v2 + i;
+            v9 = (uint64_t)(uint32_t)v1 + (uint32_t)i;
+            v11 = (uint64_t)(uint32_t)v2 + (uint32_t)i;
             *(uint8_t *)((uint32_t)v9) = *(uint8_t *)((uint32_t)v11);
-            *(uint8_t *)((uint32_t)v9 + 1) = *(uint8_t *)((uint32_t)v11 + 1);
-            *(uint8_t *)((uint32_t)v9 + 2) = *(uint8_t *)((uint32_t)v11 + 2);
-            *(uint8_t *)((uint32_t)v9 + 3) = *(uint8_t *)((uint32_t)v11 + 3);
+            *(uint8_t *)((v9 + 1) & 0xffffffff) = *(uint8_t *)((v11 + 1) & 0xffffffff);
+            *(uint8_t *)((v9 + 2) & 0xffffffff) = *(uint8_t *)((v11 + 2) & 0xffffffff);
+            *(uint8_t *)((v9 + 3) & 0xffffffff) = *(uint8_t *)((v11 + 3) & 0xffffffff);
             i = (uint32_t)i + 4;
         } while (v8 != i);
         if (v5 == 0) {
@@ -66,9 +66,9 @@ void copy_bytes(uint8_t *a0, uint8_t *a1, int32_t a2) {
     v20 = (uint32_t)v2 + i;
     v22 = (uint32_t)v1 + i;
     do {
-        *(uint8_t *)((uint32_t)v22) = *(uint8_t *)((uint32_t)v20);
-        v20 = (uint32_t)v20 + 1;
-        v22 = (uint32_t)v22 + 1;
+        *(uint8_t *)(v22) = *(uint8_t *)(v20);
+        v20 = (v20 + 1) & 0xffffffff;
+        v22 = (v22 + 1) & 0xffffffff;
         v5 += 0xffffffff;
     } while (v5 != 0);
 }
@@ -136,7 +136,7 @@ void fill_bytes(uint8_t *a0, int32_t a1, int32_t a2) {
             return;
         }
         *(uint8_t *)((uint32_t)v1) = a1;
-        v1 = (uint32_t)v1 + 1;
+        v1 = (uint64_t)(uint32_t)v1 + 1;
         --v3;
     }
 }
@@ -262,9 +262,9 @@ void swap_ints(uint32_t *a0, uint32_t *a1) {
 
     v1 = (uint32_t)(uintptr_t)a0;
     v2 = (uint32_t)(uintptr_t)a1;
-    int32_t v3 = *(uint32_t *)((uint32_t)v1);
-    *(uint32_t *)((uint32_t)v1) = *(uint32_t *)((uint32_t)v2);
-    *(uint32_t *)((uint32_t)v2) = v3;
+    int32_t v3 = *(uint32_t *)(v1);
+    *(uint32_t *)(v1) = *(uint32_t *)(v2);
+    *(uint32_t *)(v2) = v3;
 }
 -- signature
 void (uint32_t * a0, uint32_t * a1)

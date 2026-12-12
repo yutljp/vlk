@@ -46,7 +46,7 @@ double average(int32_t a0, int32_t a1) {
     /* unsupported: AAPCS32 multiword, floating-point or aggregate declaration */
     int32_t v1 = a1;
     if (a1 >= 1) {
-        v3 = a0;
+        v3 = (uint32_t)a0;
         int32_t v4 = v1 & 0x3;
         if ((uint32_t)v1 < 4) {
             v5 = 0;
@@ -54,15 +54,15 @@ double average(int32_t a0, int32_t a1) {
             v7 = 0;
         } else {
             int32_t v8 = v1 & 0x7ffffffc;
-            v9 = (uint32_t)v3 - 32;
+            v9 = (v3 - 32) & 0xffffffff;
             v5 = 0;
             v6 = 0;
             v7 = 0;
             *(uint32_t *)(sp - 0x28) = v3;
             for (;;) {
-                int32_t v10 = *(uint32_t *)((uint32_t)v9 + 32);
-                v9 = (uint32_t)v9 + 32;
-                struct S1 *v11 = (struct S1 *)((uint32_t)v9 + 4);
+                int32_t v10 = *(uint32_t *)((v9 + 32) & 0xffffffff);
+                v9 = (v9 + 32) & 0xffffffff;
+                struct S1 *v11 = (struct S1 *)((v9 + 4) & 0xffffffff);
                 int32_t v12 = v11->f_0;
                 int32_t v13 = v11->f_4;
                 int32_t v14 = v11->f_8;
@@ -71,9 +71,9 @@ double average(int32_t a0, int32_t a1) {
                 int32_t v17 = (uint32_t)(v18); /* also returned by the call */
                 int32_t v20 = (uint32_t)(sub_2015e((uint32_t)v16, (uint32_t)v17, (uint32_t)v13, (uint32_t)v14));
                 int32_t v21 = (uint32_t)(v18); /* also returned by the call */
-                int32_t v24 = (uint32_t)(sub_20168((uint32_t)v20, (uint32_t)v21, (uint32_t)v15, *(uint32_t *)((uint32_t)v9 + 20)));
+                int32_t v24 = (uint32_t)(sub_20168((uint32_t)v20, (uint32_t)v21, (uint32_t)v15, *(uint32_t *)((v9 + 20) & 0xffffffff)));
                 int32_t v25 = (uint32_t)(v18); /* also returned by the call */
-                v6 = (uint32_t)(sub_20170((uint32_t)v24, (uint32_t)v25, *(uint32_t *)((uint32_t)v9 + 24), *(uint32_t *)((uint64_t)((uint32_t)v9 + 24) + 0x4)));
+                v6 = (uint32_t)(sub_20170((uint32_t)v24, (uint32_t)v25, *(uint32_t *)((v9 + 24) & 0xffffffff), *(uint32_t *)(((v9 + 24) & 0xffffffff) + 0x4)));
                 v7 = (uint32_t)(v18); /* also returned by the call */
                 v5 += 4;
                 if (v8 == v5) {
@@ -85,23 +85,23 @@ double average(int32_t a0, int32_t a1) {
                 goto L_201ac;
             }
         }
-        v29 = v3 + (v5 << 3);
+        v29 = (v3 + (v5 << 3)) & 0xffffffff;
         {
-            call_values[0] = sub_20190((uint32_t)v6, (uint32_t)v7, *(uint32_t *)(v3 + (v5 << 3)), *(uint32_t *)((uint32_t)v29 + 4));
+            call_values[0] = sub_20190((uint32_t)v6, (uint32_t)v7, *(uint32_t *)((v3 + (v5 << 3)) & 0xffffffff), *(uint32_t *)((v29 + 4) & 0xffffffff));
             call_values[1] = v18; /* also returned by the call */
             v6 = (uint32_t)(call_values[0]);
             v7 = (uint32_t)(call_values[1]);
         }
         if (v4 != 1) {
             {
-                call_values[0] = sub_2019e((uint32_t)v6, (uint32_t)v7, *(uint32_t *)((uint32_t)v29 + 8), *(uint32_t *)((uint64_t)((uint32_t)v29 + 8) + 0x4));
+                call_values[0] = sub_2019e((uint32_t)v6, (uint32_t)v7, *(uint32_t *)((v29 + 8) & 0xffffffff), *(uint32_t *)(((v29 + 8) & 0xffffffff) + 0x4));
                 call_values[1] = v18; /* also returned by the call */
                 v6 = (uint32_t)(call_values[0]);
                 v7 = (uint32_t)(call_values[1]);
             }
             if (v4 != 2) {
                 {
-                    call_values[0] = sub_201ac((uint32_t)v6, (uint32_t)v7, *(uint32_t *)((uint32_t)v29 + 16), *(uint32_t *)((uint64_t)((uint32_t)v29 + 16) + 0x4));
+                    call_values[0] = sub_201ac((uint32_t)v6, (uint32_t)v7, *(uint32_t *)((v29 + 16) & 0xffffffff), *(uint32_t *)(((v29 + 16) & 0xffffffff) + 0x4));
                     call_values[1] = v18; /* also returned by the call */
                     v6 = (uint32_t)(call_values[0]);
                     v7 = (uint32_t)(call_values[1]);

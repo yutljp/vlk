@@ -37,14 +37,14 @@ int32_t record_total(struct record *items, int n) {
     if (n <= 0) {
         return 0;
     }
-    v1 = (uint32_t)(uintptr_t)items + 8;
+    v1 = (uint64_t)(uint32_t)(uintptr_t)items + 8;
     uint32_t v2 = v1 + (uint32_t)n * 12;
     int32_t v3 = 0;
     do {
-        uint32_t v5 = *(uint32_t *)((uint32_t)v1 - 4) * *(int16_t *)((uint32_t)v1);
-        v1 = (uint32_t)v1 + 12;
+        uint32_t v5 = *(uint32_t *)((v1 - 4) & 0xffffffff) * *(int16_t *)((uint32_t)v1);
+        v1 = (uint64_t)(uint32_t)v1 + 12;
         v3 = v5 + v3;
-    } while (v1 != v2);
+    } while ((uint32_t)v1 != v2);
     return v3;
 }
 -- signature

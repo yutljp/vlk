@@ -19,7 +19,7 @@ int point_dot(struct point *a, struct point *b) {
 
     v1 = (uint32_t)(uintptr_t)a;
     v2 = (uint32_t)(uintptr_t)b;
-    return *(uint32_t *)((uint32_t)v1) * *(uint32_t *)((uint32_t)v2) + *(uint32_t *)((uint32_t)v1 + 4) * *(uint32_t *)((uint32_t)v2 + 4);
+    return *(uint32_t *)(v1) * *(uint32_t *)(v2) + *(uint32_t *)((v1 + 4) & 0xffffffff) * *(uint32_t *)((v2 + 4) & 0xffffffff);
 }
 -- signature
 int (struct point * a, struct point * b)

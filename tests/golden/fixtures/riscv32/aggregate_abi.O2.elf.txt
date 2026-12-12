@@ -220,14 +220,14 @@ uint32_t abi_exhaust_five(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3, ui
     uint32_t v19 = *(uint32_t *)(v2);
     uint8_t v44 = (uint32_t)(v43 + v9) + (v15 < v42);
     uint32_t v23 = v3 * 11 + v15;
-    uint32_t v45 = *(uint32_t *)(v2 + 8);
+    uint32_t v45 = *(uint32_t *)((v2 + 8) & 0xffffffff);
     uint8_t v46 = v44 + (a9 * 11 + ((uint64_t)v3 * 0xb >> 32)) + (v23 < v15);
     uint32_t v34 = v1 * 19 + v23;
     uint8_t v47 = v46 + (a13 * 19 + ((uint64_t)v1 * 0x13 >> 32));
     uint8_t v48 = v47 + (v34 < v23);
     uint32_t v49 = v19 * 13 + v34;
     uint32_t v40 = v49 + v45 * 17;
-    return v40 | ((v40 < v49) + ((v49 < v34) + (v48 + (*(uint32_t *)(v2 + 4) * 13 + ((uint64_t)v19 * 0xd >> 32))) + (*(uint32_t *)(v2 + 12) * 17 + ((uint64_t)v45 * 0x11 >> 32)))) << 32;
+    return v40 | ((v40 < v49) + ((v49 < v34) + (v48 + (*(uint32_t *)((v2 + 4) & 0xffffffff) * 13 + ((uint64_t)v19 * 0xd >> 32))) + (*(uint32_t *)((v2 + 12) & 0xffffffff) * 17 + ((uint64_t)v45 * 0x11 >> 32)))) << 32;
 }
 -- signature
 uint32_t (uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3, uint32_t a4, uint32_t a5, uint32_t a6, uint32_t a7)
@@ -282,16 +282,16 @@ uint32_t abi_exhaust_seven(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3, u
     uint8_t v56 = v55 + (a11 * 13 + ((uint64_t)v5 * 0xd >> 32));
     uint32_t v57 = v5 * 13 + v26;
     uint32_t v58 = *(uint32_t *)(v2);
-    uint32_t v59 = *(uint32_t *)(v2 + 8);
+    uint32_t v59 = *(uint32_t *)((v2 + 8) & 0xffffffff);
     uint8_t v60 = ((uint64_t)v4 * 0x11 >> 32) + a13 * 17;
     uint32_t v61 = v4 * 17 + v57;
     uint8_t v62 = (uint32_t)v56 + (v60 + (v57 < v26));
     uint32_t v47 = v1 * 29 + v61;
     uint8_t v63 = v62 + ((v61 < v57) + (a17 * 29 + ((uint64_t)v1 * 0x1d >> 32)));
     uint32_t v49 = v58 * 19 + v47;
-    uint8_t v64 = (v47 < v61) + (*(uint32_t *)(v2 + 4) * 19 + ((uint64_t)v58 * 0x13 >> 32)) + v63;
+    uint8_t v64 = (v47 < v61) + (*(uint32_t *)((v2 + 4) & 0xffffffff) * 19 + ((uint64_t)v58 * 0x13 >> 32)) + v63;
     uint32_t v65 = v49 + v59 * 23;
-    return v65 | (v64 + (*(uint32_t *)(v2 + 12) * 23 + ((uint64_t)v59 * 0x17 >> 32) + (v49 < v47)) + (v65 < v49)) << 32;
+    return v65 | (v64 + (*(uint32_t *)((v2 + 12) & 0xffffffff) * 23 + ((uint64_t)v59 * 0x17 >> 32) + (v49 < v47)) + (v65 < v49)) << 32;
 }
 -- signature
 uint32_t (uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3, uint32_t a4, uint32_t a5, uint32_t a6, uint32_t a7)
@@ -387,14 +387,14 @@ uint32_t abi_exhaust_five_aligned(uint32_t a0, uint32_t a1, uint32_t a2, uint32_
     uint32_t v19 = *(uint32_t *)(v2);
     uint8_t v44 = (uint32_t)(v43 + v9) + (v15 < v42);
     uint32_t v23 = v3 * 11 + v15;
-    uint32_t v45 = *(uint32_t *)(v2 + 8);
+    uint32_t v45 = *(uint32_t *)((v2 + 8) & 0xffffffff);
     uint8_t v46 = v44 + (a9 * 11 + ((uint64_t)v3 * 0xb >> 32)) + (v23 < v15);
     uint32_t v34 = v1 * 19 + v23;
     uint8_t v47 = v46 + (a13 * 19 + ((uint64_t)v1 * 0x13 >> 32));
     uint8_t v48 = v47 + (v34 < v23);
     uint32_t v49 = v19 * 13 + v34;
     uint32_t v40 = v49 + v45 * 17;
-    return v40 | ((v40 < v49) + ((v49 < v34) + (v48 + (*(uint32_t *)(v2 + 4) * 13 + ((uint64_t)v19 * 0xd >> 32))) + (*(uint32_t *)(v2 + 12) * 17 + ((uint64_t)v45 * 0x11 >> 32)))) << 32;
+    return v40 | ((v40 < v49) + ((v49 < v34) + (v48 + (*(uint32_t *)((v2 + 4) & 0xffffffff) * 13 + ((uint64_t)v19 * 0xd >> 32))) + (*(uint32_t *)((v2 + 12) & 0xffffffff) * 17 + ((uint64_t)v45 * 0x11 >> 32)))) << 32;
 }
 -- signature
 uint32_t (uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3, uint32_t a4, uint32_t a5, uint32_t a6, uint32_t a7)
@@ -449,16 +449,16 @@ uint32_t abi_exhaust_seven_aligned(uint32_t a0, uint32_t a1, uint32_t a2, uint32
     uint8_t v56 = v55 + (a11 * 13 + ((uint64_t)v5 * 0xd >> 32));
     uint32_t v57 = v5 * 13 + v26;
     uint32_t v58 = *(uint32_t *)(v2);
-    uint32_t v59 = *(uint32_t *)(v2 + 8);
+    uint32_t v59 = *(uint32_t *)((v2 + 8) & 0xffffffff);
     uint8_t v60 = ((uint64_t)v4 * 0x11 >> 32) + a13 * 17;
     uint32_t v61 = v4 * 17 + v57;
     uint8_t v62 = (uint32_t)v56 + (v60 + (v57 < v26));
     uint32_t v47 = v1 * 29 + v61;
     uint8_t v63 = v62 + ((v61 < v57) + (a17 * 29 + ((uint64_t)v1 * 0x1d >> 32)));
     uint32_t v49 = v58 * 19 + v47;
-    uint8_t v64 = (v47 < v61) + (*(uint32_t *)(v2 + 4) * 19 + ((uint64_t)v58 * 0x13 >> 32)) + v63;
+    uint8_t v64 = (v47 < v61) + (*(uint32_t *)((v2 + 4) & 0xffffffff) * 19 + ((uint64_t)v58 * 0x13 >> 32)) + v63;
     uint32_t v65 = v49 + v59 * 23;
-    return v65 | (v64 + (*(uint32_t *)(v2 + 12) * 23 + ((uint64_t)v59 * 0x17 >> 32) + (v49 < v47)) + (v65 < v49)) << 32;
+    return v65 | (v64 + (*(uint32_t *)((v2 + 12) & 0xffffffff) * 23 + ((uint64_t)v59 * 0x17 >> 32) + (v49 < v47)) + (v65 < v49)) << 32;
 }
 -- signature
 uint32_t (uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3, uint32_t a4, uint32_t a5, uint32_t a6, uint32_t a7)

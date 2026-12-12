@@ -384,30 +384,30 @@ int sum_varargs(int count, ...) {
             v3 = 0;
             while (true) {
                 v5 = v1;
-                local_0.f_0 = (uint32_t)v1 + 4;
+                local_0.f_0 = v1 + 4;
                 v4 -= 4;
-                uint32_t v6 = *(uint32_t *)((uint32_t)v5) + v3;
-                local_0.f_0 = (uint32_t)v5 + 8;
-                uint32_t v7 = *(uint32_t *)((uint32_t)v5 + 4);
-                local_0.f_0 = (uint32_t)v5 + 12;
-                v3 = *(uint32_t *)((uint32_t)v5 + 8) + (v7 + v6);
-                v1 = (uint32_t)v5 + 16;
+                uint32_t v6 = *(uint32_t *)(v5) + v3;
+                local_0.f_0 = v5 + 8;
+                uint32_t v7 = *(uint32_t *)((v5 + 4) & 0xffffffff);
+                local_0.f_0 = v5 + 12;
+                v3 = *(uint32_t *)((v5 + 8) & 0xffffffff) + (v7 + v6);
+                v1 = (v5 + 16) & 0xffffffff;
                 local_0.f_0 = v1;
-                v3 += *(uint32_t *)((uint32_t)v5 + 12);
+                v3 += *(uint32_t *)((v5 + 12) & 0xffffffff);
                 if (v4 == 0) break;
             }
             if (v2 == 0) {
                 return v3;
             }
         }
-        local_0.f_0 = (uint32_t)v1 + 4;
-        v3 += *(uint32_t *)((uint32_t)v1);
+        local_0.f_0 = v1 + 4;
+        v3 += *(uint32_t *)(v1);
         if (v2 != 1) {
-            local_0.f_0 = (uint32_t)v1 + 8;
-            v3 += *(uint32_t *)((uint32_t)v1 + 4);
+            local_0.f_0 = v1 + 8;
+            v3 += *(uint32_t *)((v1 + 4) & 0xffffffff);
             if (v2 != 2) {
-                v3 += *(uint32_t *)((uint32_t)v1 + 8);
-                local_0.f_0 = (uint32_t)v1 + 12;
+                v3 += *(uint32_t *)((v1 + 8) & 0xffffffff);
+                local_0.f_0 = v1 + 12;
                 return v3;
             }
             return v3;

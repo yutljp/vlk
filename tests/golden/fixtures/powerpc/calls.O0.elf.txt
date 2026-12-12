@@ -306,8 +306,8 @@ int sum_varargs(int count, ...) {
         if (v1 > 7) {
             v6 = local_0.f_14;
             *(uint8_t *)(local_0.f_18) = 8;
-            v8 = *(uint32_t *)((uint32_t)v6 + 4);
-            *(uint32_t *)((uint32_t)v6 + 4) = v8 + 4;
+            v8 = *(uint32_t *)((v6 + 4) & 0xffffffff);
+            *(uint32_t *)((v6 + 4) & 0xffffffff) = v8 + 4;
         } else {
             int8_t v3 = local_0.f_1c;
             v8 = *(uint32_t *)(local_0.f_14 + 8) + (int8_t)((uint64_t)v3 << 2);

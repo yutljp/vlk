@@ -314,16 +314,16 @@ int32_t sum_varargs(int32_t a0, int32_t a1) {
             a0 &= 0x7ffffffc;
             v6 = 0;
             do {
-                v10 = (uint32_t)v7 + 4;
+                v10 = (uint64_t)(uint32_t)v7 + 4;
                 v2[3] = v10;
                 uint32_t v12 = *(uint32_t *)((uint32_t)v7);
-                v13 = (uint32_t)v7 + 8;
+                v13 = (uint64_t)(uint32_t)v7 + 8;
                 v2[3] = v13;
                 uint32_t v15 = *(uint32_t *)((uint32_t)v10);
-                v17 = (uint32_t)v7 + 12;
+                v17 = (uint64_t)(uint32_t)v7 + 12;
                 v2[3] = v17;
                 uint32_t v19 = *(uint32_t *)((uint32_t)v13);
-                v7 = (uint32_t)v7 + 16;
+                v7 = (uint64_t)(uint32_t)v7 + 16;
                 v2[3] = v7;
                 v6 = *(uint32_t *)((uint32_t)v17) + (v19 + (v15 + (v12 + v6)));
                 a0 += 0xfffffffc;
@@ -333,10 +333,10 @@ int32_t sum_varargs(int32_t a0, int32_t a1) {
             }
         }
         do {
-            int32_t v24 = (uint32_t)v7 + 4;
+            int32_t v24 = v7 + 4;
             v2[3] = v24;
             v6 = *(uint32_t *)((uint32_t)v7) + v6;
-            v7 = v24;
+            v7 = (uint32_t)v24;
             v5 += 0xffffffff;
         } while (v5 != 0);
         return v6;

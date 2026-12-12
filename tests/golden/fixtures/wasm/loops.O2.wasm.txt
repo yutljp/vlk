@@ -100,11 +100,11 @@ int32_t sum_till_neg(uint32_t *a0, int32_t a1) {
     a1 = (a1 > 0 ? a1 : 0);
     int32_t v10 = 0;
     do {
-        int32_t v6 = *(uint32_t *)((uint32_t)v1);
+        int32_t v6 = *(uint32_t *)(v1);
         if (v6 <= -1) {
             break;
         }
-        v1 = (uint32_t)v1 + 4;
+        v1 = (v1 + 4) & 0xffffffff;
         v10 = (uint32_t)v6 + v10;
         a1 += 0xffffffff;
     } while (a1 != 0);
@@ -147,11 +147,11 @@ int32_t sum_until_zero(uint32_t *a0, int32_t a1) {
     if (a1 >= 1) {
         int32_t v4 = 0;
         do {
-            int32_t v5 = *(uint32_t *)((uint32_t)v1);
+            int32_t v5 = *(uint32_t *)(v1);
             if (v5 == 0) {
                 break;
             }
-            v1 = (uint32_t)v1 + 4;
+            v1 = (v1 + 4) & 0xffffffff;
             v4 = (uint32_t)(v5 > 0 ? v5 : 0) + v4;
             a1 += 0xffffffff;
         } while (a1 != 0);

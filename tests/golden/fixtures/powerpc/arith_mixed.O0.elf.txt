@@ -67,7 +67,7 @@ int pair_sum(struct pair *p) {
     uintptr_t v1;
 
     v1 = (uint32_t)(uintptr_t)p;
-    return *(uint32_t *)((uint32_t)v1) + *(uint32_t *)((uint32_t)v1 + 4);
+    return *(uint32_t *)(v1) + *(uint32_t *)((v1 + 4) & 0xffffffff);
 }
 -- signature
 int (struct pair * p)

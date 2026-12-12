@@ -29,7 +29,7 @@ fn __wasm_call_ctors @ 0x1000001a9 (size 3)
 int32_t item_weight(uint32_t *a0, uint32_t a1) {
     uintptr_t v1;
 
-    v1 = (uint32_t)(uintptr_t)a0 + a1 * 12;
+    v1 = (uint64_t)(uint32_t)(uintptr_t)a0 + a1 * 12;
     return *(uint32_t *)((uint64_t)(uint32_t)v1 + 0x4) * *(int16_t *)((uint64_t)(uint32_t)v1 + 0x8);
 }
 -- signature
@@ -50,7 +50,7 @@ fn item_weight @ 0x1000001ac (size 22)
 void cell_set(uint32_t *a0, uint32_t a1, int32_t a2) {
     uintptr_t v2;
 
-    v2 = (uint32_t)(uintptr_t)a0 + a1 * 12;
+    v2 = (uint64_t)(uint32_t)(uintptr_t)a0 + a1 * 12;
     *(uint32_t *)((uint64_t)(uint32_t)v2 + 0x8) = (uint32_t)a2 + 1;
     *(uint32_t *)((uint32_t)v2) = a2;
 }
@@ -84,26 +84,26 @@ int32_t item_last_key(uint32_t *a0, int32_t a1) {
         if ((uint32_t)a1 >= 4) {
             int32_t v8 = a1 & 0x7ffffffc;
             v5 = 0;
-            v9 = v1;
+            v9 = (uint32_t)v1;
             v6 = 0;
             do {
-                int32_t v10 = *(int32_t *)((uint32_t)v9 + 4) < 1;
+                int32_t v10 = *(int32_t *)((v9 + 4) & 0xffffffff) < 1;
                 if (v10 == 0) {
-                    v6 = *(uint32_t *)((uint32_t)v9);
+                    v6 = *(uint32_t *)(v9);
                 }
-                int32_t v20 = *(int32_t *)((uint32_t)v9 + 16) < 1;
+                int32_t v20 = *(int32_t *)((v9 + 16) & 0xffffffff) < 1;
                 if (v20 == 0) {
-                    v6 = *(uint32_t *)((uint32_t)v9 + 12);
+                    v6 = *(uint32_t *)((v9 + 12) & 0xffffffff);
                 }
-                int32_t v21 = *(int32_t *)((uint32_t)v9 + 28) < 1;
+                int32_t v21 = *(int32_t *)((v9 + 28) & 0xffffffff) < 1;
                 if (v21 == 0) {
-                    v6 = *(uint32_t *)((uint32_t)v9 + 24);
+                    v6 = *(uint32_t *)((v9 + 24) & 0xffffffff);
                 }
-                int32_t v22 = *(int32_t *)((uint32_t)v9 + 40) < 1;
+                int32_t v22 = *(int32_t *)((v9 + 40) & 0xffffffff) < 1;
                 if (v22 == 0) {
-                    v6 = *(uint32_t *)((uint32_t)v9 + 36);
+                    v6 = *(uint32_t *)((v9 + 36) & 0xffffffff);
                 }
-                v9 = (uint32_t)v9 + 48;
+                v9 = (v9 + 48) & 0xffffffff;
                 v5 = (uint32_t)v5 + 4;
             } while (v8 != v5);
             if (v4 == 0) {
@@ -112,11 +112,11 @@ int32_t item_last_key(uint32_t *a0, int32_t a1) {
         }
         v17 = v1 + (uint32_t)v5 * 12;
         do {
-            int32_t v23 = *(int32_t *)((uint32_t)v17 + 4) < 1;
+            int32_t v23 = *(int32_t *)((v17 + 4) & 0xffffffff) < 1;
             if (v23 == 0) {
-                v6 = *(uint32_t *)((uint32_t)v17);
+                v6 = *(uint32_t *)(v17);
             }
-            v17 = (uint32_t)v17 + 12;
+            v17 = (v17 + 12) & 0xffffffff;
             v4 += 0xffffffff;
         } while (v4 != 0);
         return v6;

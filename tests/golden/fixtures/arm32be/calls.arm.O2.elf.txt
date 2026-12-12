@@ -409,8 +409,8 @@ int sum_varargs(int count, ...) {
                     v1 = (uint32_t)v1 + 16;
                     v32 -= 4;
                     v14 = add_lanes32(vector_2.high.u64, 0xc00000000);
-                    v19 = add_lanes32(vector_2.low.u64, 0);
-                    struct vlk_vector vector_3 = { .low.u64 = *(uint64_t *)((uint32_t)v19), .high.u64 = *(uint64_t *)((uint32_t)v19 + 8) };
+                    v19 = add_lanes32(vector_2.low.u64, 0) & 0xffffffff;
+                    struct vlk_vector vector_3 = { .low.u64 = *(uint64_t *)(v19), .high.u64 = *(uint64_t *)((v19 + 8) & 0xffffffff) };
                     vector_3.low.u64 = vector_3.low.u64 << 32 | vector_3.low.u64 >> 32;
                     vector_3.high.u64 = vector_3.high.u64 << 32 | vector_3.high.u64 >> 32;
                     vector.low.u64 = add_lanes32(vector_3.low.u64, vector.low.u64);
@@ -438,8 +438,8 @@ int sum_varargs(int count, ...) {
         while (true) {
             local_0.f_0 = v29;
             --v28;
-            uint32_t v37 = *(uint32_t *)((uint32_t)v29 - 4);
-            v29 = (uint32_t)v29 + 4;
+            uint32_t v37 = *(uint32_t *)((v29 - 4) & 0xffffffff);
+            v29 = (v29 + 4) & 0xffffffff;
             v3 = v37 + v3;
             if (v28 == 0) break;
         }

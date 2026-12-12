@@ -56,7 +56,7 @@ int matrix_trace(int *m, int n) {
                         v13 = v64;
                         uint32_t v15 = v13 + 2;
                         if (v4 == v64) {
-                            v9 = *(uint32_t *)(v10 + (v4 << 2));
+                            v9 = *(uint32_t *)((v10 + (v4 << 2)) & 0xffffffff);
                         }
                         if (v4 == v64) {
                             v5 += v9;
@@ -64,7 +64,7 @@ int matrix_trace(int *m, int n) {
                         v64 = v15 + 2;
                         uint32_t v19 = v64 - 2;
                         if (v4 == v64 - 2) {
-                            v9 = *(uint32_t *)(v10 + (v4 << 2));
+                            v9 = *(uint32_t *)((v10 + (v4 << 2)) & 0xffffffff);
                         }
                         if (v4 == v19) {
                             v5 += v9;
@@ -79,7 +79,7 @@ int matrix_trace(int *m, int n) {
                     v65 = v13 + 4;
                 }
                 if (v4 == v65) {
-                    v9 = *(uint32_t *)(v10 + (v4 << 2));
+                    v9 = *(uint32_t *)((v10 + (v4 << 2)) & 0xffffffff);
                 }
                 if (v4 == v65) {
                     v5 += v9;
@@ -88,7 +88,7 @@ int matrix_trace(int *m, int n) {
                     uint32_t v66 = v65 + 1;
                     int32_t v67 = v66;
                     if (v4 == v66) {
-                        v66 = *(uint32_t *)(v10 + (v4 << 2));
+                        v66 = *(uint32_t *)((v10 + (v4 << 2)) & 0xffffffff);
                     }
                     if (v4 == v67) {
                         v5 += v66;
@@ -97,7 +97,7 @@ int matrix_trace(int *m, int n) {
                         uint32_t v68 = v65 + 2;
                         int32_t v69 = v68;
                         if (v4 == v68) {
-                            v68 = *(uint32_t *)(v10 + (v4 << 2));
+                            v68 = *(uint32_t *)((v10 + (v4 << 2)) & 0xffffffff);
                         }
                         if (v4 == v69) {
                             v5 += v68;
@@ -116,7 +116,7 @@ int matrix_trace(int *m, int n) {
                         v11 = v70;
                         int32_t v71 = v70;
                         if (v4 == v70) {
-                            v70 = *(uint32_t *)(v30 + (v28 << 2));
+                            v70 = *(uint32_t *)((v30 + (v28 << 2)) & 0xffffffff);
                         }
                         if (v4 == v71) {
                             v5 += v70;
@@ -124,7 +124,7 @@ int matrix_trace(int *m, int n) {
                         v70 = v11 + 4;
                         uint32_t v72 = v70 - 2;
                         if (v4 == v70 - 2) {
-                            v1 = *(uint32_t *)(v30 + (v28 << 2));
+                            v1 = *(uint32_t *)((v30 + (v28 << 2)) & 0xffffffff);
                         }
                         if (v4 == v72) {
                             v5 += v1;
@@ -141,7 +141,7 @@ int matrix_trace(int *m, int n) {
                 if (v7 != 1) {
                     int32_t v73 = v11;
                     if (v4 == v11) {
-                        v70 = *(uint32_t *)(v30 + (v28 << 2));
+                        v70 = *(uint32_t *)((v30 + (v28 << 2)) & 0xffffffff);
                     }
                     if (v4 == v73) {
                         v5 += v70;
@@ -150,7 +150,7 @@ int matrix_trace(int *m, int n) {
                         uint32_t v74 = v11 + 1;
                         int32_t v75 = v74;
                         if (v4 == v74) {
-                            v74 = *(uint32_t *)(v30 + (v28 << 2));
+                            v74 = *(uint32_t *)((v30 + (v28 << 2)) & 0xffffffff);
                         }
                         if (v4 == v75) {
                             v5 += v74;
@@ -174,21 +174,21 @@ int matrix_trace(int *m, int n) {
             for (;;) {
                 v44 = v77;
                 if (v4 == v77) {
-                    v11 = *(uint32_t *)(v40 + (v4 << 2));
+                    v11 = *(uint32_t *)((v40 + (v4 << 2)) & 0xffffffff);
                 }
                 if (v4 == v77) {
                     v5 += v11;
                 }
                 int32_t v78 = (uint32_t)v44 + 1;
                 if (v4 == v78) {
-                    v77 = *(uint32_t *)(v40 + (v4 << 2));
+                    v77 = *(uint32_t *)((v40 + (v4 << 2)) & 0xffffffff);
                 }
                 if (v4 == v78) {
                     v5 = (uint32_t)v5 + v77;
                 }
                 v78 = (uint32_t)v78 + 1;
                 if (v4 == v78) {
-                    v77 = *(uint32_t *)(v40 + (v4 << 2));
+                    v77 = *(uint32_t *)((v40 + (v4 << 2)) & 0xffffffff);
                 }
                 if (v4 == v78) {
                     v5 = (uint32_t)v5 + v77;
@@ -196,7 +196,7 @@ int matrix_trace(int *m, int n) {
                 v11 = (uint32_t)v78 + 1;
                 int32_t v79 = v11;
                 if (v4 == v11) {
-                    v77 = *(uint32_t *)(v40 + (v4 << 2));
+                    v77 = *(uint32_t *)((v40 + (v4 << 2)) & 0xffffffff);
                 }
                 if (v4 == v79) {
                     v5 = (uint32_t)v5 + v77;
@@ -210,7 +210,7 @@ int matrix_trace(int *m, int n) {
         }
         int32_t v55 = n & 0x3;
         if (v4 == v80) {
-            v11 = *(uint32_t *)(v40 + (v4 << 2));
+            v11 = *(uint32_t *)((v40 + (v4 << 2)) & 0xffffffff);
         }
         if (v4 == v80) {
             v5 += v11;
@@ -219,7 +219,7 @@ int matrix_trace(int *m, int n) {
             uint32_t v81 = v80 + 1;
             int32_t v82 = v81;
             if (v4 == v81) {
-                v81 = *(uint32_t *)(v40 + (v4 << 2));
+                v81 = *(uint32_t *)((v40 + (v4 << 2)) & 0xffffffff);
             }
             if (v4 == v82) {
                 v5 += v81;
@@ -227,7 +227,7 @@ int matrix_trace(int *m, int n) {
             uint32_t v83 = v80 + 2;
             int32_t v84 = v83;
             if (v4 == v83) {
-                v83 = *(uint32_t *)(v40 + (v4 << 2));
+                v83 = *(uint32_t *)((v40 + (v4 << 2)) & 0xffffffff);
             }
             if (v4 != v84) {
                 return v5;
@@ -583,7 +583,7 @@ int fallthrough(int x) {
     if (v1 > v2) {
         return x;
     }
-    int32_t v3 = *(uint8_t *)(v4 + x);
+    int32_t v3 = *(uint8_t *)((v4 + x) & 0xffffffff);
     return v3;
 }
 -- signature
@@ -723,7 +723,7 @@ int short_circuit(int *p, int n) {
     int32_t v3 = 0;
     if ((uint32_t)(uintptr_t)p != 0) {
         if (n >= 1) {
-            int32_t v9 = *(uint32_t *)((uint32_t)v1);
+            int32_t v9 = *(uint32_t *)(v1);
             int32_t v5 = v9;
             int32_t v6 = 1;
             if (v9 == 1) {
@@ -798,11 +798,11 @@ int skip_negatives(int *p, int n) {
             int32_t v8 = -(v5 << 2);
             v22 = 0;
             while (true) {
-                int32_t v10 = *(uint32_t *)((uint32_t)v7 + 16);
-                v7 = (uint32_t)v7 + 16;
+                int32_t v10 = *(uint32_t *)((v7 + 16) & 0xffffffff);
+                v7 = (v7 + 16) & 0xffffffff;
                 v6 -= 4;
                 v22 += (v10 & (v10 >> 31 ^ 0xffffffff));
-                struct S1 *v12 = (struct S1 *)((uint32_t)v7 + 4);
+                struct S1 *v12 = (struct S1 *)((v7 + 4) & 0xffffffff);
                 int32_t v23 = v12->f_0;
                 int32_t v14 = v12->f_4;
                 int32_t v15 = v12->f_8;
@@ -822,10 +822,10 @@ int skip_negatives(int *p, int n) {
         v22 += (v18 & (v18 >> 31 ^ 0xffffffff));
         if (v3 != 1) {
             v19 = (uint32_t)(uintptr_t)p + (v6 << 2);
-            int32_t v24 = *(uint32_t *)((uint32_t)v19 + 4);
+            int32_t v24 = *(uint32_t *)((v19 + 4) & 0xffffffff);
             v22 += (v24 & (v24 >> 31 ^ 0xffffffff));
             if (v3 != 2) {
-                int32_t v21 = *(uint32_t *)((uint32_t)v19 + 8);
+                int32_t v21 = *(uint32_t *)((v19 + 8) & 0xffffffff);
                 v22 += (v21 & (v21 >> 31 ^ 0xffffffff));
                 return v22;
             }

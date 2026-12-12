@@ -30,7 +30,7 @@ int matrix_trace(int *m, int n) {
     uint32_t v6 = ((v2 - 2) >> 1) + 1;
     uint32_t v7 = 0;
     do {
-        v9 = (uint32_t)(uintptr_t)m + (v7 * n << 2) + (v7 << 2);
+        v9 = (uint64_t)((uint32_t)(uintptr_t)m + (v7 * n << 2)) + (v7 << 2);
         if (v1 == 0) {
             uint32_t v11 = 0;
             uint32_t v21 = v4;
@@ -267,7 +267,7 @@ int short_circuit(int *p, int n) {
     v1 = (uint32_t)(uintptr_t)p;
     if ((uint32_t)(uintptr_t)p != 0) {
         if (n >= 1) {
-            uint8_t v3 = *(uint32_t *)((uint32_t)v1) == 1;
+            uint8_t v3 = *(uint32_t *)(v1) == 1;
             if (v3 == 0) {
                 uint8_t v7 = *(uint32_t *)((v1 + ((uint64_t)n << 2) - 4) & 0xffffffff) == 1;
                 if (v7 == 0) {
@@ -331,9 +331,9 @@ int skip_negatives(int *p, int n) {
         uint32_t v6 = ((v2 - 2) >> 1) + 1;
         uint32_t v7 = 0;
         do {
-            int32_t v8 = *(uint32_t *)((uint32_t)v4 + 8);
-            v4 = (uint32_t)v4 + 8;
-            int32_t v9 = *(uint32_t *)((uint32_t)v4 + 4);
+            int32_t v8 = *(uint32_t *)((v4 + 8) & 0xffffffff);
+            v4 = (v4 + 8) & 0xffffffff;
+            int32_t v9 = *(uint32_t *)((v4 + 4) & 0xffffffff);
             v5 = (v8 & (v8 >> 31 ^ 0xffffffff)) + v5;
             v7 = (v9 & (v9 >> 31 ^ 0xffffffff)) + v7;
             --v6;
@@ -346,8 +346,8 @@ int skip_negatives(int *p, int n) {
     v12 = (v2 << 2) + (uint32_t)(uintptr_t)p - 4;
     uint32_t i = n - v2;
     do {
-        int32_t v14 = *(uint32_t *)((uint32_t)v12 + 4);
-        v12 = (uint32_t)v12 + 4;
+        int32_t v14 = *(uint32_t *)((v12 + 4) & 0xffffffff);
+        v12 = (v12 + 4) & 0xffffffff;
         v3 = (v14 & (v14 >> 31 ^ 0xffffffff)) + v3;
         --i;
     } while (i != 0);
@@ -411,7 +411,7 @@ int find_pair(int *p, int n, int target) {
     if (n <= 0) {
         return -1;
     }
-    uint32_t v3 = (uint32_t)v1 + 4;
+    uint32_t v3 = v1 + 4;
     uint32_t v4 = (uint32_t)n - 1;
     int32_t v5 = 0;
     do {
@@ -419,13 +419,13 @@ int find_pair(int *p, int n, int target) {
         v5 = (uint32_t)v5 + 1;
         if (v5 < n) {
             int32_t v8 = v7 << 2;
-            v9 = (uint32_t)v1 + v8;
-            uint32_t v10 = *(uint32_t *)((uint32_t)v1 + v8);
+            v9 = v1 + (uint32_t)v8;
+            uint32_t v10 = *(uint32_t *)((v1 + v8) & 0xffffffff);
             uint32_t v11 = v4 - v7;
             uint32_t v12 = v5;
             do {
-                uint32_t v13 = *(uint32_t *)((uint32_t)v9 + 4);
-                v9 = (uint32_t)v9 + 4;
+                uint32_t v13 = *(uint32_t *)((v9 + 4) & 0xffffffff);
+                v9 = (uint64_t)(uint32_t)v9 + 4;
                 uint8_t v14 = v13 + v10 == target;
                 if (v14 != 0) {
                     return v12 + v7 * n;

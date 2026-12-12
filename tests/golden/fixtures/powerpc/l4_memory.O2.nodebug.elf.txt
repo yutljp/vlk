@@ -47,10 +47,10 @@ int32_t array_sum(uint32_t a0, int32_t a1) {
         uint32_t v6 = ((v2 - 2) >> 1) + 1;
         uint32_t v7 = 0;
         do {
-            uint32_t v8 = *(uint32_t *)((uint32_t)v4 + 8);
-            v4 = (uint32_t)v4 + 8;
+            uint32_t v8 = *(uint32_t *)((v4 + 8) & 0xffffffff);
+            v4 = (v4 + 8) & 0xffffffff;
             v5 = v8 + v5;
-            v7 = *(uint32_t *)((uint32_t)v4 + 4) + v7;
+            v7 = *(uint32_t *)((v4 + 4) & 0xffffffff) + v7;
             --v6;
         } while (v6 != 0);
         v3 = v7 + v5;
@@ -61,8 +61,8 @@ int32_t array_sum(uint32_t a0, int32_t a1) {
     v11 = (v2 << 2) + a0 - 4;
     uint32_t i = a1 - v2;
     do {
-        uint32_t v13 = *(uint32_t *)((uint32_t)v11 + 4);
-        v11 = (uint32_t)v11 + 4;
+        uint32_t v13 = *(uint32_t *)((v11 + 4) & 0xffffffff);
+        v11 = (v11 + 4) & 0xffffffff;
         v3 = v13 + v3;
         --i;
     } while (i != 0);

@@ -379,17 +379,17 @@ int sum_varargs(int count, ...) {
     do {
         uint32_t v7 = v2 & 0xff;
         if (v7 > 7) {
-            v12 = (uint32_t)v4 + 4;
+            v12 = v4 + 4;
             v2 = 8;
             local_0.f_78 = v12;
         } else {
             v12 = v4;
-            v4 = v3 + (v2 << 2 & 0xfc);
+            v4 = (uint32_t)v3 + ((uint64_t)v2 << 2 & 0xfc);
             ++v2;
         }
         local_0.f_74.as_u8 = v2;
         uint32_t v8 = *(uint32_t *)((uint32_t)v4);
-        v4 = v12;
+        v4 = (uint32_t)v12;
         v6 = v8 + v6;
         --v5;
     } while (v5 != 0);

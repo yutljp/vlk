@@ -49,17 +49,17 @@ int32_t record_total(struct record *items, int n) {
         uint32_t v5 = (uint32_t)n >> 2;
         uint32_t v7 = 0;
         if ((((uint32_t)n >> 2 == 0 ? 0x40 : 0x0) | (uint32_t)n >> 1 & 0x1 ^ 0x1) >> 6 == 0) {
-            v8 = (uint32_t)v3 + 44;
+            v8 = (uint64_t)(uint32_t)v3 + 44;
             int32_t v9 = -(v5 << 2);
             v19 = 0;
             while (true) {
                 v7 -= 4;
-                v19 += *(uint32_t *)((uint32_t)v8 - 40) * *(int16_t *)((uint32_t)v8 - 36);
-                v19 += *(uint32_t *)((uint32_t)v8 - 28) * *(int16_t *)((uint32_t)v8 - 24);
-                v19 += *(uint32_t *)((uint32_t)v8 - 16) * *(int16_t *)((uint32_t)v8 - 12);
-                uint32_t v14 = *(uint32_t *)((uint32_t)v8 - 4);
+                v19 += *(uint32_t *)((v8 - 40) & 0xffffffff) * *(int16_t *)((v8 - 36) & 0xffffffff);
+                v19 += *(uint32_t *)((v8 - 28) & 0xffffffff) * *(int16_t *)((v8 - 24) & 0xffffffff);
+                v19 += *(uint32_t *)((v8 - 16) & 0xffffffff) * *(int16_t *)((v8 - 12) & 0xffffffff);
+                uint32_t v14 = *(uint32_t *)((v8 - 4) & 0xffffffff);
                 uint32_t v15 = *(int16_t *)((uint32_t)v8);
-                v8 = (uint32_t)v8 + 48;
+                v8 = (uint64_t)(uint32_t)v8 + 48;
                 v19 += v14 * v15;
                 if (v9 == v7) break;
             }
@@ -71,11 +71,11 @@ int32_t record_total(struct record *items, int n) {
             v19 = 0;
         }
         v17 = v3 + (v7 * 3 << 2);
-        v19 += *(uint32_t *)((uint32_t)v17 + 4) * *(int16_t *)((uint32_t)v17 + 8);
+        v19 += *(uint32_t *)((v17 + 4) & 0xffffffff) * *(int16_t *)((v17 + 8) & 0xffffffff);
         if (v4 != 1) {
-            v19 += *(uint32_t *)((uint32_t)v17 + 16) * *(int16_t *)((uint32_t)v17 + 20);
+            v19 += *(uint32_t *)((v17 + 16) & 0xffffffff) * *(int16_t *)((v17 + 20) & 0xffffffff);
             if (v4 != 2) {
-                v19 += *(uint32_t *)((uint32_t)v17 + 28) * *(int16_t *)((uint32_t)v17 + 32);
+                v19 += *(uint32_t *)((v17 + 28) & 0xffffffff) * *(int16_t *)((v17 + 32) & 0xffffffff);
                 return v19;
             }
             return v19;

@@ -151,7 +151,7 @@ d0016540962ef6ae237617594f633c5f86607667b8e969465a14c93284a7c893  crates/render/
 194a209a48bef39faef97ae460e8181453c76302b4ebb07da31c57b748b80190  crates/render/src/render/int.rs	pub(crate) fn cast(
 0bdb8654fe55a26ba286ea5464b43212790529d094674798c82d37e4c9674faf  crates/render/src/render/int.rs	pub(crate) fn fit(
 aa72c9038e8661e0857b9fcae899b6fa56503f0c08258ca27ada3a937b191240  crates/render/src/render/locals.rs	fn slot_types(
-1c9ea26c9ac8464f6914bfd752ba4265319c9f7196878ce36c3c4d9db8b78eea  crates/render/src/render/locals.rs	pub(super) fn stack_locals_with_roles(
+680edc54ab8cf34510e041392c6f5b7516625b3699fb1c024be7d4aae7af5b88  crates/render/src/render/locals.rs	pub(super) fn stack_locals_with_roles(
 c6bb61a998da2d3e9d6b14a42ace4f33d51cb7a58ee9fb22d5075f21d48d0ceb  crates/render/src/render/locals/copies.rs	pub(super) fn fold(
 3cc99154e36ac09d7b715e1b6a382f70333eac936ca78fe000d322fad12169a9  crates/render/src/render/locals/indexed.rs	pub(super) fn offsets_frame_pointer(
 d465b16acf8c7779ee10c831e3049db72be8d79e536d56523e8a282a367b47eb  crates/render/src/render/locals/returns.rs	fn replace_returns(

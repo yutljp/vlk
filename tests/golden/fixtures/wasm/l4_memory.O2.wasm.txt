@@ -59,12 +59,12 @@ int32_t array_sum(uint32_t *a0, int32_t a1) {
         if ((uint32_t)a1 >= 4) {
             int32_t v8 = a1 & 0x7ffffffc;
             v5 = 0;
-            v9 = v1;
+            v9 = (uint32_t)v1;
             v6 = 0;
             do {
-                uint32_t v12 = *(uint32_t *)((uint32_t)v9 + 4) + (*(uint32_t *)((uint32_t)v9) + v6);
-                v6 = *(uint32_t *)((uint32_t)v9 + 12) + (*(uint32_t *)((uint32_t)v9 + 8) + v12);
-                v9 = (uint32_t)v9 + 16;
+                uint32_t v12 = *(uint32_t *)((v9 + 4) & 0xffffffff) + (*(uint32_t *)(v9) + v6);
+                v6 = *(uint32_t *)((v9 + 12) & 0xffffffff) + (*(uint32_t *)((v9 + 8) & 0xffffffff) + v12);
+                v9 = (v9 + 16) & 0xffffffff;
                 v5 += 4;
             } while (v8 != v5);
             if (v4 == 0) {
@@ -73,8 +73,8 @@ int32_t array_sum(uint32_t *a0, int32_t a1) {
         }
         v18 = v1 + (v5 << 2);
         do {
-            v6 = *(uint32_t *)((uint32_t)v18) + v6;
-            v18 = (uint32_t)v18 + 4;
+            v6 = *(uint32_t *)(v18) + v6;
+            v18 = (v18 + 4) & 0xffffffff;
             v4 += 0xffffffff;
         } while (v4 != 0);
         return v6;

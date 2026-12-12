@@ -89,37 +89,6 @@ pub(super) fn emit(input: Input<'_>) -> Declarations {
 
 /// The registers a 32-bit body uses as addresses: those a frame address
 /// starts from and the base of each address it reads or writes.
-fn address_registers(ir: &FunctionIr, ctx: &Ctx<'_>) -> rustc_hash::FxHashSet<u16> {
-    let mut addresses = rustc_hash::FxHashSet::default();
-    if vlk_arch::arch::pointer_bytes(ir.isa) == 4 {
-        addresses.extend(ctx.frame_origins.keys().copied());
-        fn base(expr: &vlk_ir::ir::Expr) -> Option<u16> {
-            match expr {
-                vlk_ir::ir::Expr::Reg { index, .. } => Some(*index),
-                vlk_ir::ir::Expr::Bin {
-                    op: vlk_ir::ir::BinOp::Add | vlk_ir::ir::BinOp::Sub | vlk_ir::ir::BinOp::And,
-                    lhs,
-                    ..
-                } => base(lhs),
-                _ => None,
-            }
-        }
-        for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
-            if let vlk_ir::ir::Stmt::Store { addr, .. } = stmt {
-                addresses.extend(base(addr));
-            }
-            let mut pending = stmt.operands();
-            while let Some(expr) = pending.pop() {
-                if let vlk_ir::ir::Expr::Load { addr, .. } = expr {
-                    addresses.extend(base(addr));
-                }
-                pending.extend(vlk_ir::ir::visit::children(expr));
-            }
-        }
-    }
-    addresses
-}
-
 /// Declares what the body holds from entry: the variable argument list,
 /// the entry stack pointer, the caller's argument area, the parameters'
 /// storage and the segment bases.
@@ -256,7 +225,6 @@ fn declare_variables(input: Input<'_>, out: &mut String) {
         variable_types,
         ..
     } = input;
-    let addresses = address_registers(ir, ctx);
     for (index, ty) in variable_types {
         if ir.params.iter().any(|param| param.index == *index) {
             continue;
@@ -282,7 +250,9 @@ fn declare_variables(input: Input<'_>, out: &mut String) {
         }
         indent(1, out);
         let address_type = CType::Named("uintptr_t".to_owned());
-        let ty = if addresses.contains(index) && ty.integer().is_some_and(|(bits, _)| bits <= 32) {
+        let ty = if ctx.address_locals.contains(index)
+            && ty.integer().is_some_and(|(bits, _)| bits <= 32)
+        {
             &address_type
         } else {
             ty

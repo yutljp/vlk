@@ -21,19 +21,19 @@ unsigned long long frame_bounds(unsigned long long seed) {
         uint32_t v5 = v4 >> 32;
         uint32_t v6 = v4;
         *(uint32_t *)((uint32_t)v1) = v12;
-        *(uint32_t *)((uint32_t)v1 + 4) = v13;
+        *(uint32_t *)((v1 + 4) & 0xffffffff) = v13;
         v12 = v6 + 0x3c6ef35f;
         v13 = v5 + v13 * 0x19660d + (v12 < v6);
-        v1 = (uint32_t)v1 + 8;
-    } while (v1 != v2);
+        v1 = (v1 + 8) & 0xffffffff;
+    } while ((uint32_t)v1 != (uint32_t)v2);
     int32_t v8 = 0;
     v9 = (uintptr_t)(local_0);
     uint32_t v10 = 0;
     do {
-        v10 = *(uint32_t *)((uint32_t)v9 + 4) ^ v10;
+        v10 = *(uint32_t *)((v9 + 4) & 0xffffffff) ^ v10;
         v8 = *(uint32_t *)((uint32_t)v9) ^ v8;
-        v9 = (uint32_t)v9 + 8;
-    } while (v9 != v2);
+        v9 = (uint64_t)(uint32_t)v9 + 8;
+    } while ((uint32_t)v9 != (uint32_t)v2);
     return (uint32_t)v8 | (uint64_t)v10 << 32;
 }
 -- signature

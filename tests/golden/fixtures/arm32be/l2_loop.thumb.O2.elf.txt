@@ -392,28 +392,28 @@ int find_first(int *p, int n, int v) {
     if (n >= v2) {
         int32_t v3 = (uint32_t)(uintptr_t)p;
         uint32_t v4 = -(uint32_t)n;
-        v5 = (uint32_t)(uintptr_t)p + 12;
+        v5 = (uint64_t)(uint32_t)(uintptr_t)p + 12;
         uint32_t v6 = 0;
-        while (*(uint32_t *)((uint32_t)v5 - 12) != v) {
+        while (*(uint32_t *)((v5 - 12) & 0xffffffff) != v) {
             uint32_t v7 = v4 + v6;
             if (v7 == 0xffffffff) {
                 return -1;
             }
             v8 = v3 + (v6 << 2);
-            if (*(uint32_t *)((uint32_t)v8 + 4) == v) {
+            if (*(uint32_t *)((v8 + 4) & 0xffffffff) == v) {
                 return v6 + 1;
             }
             if (v7 == 0xfffffffe) {
                 return -1;
             }
-            if (*(uint32_t *)((uint32_t)v8 + 8) == v) {
+            if (*(uint32_t *)((v8 + 8) & 0xffffffff) == v) {
                 return v6 + 2;
             }
             if (v7 + 3 == 0) {
                 return -1;
             }
             int32_t v10 = *(uint32_t *)((uint32_t)v5);
-            v5 = (uint32_t)v5 + 16;
+            v5 = (uint64_t)(uint32_t)v5 + 16;
             if (v10 == v) {
                 return v6 + 3;
             }

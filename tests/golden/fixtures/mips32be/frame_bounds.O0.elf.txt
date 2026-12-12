@@ -26,8 +26,8 @@ unsigned long long frame_bounds(unsigned long long seed) {
     do {
         int32_t v1 = local_0.f_218;
         v2 = local_0.f_14;
-        *(uint32_t *)((uint32_t)v2 + 4) = local_0.f_21c;
-        *(uint32_t *)((uint32_t)v2) = v1;
+        *(uint32_t *)((v2 + 4) & 0xffffffff) = local_0.f_21c;
+        *(uint32_t *)(v2) = v1;
         uint64_t v3 = (uint64_t)local_0.f_21c * 0x19660d;
         uint32_t v4 = v3 >> 32;
         uint32_t v5 = v3;
@@ -47,8 +47,8 @@ unsigned long long frame_bounds(unsigned long long seed) {
     local_0.f_14 = (uintptr_t)(local_0.gap_18);
     do {
         v16 = local_0.f_14;
-        int32_t v32 = *(uint32_t *)((uint32_t)v16 + 4);
-        int32_t v33 = local_0.f_8 ^ *(uint32_t *)((uint32_t)v16);
+        int32_t v32 = *(uint32_t *)((v16 + 4) & 0xffffffff);
+        int32_t v33 = local_0.f_8 ^ *(uint32_t *)(v16);
         local_0.f_c ^= v32;
         local_0.f_8 = v33;
         uint32_t v34 = local_0.f_14;

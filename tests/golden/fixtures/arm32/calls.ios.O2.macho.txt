@@ -430,9 +430,9 @@ int32_t sum_varargs(int32_t a0, int32_t a1, int32_t a2, int32_t a3) {
                     v1 = (uint32_t)v1 + 16;
                     v25 = add_lanes32(vector_3.high.u64, vector_2.high.u64);
                     v24 -= 4;
-                    v16 = add_lanes32(vector_3.low.u64, vector_2.low.u64);
-                    vector.low.u64 = add_lanes32(*(uint64_t *)((uint32_t)v16), vector.low.u64);
-                    vector.high.u64 = add_lanes32(*(uint64_t *)((uint32_t)v16 + 8), vector.high.u64);
+                    v16 = add_lanes32(vector_3.low.u64, vector_2.low.u64) & 0xffffffff;
+                    vector.low.u64 = add_lanes32(*(uint64_t *)(v16), vector.low.u64);
+                    vector.high.u64 = add_lanes32(*(uint64_t *)((v16 + 8) & 0xffffffff), vector.high.u64);
                     if (v24 == 0) break;
                 }
                 uint64_t v26 = add_lanes32(vector.low.u64, vector.high.u64);
@@ -458,8 +458,8 @@ int32_t sum_varargs(int32_t a0, int32_t a1, int32_t a2, int32_t a3) {
         while (true) {
             local_0.f_0 = v22;
             --v21;
-            uint32_t v29 = *(uint32_t *)((uint32_t)v22 - 4);
-            v22 = (uint32_t)v22 + 4;
+            uint32_t v29 = *(uint32_t *)((v22 - 4) & 0xffffffff);
+            v22 = (v22 + 4) & 0xffffffff;
             v12 += v29;
             if (v21 == 0) break;
         }

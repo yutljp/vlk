@@ -56,12 +56,12 @@ int32_t sub_139c(uint32_t a0, uint32_t a1) {
     }
     int32_t v3 = 0;
     v4 = g_24d4;
-    v5 = a0 + 1;
+    v5 = (uint64_t)a0 + 1;
     do {
         v3 += a1 * v1;
-        *(uint32_t *)((uint32_t)v4) = v3;
+        *(uint32_t *)(v4) = v3;
         v1 = *(uint8_t *)((uint32_t)v5);
-        v5 = (uint32_t)v5 + 1;
+        v5 = (uint64_t)(uint32_t)v5 + 1;
     } while (v1 != 0);
     return v3;
 }

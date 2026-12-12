@@ -595,9 +595,9 @@ int32_t abi_indirect_make(uint32_t *a0, int64_t a1, uint32_t a2, uint32_t a3) {
     *(uint32_t *)((uint64_t)(uint32_t)(uintptr_t)a0 + 0x4) = v8;
     *(uint32_t *)((uint64_t)(uint32_t)(uintptr_t)a0 + 0x8) = v2 ^ v5;
     v12 = (uint32_t)(uintptr_t)a0 + 12;
-    *(uint32_t *)((uint32_t)v12) = v9;
-    *(uint32_t *)((uint64_t)(uint32_t)v12 + 0x4) = v7;
-    *(uint32_t *)((uint64_t)(uint32_t)v12 + 0x8) = v4;
+    *(uint32_t *)(v12) = v9;
+    *(uint32_t *)(v12 + 0x4) = v7;
+    *(uint32_t *)(v12 + 0x8) = v4;
     int32_t v13 = *(uint32_t *)(sp - 0x18);
     int32_t v14 = *(uint32_t *)(sp - 0x14);
     int32_t v15 = *(uint32_t *)(sp - 0x10);

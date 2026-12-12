@@ -209,9 +209,9 @@ int32_t abi_exhaust_five(uint32_t a0, int32_t a1, uint32_t a2, int32_t a3, uint3
     uintptr_t v1;
 
     v1 = a10;
-    int32_t v6 = *(uint32_t *)((uint32_t)v1 + 4);
-    int32_t v8 = *(uint32_t *)((uint32_t)v1 + 12);
-    return *(uint32_t *)((uint32_t)v1) * 13 + (a12 * 19 + (a8 * 11 + (a6 * 7 + (a4 * 5 + (a0 + a2 * 3))))) + *(uint32_t *)((uint32_t)v1 + 8) * 17;
+    int32_t v6 = *(uint32_t *)((v1 + 4) & 0xffffffff);
+    int32_t v8 = *(uint32_t *)((v1 + 12) & 0xffffffff);
+    return *(uint32_t *)(v1) * 13 + (a12 * 19 + (a8 * 11 + (a6 * 7 + (a4 * 5 + (a0 + a2 * 3))))) + *(uint32_t *)((v1 + 8) & 0xffffffff) * 17;
 }
 -- signature
 int32_t (uint32_t a0, int32_t a1, uint32_t a2, int32_t a3, uint32_t a4, int64_t a5, uint32_t a6, int32_t a7)
@@ -234,9 +234,9 @@ int32_t abi_exhaust_seven(uint32_t a0, int32_t a1, uint32_t a2, int32_t a3, uint
     uintptr_t v1;
 
     v1 = a14;
-    int32_t v6 = *(uint32_t *)((uint32_t)v1 + 4);
-    int32_t v8 = *(uint32_t *)((uint32_t)v1 + 12);
-    return *(uint32_t *)((uint32_t)v1) * 19 + (a16 * 29 + (a12 * 17 + (a10 * 13 + (a8 * 11 + (a6 * 7 + (a4 * 5 + (a0 + a2 * 3))))))) + *(uint32_t *)((uint32_t)v1 + 8) * 23;
+    int32_t v6 = *(uint32_t *)((v1 + 4) & 0xffffffff);
+    int32_t v8 = *(uint32_t *)((v1 + 12) & 0xffffffff);
+    return *(uint32_t *)(v1) * 19 + (a16 * 29 + (a12 * 17 + (a10 * 13 + (a8 * 11 + (a6 * 7 + (a4 * 5 + (a0 + a2 * 3))))))) + *(uint32_t *)((v1 + 8) & 0xffffffff) * 23;
 }
 -- signature
 int32_t (uint32_t a0, int32_t a1, uint32_t a2, int32_t a3, uint32_t a4, int32_t a5, uint32_t a6, int64_t a7)
@@ -298,9 +298,9 @@ int32_t abi_exhaust_five_aligned(uint32_t a0, int32_t a1, uint32_t a2, int32_t a
     uintptr_t v1;
 
     v1 = a10;
-    int32_t v6 = *(uint32_t *)((uint32_t)v1 + 4);
-    int32_t v8 = *(uint32_t *)((uint32_t)v1 + 12);
-    return *(uint32_t *)((uint32_t)v1) * 13 + (a12 * 19 + (a8 * 11 + (a6 * 7 + (a4 * 5 + (a0 + a2 * 3))))) + *(uint32_t *)((uint32_t)v1 + 8) * 17;
+    int32_t v6 = *(uint32_t *)((v1 + 4) & 0xffffffff);
+    int32_t v8 = *(uint32_t *)((v1 + 12) & 0xffffffff);
+    return *(uint32_t *)(v1) * 13 + (a12 * 19 + (a8 * 11 + (a6 * 7 + (a4 * 5 + (a0 + a2 * 3))))) + *(uint32_t *)((v1 + 8) & 0xffffffff) * 17;
 }
 -- signature
 int32_t (uint32_t a0, int32_t a1, uint32_t a2, int32_t a3, uint32_t a4, int64_t a5, uint32_t a6, int32_t a7)
@@ -323,9 +323,9 @@ int32_t abi_exhaust_seven_aligned(uint32_t a0, int32_t a1, uint32_t a2, int32_t 
     uintptr_t v1;
 
     v1 = a14;
-    int32_t v6 = *(uint32_t *)((uint32_t)v1 + 4);
-    int32_t v8 = *(uint32_t *)((uint32_t)v1 + 12);
-    return *(uint32_t *)((uint32_t)v1) * 19 + (a16 * 29 + (a12 * 17 + (a10 * 13 + (a8 * 11 + (a6 * 7 + (a4 * 5 + (a0 + a2 * 3))))))) + *(uint32_t *)((uint32_t)v1 + 8) * 23;
+    int32_t v6 = *(uint32_t *)((v1 + 4) & 0xffffffff);
+    int32_t v8 = *(uint32_t *)((v1 + 12) & 0xffffffff);
+    return *(uint32_t *)(v1) * 19 + (a16 * 29 + (a12 * 17 + (a10 * 13 + (a8 * 11 + (a6 * 7 + (a4 * 5 + (a0 + a2 * 3))))))) + *(uint32_t *)((v1 + 8) & 0xffffffff) * 23;
 }
 -- signature
 int32_t (uint32_t a0, int32_t a1, uint32_t a2, int32_t a3, uint32_t a4, int32_t a5, uint32_t a6, int64_t a7)

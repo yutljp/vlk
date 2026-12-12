@@ -269,15 +269,15 @@ int32_t sum_varargs(int32_t a0, int32_t a1, int32_t a2, int32_t a3) {
     if (a0 <= 0) {
         return 0;
     }
-    v2 = local_0.f_4 + 4;
+    v2 = (uint64_t)local_0.f_4 + 4;
     uint32_t v3 = v2 + ((uint64_t)a0 << 2);
     int32_t v4 = 0;
     do {
         local_0.f_4 = v2;
-        uint32_t v5 = *(uint32_t *)((uint32_t)v2 - 4);
-        v2 = (uint32_t)v2 + 4;
+        uint32_t v5 = *(uint32_t *)((v2 - 4) & 0xffffffff);
+        v2 = (uint64_t)(uint32_t)v2 + 4;
         v4 = v5 + v4;
-    } while (v2 != v3);
+    } while ((uint32_t)v2 != v3);
     return v4;
 }
 -- signature

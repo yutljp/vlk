@@ -1,7 +1,7 @@
 # functions left out:
 #   calls: 22476
 #   computes on floats or vectors: 305
-#   computes on registers alone: 3861
+#   computes on registers alone: 3877
 #   does not lift: 9
 #   has an unsupported instruction: 6
 #   jumps indirectly: 4
@@ -16,7 +16,7 @@
 # runs left out:
 #   reaches memory no page can map: 1177
 #   reads a register that is not a parameter: 3246
-#   step limit: 3069
+#   step limit: 3066
 #   switch without a matching case: 72
 #   takes a function's address: 108
 # arm32/arith_mixed.arm.O0.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (22 runs), 0 differ
@@ -505,14 +505,13 @@
 # wasm/aggregate_abi.O0.wasm: 12 functions, 6 qualify, 6 compile, 0 do not, 6 compared (72 runs), 0 differ
 # wasm/aggregate_abi.O2.stripped.wasm: 12 functions, 6 qualify, 6 compile, 0 do not, 6 compared (72 runs), 0 differ
 # wasm/aggregate_abi.O2.wasm: 12 functions, 6 qualify, 6 compile, 0 do not, 6 compared (72 runs), 0 differ
-# wasm/alt_names.O0.wasm: 3 functions, 1 qualify, 1 compile, 0 do not, 1 compared (11 runs), 0 differ
-# wasm/arith_mixed.O0.wasm: 5 functions, 3 qualify, 3 compile, 0 do not, 2 compared (16 runs), 0 differ
+# wasm/arith_mixed.O0.wasm: 5 functions, 2 qualify, 2 compile, 0 do not, 1 compared (5 runs), 0 differ
 # wasm/arith_mixed.O2.stripped.wasm: 5 functions, 2 qualify, 2 compile, 0 do not, 2 compared (22 runs), 0 differ
 # wasm/arith_mixed.O2.wasm: 5 functions, 2 qualify, 2 compile, 0 do not, 2 compared (22 runs), 0 differ
 # wasm/calls.O0.wasm: 12 functions, 1 qualify, 1 compile, 0 do not, 1 compared (8 runs), 0 differ
 # wasm/calls.O2.stripped.wasm: 12 functions, 1 qualify, 1 compile, 0 do not, 1 compared (8 runs), 0 differ
 # wasm/calls.O2.wasm: 12 functions, 1 qualify, 1 compile, 0 do not, 1 compared (8 runs), 0 differ
-# wasm/control.O0.wasm: 8 functions, 7 qualify, 7 compile, 0 do not, 7 compared (58 runs), 0 differ
+# wasm/control.O0.wasm: 8 functions, 5 qualify, 5 compile, 0 do not, 5 compared (34 runs), 0 differ
 # wasm/control.O2.stripped.wasm: 8 functions, 6 qualify, 6 compile, 0 do not, 6 compared (66 runs), 0 differ
 # wasm/control.O2.wasm: 8 functions, 6 qualify, 6 compile, 0 do not, 6 compared (66 runs), 0 differ
 # wasm/frame_bounds.O2.stripped.wasm: 2 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
@@ -520,19 +519,16 @@
 # wasm/instruction_addresses.O0.wasm: 6 functions, 3 qualify, 3 compile, 0 do not, 2 compared (14 runs), 0 differ
 # wasm/instruction_addresses.O2.stripped.wasm: 6 functions, 3 qualify, 3 compile, 0 do not, 2 compared (24 runs), 0 differ
 # wasm/instruction_addresses.O2.wasm: 6 functions, 3 qualify, 3 compile, 0 do not, 2 compared (24 runs), 0 differ
-# wasm/integers.O0.wasm: 12 functions, 4 qualify, 4 compile, 0 do not, 4 compared (48 runs), 0 differ
-# wasm/l0_arith.O0.wasm: 5 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
-# wasm/l1_branch.O0.wasm: 4 functions, 3 qualify, 3 compile, 0 do not, 3 compared (36 runs), 0 differ
 # wasm/l2_loop.O0.wasm: 5 functions, 4 qualify, 4 compile, 0 do not, 3 compared (21 runs), 0 differ
 # wasm/l2_loop.O2.stripped.wasm: 5 functions, 4 qualify, 4 compile, 0 do not, 3 compared (26 runs), 0 differ
 # wasm/l2_loop.O2.wasm: 5 functions, 4 qualify, 4 compile, 0 do not, 3 compared (26 runs), 0 differ
 # wasm/l4_memory.O0.wasm: 5 functions, 2 qualify, 2 compile, 0 do not, 1 compared (5 runs), 0 differ
 # wasm/l4_memory.O2.stripped.wasm: 5 functions, 2 qualify, 2 compile, 0 do not, 2 compared (22 runs), 0 differ
 # wasm/l4_memory.O2.wasm: 5 functions, 2 qualify, 2 compile, 0 do not, 2 compared (22 runs), 0 differ
-# wasm/l5_switch.O0.wasm: 19 functions, 17 qualify, 17 compile, 0 do not, 1 compared (12 runs), 0 differ
+# wasm/l5_switch.O0.wasm: 19 functions, 16 qualify, 16 compile, 0 do not, 0 compared (0 runs), 0 differ
 # wasm/l5_switch.O2.stripped.wasm: 19 functions, 16 qualify, 16 compile, 0 do not, 0 compared (0 runs), 0 differ
 # wasm/l5_switch.O2.wasm: 19 functions, 16 qualify, 16 compile, 0 do not, 0 compared (0 runs), 0 differ
-# wasm/loops.O0.wasm: 5 functions, 4 qualify, 4 compile, 0 do not, 4 compared (33 runs), 0 differ
+# wasm/loops.O0.wasm: 5 functions, 2 qualify, 2 compile, 0 do not, 2 compared (10 runs), 0 differ
 # wasm/loops.O2.stripped.wasm: 5 functions, 2 qualify, 2 compile, 0 do not, 2 compared (22 runs), 0 differ
 # wasm/loops.O2.wasm: 5 functions, 2 qualify, 2 compile, 0 do not, 2 compared (22 runs), 0 differ
 # wasm/memory.O0.wasm: 9 functions, 7 qualify, 7 compile, 0 do not, 1 compared (1 runs), 0 differ
@@ -547,7 +543,6 @@
 # wasm/switch_jumptable.O0.wasm: 2 functions, 1 qualify, 1 compile, 0 do not, 0 compared (0 runs), 0 differ
 # wasm/switch_jumptable.O2.stripped.wasm: 2 functions, 1 qualify, 1 compile, 0 do not, 0 compared (0 runs), 0 differ
 # wasm/switch_jumptable.O2.wasm: 2 functions, 1 qualify, 1 compile, 0 do not, 0 compared (0 runs), 0 differ
-# wasm/switch_value_table.O0.wasm: 2 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
 # wasm/switch_value_table.O2.stripped.wasm: 2 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
 # wasm/switch_value_table.O2.wasm: 2 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
 # x64_loops.o: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (22 runs), 0 differ

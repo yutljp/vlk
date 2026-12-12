@@ -14,6 +14,7 @@
 #include <stdint.h>
 
 struct S1 { uint64_t f_0; uint64_t f_8; };
+struct vlk_vector { union { uint64_t u64; int64_t s64; uint32_t u32; int32_t s32; uint16_t u16; int16_t s16; uint8_t u8; int8_t s8; float f32; double f64; } low, high; };
 
 extern uint8_t *sum_varargs_10010790_arg_28; /* entry stack offset: 0x28 */
 
@@ -199,169 +200,95 @@ fn apply_pointer @ 0x100103d0 (size 80)
 -- decompile
 /* vlk pseudo-C: factorial @ 0x10010420 */
 int factorial(int n) {
-    uint64_t v1;
-    uint64_t v3;
-    uint64_t v5;
-    uint64_t v7;
-    uint64_t v9;
-    uint64_t v12;
-    uint64_t v13;
-    uint64_t v14;
-    uint64_t v15;
-    uint64_t v17;
-    uint64_t v19;
-    uint64_t v20;
-    uint64_t v21;
-    uint64_t v22;
-    uint64_t v23;
-    uint64_t v24;
-    uint64_t v25;
-    uint64_t v26;
-    uint64_t v27;
-    uint64_t v28;
-    uint64_t v35;
-    uint64_t v36;
-    uint64_t v37;
-    uint64_t v38;
-    uint64_t v39;
-    uint64_t v40;
-    uint64_t v41;
-    uint64_t v42;
-    uint64_t v43;
-    uint64_t v44;
-    uint64_t v45;
-    uint64_t v46;
-    uint64_t v47;
-    uint64_t v48;
-    uint64_t v49;
     uint32_t v4;
 
     int32_t v2 = 1;
     if (n < 2) {
         return v2;
     }
-    int32_t v29 = 1;
+    int32_t v88 = 1;
     if ((uint32_t)n >= 5) {
         uint32_t v6 = (uint32_t)n - 1;
-        uint32_t v8 = 0;
+        uint32_t v9 = 0;
         v4 = n;
-        v29 = 1;
+        v88 = 1;
         if ((uint32_t)n >= 33) {
-            v8 = v6 & 0xffffffe0;
-            v7 = 0x100000001;
-            v9 = 0x100000001;
-            uint32_t v30 = v8 - 32;
-            v1 = 0x100000001;
-            v3 = 0x100000001;
-            v14 = 0x100000001;
-            v15 = 0x100000001;
-            v17 = 0x100000001;
-            v19 = 0x100000001;
-            uint64_t v10 = ((uint64_t)n << 32 >> 32) * 0x100000001;
-            uint64_t v11 = (v30 >> 5) + 1;
-            v4 = n - v8;
-            v24 = 0x100000001;
-            v25 = 0x100000001;
-            v26 = 0x100000001;
-            v27 = 0x100000001;
-            v28 = 0x100000001;
-            v35 = 0x100000001;
-            v20 = add_lanes32(v10, 0xfffffffdfffffffe);
-            v21 = add_lanes32(v10, 0xffffffff00000000);
-            v22 = 0x100000001;
-            v23 = 0x100000001;
+            v9 = v6 & 0xffffffe0;
+            struct vlk_vector vector = { .low.u64 = 0x100000001, .high.u64 = 0x100000001 };
+            uint32_t v89 = v9 - 32;
+            struct vlk_vector vector_2 = { .low.u64 = 0x100000001, .high.u64 = 0x100000001 };
+            struct vlk_vector vector_3 = { .low.u64 = 0x100000001, .high.u64 = 0x100000001 };
+            struct vlk_vector vector_4 = { .low.u64 = 0x100000001, .high.u64 = 0x100000001 };
+            uint64_t v21 = ((uint64_t)n << 32 >> 32) * 0x100000001;
+            uint64_t v22 = (v89 >> 5) + 1;
+            v4 = n - v9;
+            struct vlk_vector vector_5 = { .low.u64 = 0x100000001, .high.u64 = 0x100000001 };
+            struct vlk_vector vector_6 = { .low.u64 = 0x100000001, .high.u64 = 0x100000001 };
+            struct vlk_vector vector_7 = { .low.u64 = 0x100000001, .high.u64 = 0x100000001 };
+            struct vlk_vector vector_8 = { .low.u64 = add_lanes32(v21, 0xfffffffdfffffffe), .high.u64 = add_lanes32(v21, 0xffffffff00000000) };
+            struct vlk_vector vector_9 = { .low.u64 = 0x100000001, .high.u64 = 0x100000001 };
             do {
-                v36 = add_lanes32(v20, 0xfffffffcfffffffc);
-                v37 = add_lanes32(v21, 0xfffffffcfffffffc);
-                v38 = add_lanes32(v20, 0xfffffff8fffffff8);
-                v39 = add_lanes32(v21, 0xfffffff8fffffff8);
-                v40 = add_lanes32(v20, 0xfffffff4fffffff4);
-                v41 = add_lanes32(v21, 0xfffffff4fffffff4);
-                v48 = add_lanes32(v20, 0xfffffff0fffffff0);
-                v49 = add_lanes32(v21, 0xfffffff0fffffff0);
-                v46 = add_lanes32(v20, 0xffffffecffffffec);
-                v47 = add_lanes32(v21, 0xffffffecffffffec);
-                v44 = add_lanes32(v20, 0xffffffe8ffffffe8);
-                v45 = add_lanes32(v21, 0xffffffe8ffffffe8);
-                v42 = add_lanes32(v20, 0xffffffe4ffffffe4);
-                v43 = add_lanes32(v21, 0xffffffe4ffffffe4);
-                v7 = mul_lanes32(v20, v7);
-                v9 = mul_lanes32(v21, v9);
-                v1 = mul_lanes32(v36, v1);
-                v3 = mul_lanes32(v37, v3);
-                v14 = mul_lanes32(v38, v14);
-                v15 = mul_lanes32(v39, v15);
-                v17 = mul_lanes32(v40, v17);
-                v19 = mul_lanes32(v41, v19);
-                v22 = mul_lanes32(v48, v22);
-                v23 = mul_lanes32(v49, v23);
-                v24 = mul_lanes32(v46, v24);
-                v25 = mul_lanes32(v47, v25);
-                v26 = mul_lanes32(v44, v26);
-                v27 = mul_lanes32(v45, v27);
-                v28 = mul_lanes32(v42, v28);
-                v35 = mul_lanes32(v43, v35);
-                v20 = add_lanes32(v20, 0xffffffe0ffffffe0);
-                v21 = add_lanes32(v21, 0xffffffe0ffffffe0);
-                --v11;
-            } while (v11 != 0);
-            v7 = mul_lanes32(v1, v7);
-            v9 = mul_lanes32(v3, v9);
-            v7 = mul_lanes32(v14, v7);
-            v9 = mul_lanes32(v15, v9);
-            v7 = mul_lanes32(v17, v7);
-            v9 = mul_lanes32(v19, v9);
-            v7 = mul_lanes32(v22, v7);
-            v9 = mul_lanes32(v23, v9);
-            v7 = mul_lanes32(v24, v7);
-            v9 = mul_lanes32(v25, v9);
-            v7 = mul_lanes32(v26, v7);
-            v9 = mul_lanes32(v27, v9);
-            v7 = mul_lanes32(v28, v7);
-            v9 = mul_lanes32(v35, v9);
-            v13 = v7;
-            v9 = mul_lanes32(v9, v13);
-            v29 = mul_lanes32(v9, (v9 >> 32) * 0x100000001);
-            if (v6 == v8) {
-                return v29;
+                vector.low.u64 = mul_lanes32(vector_8.low.u64, vector.low.u64);
+                vector.high.u64 = mul_lanes32(vector_8.high.u64, vector.high.u64);
+                vector_2.low.u64 = mul_lanes32(add_lanes32(vector_8.low.u64, 0xfffffffcfffffffc), vector_2.low.u64);
+                vector_2.high.u64 = mul_lanes32(add_lanes32(vector_8.high.u64, 0xfffffffcfffffffc), vector_2.high.u64);
+                vector_3.low.u64 = mul_lanes32(add_lanes32(vector_8.low.u64, 0xfffffff8fffffff8), vector_3.low.u64);
+                vector_3.high.u64 = mul_lanes32(add_lanes32(vector_8.high.u64, 0xfffffff8fffffff8), vector_3.high.u64);
+                vector_4.low.u64 = mul_lanes32(add_lanes32(vector_8.low.u64, 0xfffffff4fffffff4), vector_4.low.u64);
+                vector_4.high.u64 = mul_lanes32(add_lanes32(vector_8.high.u64, 0xfffffff4fffffff4), vector_4.high.u64);
+                vector_9.low.u64 = mul_lanes32(add_lanes32(vector_8.low.u64, 0xfffffff0fffffff0), vector_9.low.u64);
+                vector_9.high.u64 = mul_lanes32(add_lanes32(vector_8.high.u64, 0xfffffff0fffffff0), vector_9.high.u64);
+                vector_5.low.u64 = mul_lanes32(add_lanes32(vector_8.low.u64, 0xffffffecffffffec), vector_5.low.u64);
+                vector_5.high.u64 = mul_lanes32(add_lanes32(vector_8.high.u64, 0xffffffecffffffec), vector_5.high.u64);
+                vector_6.low.u64 = mul_lanes32(add_lanes32(vector_8.low.u64, 0xffffffe8ffffffe8), vector_6.low.u64);
+                vector_6.high.u64 = mul_lanes32(add_lanes32(vector_8.high.u64, 0xffffffe8ffffffe8), vector_6.high.u64);
+                vector_7.low.u64 = mul_lanes32(add_lanes32(vector_8.low.u64, 0xffffffe4ffffffe4), vector_7.low.u64);
+                vector_7.high.u64 = mul_lanes32(add_lanes32(vector_8.high.u64, 0xffffffe4ffffffe4), vector_7.high.u64);
+                vector_8.low.u64 = add_lanes32(vector_8.low.u64, 0xffffffe0ffffffe0);
+                vector_8.high.u64 = add_lanes32(vector_8.high.u64, 0xffffffe0ffffffe0);
+                --v22;
+            } while (v22 != 0);
+            uint64_t v90 = mul_lanes32(vector_9.high.u64, mul_lanes32(vector_4.high.u64, mul_lanes32(vector_3.high.u64, mul_lanes32(vector_2.high.u64, vector.high.u64))));
+            uint64_t v91 = mul_lanes32(mul_lanes32(vector_7.high.u64, mul_lanes32(vector_6.high.u64, mul_lanes32(vector_5.high.u64, v90))), mul_lanes32(vector_7.low.u64, mul_lanes32(vector_6.low.u64, mul_lanes32(vector_5.low.u64, mul_lanes32(vector_9.low.u64, mul_lanes32(vector_4.low.u64, mul_lanes32(vector_3.low.u64, mul_lanes32(vector_2.low.u64, vector.low.u64))))))));
+            v88 = mul_lanes32(v91, (v91 >> 32) * 0x100000001);
+            if (v6 == v9) {
+                return v88;
             }
             if ((v6 & 0x1c) == 0) {
                 goto L_1001060c;
             }
         }
-        uint32_t v16 = v6 & 0xfffffffc;
-        uint64_t v31 = ((uint64_t)v4 << 32 >> 32) * 0x100000001;
-        v4 = n - v16;
-        uint32_t v18 = v16 - v8 - 4;
-        uint64_t v32 = (v18 >> 2) + 1;
-        v12 = add_lanes32(v31, 0xfffffffdfffffffe);
-        v13 = add_lanes32(v31, 0xffffffff00000000);
-        v7 = 0x100000001;
-        v9 = 0x100000000 | v29 & 0xffffffff;
+        uint32_t v70 = v6 & 0xfffffffc;
+        uint64_t v92 = ((uint64_t)v4 << 32 >> 32) * 0x100000001;
+        v4 = n - v70;
+        uint32_t v72 = v70 - v9 - 4;
+        uint64_t v93 = (v72 >> 2) + 1;
+        struct vlk_vector vector_10 = { .low.u64 = add_lanes32(v92, 0xfffffffdfffffffe), .high.u64 = add_lanes32(v92, 0xffffffff00000000) };
+        struct vlk_vector vector_11 = { .low.u64 = 0x100000001, .high.u64 = 0x100000000 | v88 & 0xffffffff };
         do {
-            v7 = mul_lanes32(v12, v7);
-            v9 = mul_lanes32(v13, v9);
-            v12 = add_lanes32(v12, 0xfffffffcfffffffc);
-            v13 = add_lanes32(v13, 0xfffffffcfffffffc);
-            --v32;
-        } while (v32 != 0);
-        v5 = mul_lanes32(v9, v7);
-        v29 = mul_lanes32(v5, (v5 >> 32) * 0x100000001);
-        if (v6 == v16) {
-            return v29;
+            vector_11.low.u64 = mul_lanes32(vector_10.low.u64, vector_11.low.u64);
+            vector_11.high.u64 = mul_lanes32(vector_10.high.u64, vector_11.high.u64);
+            vector_10.low.u64 = add_lanes32(vector_10.low.u64, 0xfffffffcfffffffc);
+            vector_10.high.u64 = add_lanes32(vector_10.high.u64, 0xfffffffcfffffffc);
+            --v93;
+        } while (v93 != 0);
+        uint64_t v80 = mul_lanes32(vector_11.high.u64, vector_11.low.u64);
+        v88 = mul_lanes32(v80, (v80 >> 32) * 0x100000001);
+        if (v6 == v70) {
+            return v88;
         }
     } else {
         v4 = n;
     }
 L_1001060c:;
-    uint32_t v33 = v4 - 2;
-    uint64_t i = (uint64_t)(v33 > v4 ? 0 : v33) + 1;
+    uint32_t v96 = v4 - 2;
+    uint64_t i = (uint64_t)(v96 > v4 ? 0 : v96) + 1;
     do {
-        v29 = (uint32_t)(int32_t)v4 * v29;
+        v88 = (uint32_t)(int32_t)v4 * v88;
         v4 = v4 - 1;
         --i;
     } while (i != 0);
-    return v29;
+    return v88;
 }
 -- signature
 int (int n)
@@ -380,119 +307,91 @@ fn factorial @ 0x10010420 (size 592)
     br 0x1001060c
   blk3 @ 0x10010468:
     v6 = (r3 + #0xffffffffffffffff)
-    v8 = #0x0
+    v9 = #0x0
     v4 = r3
     v2 = #0x1
     brif ne select cc r3, #0x21 ? #0x1, #0x0, #0x0 -> 0x10010588
   blk4 @ 0x10010488:
-    v8 = (v6 & #0xffffffe0)
-    v3_dw0 = #0x100000001
-    v3_dw1 = #0x100000001
-    v2 = (v8 + #0xffffffffffffffe0)
-    v1_dw0 = #0x100000001
-    v1_dw1 = #0x100000001
-    v6_dw0 = #0x100000001
-    v6_dw1 = #0x100000001
-    v7_dw0 = #0x100000001
-    v7_dw1 = #0x100000001
-    v10 = (((r3 << #0x20) >> #0x20) * #0x100000001)
-    v11 = ((v2 >> #0x5) + #0x1)
-    v4 = (r3 - v8)
-    v10_dw0 = #0x100000001
-    v10_dw1 = #0x100000001
-    v11_dw0 = #0x100000001
-    v11_dw1 = #0x100000001
-    v12_dw0 = #0x100000001
-    v12_dw1 = #0x100000001
-    v8_dw0 = add_lanes32(v10, #0xfffffffdfffffffe)
-    v8_dw1 = add_lanes32(v10, #0xffffffff00000000)
-    v9_dw0 = #0x100000001
-    v9_dw1 = #0x100000001
+    v9 = (v6 & #0xffffffe0)
+    v10 = #0x100000001
+    v11 = #0x100000001
+    v2 = (v9 + #0xffffffffffffffe0)
+    v15 = #0x100000001
+    v16 = #0x100000001
+    v17 = #0x100000001
+    v18 = #0x100000001
+    v19 = #0x100000001
+    v20 = #0x100000001
+    v21 = (((r3 << #0x20) >> #0x20) * #0x100000001)
+    v22 = ((v2 >> #0x5) + #0x1)
+    v4 = (r3 - v9)
+    v23 = #0x100000001
+    v24 = #0x100000001
+    v25 = #0x100000001
+    v26 = #0x100000001
+    v27 = #0x100000001
+    v28 = #0x100000001
+    v29 = add_lanes32(v21, #0xfffffffdfffffffe)
+    v30 = add_lanes32(v21, #0xffffffff00000000)
+    v31 = #0x100000001
+    v32 = #0x100000001
   blk5 @ 0x10010500:
-    v17_dw0 = add_lanes32(v8_dw0, #0xfffffffcfffffffc)
-    v17_dw1 = add_lanes32(v8_dw1, #0xfffffffcfffffffc)
-    v18_dw0 = add_lanes32(v8_dw0, #0xfffffff8fffffff8)
-    v18_dw1 = add_lanes32(v8_dw1, #0xfffffff8fffffff8)
-    v19_dw0 = add_lanes32(v8_dw0, #0xfffffff4fffffff4)
-    v19_dw1 = add_lanes32(v8_dw1, #0xfffffff4fffffff4)
-    v31_dw0 = add_lanes32(v8_dw0, #0xfffffff0fffffff0)
-    v31_dw1 = add_lanes32(v8_dw1, #0xfffffff0fffffff0)
-    v30_dw0 = add_lanes32(v8_dw0, #0xffffffecffffffec)
-    v30_dw1 = add_lanes32(v8_dw1, #0xffffffecffffffec)
-    v29_dw0 = add_lanes32(v8_dw0, #0xffffffe8ffffffe8)
-    v29_dw1 = add_lanes32(v8_dw1, #0xffffffe8ffffffe8)
-    v28_dw0 = add_lanes32(v8_dw0, #0xffffffe4ffffffe4)
-    v28_dw1 = add_lanes32(v8_dw1, #0xffffffe4ffffffe4)
-    v3_dw0 = mul_lanes32(v8_dw0, v3_dw0)
-    v3_dw1 = mul_lanes32(v8_dw1, v3_dw1)
-    v1_dw0 = mul_lanes32(v17_dw0, v1_dw0)
-    v1_dw1 = mul_lanes32(v17_dw1, v1_dw1)
-    v6_dw0 = mul_lanes32(v18_dw0, v6_dw0)
-    v6_dw1 = mul_lanes32(v18_dw1, v6_dw1)
-    v7_dw0 = mul_lanes32(v19_dw0, v7_dw0)
-    v7_dw1 = mul_lanes32(v19_dw1, v7_dw1)
-    v9_dw0 = mul_lanes32(v31_dw0, v9_dw0)
-    v9_dw1 = mul_lanes32(v31_dw1, v9_dw1)
-    v10_dw0 = mul_lanes32(v30_dw0, v10_dw0)
-    v10_dw1 = mul_lanes32(v30_dw1, v10_dw1)
-    v11_dw0 = mul_lanes32(v29_dw0, v11_dw0)
-    v11_dw1 = mul_lanes32(v29_dw1, v11_dw1)
-    v12_dw0 = mul_lanes32(v28_dw0, v12_dw0)
-    v12_dw1 = mul_lanes32(v28_dw1, v12_dw1)
-    v8_dw0 = add_lanes32(v8_dw0, #0xffffffe0ffffffe0)
-    v8_dw1 = add_lanes32(v8_dw1, #0xffffffe0ffffffe0)
-    v11 = (v11 - #0x1)
-    brif ne v11, #0x0 -> 0x10010500
+    v10 = mul_lanes32(v29, v10)
+    v11 = mul_lanes32(v30, v11)
+    v15 = mul_lanes32(add_lanes32(v29, #0xfffffffcfffffffc), v15)
+    v16 = mul_lanes32(add_lanes32(v30, #0xfffffffcfffffffc), v16)
+    v17 = mul_lanes32(add_lanes32(v29, #0xfffffff8fffffff8), v17)
+    v18 = mul_lanes32(add_lanes32(v30, #0xfffffff8fffffff8), v18)
+    v19 = mul_lanes32(add_lanes32(v29, #0xfffffff4fffffff4), v19)
+    v20 = mul_lanes32(add_lanes32(v30, #0xfffffff4fffffff4), v20)
+    v31 = mul_lanes32(add_lanes32(v29, #0xfffffff0fffffff0), v31)
+    v32 = mul_lanes32(add_lanes32(v30, #0xfffffff0fffffff0), v32)
+    v23 = mul_lanes32(add_lanes32(v29, #0xffffffecffffffec), v23)
+    v24 = mul_lanes32(add_lanes32(v30, #0xffffffecffffffec), v24)
+    v25 = mul_lanes32(add_lanes32(v29, #0xffffffe8ffffffe8), v25)
+    v26 = mul_lanes32(add_lanes32(v30, #0xffffffe8ffffffe8), v26)
+    v27 = mul_lanes32(add_lanes32(v29, #0xffffffe4ffffffe4), v27)
+    v28 = mul_lanes32(add_lanes32(v30, #0xffffffe4ffffffe4), v28)
+    v29 = add_lanes32(v29, #0xffffffe0ffffffe0)
+    v30 = add_lanes32(v30, #0xffffffe0ffffffe0)
+    v22 = (v22 - #0x1)
+    brif ne v22, #0x0 -> 0x10010500
   blk6 @ 0x10010544:
-    v3_dw0 = mul_lanes32(v1_dw0, v3_dw0)
-    v3_dw1 = mul_lanes32(v1_dw1, v3_dw1)
-    v3_dw0 = mul_lanes32(v6_dw0, v3_dw0)
-    v3_dw1 = mul_lanes32(v6_dw1, v3_dw1)
-    v3_dw0 = mul_lanes32(v7_dw0, v3_dw0)
-    v3_dw1 = mul_lanes32(v7_dw1, v3_dw1)
-    v3_dw0 = mul_lanes32(v9_dw0, v3_dw0)
-    v3_dw1 = mul_lanes32(v9_dw1, v3_dw1)
-    v3_dw0 = mul_lanes32(v10_dw0, v3_dw0)
-    v3_dw1 = mul_lanes32(v10_dw1, v3_dw1)
-    v3_dw0 = mul_lanes32(v11_dw0, v3_dw0)
-    v3_dw1 = mul_lanes32(v11_dw1, v3_dw1)
-    v3_dw0 = mul_lanes32(v12_dw0, v3_dw0)
-    v3_dw1 = mul_lanes32(v12_dw1, v3_dw1)
-    v4_dw1 = v3_dw0
-    v3_dw1 = mul_lanes32(v3_dw1, v4_dw1)
-    v2 = (mul_lanes32(v3_dw1, ((v3_dw1 >> #0x20) * #0x100000001)) & #0xffffffff)
-    brif ne select eq v6, v8 ? #0x1, #0x0, #0x0 -> 0x1001063c
+    v11 = mul_lanes32(v32, mul_lanes32(v20, mul_lanes32(v18, mul_lanes32(v16, v11))))
+    v11 = mul_lanes32(mul_lanes32(v28, mul_lanes32(v26, mul_lanes32(v24, v11))), mul_lanes32(v27, mul_lanes32(v25, mul_lanes32(v23, mul_lanes32(v31, mul_lanes32(v19, mul_lanes32(v17, mul_lanes32(v15, v10))))))))
+    v2 = (mul_lanes32(v11, ((v11 >> #0x20) * #0x100000001)) & #0xffffffff)
+    brif ne select eq v6, v9 ? #0x1, #0x0, #0x0 -> 0x1001063c
   blk7 @ 0x10010580:
     brif ne select eq (v6 & #0x1c), #0x0 ? #0x1, #0x0, #0x0 -> 0x1001060c
   blk8 @ 0x10010588:
-    v16 = (v6 & #0xfffffffc)
-    v10 = (((v4 << #0x20) >> #0x20) * #0x100000001)
-    v4 = (r3 - v16)
-    v18 = ((v16 - v8) + #0xfffffffffffffffc)
-    v11 = ((v18 >> #0x2) + #0x1)
-    v4_dw0 = add_lanes32(v10, #0xfffffffdfffffffe)
-    v4_dw1 = add_lanes32(v10, #0xffffffff00000000)
-    v3_dw0 = #0x100000001
-    v3_dw1 = (#0x100000000 | (v2 & #0xffffffff))
+    v70 = (v6 & #0xfffffffc)
+    v21 = (((v4 << #0x20) >> #0x20) * #0x100000001)
+    v4 = (r3 - v70)
+    v72 = ((v70 - v9) + #0xfffffffffffffffc)
+    v22 = ((v72 >> #0x2) + #0x1)
+    v75 = add_lanes32(v21, #0xfffffffdfffffffe)
+    v76 = add_lanes32(v21, #0xffffffff00000000)
+    v10 = #0x100000001
+    v11 = (#0x100000000 | (v2 & #0xffffffff))
   blk9 @ 0x100105e0:
-    v3_dw0 = mul_lanes32(v4_dw0, v3_dw0)
-    v3_dw1 = mul_lanes32(v4_dw1, v3_dw1)
-    v4_dw0 = add_lanes32(v4_dw0, #0xfffffffcfffffffc)
-    v4_dw1 = add_lanes32(v4_dw1, #0xfffffffcfffffffc)
-    v11 = (v11 - #0x1)
-    brif ne v11, #0x0 -> 0x100105e0
+    v10 = mul_lanes32(v75, v10)
+    v11 = mul_lanes32(v76, v11)
+    v75 = add_lanes32(v75, #0xfffffffcfffffffc)
+    v76 = add_lanes32(v76, #0xfffffffcfffffffc)
+    v22 = (v22 - #0x1)
+    brif ne v22, #0x0 -> 0x100105e0
   blk10 @ 0x100105ec:
-    v2_dw1 = mul_lanes32(v3_dw1, v3_dw0)
-    v2 = (mul_lanes32(v2_dw1, ((v2_dw1 >> #0x20) * #0x100000001)) & #0xffffffff)
-    brif ne select eq v6, v16 ? #0x1, #0x0, #0x0 -> 0x1001063c
+    v80 = mul_lanes32(v11, v10)
+    v2 = (mul_lanes32(v80, ((v80 >> #0x20) * #0x100000001)) & #0xffffffff)
+    brif ne select eq v6, v70 ? #0x1, #0x0, #0x0 -> 0x1001063c
   blk11 @ 0x1001060c:
-    v18 = (v4 + #0xfffffffffffffffe)
-    v11 = ((select ne select hi v18, v4 ? #0x1, #0x0, #0x0 ? #0x0, v18 & #0xffffffff) + #0x1)
+    v72 = (v4 + #0xfffffffffffffffe)
+    v22 = ((select ne select hi v72, v4 ? #0x1, #0x0, #0x0 ? #0x0, v72 & #0xffffffff) + #0x1)
   blk12 @ 0x10010630:
     v2 = (sext32(v4) * sext32(v2))
     v4 = (v4 + #0xffffffffffffffff)
-    v11 = (v11 - #0x1)
-    brif ne v11, #0x0 -> 0x10010630
+    v22 = (v22 - #0x1)
+    brif ne v22, #0x0 -> 0x10010630
   blk13 @ 0x1001063c:
   blk14 @ 0x1001065c:
     ret sext32(v2)
@@ -596,44 +495,10 @@ int sum_varargs(int count, ...) {
     uint64_t v10;
     uint64_t v11;
     uint64_t v13;
-    uint64_t v14;
-    uint64_t v18;
-    uint64_t v21;
-    uint64_t v22;
-    uint64_t v23;
-    uint64_t v24;
-    uint64_t v25;
-    uint64_t v27;
-    uint64_t v28;
-    uint64_t v29;
-    uint64_t v30;
-    uint64_t v31;
-    uint64_t v33;
-    uint64_t v35;
-    uint64_t v36;
-    uint64_t v38;
-    uint64_t v39;
-    uint64_t v40;
-    uint64_t v42;
-    uint64_t v44;
-    uint64_t v47;
-    uint64_t v48;
-    uint64_t v50;
-    uint64_t v51;
-    uint64_t v52;
-    uint64_t v56;
-    uint64_t v57;
-    uint64_t v58;
-    uint64_t v60;
-    uint64_t v61;
-    uint64_t v63;
-    uint64_t v64;
-    uint64_t v65;
-    uint64_t v66;
-    uint64_t v67;
     int32_t v8;
-    uint64_t *v19;
-    int64_t v68;
+    uint64_t v37;
+    int64_t v145;
+    uint64_t v154;
     int64_t local_0; /* [sp-38] */
     _Alignas(16) uint8_t local_1[0x30]; /* [sp-30] */
 
@@ -652,186 +517,150 @@ int sum_varargs(int count, ...) {
     uint64_t v4 = 0;
     if ((uint32_t)count < 3) {
         v8 = 0;
-        v68 = v3;
+        v145 = v3;
     } else {
         uint64_t v5 = (uintptr_t)(local_1);
         uint8_t v6 = (uintptr_t)&local_0 < v3 + ((uint64_t)((int64_t)count - 0x1) << 3 & 0x7fffffff8) + 4;
         if (v6 != 0 && v3 < v5) {
             v8 = 0;
-            v68 = v3;
+            v145 = v3;
         } else {
             v4 = 0;
             v8 = 0;
-            v68 = v3;
+            v145 = v3;
             if ((uint32_t)count >= 17) {
                 uint8_t v12 = count & 0xf;
-                v27 = 0;
-                v28 = 0;
-                v29 = 0;
-                v30 = 0;
-                v31 = 0;
-                v33 = 0;
-                v18 = 0;
-                v21 = 0;
-                uint64_t v15 = (v12 == 0 ? 16 : v12);
-                v22 = 0;
-                v23 = 0;
-                v35 = 0;
-                v36 = 0;
-                v38 = 0;
-                v39 = 0;
-                v40 = 0;
-                v42 = 0;
-                uint64_t *v16 = (uint64_t *)v3;
-                v4 = (uint32_t)count - v15;
-                v68 = v3 + (v4 << 3);
-                uint64_t v17 = ((v4 - 0x10) >> 4) + 1;
-                v24 = 8;
-                v25 = 0;
+                struct vlk_vector vector = { .low.u64 = 0, .high.u64 = 0 };
+                struct vlk_vector vector_2 = { .low.u64 = 0, .high.u64 = 0 };
+                struct vlk_vector vector_3 = { .low.u64 = 0, .high.u64 = 0 };
+                struct vlk_vector vector_4 = { .low.u64 = 0, .high.u64 = 0 };
+                uint64_t v23 = (v12 == 0 ? 16 : v12);
+                struct vlk_vector vector_5 = { .low.u64 = 0, .high.u64 = 0 };
+                struct vlk_vector vector_6 = { .low.u64 = 0, .high.u64 = 0 };
+                struct vlk_vector vector_7 = { .low.u64 = 0, .high.u64 = 0 };
+                struct vlk_vector vector_8 = { .low.u64 = 0, .high.u64 = 0 };
+                uint64_t *v32 = (uint64_t *)v3;
+                v4 = (uint32_t)count - v23;
+                v145 = v3 + (v4 << 3);
+                uint64_t v33 = ((v4 - 0x10) >> 4) + 1;
+                uint64_t v35 = 8;
                 do {
-                    v19 = v16;
-                    v44 = v16[1];
-                    v47 = *v16;
-                    uint64_t v20 = narrow_lanes64(v47, v44);
-                    v47 = narrow_lanes64(v47, v44);
-                    v44 = v20;
-                    v27 = add_lanes32(v44, v27);
-                    v28 = add_lanes32(v47, v28);
-                    v48 = v16[3];
-                    v50 = v16[2];
-                    uint64_t v69 = narrow_lanes64(v50, v48);
-                    v50 = narrow_lanes64(v50, v48);
-                    v29 = add_lanes32(v69, v29);
-                    v30 = add_lanes32(v50, v30);
-                    v51 = v16[5];
-                    v52 = v16[4];
-                    uint64_t v70 = narrow_lanes64(v52, v51);
-                    v52 = narrow_lanes64(v52, v51);
-                    v31 = add_lanes32(v70, v31);
-                    v33 = add_lanes32(v52, v33);
-                    v56 = v16[7];
-                    v57 = v16[6];
-                    uint64_t v71 = narrow_lanes64(v57, v56);
-                    v57 = narrow_lanes64(v57, v56);
-                    v18 = add_lanes32(v71, v18);
-                    v21 = add_lanes32(v57, v21);
-                    v58 = v16[9];
-                    v60 = v16[8];
-                    uint64_t v72 = narrow_lanes64(v60, v58);
-                    v60 = narrow_lanes64(v60, v58);
-                    v22 = add_lanes32(v72, v22);
-                    v23 = add_lanes32(v60, v23);
-                    v61 = v16[11];
-                    v63 = v16[10];
-                    uint64_t v73 = narrow_lanes64(v63, v61);
-                    v63 = narrow_lanes64(v63, v61);
-                    v35 = add_lanes32(v73, v35);
-                    v36 = add_lanes32(v63, v36);
-                    v64 = v16[13];
-                    v65 = v16[12];
-                    int64_t v26 = v16[14];
-                    v14 = v16[15];
-                    v16 += 0x10;
-                    uint64_t v74 = narrow_lanes64(v65, v64);
-                    v65 = narrow_lanes64(v65, v64);
-                    v38 = add_lanes32(v74, v38);
-                    v39 = add_lanes32(v65, v39);
-                    v66 = v14;
-                    v67 = v26;
-                    v40 = add_lanes32(narrow_lanes64(v67, v66), v40);
-                    v42 = add_lanes32(narrow_lanes64(v67, v66), v42);
-                    --v17;
-                } while (v17 != 0);
-                v28 = add_lanes32(v30, v28);
-                v28 = add_lanes32(v33, v28);
-                v28 = add_lanes32(v21, v28);
-                v28 = add_lanes32(v23, v28);
-                v28 = add_lanes32(v36, v28);
-                v28 = add_lanes32(v39, v28);
-                v28 = add_lanes32(v42, v28);
-                v44 = (uintptr_t)v19;
-                local_0 = v44 + v24 + 120;
-                v8 = add_lanes32(v28, (v28 >> 32) * 0x100000001);
-                if (v15 < 3) {
+                    v37 = (uintptr_t)v32;
+                    uint64_t v38 = v32[1];
+                    uint64_t v39 = *v32;
+                    vector.low.u64 = add_lanes32(narrow_lanes64(v39, v38), vector.low.u64);
+                    vector.high.u64 = add_lanes32(narrow_lanes64(v39, v38), vector.high.u64);
+                    uint64_t v43 = v32[3];
+                    uint64_t v44 = v32[2];
+                    vector_2.low.u64 = add_lanes32(narrow_lanes64(v44, v43), vector_2.low.u64);
+                    vector_2.high.u64 = add_lanes32(narrow_lanes64(v44, v43), vector_2.high.u64);
+                    uint64_t v48 = v32[5];
+                    uint64_t v49 = v32[4];
+                    vector_3.low.u64 = add_lanes32(narrow_lanes64(v49, v48), vector_3.low.u64);
+                    vector_3.high.u64 = add_lanes32(narrow_lanes64(v49, v48), vector_3.high.u64);
+                    uint64_t v53 = v32[7];
+                    uint64_t v54 = v32[6];
+                    vector_4.low.u64 = add_lanes32(narrow_lanes64(v54, v53), vector_4.low.u64);
+                    vector_4.high.u64 = add_lanes32(narrow_lanes64(v54, v53), vector_4.high.u64);
+                    uint64_t v58 = v32[9];
+                    uint64_t v59 = v32[8];
+                    vector_5.low.u64 = add_lanes32(narrow_lanes64(v59, v58), vector_5.low.u64);
+                    vector_5.high.u64 = add_lanes32(narrow_lanes64(v59, v58), vector_5.high.u64);
+                    uint64_t v63 = v32[11];
+                    uint64_t v64 = v32[10];
+                    vector_6.low.u64 = add_lanes32(narrow_lanes64(v64, v63), vector_6.low.u64);
+                    vector_6.high.u64 = add_lanes32(narrow_lanes64(v64, v63), vector_6.high.u64);
+                    uint64_t v68 = v32[13];
+                    uint64_t v69 = v32[12];
+                    uint64_t v70 = v32[14];
+                    uint64_t v71 = v32[15];
+                    v32 += 0x10;
+                    vector_7.low.u64 = add_lanes32(narrow_lanes64(v69, v68), vector_7.low.u64);
+                    vector_7.high.u64 = add_lanes32(narrow_lanes64(v69, v68), vector_7.high.u64);
+                    vector_8.low.u64 = add_lanes32(narrow_lanes64(v70, v71), vector_8.low.u64);
+                    vector_8.high.u64 = add_lanes32(narrow_lanes64(v70, v71), vector_8.high.u64);
+                    --v33;
+                } while (v33 != 0);
+                uint64_t v146 = add_lanes32(vector_5.high.u64, add_lanes32(vector_4.high.u64, add_lanes32(vector_3.high.u64, add_lanes32(vector_2.high.u64, vector.high.u64))));
+                uint64_t v147 = add_lanes32(vector_8.high.u64, add_lanes32(vector_7.high.u64, add_lanes32(vector_6.high.u64, v146)));
+                local_0 = v37 + v35 + 120;
+                v8 = add_lanes32(v147, (v147 >> 32) * 0x100000001);
+                if (v23 < 3) {
                     goto L_10010a38;
                 }
             }
-            uint64_t v32 = v4;
-            int64_t v75 = v68;
-            uint32_t v34 = v8;
+            uint64_t v99 = v4;
+            int64_t v148 = v145;
+            uint32_t v101 = v8;
             v4 = ((uint32_t)count | 0xfffffffffffffffe) + (uint32_t)count;
-            v68 = v3 + (v4 << 3);
-            uint64_t v76 = ((v4 - v32 - 0x2) >> 1) + 1;
-            v24 = interleave_high32(v34, 0);
-            v25 = interleave_low32(v34, 0);
-            v27 = 8;
-            v28 = 0;
+            v145 = v3 + (v4 << 3);
+            uint64_t v149 = ((v4 - v99 - 0x2) >> 1) + 1;
+            struct vlk_vector vector_9 = { .low.u64 = interleave_high32(v101, 0), .high.u64 = interleave_low32(v101, 0) };
+            uint64_t v151 = 8;
+            int64_t v152 = 0;
             do {
-                int64_t v77 = v75;
-                v75 = (uint64_t)v75 + 16;
-                v29 = v77 + v27;
-                v30 = v77 + v28;
-                struct S1 *v37 = (struct S1 *)v30;
-                v31 = v37->f_8;
-                v33 = v37->f_0;
-                uint64_t v78 = narrow_lanes64(v33, v31);
-                v33 = narrow_lanes64(v33, v31);
-                v24 = add_lanes32(v78, v24);
-                v25 = add_lanes32(v33, v25);
-                --v76;
-            } while (v76 != 0);
-            local_0 = v29 + 8;
-            v8 = add_lanes32(v25, (v25 >> 32) * 0x100000001);
+                int64_t v153 = v148;
+                v148 = (uint64_t)v148 + 16;
+                v154 = v153 + v151;
+                struct S1 *v110 = (struct S1 *)(int64_t)((uint64_t)v153 + v152);
+                uint64_t v155 = v110->f_8;
+                uint64_t v156 = v110->f_0;
+                vector_9.low.u64 = add_lanes32(narrow_lanes64(v156, v155), vector_9.low.u64);
+                vector_9.high.u64 = add_lanes32(narrow_lanes64(v156, v155), vector_9.high.u64);
+                --v149;
+            } while (v149 != 0);
+            local_0 = v154 + 8;
+            v8 = add_lanes32(vector_9.high.u64, (vector_9.high.u64 >> 32) * 0x100000001);
         }
     }
 L_10010a38:;
-    uint32_t v79 = count - v4;
-    uint8_t v41 = v79 & 0x7;
-    if (v41 != 0) {
-        uint32_t *v43 = (uint32_t *)(int64_t)((uint64_t)v68 - 8);
-        uint64_t i = (uint64_t)((uint32_t)v41 - 1) + 1;
+    uint32_t v157 = count - v4;
+    uint8_t v118 = v157 & 0x7;
+    if (v118 != 0) {
+        uint32_t *v120 = (uint32_t *)(int64_t)((uint64_t)v145 - 8);
+        uint64_t i = (uint64_t)((uint32_t)v118 - 1) + 1;
         do {
-            v68 = (uintptr_t)(v43 + 0x4);
-            local_0 = v68;
-            uint32_t v45 = v43[2];
-            v43 += 0x2;
-            v8 = v45 + v8;
+            v145 = (uintptr_t)(v120 + 0x4);
+            local_0 = v145;
+            uint32_t v122 = v120[2];
+            v120 += 0x2;
+            v8 = v122 + v8;
             --i;
         } while (i != 0);
     }
-    uint32_t v46 = v4 - count;
-    if (v46 > 0xfffffff8) {
+    uint32_t v123 = v4 - count;
+    if (v123 > 0xfffffff8) {
         return v8;
     }
-    uint64_t v81 = (uint64_t)v68 + 64;
-    uint32_t v82 = v79 - v41 - 8;
-    uint64_t v83 = (v82 >> 3) + 1;
-    uint32_t *v49 = (uint32_t *)(int64_t)((uint64_t)v68 - 64);
-    uint32_t *v53 = v49;
+    uint64_t v159 = (uint64_t)v145 + 64;
+    uint32_t v160 = v157 - v118 - 8;
+    uint64_t v161 = (v160 >> 3) + 1;
+    uint32_t *v126 = (uint32_t *)(int64_t)((uint64_t)v145 - 64);
+    uint32_t *v130 = v126;
     do {
-        local_0 = (uintptr_t)(v49 + 0x12);
-        uint32_t v54 = v53[16];
-        v53 += 0x10;
-        local_0 = (uintptr_t)(v53 + 0x4);
-        uint32_t v55 = v49[18];
-        local_0 = (uintptr_t)(v53 + 0x6);
-        uint32_t v84 = v55 + (v54 + v8);
-        uint32_t v85 = v53[4];
-        local_0 = (uintptr_t)(v53 + 0x8);
-        uint32_t v59 = v53[6];
-        local_0 = (uintptr_t)(v53 + 0xa);
-        uint32_t v86 = v53[8];
-        local_0 = (uintptr_t)(v53 + 0xc);
-        uint32_t v62 = v53[10];
-        local_0 = (uintptr_t)(v53 + 0xe);
-        uint32_t v87 = v62 + (v86 + (v59 + (v85 + v84)));
-        uint32_t v88 = v53[12];
-        local_0 = v81;
-        v81 += 64;
-        v49 = v53;
-        v8 = v53[14] + (v88 + v87);
-        --v83;
-    } while (v83 != 0);
+        local_0 = (uintptr_t)(v126 + 0x12);
+        uint32_t v131 = v130[16];
+        v130 += 0x10;
+        local_0 = (uintptr_t)(v130 + 0x4);
+        uint32_t v132 = v126[18];
+        local_0 = (uintptr_t)(v130 + 0x6);
+        uint32_t v162 = v132 + (v131 + v8);
+        uint32_t v163 = v130[4];
+        local_0 = (uintptr_t)(v130 + 0x8);
+        uint32_t v136 = v130[6];
+        local_0 = (uintptr_t)(v130 + 0xa);
+        uint32_t v164 = v130[8];
+        local_0 = (uintptr_t)(v130 + 0xc);
+        uint32_t v139 = v130[10];
+        local_0 = (uintptr_t)(v130 + 0xe);
+        uint32_t v165 = v139 + (v164 + (v136 + (v163 + v162)));
+        uint32_t v166 = v130[12];
+        local_0 = v159;
+        v159 += 64;
+        v126 = v130;
+        v8 = v130[14] + (v166 + v165);
+        --v161;
+    } while (v161 != 0);
     return v8;
 }
 -- signature
@@ -875,171 +704,144 @@ fn sum_varargs @ 0x10010790 (size 976)
     brif ne select cc r3, #0x11 ? #0x1, #0x0, #0x0 -> 0x10010998
   blk7 @ 0x10010840:
     v12 = (v11 & #0xf)
-    v3_dw0 = #0x0
-    v3_dw1 = #0x0
-    v4_dw0 = #0x0
-    v4_dw1 = #0x0
-    v5_dw0 = #0x0
-    v5_dw1 = #0x0
-    v0_dw0 = #0x0
-    v0_dw1 = #0x0
-    v15 = select ne select eq v12, #0x0 ? #0x1, #0x0, #0x0 ? #0x10, v12
-    v1_dw0 = #0x0
-    v1_dw1 = #0x0
-    v6_dw0 = #0x0
-    v6_dw1 = #0x0
-    v7_dw0 = #0x0
-    v7_dw1 = #0x0
-    v8_dw0 = #0x0
-    v8_dw1 = #0x0
-    v16 = v3
-    v4 = (v11 - v15)
+    v15 = #0x0
+    v16 = #0x0
+    v17 = #0x0
+    v18 = #0x0
+    v19 = #0x0
+    v20 = #0x0
+    v21 = #0x0
+    v22 = #0x0
+    v23 = select ne select eq v12, #0x0 ? #0x1, #0x0, #0x0 ? #0x10, v12
+    v24 = #0x0
+    v25 = #0x0
+    v26 = #0x0
+    v27 = #0x0
+    v28 = #0x0
+    v29 = #0x0
+    v30 = #0x0
+    v31 = #0x0
+    v32 = v3
+    v4 = (v11 - v23)
     v5 = (v3 + (v4 << #0x3))
-    v17 = (((v4 + #0xfffffffffffffff0) >> #0x4) + #0x1)
-    v2_dw0 = #0x8
-    v2_dw1 = #0x0
+    v33 = (((v4 + #0xfffffffffffffff0) >> #0x4) + #0x1)
+    v35 = #0x8
   blk8 @ 0x100108c0:
-    v19 = v16
-    v9_dw0 = load64((v16 + #0x8))
-    v9_dw1 = load64(v16)
-    v20 = narrow_lanes64(v9_dw1, v9_dw0)
-    v9_dw1 = narrow_lanes64(v9_dw1, v9_dw0)
-    v9_dw0 = v20
-    v3_dw0 = add_lanes32(v9_dw0, v3_dw0)
-    v3_dw1 = add_lanes32(v9_dw1, v3_dw1)
-    v10_dw0 = load64((v16 + #0x18))
-    v10_dw1 = load64((v16 + #0x10))
-    v20 = narrow_lanes64(v10_dw1, v10_dw0)
-    v10_dw1 = narrow_lanes64(v10_dw1, v10_dw0)
-    v4_dw0 = add_lanes32(v20, v4_dw0)
-    v4_dw1 = add_lanes32(v10_dw1, v4_dw1)
-    v11_dw0 = load64((v16 + #0x28))
-    v11_dw1 = load64((v16 + #0x20))
-    v20 = narrow_lanes64(v11_dw1, v11_dw0)
-    v11_dw1 = narrow_lanes64(v11_dw1, v11_dw0)
-    v5_dw0 = add_lanes32(v20, v5_dw0)
-    v5_dw1 = add_lanes32(v11_dw1, v5_dw1)
-    v12_dw0 = load64((v16 + #0x38))
-    v12_dw1 = load64((v16 + #0x30))
-    v20 = narrow_lanes64(v12_dw1, v12_dw0)
-    v12_dw1 = narrow_lanes64(v12_dw1, v12_dw0)
-    v0_dw0 = add_lanes32(v20, v0_dw0)
-    v0_dw1 = add_lanes32(v12_dw1, v0_dw1)
-    v13_dw0 = load64((v16 + #0x48))
-    v13_dw1 = load64((v16 + #0x40))
-    v20 = narrow_lanes64(v13_dw1, v13_dw0)
-    v13_dw1 = narrow_lanes64(v13_dw1, v13_dw0)
-    v1_dw0 = add_lanes32(v20, v1_dw0)
-    v1_dw1 = add_lanes32(v13_dw1, v1_dw1)
-    v14_dw0 = load64((v16 + #0x58))
-    v14_dw1 = load64((v16 + #0x50))
-    v20 = narrow_lanes64(v14_dw1, v14_dw0)
-    v14_dw1 = narrow_lanes64(v14_dw1, v14_dw0)
-    v6_dw0 = add_lanes32(v20, v6_dw0)
-    v6_dw1 = add_lanes32(v14_dw1, v6_dw1)
-    v15_dw0 = load64((v16 + #0x68))
-    v15_dw1 = load64((v16 + #0x60))
-    v26 = load64((v16 + #0x70))
-    vs0_dw1 = load64((v16 + #0x78))
-    v16 = (v16 + #0x80)
-    v20 = narrow_lanes64(v15_dw1, v15_dw0)
-    v15_dw1 = narrow_lanes64(v15_dw1, v15_dw0)
-    v7_dw0 = add_lanes32(v20, v7_dw0)
-    v7_dw1 = add_lanes32(v15_dw1, v7_dw1)
-    v16_dw0 = vs0_dw1
-    v16_dw1 = v26
-    v8_dw0 = add_lanes32(narrow_lanes64(v16_dw1, v16_dw0), v8_dw0)
-    v8_dw1 = add_lanes32(narrow_lanes64(v16_dw1, v16_dw0), v8_dw1)
-    v17 = (v17 - #0x1)
-    brif ne v17, #0x0 -> 0x100108c0
+    v37 = v32
+    v38 = load64((v32 + #0x8))
+    v39 = load64(v32)
+    v15 = add_lanes32(narrow_lanes64(v39, v38), v15)
+    v16 = add_lanes32(narrow_lanes64(v39, v38), v16)
+    v43 = load64((v32 + #0x18))
+    v44 = load64((v32 + #0x10))
+    v17 = add_lanes32(narrow_lanes64(v44, v43), v17)
+    v18 = add_lanes32(narrow_lanes64(v44, v43), v18)
+    v48 = load64((v32 + #0x28))
+    v49 = load64((v32 + #0x20))
+    v19 = add_lanes32(narrow_lanes64(v49, v48), v19)
+    v20 = add_lanes32(narrow_lanes64(v49, v48), v20)
+    v53 = load64((v32 + #0x38))
+    v54 = load64((v32 + #0x30))
+    v21 = add_lanes32(narrow_lanes64(v54, v53), v21)
+    v22 = add_lanes32(narrow_lanes64(v54, v53), v22)
+    v58 = load64((v32 + #0x48))
+    v59 = load64((v32 + #0x40))
+    v24 = add_lanes32(narrow_lanes64(v59, v58), v24)
+    v25 = add_lanes32(narrow_lanes64(v59, v58), v25)
+    v63 = load64((v32 + #0x58))
+    v64 = load64((v32 + #0x50))
+    v26 = add_lanes32(narrow_lanes64(v64, v63), v26)
+    v27 = add_lanes32(narrow_lanes64(v64, v63), v27)
+    v68 = load64((v32 + #0x68))
+    v69 = load64((v32 + #0x60))
+    v70 = load64((v32 + #0x70))
+    v71 = load64((v32 + #0x78))
+    v32 = (v32 + #0x80)
+    v28 = add_lanes32(narrow_lanes64(v69, v68), v28)
+    v29 = add_lanes32(narrow_lanes64(v69, v68), v29)
+    v30 = add_lanes32(narrow_lanes64(v70, v71), v30)
+    v31 = add_lanes32(narrow_lanes64(v70, v71), v31)
+    v33 = (v33 - #0x1)
+    brif ne v33, #0x0 -> 0x100108c0
   blk9 @ 0x1001094c:
-    v3_dw1 = add_lanes32(v4_dw1, v3_dw1)
-    v3_dw1 = add_lanes32(v5_dw1, v3_dw1)
-    v3_dw1 = add_lanes32(v0_dw1, v3_dw1)
-    v3_dw1 = add_lanes32(v1_dw1, v3_dw1)
-    v3_dw1 = add_lanes32(v6_dw1, v3_dw1)
-    v3_dw1 = add_lanes32(v7_dw1, v3_dw1)
-    v3_dw1 = add_lanes32(v8_dw1, v3_dw1)
-    v9_dw0 = v19
-    store64(((v9_dw0 + v2_dw0) + #0x78), (sp + #0xffffffffffffffc8))
-    v8 = (add_lanes32(v3_dw1, ((v3_dw1 >> #0x20) * #0x100000001)) & #0xffffffff)
-    brif ne select cc v15, #0x3 ? #0x1, #0x0, #0x0 -> 0x10010a38
+    v16 = add_lanes32(v25, add_lanes32(v22, add_lanes32(v20, add_lanes32(v18, v16))))
+    v16 = add_lanes32(v31, add_lanes32(v29, add_lanes32(v27, v16)))
+    store64(((v37 + v35) + #0x78), (sp + #0xffffffffffffffc8))
+    v8 = (add_lanes32(v16, ((v16 >> #0x20) * #0x100000001)) & #0xffffffff)
+    brif ne select cc v23, #0x3 ? #0x1, #0x0, #0x0 -> 0x10010a38
   blk10 @ 0x10010998:
-    v32 = v4
-    v15 = v5
-    v34 = v8
+    v99 = v4
+    v23 = v5
+    v101 = v8
     v4 = ((v11 | #0xfffffffffffffffe) + v11)
     v5 = (v3 + (v4 << #0x3))
-    v17 = ((((v4 - v32) + #0xfffffffffffffffe) >> #0x1) + #0x1)
-    v2_dw0 = interleave_high32(v34, #0x0)
-    v2_dw1 = interleave_low32(v34, #0x0)
-    v3_dw0 = #0x8
-    v3_dw1 = #0x0
+    v33 = ((((v4 - v99) + #0xfffffffffffffffe) >> #0x1) + #0x1)
+    v35 = interleave_high32(v101, #0x0)
+    v36 = interleave_low32(v101, #0x0)
+    v15 = #0x8
+    v16 = #0x0
   blk11 @ 0x100109f0:
-    v26 = v15
-    v15 = (v15 + #0x10)
-    v4_dw0 = (v26 + v3_dw0)
-    v4_dw1 = (v26 + v3_dw1)
-    v37 = v4_dw1
-    v5_dw0 = load64((v37 + #0x8))
-    v5_dw1 = load64(v37)
-    v20 = narrow_lanes64(v5_dw1, v5_dw0)
-    v5_dw1 = narrow_lanes64(v5_dw1, v5_dw0)
-    v2_dw0 = add_lanes32(v20, v2_dw0)
-    v2_dw1 = add_lanes32(v5_dw1, v2_dw1)
-    v17 = (v17 - #0x1)
-    brif ne v17, #0x0 -> 0x100109f0
+    v70 = v23
+    v23 = (v23 + #0x10)
+    v17 = (v70 + v15)
+    v110 = (v70 + v16)
+    v19 = load64((v110 + #0x8))
+    v20 = load64(v110)
+    v35 = add_lanes32(narrow_lanes64(v20, v19), v35)
+    v36 = add_lanes32(narrow_lanes64(v20, v19), v36)
+    v33 = (v33 - #0x1)
+    brif ne v33, #0x0 -> 0x100109f0
   blk12 @ 0x10010a1c:
-    store64((v4_dw0 + #0x8), (sp + #0xffffffffffffffc8))
-    v8 = (add_lanes32(v2_dw1, ((v2_dw1 >> #0x20) * #0x100000001)) & #0xffffffff)
+    store64((v17 + #0x8), (sp + #0xffffffffffffffc8))
+    v8 = (add_lanes32(v36, ((v36 >> #0x20) * #0x100000001)) & #0xffffffff)
   blk13 @ 0x10010a38:
     v3 = (r3 - v4)
-    v41 = (v3 & #0x7)
-    brif ne select eq v41, #0x0 ? #0x1, #0x0, #0x0 -> 0x10010a74
+    v118 = (v3 & #0x7)
+    brif ne select eq v118, #0x0 ? #0x1, #0x0, #0x0 -> 0x10010a74
   blk14 @ 0x10010a44:
-    v43 = (v5 + #0xfffffffffffffff8)
-    v17 = (((v41 + #0xffffffffffffffff) & #0xffffffff) + #0x1)
+    v120 = (v5 + #0xfffffffffffffff8)
+    v33 = (((v118 + #0xffffffffffffffff) & #0xffffffff) + #0x1)
   blk15 @ 0x10010a60:
-    v5 = (v43 + #0x10)
+    v5 = (v120 + #0x10)
     store64(v5, (sp + #0xffffffffffffffc8))
-    v45 = load32((v43 + #0x8))
-    v43 = (v43 + #0x8)
-    v8 = (v45 + v8)
-    v17 = (v17 - #0x1)
-    brif ne v17, #0x0 -> 0x10010a60
+    v122 = load32((v120 + #0x8))
+    v120 = (v120 + #0x8)
+    v8 = (v122 + v8)
+    v33 = (v33 - #0x1)
+    brif ne v33, #0x0 -> 0x10010a60
   blk16 @ 0x10010a74:
-    v46 = (v4 - r3)
-    brif ne select hi v46, #0xfffffff8 ? #0x1, #0x0, #0x0 -> 0x10010b38
+    v123 = (v4 - r3)
+    brif ne select hi v123, #0xfffffff8 ? #0x1, #0x0, #0x0 -> 0x10010b38
   blk17 @ 0x10010a84:
-    v46 = (v5 + #0x40)
-    v4 = ((v3 - v41) + #0xfffffffffffffff8)
-    v17 = ((v4 >> #0x3) + #0x1)
-    v49 = (v5 + #0xffffffffffffffc0)
-    v53 = v49
+    v123 = (v5 + #0x40)
+    v4 = ((v3 - v118) + #0xfffffffffffffff8)
+    v33 = ((v4 >> #0x3) + #0x1)
+    v126 = (v5 + #0xffffffffffffffc0)
+    v130 = v126
   blk18 @ 0x10010ab0:
-    store64((v49 + #0x48), (sp + #0xffffffffffffffc8))
-    v54 = load32((v53 + #0x40))
-    v53 = (v53 + #0x40)
-    store64((v53 + #0x10), (sp + #0xffffffffffffffc8))
-    v55 = load32((v49 + #0x48))
-    store64((v53 + #0x18), (sp + #0xffffffffffffffc8))
-    v5 = (v55 + (v54 + v8))
-    v54 = load32((v53 + #0x10))
-    store64((v53 + #0x20), (sp + #0xffffffffffffffc8))
-    v59 = load32((v53 + #0x18))
-    store64((v53 + #0x28), (sp + #0xffffffffffffffc8))
-    v45 = load32((v53 + #0x20))
-    store64((v53 + #0x30), (sp + #0xffffffffffffffc8))
-    v62 = load32((v53 + #0x28))
-    store64((v53 + #0x38), (sp + #0xffffffffffffffc8))
-    v5 = (v62 + (v45 + (v59 + (v54 + v5))))
-    v54 = load32((v53 + #0x30))
-    store64(v46, (sp + #0xffffffffffffffc8))
-    v46 = (v46 + #0x40)
-    v49 = v53
-    v8 = (load32((v53 + #0x38)) + (v54 + v5))
-    v17 = (v17 - #0x1)
-    brif ne v17, #0x0 -> 0x10010ab0
+    store64((v126 + #0x48), (sp + #0xffffffffffffffc8))
+    v131 = load32((v130 + #0x40))
+    v130 = (v130 + #0x40)
+    store64((v130 + #0x10), (sp + #0xffffffffffffffc8))
+    v132 = load32((v126 + #0x48))
+    store64((v130 + #0x18), (sp + #0xffffffffffffffc8))
+    v5 = (v132 + (v131 + v8))
+    v131 = load32((v130 + #0x10))
+    store64((v130 + #0x20), (sp + #0xffffffffffffffc8))
+    v136 = load32((v130 + #0x18))
+    store64((v130 + #0x28), (sp + #0xffffffffffffffc8))
+    v122 = load32((v130 + #0x20))
+    store64((v130 + #0x30), (sp + #0xffffffffffffffc8))
+    v139 = load32((v130 + #0x28))
+    store64((v130 + #0x38), (sp + #0xffffffffffffffc8))
+    v5 = (v139 + (v122 + (v136 + (v131 + v5))))
+    v131 = load32((v130 + #0x30))
+    store64(v123, (sp + #0xffffffffffffffc8))
+    v123 = (v123 + #0x40)
+    v126 = v130
+    v8 = (load32((v130 + #0x38)) + (v131 + v5))
+    v33 = (v33 - #0x1)
+    brif ne v33, #0x0 -> 0x10010ab0
   blk19 @ 0x10010b38:
     ret sext32(v8)
 -- card

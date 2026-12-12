@@ -1,8 +1,8 @@
 # group: variables with unrelated webs before -> after splitting; live phi joins; fixed register bindings; variables with unknown successors
-C/C++ debug: 1105 -> 0; 4878; 0; 0
-C/C++ stripped: 265 -> 0; 1378; 0; 0
+C/C++ debug: 1186 -> 0; 5223; 0; 0
+C/C++ stripped: 363 -> 0; 1810; 0; 0
 Go: 21165 -> 0; 97369; 1381; 2
-Rust: 14422 -> 0; 94634; 1091; 189
+Rust: 14413 -> 0; 94622; 1091; 189
 # alt.o | C/C++ stripped: 1 -> 0; 0; 0; 0
 # arm32/aggregate_abi.arm.O0.elf | C/C++ debug: 0 -> 0; 0; 0; 0
 # arm32/aggregate_abi.arm.O2.elf | C/C++ debug: 0 -> 0; 0; 0; 0
@@ -333,11 +333,11 @@ Rust: 14422 -> 0; 94634; 1091; 189
 # compilers/memory.gcc14.elf | C/C++ debug: 0 -> 0; 1; 0; 0
 # compilers/memory.gcc15.elf | C/C++ debug: 0 -> 0; 1; 0; 0
 # compilers/memory.gcc16.elf | C/C++ debug: 0 -> 0; 1; 0; 0
-# compilers/rust_probe.rust1.100 | Rust: 1344 -> 0; 8428; 94; 0
+# compilers/rust_probe.rust1.100 | Rust: 1342 -> 0; 8428; 94; 0
 # compilers/rust_probe.rust1.66 | Rust: 923 -> 0; 7500; 91; 0
-# compilers/rust_probe.rust1.75 | Rust: 1097 -> 0; 8574; 102; 0
+# compilers/rust_probe.rust1.75 | Rust: 1097 -> 0; 8562; 102; 0
 # compilers/rust_probe.rust1.83 | Rust: 1363 -> 0; 9224; 91; 0
-# compilers/rust_probe.rust1.92 | Rust: 1418 -> 0; 9653; 100; 0
+# compilers/rust_probe.rust1.92 | Rust: 1417 -> 0; 9653; 100; 0
 # compilers/structs.clang15.elf | C/C++ debug: 0 -> 0; 5; 0; 0
 # compilers/structs.clang16.elf | C/C++ debug: 0 -> 0; 5; 0; 0
 # compilers/structs.clang17.elf | C/C++ debug: 0 -> 0; 5; 0; 0
@@ -1146,6 +1146,87 @@ Rust: 14422 -> 0; 94634; 1091; 189
 # powerpc/tail_indirect.O0.elf | C/C++ debug: 0 -> 0; 0; 0; 0
 # powerpc/tail_indirect.O2.elf | C/C++ debug: 0 -> 0; 0; 0; 0
 # powerpc/tail_indirect.O2.nodebug.elf | C/C++ stripped: 0 -> 0; 0; 0; 0
+# powerpc64/aggregate_abi.O0.elf | C/C++ debug: 0 -> 0; 0; 0; 0
+# powerpc64/aggregate_abi.O2.elf | C/C++ debug: 0 -> 0; 0; 0; 0
+# powerpc64/aggregate_abi.O2.nodebug.elf | C/C++ stripped: 0 -> 0; 0; 0; 0
+# powerpc64/alt_names.O0.elf | C/C++ debug: 0 -> 0; 2; 0; 0
+# powerpc64/alt_names.O2.elf | C/C++ debug: 1 -> 0; 0; 0; 0
+# powerpc64/alt_names.O2.nodebug.elf | C/C++ stripped: 1 -> 0; 0; 0; 0
+# powerpc64/arith_mixed.O0.elf | C/C++ debug: 0 -> 0; 2; 0; 0
+# powerpc64/arith_mixed.O2.elf | C/C++ debug: 8 -> 0; 31; 0; 0
+# powerpc64/arith_mixed.O2.nodebug.elf | C/C++ stripped: 8 -> 0; 31; 0; 0
+# powerpc64/calls.O0.elf | C/C++ debug: 0 -> 0; 0; 0; 0
+# powerpc64/calls.O2.elf | C/C++ debug: 22 -> 0; 78; 0; 0
+# powerpc64/calls.O2.nodebug.elf | C/C++ stripped: 22 -> 0; 78; 0; 0
+# powerpc64/calls.O2.o | C/C++ stripped: 22 -> 0; 78; 0; 0
+# powerpc64/control.O0.elf | C/C++ debug: 4 -> 0; 1; 0; 0
+# powerpc64/control.O2.elf | C/C++ debug: 10 -> 0; 78; 0; 0
+# powerpc64/control.O2.nodebug.elf | C/C++ stripped: 10 -> 0; 78; 0; 0
+# powerpc64/divmod_a64.O0.elf | C/C++ debug: 0 -> 0; 0; 0; 0
+# powerpc64/divmod_a64.O2.elf | C/C++ debug: 0 -> 0; 0; 0; 0
+# powerpc64/divmod_a64.O2.nodebug.elf | C/C++ stripped: 0 -> 0; 0; 0; 0
+# powerpc64/divmod_x64.O0.elf | C/C++ debug: 0 -> 0; 0; 0; 0
+# powerpc64/divmod_x64.O2.elf | C/C++ debug: 0 -> 0; 0; 0; 0
+# powerpc64/divmod_x64.O2.nodebug.elf | C/C++ stripped: 0 -> 0; 0; 0; 0
+# powerpc64/float.O0.elf | C/C++ debug: 0 -> 0; 0; 0; 0
+# powerpc64/float.O2.elf | C/C++ debug: 1 -> 0; 9; 0; 0
+# powerpc64/float.O2.nodebug.elf | C/C++ stripped: 1 -> 0; 9; 0; 0
+# powerpc64/frame_bounds.O0.elf | C/C++ debug: 1 -> 0; 0; 0; 0
+# powerpc64/frame_bounds.O2.elf | C/C++ debug: 1 -> 0; 4; 0; 0
+# powerpc64/frame_bounds.O2.nodebug.elf | C/C++ stripped: 1 -> 0; 4; 0; 0
+# powerpc64/imports.O2.stripped.so | C/C++ stripped: 0 -> 0; 6; 0; 0
+# powerpc64/instruction_addresses.O0.elf | C/C++ debug: 0 -> 0; 0; 0; 0
+# powerpc64/instruction_addresses.O2.elf | C/C++ debug: 0 -> 0; 0; 0; 0
+# powerpc64/instruction_addresses.O2.nodebug.elf | C/C++ stripped: 0 -> 0; 0; 0; 0
+# powerpc64/integers.O0.elf | C/C++ debug: 0 -> 0; 3; 0; 0
+# powerpc64/integers.O2.elf | C/C++ debug: 0 -> 0; 0; 0; 0
+# powerpc64/integers.O2.nodebug.elf | C/C++ stripped: 0 -> 0; 0; 0; 0
+# powerpc64/l0_arith.O0.elf | C/C++ debug: 0 -> 0; 0; 0; 0
+# powerpc64/l0_arith.O2.elf | C/C++ debug: 0 -> 0; 0; 0; 0
+# powerpc64/l0_arith.O2.nodebug.elf | C/C++ stripped: 0 -> 0; 0; 0; 0
+# powerpc64/l1_branch.O0.elf | C/C++ debug: 0 -> 0; 0; 0; 0
+# powerpc64/l1_branch.O2.elf | C/C++ debug: 0 -> 0; 0; 0; 0
+# powerpc64/l1_branch.O2.nodebug.elf | C/C++ stripped: 0 -> 0; 0; 0; 0
+# powerpc64/l2_loop.O0.elf | C/C++ debug: 0 -> 0; 0; 0; 0
+# powerpc64/l2_loop.O2.elf | C/C++ debug: 4 -> 0; 25; 0; 0
+# powerpc64/l2_loop.O2.nodebug.elf | C/C++ stripped: 4 -> 0; 25; 0; 0
+# powerpc64/l4_memory.O0.elf | C/C++ debug: 0 -> 0; 0; 0; 0
+# powerpc64/l4_memory.O2.elf | C/C++ debug: 7 -> 0; 31; 0; 0
+# powerpc64/l4_memory.O2.nodebug.elf | C/C++ stripped: 7 -> 0; 31; 0; 0
+# powerpc64/l5_switch.O0.elf | C/C++ debug: 1 -> 0; 0; 0; 0
+# powerpc64/l5_switch.O2.elf | C/C++ debug: 1 -> 0; 0; 0; 0
+# powerpc64/l5_switch.O2.nodebug.elf | C/C++ stripped: 1 -> 0; 0; 0; 0
+# powerpc64/l6_abi.O0.elf | C/C++ debug: 0 -> 0; 0; 0; 0
+# powerpc64/l6_abi.O2.elf | C/C++ debug: 0 -> 0; 0; 0; 0
+# powerpc64/l6_abi.O2.nodebug.elf | C/C++ stripped: 0 -> 0; 0; 0; 0
+# powerpc64/loops.O0.elf | C/C++ debug: 1 -> 0; 4; 0; 0
+# powerpc64/loops.O2.elf | C/C++ debug: 0 -> 0; 10; 0; 0
+# powerpc64/loops.O2.nodebug.elf | C/C++ stripped: 0 -> 0; 10; 0; 0
+# powerpc64/memory.O0.elf | C/C++ debug: 0 -> 0; 0; 0; 0
+# powerpc64/memory.O2.elf | C/C++ debug: 5 -> 0; 15; 0; 0
+# powerpc64/memory.O2.nodebug.elf | C/C++ stripped: 5 -> 0; 15; 0; 0
+# powerpc64/memory.O2.o | C/C++ stripped: 5 -> 0; 15; 0; 0
+# powerpc64/strings.O0.elf | C/C++ debug: 0 -> 0; 0; 0; 0
+# powerpc64/strings.O2.elf | C/C++ debug: 0 -> 0; 0; 0; 0
+# powerpc64/strings.O2.nodebug.elf | C/C++ stripped: 0 -> 0; 0; 0; 0
+# powerpc64/struct_arrays.O0.elf | C/C++ debug: 1 -> 0; 0; 0; 0
+# powerpc64/struct_arrays.O2.elf | C/C++ debug: 1 -> 0; 19; 0; 0
+# powerpc64/struct_arrays.O2.nodebug.elf | C/C++ stripped: 1 -> 0; 19; 0; 0
+# powerpc64/structs.O0.elf | C/C++ debug: 1 -> 0; 0; 0; 0
+# powerpc64/structs.O2.elf | C/C++ debug: 8 -> 0; 20; 0; 0
+# powerpc64/structs.O2.nodebug.elf | C/C++ stripped: 8 -> 0; 20; 0; 0
+# powerpc64/switch_jumptable.O0.elf | C/C++ debug: 1 -> 0; 0; 0; 0
+# powerpc64/switch_jumptable.O2.elf | C/C++ debug: 2 -> 0; 13; 0; 0
+# powerpc64/switch_jumptable.O2.nodebug.elf | C/C++ stripped: 2 -> 0; 13; 0; 0
+# powerpc64/switch_value_table.O0.elf | C/C++ debug: 0 -> 0; 0; 0; 0
+# powerpc64/switch_value_table.O2.elf | C/C++ debug: 0 -> 0; 0; 0; 0
+# powerpc64/switch_value_table.O2.nodebug.elf | C/C++ stripped: 0 -> 0; 0; 0; 0
+# powerpc64/tail_calls.O0.elf | C/C++ debug: 0 -> 0; 0; 0; 0
+# powerpc64/tail_calls.O2.elf | C/C++ debug: 0 -> 0; 0; 0; 0
+# powerpc64/tail_calls.O2.nodebug.elf | C/C++ stripped: 0 -> 0; 0; 0; 0
+# powerpc64/tail_indirect.O0.elf | C/C++ debug: 0 -> 0; 0; 0; 0
+# powerpc64/tail_indirect.O2.elf | C/C++ debug: 0 -> 0; 0; 0; 0
+# powerpc64/tail_indirect.O2.nodebug.elf | C/C++ stripped: 0 -> 0; 0; 0; 0
 # predicates_aarch64_O0.o | C/C++ stripped: 0 -> 0; 1; 0; 0
 # predicates_aarch64_O2.o | C/C++ stripped: 0 -> 0; 0; 0; 0
 # predicates_x86_64_O0.o | C/C++ stripped: 0 -> 0; 1; 0; 0
@@ -1310,12 +1391,12 @@ Rust: 14422 -> 0; 94634; 1091; 189
 # riscv64/tail_indirect.O0.elf | C/C++ debug: 0 -> 0; 0; 0; 0
 # riscv64/tail_indirect.O2.elf | C/C++ debug: 0 -> 0; 0; 0; 0
 # riscv64/tail_indirect.O2.nodebug.elf | C/C++ stripped: 0 -> 0; 0; 0; 0
-# rust_demo | Rust: 1411 -> 0; 9632; 97; 0
+# rust_demo | Rust: 1409 -> 0; 9632; 97; 0
 # rust_demo_arm64 | Rust: 1362 -> 0; 7457; 107; 63
-# rust_probe | Rust: 1411 -> 0; 9632; 97; 0
+# rust_probe | Rust: 1409 -> 0; 9632; 97; 0
 # rust_probe_arm64 | Rust: 1362 -> 0; 7457; 107; 63
 # rust_probe_arm64_stripped | Rust: 1320 -> 0; 7445; 108; 63
-# rust_probe_stripped | Rust: 1411 -> 0; 9632; 97; 0
+# rust_probe_stripped | Rust: 1409 -> 0; 9632; 97; 0
 # seh.O0.dll | C/C++ stripped: 0 -> 0; 0; 0; 0
 # seh.O2.dll | C/C++ stripped: 0 -> 0; 0; 0; 0
 # seh_cpp.O0.dll | C/C++ stripped: 0 -> 0; 0; 0; 0

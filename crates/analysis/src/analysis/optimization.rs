@@ -259,6 +259,21 @@ fn registers_to_split(ir: &FunctionIr) -> Vec<u16> {
             ir.blocks.iter().flat_map(|block| &block.stmts),
         )
         .is_empty();
+    // Elsewhere such slots are split where the function names them, as the
+    // vector-scalar halves of 64-bit PowerPC.
+    let named: FxHashSet<u16> = if ir.isa == vlk_base::target::Isa::X86_64 {
+        FxHashSet::default()
+    } else {
+        ir.blocks
+            .iter()
+            .flat_map(|block| &block.stmts)
+            .flat_map(|stmt| {
+                let (writes, reads) = vlk_ir::ir::visit::statement_registers(stmt);
+                writes.into_iter().chain(reads)
+            })
+            .filter(|register| vlk_arch::arch::avx512_slot(ir.isa, *register))
+            .collect()
+    };
     let general: Vec<u16> = match ir.isa {
         vlk_base::target::Isa::AArch64
         | vlk_base::target::Isa::RiscV32
@@ -282,7 +297,11 @@ fn registers_to_split(ir: &FunctionIr) -> Vec<u16> {
             vlk_arch::arch::machine_registers()
                 .filter(|register| vlk_arch::arch::vector_half(ir.isa, *register).is_some())
                 .chain(vlk_arch::arch::mask_registers(ir.isa))
-                .filter(|register| !vlk_arch::arch::avx512_slot(ir.isa, *register) || wide),
+                .filter(|register| {
+                    !vlk_arch::arch::avx512_slot(ir.isa, *register)
+                        || wide
+                        || named.contains(register)
+                }),
         )
         .chain(vlk_ir::ir::FLAG_OPERANDS)
         .chain(vlk_ir::ir::FLAG_CARRIED)

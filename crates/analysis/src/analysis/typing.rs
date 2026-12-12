@@ -1187,7 +1187,8 @@ fn place_parameters(types: &vlk_loader::loader::dwarf::FunctionTypes, ir: &mut F
         | Convention::SyscallMips64
         | Convention::SyscallPowerPc
         | Convention::SyscallPowerPc64
-        | Convention::GoWriteBarrier => return,
+        | Convention::GoWriteBarrier
+        | Convention::Wasm => return,
         Convention::GoAbi0 | Convention::GoAbi0Arm64 => 8,
     };
     let slot_bytes = u64::from(vlk_arch::arch::pointer_bytes(ir.isa));

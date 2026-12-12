@@ -23,6 +23,7 @@ pub mod pairs32;
 pub mod powerpc;
 pub mod riscv64;
 mod scan;
+pub mod wasm;
 pub use scan::scan;
 mod stack_results;
 mod windows;
@@ -184,7 +185,7 @@ pub fn lift_with(
     let image = &program.image;
     let lifted = lift_unpaired(program, addr, size, extra_targets, summaries);
     lifted.map(|mut blocks| {
-        if vlk_arch::arch::pointer_bytes(image.isa) == 4 {
+        if vlk_arch::arch::register_pairs(image.isa) {
             for block in &mut blocks {
                 let mut statements = Vec::new();
                 for mut stmt in std::mem::take(&mut block.stmts) {
@@ -472,6 +473,20 @@ fn lift_bytes(
             },
             extra_targets,
         ),
+        Isa::Wasm32 => {
+            let Some(module) = image.wasm.as_deref() else {
+                return Err(LiftError::UnsupportedIsa);
+            };
+            lift_continuing(
+                program,
+                summaries,
+                || execution::Located::new(wasm::Lifter::new(module, addr), mode),
+                addr,
+                bytes,
+                &|bytes, at| wasm::decode::decode(module, bytes, at),
+                extra_targets,
+            )
+        }
         Isa::Unsupported => Err(LiftError::UnsupportedIsa),
     }
 }
@@ -530,6 +545,7 @@ fn drop_stack_probes(blocks: &mut [Block], image: &Image) {
                     Isa::AArch64 => name == Some("___chkstk_darwin"),
                     Isa::Arm32
                     | Isa::I386
+                    | Isa::Wasm32
                     | Isa::RiscV32
                     | Isa::RiscV64
                     | Isa::Mips32

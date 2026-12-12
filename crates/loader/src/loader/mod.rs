@@ -24,6 +24,7 @@ mod symbols;
 mod tests;
 mod universal;
 pub mod unwind;
+pub mod wasm;
 
 pub use bytes::hex;
 pub use container::Container;

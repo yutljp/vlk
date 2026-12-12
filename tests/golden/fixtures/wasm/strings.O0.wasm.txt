@@ -1,0 +1,42 @@
+# wasm/strings.O0.wasm: wasm wasm32 no entry, 2 functions, 0 lift failures, 0 unsupported, 0 gotos
+0x10000018f 3 __wasm_call_ctors symtab
+0x100000192 16 pick symtab
+/* vlk prelude */
+#include <stdint.h>
+
+extern uint32_t kName_10014; /* address: 0x10014 */
+/* end vlk prelude */
+
+== 0x10000018f __wasm_call_ctors
+-- decompile
+/* vlk pseudo-C: __wasm_call_ctors @ 0x10000018f */
+void __wasm_call_ctors(void) {
+}
+-- signature
+void ()
+-- references
+
+-- ir
+fn __wasm_call_ctors @ 0x10000018f (size 3)
+  blk0 @ 0x10000018f:
+    ret #0x0
+-- card
+{"addr":"0x10000018f","approxTokens":102,"blocks":1,"hardReasons":[],"name":"__wasm_call_ctors","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":3,"unsupported":0}
+
+== 0x100000192 pick
+-- decompile
+/* vlk pseudo-C: pick @ 0x100000192 */
+/* ref: 0x10014 .data */
+int32_t pick(void) {
+    return *(int8_t *)((uint64_t)kName_10014 + 0x2);
+}
+-- signature
+int32_t ()
+-- references
+0x10014 .data
+-- ir
+fn pick @ 0x100000192 (size 16)
+  blk0 @ 0x100000192:
+    ret (load8((load32(#0x10014) + #0x2))s & #0xffffffff)
+-- card
+{"addr":"0x100000192","approxTokens":120,"blocks":1,"hardReasons":[],"name":"pick","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":16,"unsupported":0}

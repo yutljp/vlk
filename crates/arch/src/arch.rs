@@ -283,6 +283,26 @@ pub mod powerpc {
     }
 }
 
+pub mod wasm {
+    //! The first registers carry a call's arguments and results, the first
+    //! argument and result in the same register. The stack pointer, a global
+    //! of the module, follows them. A function's locals, and past them its
+    //! operand stack, are registers of their own, past every slot a register
+    //! set holds: no call reaches them.
+    pub const TRANSFER: u16 = 32;
+    pub const SP: u16 = 32;
+    pub const LOCAL0: u16 = 0x200;
+    /// The first register past those a function may name.
+    pub const LOCAL_END: u16 = 0x1000;
+
+    /// Where the code, the imported functions and the globals lie: past
+    /// the 4 GiB of linear memory a 32-bit address reaches, which keeps its
+    /// own addresses. Code lies at its offset in the file.
+    pub const CODE: u64 = 1 << 32;
+    pub const IMPORTS: u64 = 2 << 32;
+    pub const GLOBALS: u64 = 3 << 32;
+}
+
 pub mod arm32 {
     /// D0; each pair of D registers also forms one Q register.
     pub const D0: u16 = 64;
@@ -360,7 +380,7 @@ pub fn vector_half(isa: Isa, index: u16) -> Option<bool> {
                     .then(|| (index - powerpc::V0) % 2 == 1)
             };
         }
-        Isa::Unsupported => return None,
+        Isa::Wasm32 | Isa::Unsupported => return None,
     };
     (base..base + length)
         .contains(&index)
@@ -375,6 +395,8 @@ pub fn frame_pointer(isa: Isa) -> u16 {
         Isa::RiscV32 | Isa::RiscV64 => riscv64::S0,
         Isa::Mips32 | Isa::Mips64 => mips32::FP,
         Isa::PowerPc | Isa::PowerPc64 => powerpc::R31,
+        // No register is set up as a frame pointer: the stack pointer.
+        Isa::Wasm32 => wasm::SP,
         Isa::I386 | Isa::X86_64 | Isa::Unsupported => 5,
     }
 }
@@ -387,6 +409,7 @@ pub fn stack_pointer(isa: Isa) -> u16 {
         Isa::RiscV32 | Isa::RiscV64 => riscv64::SP,
         Isa::Mips32 | Isa::Mips64 => mips32::SP,
         Isa::PowerPc | Isa::PowerPc64 => powerpc::SP,
+        Isa::Wasm32 => wasm::SP,
         Isa::I386 | Isa::X86_64 | Isa::Unsupported => x86::RSP,
     }
 }
@@ -401,7 +424,7 @@ pub fn link_register(isa: Isa) -> Option<u16> {
         Isa::RiscV32 | Isa::RiscV64 => Some(riscv64::RA),
         Isa::Mips32 | Isa::Mips64 => Some(mips32::RA),
         Isa::PowerPc | Isa::PowerPc64 => Some(powerpc::LR),
-        Isa::I386 | Isa::X86_64 | Isa::Unsupported => None,
+        Isa::I386 | Isa::X86_64 | Isa::Wasm32 | Isa::Unsupported => None,
     }
 }
 
@@ -436,6 +459,7 @@ pub fn narrow_registers(isa: Isa) -> std::ops::Range<u16> {
         | Isa::Mips64
         | Isa::PowerPc
         | Isa::PowerPc64
+        | Isa::Wasm32
         | Isa::Unsupported => 0..0,
     }
 }
@@ -456,6 +480,7 @@ pub fn word_registers(isa: Isa) -> std::ops::RangeInclusive<u16> {
         | Isa::RiscV64
         | Isa::Mips64
         | Isa::PowerPc64
+        | Isa::Wasm32
         | Isa::Unsupported => 1..=0,
     }
 }
@@ -476,15 +501,22 @@ pub fn frame_registers(isa: Isa) -> &'static [u16] {
         | Isa::RiscV64
         | Isa::Mips64
         | Isa::PowerPc64
+        | Isa::Wasm32
         | Isa::Unsupported => &[],
     }
+}
+
+/// Whether a 64-bit integer takes a pair of 32-bit registers.
+#[must_use]
+pub fn register_pairs(isa: Isa) -> bool {
+    pointer_bytes(isa) == 4 && isa != Isa::Wasm32
 }
 
 /// The size of a pointer and an integer stack slot, in bytes.
 #[must_use]
 pub fn pointer_bytes(isa: Isa) -> u8 {
     match isa {
-        Isa::I386 | Isa::Arm32 | Isa::RiscV32 | Isa::Mips32 | Isa::PowerPc => 4,
+        Isa::I386 | Isa::Arm32 | Isa::RiscV32 | Isa::Mips32 | Isa::PowerPc | Isa::Wasm32 => 4,
         Isa::X86_64
         | Isa::AArch64
         | Isa::RiscV64

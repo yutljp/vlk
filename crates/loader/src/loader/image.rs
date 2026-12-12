@@ -262,6 +262,8 @@ pub struct Image {
     /// The C++ virtual tables, by address point. Built on first use.
     pub vtables: std::sync::OnceLock<std::collections::BTreeSet<u64>>,
     pub classes: std::sync::OnceLock<Vec<classes::Class>>,
+    /// The types, globals and tables of a WebAssembly module.
+    pub wasm: Option<std::sync::Arc<super::wasm::Module>>,
 }
 
 /// The instruction mode or data selected by ARM mapping symbols.
@@ -364,7 +366,8 @@ impl Image {
                 | Isa::RiscV64
                 | Isa::Mips32
                 | Isa::Mips64
-                | Isa::PowerPc64 => Some(object::Endianness::Little),
+                | Isa::PowerPc64
+                | Isa::Wasm32 => Some(object::Endianness::Little),
                 Isa::PowerPc => Some(object::Endianness::Big),
                 Isa::Unsupported => None,
             },
@@ -408,6 +411,7 @@ impl Image {
             go: false,
             vtables: Default::default(),
             classes: Default::default(),
+            wasm: None,
         }
     }
 

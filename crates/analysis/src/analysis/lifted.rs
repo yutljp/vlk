@@ -246,7 +246,7 @@ fn settle_register_return(
     stack_results: bool,
 ) -> RegisterReturn {
     let image = &program.image;
-    if vlk_arch::arch::pointer_bytes(image.isa) == 4 && declared.is_some_and(lift::pairs32::wide) {
+    if vlk_arch::arch::register_pairs(image.isa) && declared.is_some_and(lift::pairs32::wide) {
         let (low, high) = lift::pairs32::result_registers(image);
         set_returns(
             blocks,
@@ -510,9 +510,15 @@ pub(super) fn lift_function(program: &Program, function: &Function) -> Result<Li
         None
     };
     let runtime = go_types::runtime(image, function.addr);
+    let typed = image
+        .wasm
+        .as_ref()
+        .and_then(|module| module.type_at(function.addr))
+        .and_then(lift::wasm::result_type);
     let declared = types
         .as_ref()
         .and_then(|types| types.ret.as_ref())
+        .or(typed.as_ref())
         .or_else(|| inferred.as_ref().map(|(_, ret)| ret))
         .or_else(|| runtime.map(|prototype| &prototype.ret));
     // A function of Go's assembly ABI returns what it writes past its

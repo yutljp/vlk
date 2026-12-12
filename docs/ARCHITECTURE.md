@@ -44,8 +44,18 @@ The repository is a Cargo workspace. Each crate depends only on the crates liste
 
 ## Loader ([crates/loader/src/loader/](../crates/loader/src/loader/))
 
-The loader reads ELF (including ELF32), PE / COFF (including PE32) and Mach-O files and builds
-an `Image`: the sections, the functions with their names and sizes, data symbols, and imports.
+The loader reads ELF (including ELF32), PE / COFF (including PE32), Mach-O and WebAssembly files
+and builds an `Image`: the sections, the functions with their names and sizes, data symbols, and
+imports.
+
+- A WebAssembly module ([wasm.rs](../crates/loader/src/loader/wasm.rs)) has no address space
+  beyond its linear memory, so the image gives each part one. The linear memory keeps the
+  addresses a 32-bit pointer names: the active data segments lie at their offsets, and the rest
+  of the initial memory reads as zeros. Code lies past those 4 GiB at its offset in the file,
+  each function starting at its entry in the code section; the imported functions and the
+  globals have addresses of their own. Functions are named by the name section, else the
+  exports; imported functions by their import. The module keeps the function types, which
+  give each function its prototype.
 
 - Relocatable object files (`.o`, `.obj`) are laid out the way a linker would and their
   relocations are applied, so calls and data references point at real addresses.
@@ -59,7 +69,7 @@ an `Image`: the sections, the functions with their names and sizes, data symbols
 
 ## Lifting ([crates/analysis/src/lift/](../crates/analysis/src/lift/))
 
-The lifters for x86-32, x86-64, AArch64, ARM32, 32- and 64-bit RISC-V, 32- and 64-bit MIPS and 32- and 64-bit PowerPC translate each
+The lifters for x86-32, x86-64, AArch64, ARM32, 32- and 64-bit RISC-V, 32- and 64-bit MIPS, 32- and 64-bit PowerPC and WebAssembly translate each
 instruction into IR statements. Supported instructions are translated exactly, including flags,
 partial register writes, vector (SIMD) operations and atomic operations. Instructions that read
 machine state C cannot express (for example `cpuid` or `rdtsc`) are printed as compiler
@@ -147,6 +157,23 @@ instruction set, such as where functions start in code without symbols, is in
   restore it after calls, and the linker's call stubs, which load their target from the TOC,
   carry the names of their imports. The zero words a compiler leaves after a function are not
   code.
+- **WebAssembly** ([wasm.rs](../crates/analysis/src/lift/wasm.rs)) lifts the core instruction
+  set of 32-bit modules with multiple values, sign extension, saturating float-to-int
+  conversion, bulk memory and mutable globals. Each local and each operand stack slot is a
+  register; a first pass over the body gives every instruction its stack height and every
+  branch its target, so the stack's values move as registers do, and a branch copies the values
+  it carries to the slots its label expects. A function's body starts by copying its parameters
+  to its locals; a call passes its arguments in the transfer registers `x0` to `x31` and takes
+  its results from them, as the callee's type gives them, which also gives each function its
+  parameter and return types. The global the toolchain keeps the C stack pointer in is the
+  stack pointer register, and a value a constant away from it, or a local that only ever holds
+  one, stays a whole address so that frame slots are found; other globals live in memory. An
+  address is the 32-bit operand plus the instruction's offset, without wrapping. A function
+  pointer is an index into the first table, as in C compiled for the module, and an indirect
+  call calls through it. The trapping float-to-int conversions are lifted as the saturating
+  ones, which agree wherever they do not trap; `memory.copy` and `memory.fill` become byte
+  loops, and `memory.size`, `memory.grow` and the table instructions are printed as
+  `unsupported`.
 
 In images without symbols, RISC-V, MIPS and PowerPC functions start at call targets and after returns,
 jumps and traps.

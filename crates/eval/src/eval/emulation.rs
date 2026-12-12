@@ -103,6 +103,7 @@ pub(crate) fn physical_registers(isa: Isa) -> Vec<u16> {
         Isa::RiscV32 | Isa::RiscV64 => (0..31).chain(32..64).collect(),
         Isa::Mips32 | Isa::Mips64 => (0..34).collect(),
         Isa::PowerPc | Isa::PowerPc64 => (0..100).collect(),
+        Isa::Wasm32 => (0..=vlk_arch::arch::wasm::SP).collect(),
         Isa::Unsupported => Vec::new(),
     }
 }

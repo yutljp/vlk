@@ -53,6 +53,8 @@ int sum_until_zero(int *p, int n) {
 | RISC-V RV64GC (little-endian) | ✓ | | |
 | RISC-V RV32GC (little-endian) | ✓ | | |
 
+WebAssembly modules (wasm32, the core binary format with multiple values, sign extension,
+saturating float-to-int conversion, bulk memory and mutable globals) are read as they are.
 Headerless code, members of static libraries and ZIP files (such as APKs), and UPX-packed files
 are also accepted; see [input](docs/INPUT.md).
 

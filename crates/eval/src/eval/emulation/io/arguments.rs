@@ -110,7 +110,7 @@ impl Arguments {
                 slot: 4,
                 alignment: 4,
             },
-            Isa::Arm32 | Isa::RiscV32 => Variadic::Linear {
+            Isa::Arm32 | Isa::RiscV32 | Isa::Wasm32 => Variadic::Linear {
                 next: base,
                 slot: 4,
                 alignment: 8,

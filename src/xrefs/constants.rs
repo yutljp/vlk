@@ -99,7 +99,9 @@ fn scan(image: &Image, value: Option<u64>, deadline: Option<Instant>) -> Result<
                     return Err(error);
                 }
             }
-            Isa::Unsupported => {}
+            // A constant is an instruction's own operand, not an address
+            // the code computes from parts.
+            Isa::Wasm32 | Isa::Unsupported => {}
         }
     }
     if let Err(error) = passed(deadline) {

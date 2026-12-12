@@ -1,0 +1,71 @@
+# wasm/frame_bounds.O2.wasm: wasm wasm32 no entry, 2 functions, 0 lift failures, 0 unsupported, 0 gotos
+0x100000185 3 __wasm_call_ctors symtab
+0x100000188 121 frame_bounds symtab
+/* vlk prelude */
+#include <stdint.h>
+/* end vlk prelude */
+
+== 0x100000185 __wasm_call_ctors
+-- decompile
+/* vlk pseudo-C: __wasm_call_ctors @ 0x100000185 */
+void __wasm_call_ctors(void) {
+}
+-- signature
+void ()
+-- references
+
+-- ir
+fn __wasm_call_ctors @ 0x100000185 (size 3)
+  blk0 @ 0x100000185:
+    ret #0x0
+-- card
+{"addr":"0x100000185","approxTokens":102,"blocks":1,"hardReasons":[],"name":"__wasm_call_ctors","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":3,"unsupported":0}
+
+== 0x100000188 frame_bounds
+-- decompile
+/* vlk pseudo-C: frame_bounds @ 0x100000188 */
+int64_t frame_bounds(int64_t a0) {
+    _Alignas(16) uint8_t local_0[0x200]; /* [sp-200] */
+
+    uint64_t v1 = a0;
+    uint64_t *v2 = (uint64_t *)(local_0);
+    int32_t v3 = (uintptr_t)(local_0 + 0x200);
+    uint64_t *v4 = (uint64_t *)(local_0);
+    do {
+        *v4 = v1;
+        v1 = v1 * 0x19660d + 0x3c6ef35f;
+        ++v4;
+    } while ((uint32_t)(uintptr_t)v4 != v3);
+    int64_t result = 0;
+    do {
+        result = *v2 ^ result;
+        ++v2;
+    } while ((uint32_t)(uintptr_t)v2 != v3);
+    return result;
+}
+-- signature
+int64_t (int64_t a0)
+-- references
+
+-- ir
+fn frame_bounds @ 0x100000188 (size 121)
+  blk0 @ 0x100000188:
+    v1 = x0
+    v2 = (sp + #0xfffffffffffffe00)
+    v3 = sp
+    v4 = (sp + #0xfffffffffffffe00)
+  blk1 @ 0x1000001aa:
+    store64(v1, v4)
+    v1 = ((v1 * #0x19660d) + #0x3c6ef35f)
+    v4 = (v4 + #0x8)
+    brif ne select ne v4, v3 ? #0x1, #0x0, #0x0 -> 0x1000001aa
+  blk2 @ 0x1000001d0:
+    v1 = #0x0
+  blk3 @ 0x1000001d9:
+    v1 = (load64(v2) ^ v1)
+    v2 = (v2 + #0x8)
+    brif ne select ne v2, v3 ? #0x1, #0x0, #0x0 -> 0x1000001d9
+  blk4 @ 0x1000001f1:
+    ret v1
+-- card
+{"addr":"0x100000188","approxTokens":240,"blocks":5,"hardReasons":[],"name":"frame_bounds","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":121,"unsupported":0}

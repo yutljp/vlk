@@ -48,7 +48,7 @@ pub(super) fn architecture(isa: Isa) -> Option<Architecture> {
         Isa::RiscV32 | Isa::RiscV64 => (Register(2), Register(1), 0),
         Isa::Mips32 | Isa::Mips64 => (Register(29), Register(31), 0),
         Isa::PowerPc | Isa::PowerPc64 => (Register(1), Register(65), 0),
-        Isa::Arm32 | Isa::Unsupported => return None,
+        Isa::Arm32 | Isa::Wasm32 | Isa::Unsupported => return None,
     };
     Some(Architecture {
         stack,

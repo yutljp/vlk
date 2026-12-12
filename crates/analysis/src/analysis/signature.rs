@@ -378,7 +378,61 @@ pub(super) fn recover_for(
             typing,
         );
     }
+    if let Some(ty) = image
+        .wasm
+        .as_ref()
+        .and_then(|module| module.type_at(function.addr))
+    {
+        follow_wasm_type(&mut signature, ty);
+    }
     signature
+}
+
+/// A WebAssembly function takes and returns what its type says, whether or
+/// not its body reads every parameter; the body still tells an integer
+/// from a pointer.
+fn follow_wasm_type(signature: &mut Signature, ty: &vlk_loader::loader::wasm::FuncType) {
+    use vlk_loader::loader::wasm::ValType;
+    let declared = |value: ValType, inferred: Option<&CType>| match value {
+        ValType::F32 => CType::Named("float".to_owned()),
+        ValType::F64 => CType::Named("double".to_owned()),
+        _ => {
+            let bytes = value.bits() / 8;
+            match inferred {
+                Some(inferred @ CType::Pointer(_)) if bytes == 4 => inferred.clone(),
+                Some(inferred @ CType::Int { bytes: size, .. }) if *size == bytes => {
+                    inferred.clone()
+                }
+                _ => CType::Int {
+                    bytes,
+                    signed: true,
+                },
+            }
+        }
+    };
+    let params = ty
+        .params
+        .iter()
+        .enumerate()
+        .map(|(position, value)| {
+            let index = position as u16;
+            let inferred = signature.params.iter().find(|param| param.index == index);
+            Param {
+                index,
+                name: format!("a{position}"),
+                ty: declared(*value, inferred.map(|param| &param.ty)),
+            }
+        })
+        .collect();
+    signature.params = params;
+    for position in 0..ty.params.len() {
+        signature.arguments.insert(position as u16);
+    }
+    signature.ret = match ty.results.as_slice() {
+        [] => CType::Void,
+        [value] => declared(*value, Some(&signature.ret)),
+        _ => signature.ret.clone(),
+    };
 }
 
 fn add_register_parameters(

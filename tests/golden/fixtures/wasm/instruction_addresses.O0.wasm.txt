@@ -1,0 +1,146 @@
+# wasm/instruction_addresses.O0.wasm: wasm wasm32 no entry, 6 functions, 0 lift failures, 0 unsupported, 0 gotos
+0x1000001ee 3 __wasm_call_ctors symtab
+0x1000001f1 47 address_effect symtab
+0x100000220 32 address_add symtab
+0x100000240 59 address_store symtab
+0x10000027b 102 address_branch symtab
+0x1000002e1 67 address_call symtab
+/* vlk prelude */
+#include <stdint.h>
+
+struct S1 { uint8_t gap_0x0[0x8]; uint32_t f_8; uint32_t f_c; };
+
+uint64_t address_effect();
+/* end vlk prelude */
+
+== 0x1000001ee __wasm_call_ctors
+-- decompile
+/* vlk pseudo-C: __wasm_call_ctors @ 0x1000001ee */
+void __wasm_call_ctors(void) {
+}
+-- signature
+void ()
+-- references
+
+-- ir
+fn __wasm_call_ctors @ 0x1000001ee (size 3)
+  blk0 @ 0x1000001ee:
+    ret #0x0
+-- card
+{"addr":"0x1000001ee","approxTokens":102,"blocks":1,"hardReasons":[],"name":"__wasm_call_ctors","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":3,"unsupported":0}
+
+== 0x1000001f1 address_effect
+-- decompile
+/* vlk pseudo-C: address_effect @ 0x1000001f1 */
+int32_t address_effect(int32_t a0) {
+    *(uint32_t *)(0x10000) = a0;
+    return a0;
+}
+-- signature
+int32_t (int32_t a0)
+-- references
+
+-- ir
+fn address_effect @ 0x1000001f1 (size 47)
+  blk0 @ 0x1000001f1:
+    store32(x0, #0x10000)
+    ret x0
+-- card
+{"addr":"0x1000001f1","approxTokens":198,"blocks":1,"hardReasons":[],"name":"address_effect","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":47,"unsupported":0}
+
+== 0x100000220 address_add
+-- decompile
+/* vlk pseudo-C: address_add @ 0x100000220 */
+int32_t address_add(uint32_t a0) {
+    return a0 + 7;
+}
+-- signature
+int32_t (uint32_t a0)
+-- references
+
+-- ir
+fn address_add @ 0x100000220 (size 32)
+  blk0 @ 0x100000220:
+    ret ((x0 + #0x7) & #0xffffffff)
+-- card
+{"addr":"0x100000220","approxTokens":174,"blocks":1,"hardReasons":[],"name":"address_add","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":32,"unsupported":0}
+
+== 0x100000240 address_store
+-- decompile
+/* vlk pseudo-C: address_store @ 0x100000240 */
+int32_t address_store(int32_t a0, uint32_t a1) {
+    *(uint32_t *)((uint32_t)a0) = a1 + 3;
+    return a1 + 3;
+}
+-- signature
+int32_t (int32_t a0, uint32_t a1)
+-- references
+
+-- ir
+fn address_store @ 0x100000240 (size 59)
+  blk0 @ 0x100000240:
+    store32((x1 + #0x3), x0)
+    ret ((x1 + #0x3) & #0xffffffff)
+-- card
+{"addr":"0x100000240","approxTokens":240,"blocks":1,"hardReasons":[],"name":"address_store","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":59,"structureLayouts":[{"elementSize":null,"fields":[{"offset":"0x8","size":4,"type":"uint32_t"},{"offset":"0xc","size":4,"type":"uint32_t"}],"minimumSize":16,"name":"address_store_s1","sourceFields":null,"sourceSize":null}],"structures":["struct address_store_s1 { uint8_t gap_0x0[0x8]; uint32_t f_8; uint32_t f_c; };"],"unsupported":0}
+
+== 0x10000027b address_branch
+-- decompile
+/* vlk pseudo-C: address_branch @ 0x10000027b */
+int32_t address_branch(int32_t a0, int32_t a1) {
+    _Alignas(16) struct __attribute__((packed)) { uint8_t gap_0[0x8]; uint32_t f_8; uint32_t f_c; } local_0; /* [sp-10] */
+
+    struct S1 *v1 = (struct S1 *)((uint8_t *)&local_0);
+    local_0.f_c = a0;
+    local_0.f_8 = a1;
+    if ((a1 & 0x1) == 0) {
+        *(uint32_t *)(v1->f_c) = v1->f_8 ^ 0x55;
+        return *(uint32_t *)(v1->f_c) + 7;
+    }
+    *(uint32_t *)(v1->f_c) = v1->f_8 + 3;
+    return *(uint32_t *)(v1->f_c) + 7;
+}
+-- signature
+int32_t (int32_t a0, int32_t a1)
+-- references
+
+-- ir
+fn address_branch @ 0x10000027b (size 102)
+  blk0 @ 0x10000027b:
+    v1 = (sp + #0xfffffffffffffff0)
+    store32(x0, (sp + #0xfffffffffffffffc))
+    store32(x1, (sp + #0xfffffffffffffff8))
+    brif ne select eq (x1 & #0x1), #0x0 ? #0x1, #0x0, #0x0 -> 0x1000002bd
+  blk1 @ 0x1000002a7:
+    store32((load32((v1 + #0x8)) + #0x3), load32((v1 + #0xc)))
+    br 0x1000002d3
+  blk2 @ 0x1000002bd:
+    store32((load32((v1 + #0x8)) ^ #0x55), load32((v1 + #0xc)))
+  blk3 @ 0x1000002d3:
+    ret ((load32(load32((v1 + #0xc))) + #0x7) & #0xffffffff)
+-- card
+{"addr":"0x10000027b","approxTokens":240,"blocks":4,"hardReasons":[],"name":"address_branch","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":102,"structureLayouts":[{"elementSize":null,"fields":[{"offset":"0x8","size":4,"type":"uint32_t"},{"offset":"0xc","size":4,"type":"uint32_t"}],"minimumSize":16,"name":"S1","sourceFields":null,"sourceSize":null}],"structures":["struct S1 { uint8_t gap_0x0[0x8]; uint32_t f_8; uint32_t f_c; };"],"unsupported":0}
+
+== 0x1000002e1 address_call
+-- decompile
+/* vlk pseudo-C: address_call @ 0x1000002e1 */
+int32_t address_call(int32_t a0) {
+    uint32_t local_0; /* [sp-4] */
+
+    local_0 = a0;
+    address_effect(local_0);
+    return local_0 + 7;
+}
+-- signature
+int32_t (int32_t a0)
+-- references
+
+-- ir
+fn address_call @ 0x1000002e1 (size 67)
+  blk0 @ 0x1000002e1:
+    v1 = x0
+    store32(v1, (sp + #0xfffffffffffffffc))
+    x0 = call 0x1000001f1(v1)
+    ret ((load32((sp + #0xfffffffffffffffc)) + #0x7) & #0xffffffff)
+-- card
+{"addr":"0x1000002e1","approxTokens":240,"blocks":1,"hardReasons":[],"name":"address_call","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":67,"unsupported":0}

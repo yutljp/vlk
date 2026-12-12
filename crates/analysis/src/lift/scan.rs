@@ -136,6 +136,6 @@ pub fn scan(isa: Isa) -> Option<&'static dyn Scan> {
         Isa::RiscV64 => Some(&RiscV(super::riscv64::decode::Xlen::Rv64)),
         Isa::Mips32 | Isa::Mips64 => Some(&Mips32),
         Isa::PowerPc | Isa::PowerPc64 => Some(&PowerPc),
-        Isa::Arm32 | Isa::Unsupported => None,
+        Isa::Arm32 | Isa::Wasm32 | Isa::Unsupported => None,
     }
 }

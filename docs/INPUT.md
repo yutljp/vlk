@@ -1,6 +1,6 @@
 # Raw bytes, archives and packed executables
 
-vlk recognizes ELF, PE and Mach-O files by their headers. This page covers code without a
+vlk recognizes ELF, PE, Mach-O and WebAssembly files by their headers. This page covers code without a
 recognized header, static libraries and ZIP files, and UPX-packed executables. Other packed Linux ELF and Windows PE files can be
 unpacked by bounded emulation; see [running loaded code](EMULATION.md).
 

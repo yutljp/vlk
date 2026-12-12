@@ -9,6 +9,7 @@ pub enum Format {
     Pe,
     Coff,
     MachO,
+    Wasm,
     Other,
     Raw,
 }
@@ -20,6 +21,7 @@ impl fmt::Display for Format {
             Format::Pe => "pe",
             Format::Coff => "coff",
             Format::MachO => "macho",
+            Format::Wasm => "wasm",
             Format::Other => "other",
             Format::Raw => "raw",
         })
@@ -48,6 +50,8 @@ pub enum Isa {
     PowerPc,
     #[serde(rename = "powerpc64")]
     PowerPc64,
+    #[serde(rename = "wasm32")]
+    Wasm32,
     #[serde(rename = "unsupported")]
     Unsupported,
 }
@@ -65,6 +69,7 @@ impl fmt::Display for Isa {
             Isa::Mips64 => "mips64",
             Isa::PowerPc => "powerpc",
             Isa::PowerPc64 => "powerpc64",
+            Isa::Wasm32 => "wasm32",
             Isa::Unsupported => "unsupported",
         })
     }

@@ -73,6 +73,7 @@ pub(super) fn normalize_checked(
         | Isa::Mips64
         | Isa::PowerPc
         | Isa::PowerPc64
+        | Isa::Wasm32
         | Isa::Unsupported => {
             return Err("unsupported architecture");
         }

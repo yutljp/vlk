@@ -1,0 +1,59 @@
+# wasm/tail_indirect.O0.wasm: wasm wasm32 no entry, 3 functions, 0 lift failures, 0 unsupported, 0 gotos
+0x1000001b7 3 __wasm_call_ctors symtab
+0x1000001ba 82 via_ptr symtab
+0x10000020c 42 after_ptr symtab
+/* vlk prelude */
+#include <stdint.h>
+/* end vlk prelude */
+
+== 0x1000001b7 __wasm_call_ctors
+-- decompile
+/* vlk pseudo-C: __wasm_call_ctors @ 0x1000001b7 */
+void __wasm_call_ctors(void) {
+}
+-- signature
+void ()
+-- references
+
+-- ir
+fn __wasm_call_ctors @ 0x1000001b7 (size 3)
+  blk0 @ 0x1000001b7:
+    ret #0x0
+-- card
+{"addr":"0x1000001b7","approxTokens":102,"blocks":1,"hardReasons":[],"name":"__wasm_call_ctors","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":3,"unsupported":0}
+
+== 0x1000001ba via_ptr
+-- decompile
+/* vlk pseudo-C: via_ptr @ 0x1000001ba */
+int32_t via_ptr(int32_t a0, int32_t a1) {
+    return ((uint32_t (*)())(uint32_t)a0)((uint32_t)a1 + 1);
+}
+-- signature
+int32_t (int32_t a0, int32_t a1)
+-- references
+
+-- ir
+fn via_ptr @ 0x1000001ba (size 82)
+  blk0 @ 0x1000001ba:
+    v1 = x0
+    v5:x0 = call *v1(((x1 + #0x1) & #0xffffffff))
+    ret v5
+-- card
+{"addr":"0x1000001ba","approxTokens":240,"blocks":1,"hardReasons":[],"name":"via_ptr","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":82,"structureLayouts":[{"elementSize":null,"fields":[{"offset":"0x8","size":4,"type":"uint32_t"},{"offset":"0xc","size":4,"type":"uint32_t"}],"minimumSize":16,"name":"via_ptr_s1","sourceFields":null,"sourceSize":null}],"structures":["struct via_ptr_s1 { uint8_t gap_0x0[0x8]; uint32_t f_8; uint32_t f_c; };"],"unsupported":0}
+
+== 0x10000020c after_ptr
+-- decompile
+/* vlk pseudo-C: after_ptr @ 0x10000020c */
+int32_t after_ptr(uint32_t a0) {
+    return a0 + 5;
+}
+-- signature
+int32_t (uint32_t a0)
+-- references
+
+-- ir
+fn after_ptr @ 0x10000020c (size 42)
+  blk0 @ 0x10000020c:
+    ret ((x0 + #0x5) & #0xffffffff)
+-- card
+{"addr":"0x10000020c","approxTokens":198,"blocks":1,"hardReasons":[],"name":"after_ptr","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":42,"structureLayouts":[{"elementSize":null,"fields":[{"offset":"0x8","size":4,"type":"uint32_t"},{"offset":"0xc","size":4,"type":"uint32_t"}],"minimumSize":16,"name":"after_ptr_s1","sourceFields":null,"sourceSize":null}],"structures":["struct after_ptr_s1 { uint8_t gap_0x0[0x8]; uint32_t f_8; uint32_t f_c; };"],"unsupported":0}

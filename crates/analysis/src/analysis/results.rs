@@ -757,7 +757,7 @@ fn branches(image: &Image) -> FxHashMap<u64, Vec<u64>> {
                     out.entry(target).or_default().push(site);
                 }
             }
-            Isa::Arm32 | Isa::Unsupported => {}
+            Isa::Arm32 | Isa::Wasm32 | Isa::Unsupported => {}
         }
     }
     for (site, target) in &image.relocations {

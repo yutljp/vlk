@@ -1,0 +1,523 @@
+# wasm/l5_switch.O0.wasm: wasm wasm32 no entry, 19 functions, 0 lift failures, 0 unsupported, 0 gotos
+0x1000001a9 3 __wasm_call_ctors symtab
+0x1000001ac 291 dense symtab
+0x1000002cf 31 c0 symtab
+0x1000002ee 31 c1 symtab
+0x10000030d 31 c2 symtab
+0x10000032c 31 c3 symtab
+0x10000034b 31 c4 symtab
+0x10000036a 31 c5 symtab
+0x100000389 31 c6 symtab
+0x1000003a8 31 c7 symtab
+0x1000003c7 32 c8 symtab
+0x1000003e7 32 c9 symtab
+0x100000407 32 c10 symtab
+0x100000427 32 c11 symtab
+0x100000447 32 c12 symtab
+0x100000467 32 c13 symtab
+0x100000487 32 c14 symtab
+0x1000004a7 32 c15 symtab
+0x1000004c7 111 sparse symtab
+/* vlk prelude */
+#include <stdint.h>
+
+struct S1 { uint8_t gap_0x0[0x8]; uint32_t f_8; uint32_t f_c; };
+
+void c0();
+void c1();
+void c10();
+void c11();
+void c12();
+void c13();
+void c14();
+void c15();
+void c2();
+void c3();
+void c4();
+void c5();
+void c6();
+void c7();
+void c8();
+void c9();
+/* end vlk prelude */
+
+== 0x1000001a9 __wasm_call_ctors
+-- decompile
+/* vlk pseudo-C: __wasm_call_ctors @ 0x1000001a9 */
+void __wasm_call_ctors(void) {
+}
+-- signature
+void ()
+-- references
+
+-- ir
+fn __wasm_call_ctors @ 0x1000001a9 (size 3)
+  blk0 @ 0x1000001a9:
+    ret #0x0
+-- card
+{"addr":"0x1000001a9","approxTokens":102,"blocks":1,"hardReasons":[],"name":"__wasm_call_ctors","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":3,"unsupported":0}
+
+== 0x1000001ac dense
+-- decompile
+/* vlk pseudo-C: dense @ 0x1000001ac */
+int32_t dense(uint32_t a0) {
+    switch (a0 + 0xfffffff6) {
+    case 0:
+        c0();
+        return *(uint32_t *)(0x10000);
+    case 1:
+        c1();
+        return *(uint32_t *)(0x10000);
+    case 2:
+        c2();
+        return *(uint32_t *)(0x10000);
+    case 3:
+        c3();
+        return *(uint32_t *)(0x10000);
+    case 4:
+        c4();
+        return *(uint32_t *)(0x10000);
+    case 5:
+        c5();
+        return *(uint32_t *)(0x10000);
+    case 6:
+        c6();
+        return *(uint32_t *)(0x10000);
+    case 7:
+        c7();
+        return *(uint32_t *)(0x10000);
+    case 8:
+        c8();
+        return *(uint32_t *)(0x10000);
+    case 9:
+        c9();
+        return *(uint32_t *)(0x10000);
+    case 10:
+        c10();
+        return *(uint32_t *)(0x10000);
+    case 11:
+        c11();
+        return *(uint32_t *)(0x10000);
+    case 12:
+        c12();
+        return *(uint32_t *)(0x10000);
+    case 13:
+        c13();
+        return *(uint32_t *)(0x10000);
+    case 14:
+        c14();
+        return *(uint32_t *)(0x10000);
+    case 15:
+        c15();
+        return *(uint32_t *)(0x10000);
+    default:
+        *(uint32_t *)(0x10000) = 0;
+        return *(uint32_t *)(0x10000);
+    }
+}
+-- signature
+int32_t (uint32_t a0)
+-- references
+
+-- ir
+fn dense @ 0x1000001ac (size 291)
+  blk0 @ 0x1000001ac:
+    switch ((x0 + #0xfffffff6) & #0xffffffff) [0->0x100000214, 1->0x10000021d, 2->0x100000226, 3->0x10000022f, 4->0x100000238, 5->0x100000241, 6->0x10000024a, 7->0x100000253, 8->0x10000025c, 9->0x100000265, 10->0x10000026e, 11->0x100000277, 12->0x100000280, 13->0x100000289, 14->0x100000292, 15->0x10000029b] default 0x1000002a4
+  blk1 @ 0x100000214:
+    call 0x1000002cf()
+    br 0x1000002b4
+  blk2 @ 0x10000021d:
+    call 0x1000002ee()
+    br 0x1000002b4
+  blk3 @ 0x100000226:
+    call 0x10000030d()
+    br 0x1000002b4
+  blk4 @ 0x10000022f:
+    call 0x10000032c()
+    br 0x1000002b4
+  blk5 @ 0x100000238:
+    call 0x10000034b()
+    br 0x1000002b4
+  blk6 @ 0x100000241:
+    call 0x10000036a()
+    br 0x1000002b4
+  blk7 @ 0x10000024a:
+    call 0x100000389()
+    br 0x1000002b4
+  blk8 @ 0x100000253:
+    call 0x1000003a8()
+    br 0x1000002b4
+  blk9 @ 0x10000025c:
+    call 0x1000003c7()
+    br 0x1000002b4
+  blk10 @ 0x100000265:
+    call 0x1000003e7()
+    br 0x1000002b4
+  blk11 @ 0x10000026e:
+    call 0x100000407()
+    br 0x1000002b4
+  blk12 @ 0x100000277:
+    call 0x100000427()
+    br 0x1000002b4
+  blk13 @ 0x100000280:
+    call 0x100000447()
+    br 0x1000002b4
+  blk14 @ 0x100000289:
+    call 0x100000467()
+    br 0x1000002b4
+  blk15 @ 0x100000292:
+    call 0x100000487()
+    br 0x1000002b4
+  blk16 @ 0x10000029b:
+    call 0x1000004a7()
+    br 0x1000002b4
+  blk17 @ 0x1000002a4:
+    store32(#0x0, #0x10000)
+  blk18 @ 0x1000002b4:
+    ret load32(#0x10000)
+-- card
+{"addr":"0x1000001ac","approxTokens":240,"blocks":19,"hardReasons":[],"name":"dense","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":291,"unsupported":0}
+
+== 0x1000002cf c0
+-- decompile
+/* vlk pseudo-C: c0 @ 0x1000002cf */
+void c0(void) {
+    *(uint32_t *)(0x10000) = *(uint32_t *)(0x10000) + 11;
+}
+-- signature
+void ()
+-- references
+
+-- ir
+fn c0 @ 0x1000002cf (size 31)
+  blk0 @ 0x1000002cf:
+    store32((load32(#0x10000) + #0xb), #0x10000)
+    ret #0x0
+-- card
+{"addr":"0x1000002cf","approxTokens":156,"blocks":1,"hardReasons":[],"name":"c0","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":31,"unsupported":0}
+
+== 0x1000002ee c1
+-- decompile
+/* vlk pseudo-C: c1 @ 0x1000002ee */
+void c1(void) {
+    *(uint32_t *)(0x10000) = *(uint32_t *)(0x10000) ^ 0x12;
+}
+-- signature
+void ()
+-- references
+
+-- ir
+fn c1 @ 0x1000002ee (size 31)
+  blk0 @ 0x1000002ee:
+    store32((load32(#0x10000) ^ #0x12), #0x10000)
+    ret #0x0
+-- card
+{"addr":"0x1000002ee","approxTokens":156,"blocks":1,"hardReasons":[],"name":"c1","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":31,"unsupported":0}
+
+== 0x10000030d c2
+-- decompile
+/* vlk pseudo-C: c2 @ 0x10000030d */
+void c2(void) {
+    *(uint32_t *)(0x10000) = *(uint32_t *)(0x10000) - 25;
+}
+-- signature
+void ()
+-- references
+
+-- ir
+fn c2 @ 0x10000030d (size 31)
+  blk0 @ 0x10000030d:
+    store32((load32(#0x10000) - #0x19), #0x10000)
+    ret #0x0
+-- card
+{"addr":"0x10000030d","approxTokens":156,"blocks":1,"hardReasons":[],"name":"c2","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":31,"unsupported":0}
+
+== 0x10000032c c3
+-- decompile
+/* vlk pseudo-C: c3 @ 0x10000032c */
+void c3(void) {
+    *(uint32_t *)(0x10000) = *(uint32_t *)(0x10000) | 0x20;
+}
+-- signature
+void ()
+-- references
+
+-- ir
+fn c3 @ 0x10000032c (size 31)
+  blk0 @ 0x10000032c:
+    store32((load32(#0x10000) | #0x20), #0x10000)
+    ret #0x0
+-- card
+{"addr":"0x10000032c","approxTokens":156,"blocks":1,"hardReasons":[],"name":"c3","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":31,"unsupported":0}
+
+== 0x10000034b c4
+-- decompile
+/* vlk pseudo-C: c4 @ 0x10000034b */
+void c4(void) {
+    *(uint32_t *)(0x10000) = *(uint32_t *)(0x10000) + 39;
+}
+-- signature
+void ()
+-- references
+
+-- ir
+fn c4 @ 0x10000034b (size 31)
+  blk0 @ 0x10000034b:
+    store32((load32(#0x10000) + #0x27), #0x10000)
+    ret #0x0
+-- card
+{"addr":"0x10000034b","approxTokens":156,"blocks":1,"hardReasons":[],"name":"c4","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":31,"unsupported":0}
+
+== 0x10000036a c5
+-- decompile
+/* vlk pseudo-C: c5 @ 0x10000036a */
+void c5(void) {
+    *(uint32_t *)(0x10000) = *(uint32_t *)(0x10000) ^ 0x2e;
+}
+-- signature
+void ()
+-- references
+
+-- ir
+fn c5 @ 0x10000036a (size 31)
+  blk0 @ 0x10000036a:
+    store32((load32(#0x10000) ^ #0x2e), #0x10000)
+    ret #0x0
+-- card
+{"addr":"0x10000036a","approxTokens":156,"blocks":1,"hardReasons":[],"name":"c5","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":31,"unsupported":0}
+
+== 0x100000389 c6
+-- decompile
+/* vlk pseudo-C: c6 @ 0x100000389 */
+void c6(void) {
+    *(uint32_t *)(0x10000) = *(uint32_t *)(0x10000) - 53;
+}
+-- signature
+void ()
+-- references
+
+-- ir
+fn c6 @ 0x100000389 (size 31)
+  blk0 @ 0x100000389:
+    store32((load32(#0x10000) - #0x35), #0x10000)
+    ret #0x0
+-- card
+{"addr":"0x100000389","approxTokens":156,"blocks":1,"hardReasons":[],"name":"c6","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":31,"unsupported":0}
+
+== 0x1000003a8 c7
+-- decompile
+/* vlk pseudo-C: c7 @ 0x1000003a8 */
+void c7(void) {
+    *(uint32_t *)(0x10000) = *(uint32_t *)(0x10000) | 0x3c;
+}
+-- signature
+void ()
+-- references
+
+-- ir
+fn c7 @ 0x1000003a8 (size 31)
+  blk0 @ 0x1000003a8:
+    store32((load32(#0x10000) | #0x3c), #0x10000)
+    ret #0x0
+-- card
+{"addr":"0x1000003a8","approxTokens":156,"blocks":1,"hardReasons":[],"name":"c7","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":31,"unsupported":0}
+
+== 0x1000003c7 c8
+-- decompile
+/* vlk pseudo-C: c8 @ 0x1000003c7 */
+void c8(void) {
+    *(uint32_t *)(0x10000) = *(uint32_t *)(0x10000) + 67;
+}
+-- signature
+void ()
+-- references
+
+-- ir
+fn c8 @ 0x1000003c7 (size 32)
+  blk0 @ 0x1000003c7:
+    store32((load32(#0x10000) + #0x43), #0x10000)
+    ret #0x0
+-- card
+{"addr":"0x1000003c7","approxTokens":156,"blocks":1,"hardReasons":[],"name":"c8","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":32,"unsupported":0}
+
+== 0x1000003e7 c9
+-- decompile
+/* vlk pseudo-C: c9 @ 0x1000003e7 */
+void c9(void) {
+    *(uint32_t *)(0x10000) = *(uint32_t *)(0x10000) ^ 0x4a;
+}
+-- signature
+void ()
+-- references
+
+-- ir
+fn c9 @ 0x1000003e7 (size 32)
+  blk0 @ 0x1000003e7:
+    store32((load32(#0x10000) ^ #0x4a), #0x10000)
+    ret #0x0
+-- card
+{"addr":"0x1000003e7","approxTokens":156,"blocks":1,"hardReasons":[],"name":"c9","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":32,"unsupported":0}
+
+== 0x100000407 c10
+-- decompile
+/* vlk pseudo-C: c10 @ 0x100000407 */
+void c10(void) {
+    *(uint32_t *)(0x10000) = *(uint32_t *)(0x10000) - 81;
+}
+-- signature
+void ()
+-- references
+
+-- ir
+fn c10 @ 0x100000407 (size 32)
+  blk0 @ 0x100000407:
+    store32((load32(#0x10000) - #0x51), #0x10000)
+    ret #0x0
+-- card
+{"addr":"0x100000407","approxTokens":156,"blocks":1,"hardReasons":[],"name":"c10","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":32,"unsupported":0}
+
+== 0x100000427 c11
+-- decompile
+/* vlk pseudo-C: c11 @ 0x100000427 */
+void c11(void) {
+    *(uint32_t *)(0x10000) = *(uint32_t *)(0x10000) | 0x58;
+}
+-- signature
+void ()
+-- references
+
+-- ir
+fn c11 @ 0x100000427 (size 32)
+  blk0 @ 0x100000427:
+    store32((load32(#0x10000) | #0x58), #0x10000)
+    ret #0x0
+-- card
+{"addr":"0x100000427","approxTokens":156,"blocks":1,"hardReasons":[],"name":"c11","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":32,"unsupported":0}
+
+== 0x100000447 c12
+-- decompile
+/* vlk pseudo-C: c12 @ 0x100000447 */
+void c12(void) {
+    *(uint32_t *)(0x10000) = *(uint32_t *)(0x10000) + 95;
+}
+-- signature
+void ()
+-- references
+
+-- ir
+fn c12 @ 0x100000447 (size 32)
+  blk0 @ 0x100000447:
+    store32((load32(#0x10000) + #0x5f), #0x10000)
+    ret #0x0
+-- card
+{"addr":"0x100000447","approxTokens":156,"blocks":1,"hardReasons":[],"name":"c12","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":32,"unsupported":0}
+
+== 0x100000467 c13
+-- decompile
+/* vlk pseudo-C: c13 @ 0x100000467 */
+void c13(void) {
+    *(uint32_t *)(0x10000) = *(uint32_t *)(0x10000) ^ 0x66;
+}
+-- signature
+void ()
+-- references
+
+-- ir
+fn c13 @ 0x100000467 (size 32)
+  blk0 @ 0x100000467:
+    store32((load32(#0x10000) ^ #0x66), #0x10000)
+    ret #0x0
+-- card
+{"addr":"0x100000467","approxTokens":156,"blocks":1,"hardReasons":[],"name":"c13","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":32,"unsupported":0}
+
+== 0x100000487 c14
+-- decompile
+/* vlk pseudo-C: c14 @ 0x100000487 */
+void c14(void) {
+    *(uint32_t *)(0x10000) = *(uint32_t *)(0x10000) - 109;
+}
+-- signature
+void ()
+-- references
+
+-- ir
+fn c14 @ 0x100000487 (size 32)
+  blk0 @ 0x100000487:
+    store32((load32(#0x10000) - #0x6d), #0x10000)
+    ret #0x0
+-- card
+{"addr":"0x100000487","approxTokens":156,"blocks":1,"hardReasons":[],"name":"c14","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":32,"unsupported":0}
+
+== 0x1000004a7 c15
+-- decompile
+/* vlk pseudo-C: c15 @ 0x1000004a7 */
+void c15(void) {
+    *(uint32_t *)(0x10000) = *(uint32_t *)(0x10000) | 0x74;
+}
+-- signature
+void ()
+-- references
+
+-- ir
+fn c15 @ 0x1000004a7 (size 32)
+  blk0 @ 0x1000004a7:
+    store32((load32(#0x10000) | #0x74), #0x10000)
+    ret #0x0
+-- card
+{"addr":"0x1000004a7","approxTokens":156,"blocks":1,"hardReasons":[],"name":"c15","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":32,"unsupported":0}
+
+== 0x1000004c7 sparse
+-- decompile
+/* vlk pseudo-C: sparse @ 0x1000004c7 */
+int32_t sparse(int32_t a0) {
+    _Alignas(16) struct __attribute__((packed)) { uint8_t gap_0[0x8]; uint32_t f_8; uint8_t gap_c[0x4]; } local_0; /* [sp-10] */
+
+    struct S1 *v1 = (struct S1 *)((uint8_t *)&local_0);
+    local_0.f_8 = a0;
+    if (a0 == 1) {
+        v1->f_c = 100;
+        return v1->f_c;
+    }
+    if (a0 == 50) {
+        v1->f_c = 7;
+        return v1->f_c;
+    }
+    if (a0 == 300) {
+        v1->f_c = 300;
+        return v1->f_c;
+    }
+    v1->f_c = 0xffffffff;
+    return v1->f_c;
+}
+-- signature
+int32_t (int32_t a0)
+-- references
+
+-- ir
+fn sparse @ 0x1000004c7 (size 111)
+  blk0 @ 0x1000004c7:
+    v1 = (sp + #0xfffffffffffffff0)
+    store32(x0, (sp + #0xfffffffffffffff8))
+    v2 = x0
+    brif ne select eq v2, #0x1 ? #0x1, #0x0, #0x0 -> 0x100000506
+  blk1 @ 0x1000004f5:
+    brif ne select eq v2, #0x32 ? #0x1, #0x0, #0x0 -> 0x100000511
+  blk2 @ 0x1000004fc:
+    brif ne select eq v2, #0x12c ? #0x1, #0x0, #0x0 -> 0x10000051b
+  blk3 @ 0x100000504:
+    br 0x100000526
+  blk4 @ 0x100000506:
+    store32(#0x64, (v1 + #0xc))
+    br 0x10000052e
+  blk5 @ 0x100000511:
+    store32(#0x7, (v1 + #0xc))
+    br 0x10000052e
+  blk6 @ 0x10000051b:
+    store32(#0x12c, (v1 + #0xc))
+    br 0x10000052e
+  blk7 @ 0x100000526:
+    store32(#0xffffffff, (v1 + #0xc))
+  blk8 @ 0x10000052e:
+    ret load32((v1 + #0xc))
+-- card
+{"addr":"0x1000004c7","approxTokens":240,"blocks":9,"hardReasons":[],"name":"sparse","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":111,"structureLayouts":[{"elementSize":null,"fields":[{"offset":"0x8","size":4,"type":"uint32_t"},{"offset":"0xc","size":4,"type":"uint32_t"}],"minimumSize":16,"name":"S1","sourceFields":null,"sourceSize":null}],"structures":["struct S1 { uint8_t gap_0x0[0x8]; uint32_t f_8; uint32_t f_c; };"],"unsupported":0}

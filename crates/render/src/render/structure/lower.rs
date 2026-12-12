@@ -280,6 +280,7 @@ pub(crate) fn split_variables_before_copy_coalescing(
         vlk_base::target::Isa::RiscV32 | vlk_base::target::Isa::RiscV64 => 0..27,
         vlk_base::target::Isa::Mips32 | vlk_base::target::Isa::Mips64 => 0..33,
         vlk_base::target::Isa::PowerPc | vlk_base::target::Isa::PowerPc64 => 0..36,
+        vlk_base::target::Isa::Wasm32 => 0..vlk_arch::arch::wasm::LOCAL_END,
         vlk_base::target::Isa::Unsupported => 0..0,
     };
     let general: Vec<u16> = general

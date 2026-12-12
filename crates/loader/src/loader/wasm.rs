@@ -1,0 +1,770 @@
+//! WebAssembly modules in the binary format of the core specification.
+//!
+//! A module has no address space of its own beyond its linear memory, so the
+//! image gives each of its parts one. The linear memory keeps the addresses a
+//! 32-bit pointer names: its active data segments lie at their offsets, and
+//! the rest of its initial size reads as zeros. Code lies past those 4 GiB,
+//! at its offset in the file plus [`CODE`], each function starting where its
+//! entry in the code section does. The imported functions and the globals
+//! follow at addresses of their own, the globals holding the values
+//! instantiation gives them, eight bytes each. A function pointer is an
+//! index into a table, as it is in C compiled for the module.
+
+use std::collections::BTreeMap;
+use std::path::Path;
+use std::sync::Arc;
+
+use vlk_arch::arch::wasm::{CODE, GLOBALS, IMPORTS};
+use vlk_base::error::{Error, Result};
+use vlk_base::target::{Format, Isa};
+
+use super::{Image, NameSource, Section, bytes, upsert};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ValType {
+    I32,
+    I64,
+    F32,
+    F64,
+    V128,
+    /// A reference to a function or to something outside the module.
+    Ref,
+}
+
+impl ValType {
+    fn from_byte(byte: u8) -> Option<Self> {
+        Some(match byte {
+            0x7f => Self::I32,
+            0x7e => Self::I64,
+            0x7d => Self::F32,
+            0x7c => Self::F64,
+            0x7b => Self::V128,
+            0x70 | 0x6f => Self::Ref,
+            _ => return None,
+        })
+    }
+
+    /// The bits a value of the type takes in a register.
+    #[must_use]
+    pub fn bits(self) -> u8 {
+        match self {
+            Self::I32 | Self::F32 => 32,
+            Self::I64 | Self::F64 | Self::Ref => 64,
+            Self::V128 => 128,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct FuncType {
+    pub params: Vec<ValType>,
+    pub results: Vec<ValType>,
+}
+
+#[derive(Debug, Clone)]
+pub struct Global {
+    pub ty: ValType,
+    pub mutable: bool,
+    /// The value it starts with, when a constant expression gives it.
+    pub value: Option<u64>,
+}
+
+/// What lifting a function needs of the module it is in.
+#[derive(Debug, Default)]
+pub struct Module {
+    pub types: Vec<FuncType>,
+    /// Each function's type index and address, the imported ones first.
+    pub functions: Vec<(u32, u64)>,
+    pub imported_functions: usize,
+    pub globals: Vec<Global>,
+    /// The global the toolchain keeps the C stack pointer in.
+    pub stack_pointer: Option<u32>,
+    /// How many tables the module defines or imports.
+    pub tables: usize,
+    by_address: BTreeMap<u64, u32>,
+}
+
+impl Module {
+    /// The index of the function at `address`.
+    #[must_use]
+    pub fn function_at(&self, address: u64) -> Option<u32> {
+        self.by_address.get(&address).copied()
+    }
+
+    #[must_use]
+    pub fn function_type(&self, function: u32) -> Option<&FuncType> {
+        let (ty, _) = self.functions.get(function as usize)?;
+        self.types.get(*ty as usize)
+    }
+
+    /// The type of the function at `address`.
+    #[must_use]
+    pub fn type_at(&self, address: u64) -> Option<&FuncType> {
+        self.function_type(self.function_at(address)?)
+    }
+
+    #[must_use]
+    pub fn global_address(global: u32) -> u64 {
+        GLOBALS + 8 * u64::from(global)
+    }
+}
+
+/// A cursor over the bytes of a module.
+pub struct Reader<'a> {
+    bytes: &'a [u8],
+    pub at: usize,
+}
+
+impl<'a> Reader<'a> {
+    #[must_use]
+    pub fn new(bytes: &'a [u8], at: usize) -> Self {
+        Self { bytes, at }
+    }
+
+    #[must_use]
+    pub fn done(&self) -> bool {
+        self.at >= self.bytes.len()
+    }
+
+    pub fn byte(&mut self) -> Option<u8> {
+        let byte = *self.bytes.get(self.at)?;
+        self.at += 1;
+        Some(byte)
+    }
+
+    pub fn take(&mut self, count: usize) -> Option<&'a [u8]> {
+        let bytes = self.bytes.get(self.at..self.at.checked_add(count)?)?;
+        self.at += count;
+        Some(bytes)
+    }
+
+    /// An unsigned LEB128 number of at most `bits`.
+    pub fn unsigned(&mut self, bits: u32) -> Option<u64> {
+        let mut value = 0u64;
+        let mut shift = 0;
+        loop {
+            let byte = self.byte()?;
+            if shift >= bits
+                || (shift > 0 && bits - shift < 7 && u32::from(byte & 0x7f) >> (bits - shift) != 0)
+            {
+                return None;
+            }
+            value |= u64::from(byte & 0x7f) << shift;
+            shift += 7;
+            if byte & 0x80 == 0 {
+                return Some(value);
+            }
+        }
+    }
+
+    pub fn u32(&mut self) -> Option<u32> {
+        self.unsigned(32).map(|value| value as u32)
+    }
+
+    /// A signed LEB128 number of at most `bits`, sign-extended to 64 bits.
+    pub fn signed(&mut self, bits: u32) -> Option<i64> {
+        let mut value = 0i64;
+        let mut shift = 0;
+        loop {
+            let byte = self.byte()?;
+            if shift >= bits {
+                return None;
+            }
+            value |= i64::from(byte & 0x7f) << shift;
+            shift += 7;
+            if byte & 0x80 == 0 {
+                if shift < 64 && byte & 0x40 != 0 {
+                    value |= -1 << shift;
+                }
+                // The bits past `bits` repeat its sign.
+                let unused = 64 - bits;
+                return (value << unused >> unused == value).then_some(value);
+            }
+        }
+    }
+
+    pub fn name(&mut self) -> Option<String> {
+        let length = self.u32()? as usize;
+        let bytes = self.take(length)?;
+        Some(String::from_utf8_lossy(bytes).into_owned())
+    }
+
+    pub fn val_type(&mut self) -> Option<ValType> {
+        ValType::from_byte(self.byte()?)
+    }
+
+    /// The minimum of limits, and the maximum when there is one; flags that
+    /// ask for 64-bit indices give None.
+    fn limits(&mut self) -> Option<(u64, Option<u64>)> {
+        let flags = self.byte()?;
+        if flags & !0x03 != 0 {
+            return None;
+        }
+        let minimum = self.unsigned(32)?;
+        let maximum = if flags & 1 != 0 {
+            Some(self.unsigned(32)?)
+        } else {
+            None
+        };
+        Some((minimum, maximum))
+    }
+}
+
+/// The value of a constant expression, an `i32` one zero-extended; None
+/// where it reads an imported global.
+fn constant(
+    reader: &mut Reader<'_>,
+    globals: &[Global],
+    functions: &[(u32, u64)],
+) -> Option<Option<u64>> {
+    let mut stack: Vec<Option<u64>> = Vec::new();
+    loop {
+        let opcode = reader.byte()?;
+        let value = match opcode {
+            0x0b => return Some(stack.pop().flatten()),
+            0x41 => Some(u64::from(reader.signed(32)? as u32)),
+            0x42 => Some(reader.signed(64)? as u64),
+            0x43 => Some(u64::from(u32::from_le_bytes(
+                reader.take(4)?.try_into().ok()?,
+            ))),
+            0x44 => Some(u64::from_le_bytes(reader.take(8)?.try_into().ok()?)),
+            0x23 => globals
+                .get(reader.u32()? as usize)
+                .and_then(|global| global.value),
+            0xd0 => {
+                reader.byte()?;
+                Some(0)
+            }
+            0xd2 => Some(functions.get(reader.u32()? as usize)?.1),
+            0x6a..=0x6c | 0x7c..=0x7e => {
+                let rhs = stack.pop()?;
+                let lhs = stack.pop()?;
+                let (Some(lhs), Some(rhs)) = (lhs, rhs) else {
+                    stack.push(None);
+                    continue;
+                };
+                let value = match opcode {
+                    0x6a | 0x7c => lhs.wrapping_add(rhs),
+                    0x6b | 0x7d => lhs.wrapping_sub(rhs),
+                    _ => lhs.wrapping_mul(rhs),
+                };
+                Some(if opcode < 0x7c {
+                    value & 0xffff_ffff
+                } else {
+                    value
+                })
+            }
+            _ => return None,
+        };
+        stack.push(value);
+    }
+}
+
+struct Segment {
+    name: Option<String>,
+    address: u64,
+    offset: usize,
+    length: usize,
+}
+
+struct Parsed {
+    module: Module,
+    /// Each defined function's entry, as its offset in the file and length.
+    bodies: Vec<(usize, usize)>,
+    import_names: Vec<String>,
+    function_names: BTreeMap<u32, String>,
+    global_names: BTreeMap<u32, String>,
+    exports: Vec<(String, u8, u32)>,
+    start: Option<u32>,
+    code: Option<(usize, usize)>,
+    /// The initial size of the linear memory, in bytes.
+    memory: u64,
+    segments: Vec<Segment>,
+}
+
+fn malformed(what: &str) -> Error {
+    Error::Wasm(format!("malformed {what}"))
+}
+
+fn parse(bytes: &[u8]) -> Result<Parsed> {
+    if bytes.get(4..8) != Some(&[1, 0, 0, 0]) {
+        return Err(Error::Wasm(
+            "only version 1 of the binary format is supported".to_owned(),
+        ));
+    }
+    let mut parsed = Parsed {
+        module: Module::default(),
+        bodies: Vec::new(),
+        import_names: Vec::new(),
+        function_names: BTreeMap::new(),
+        global_names: BTreeMap::new(),
+        exports: Vec::new(),
+        start: None,
+        code: None,
+        memory: 0,
+        segments: Vec::new(),
+    };
+    let mut defined_types = Vec::new();
+    let mut segment_names = BTreeMap::new();
+    let mut reader = Reader::new(bytes, 8);
+    while !reader.done() {
+        let (Some(id), Some(size)) = (reader.byte(), reader.u32()) else {
+            return Err(malformed("section header"));
+        };
+        let start = reader.at;
+        let Some(contents) = reader.take(size as usize) else {
+            return Err(malformed("section size"));
+        };
+        let mut section = Reader::new(&bytes[..start + contents.len()], start);
+        let read = match id {
+            0 => custom(&mut section, &mut parsed, &mut segment_names),
+            1 => types(&mut section, &mut parsed.module),
+            2 => imports(&mut section, &mut parsed),
+            3 => (|| {
+                for _ in 0..section.u32()? {
+                    defined_types.push(section.u32()?);
+                }
+                Some(())
+            })(),
+            4 => (|| {
+                for _ in 0..section.u32()? {
+                    section.byte()?;
+                    section.limits()?;
+                    parsed.module.tables += 1;
+                }
+                Some(())
+            })(),
+            5 => (|| {
+                for _ in 0..section.u32()? {
+                    let (minimum, _) = section.limits()?;
+                    parsed.memory = minimum.saturating_mul(1 << 16);
+                }
+                Some(())
+            })(),
+            6 => globals(&mut section, &mut parsed),
+            7 => (|| {
+                for _ in 0..section.u32()? {
+                    let name = section.name()?;
+                    let kind = section.byte()?;
+                    parsed.exports.push((name, kind, section.u32()?));
+                }
+                Some(())
+            })(),
+            8 => section.u32().map(|start| parsed.start = Some(start)),
+            // The elements fill the tables, whose indices the code takes as
+            // function pointers.
+            9 => Some(()),
+            10 => (|| {
+                parsed.code = Some((start, contents.len()));
+                for _ in 0..section.u32()? {
+                    let entry = section.at;
+                    let length = section.u32()? as usize;
+                    section.take(length)?;
+                    parsed.bodies.push((entry, section.at - entry));
+                }
+                Some(())
+            })(),
+            11 => data(&mut section, &mut parsed),
+            12 => section.u32().map(|_| ()),
+            _ => None,
+        };
+        if read.is_none() {
+            return Err(malformed(&format!("section {id}")));
+        }
+        // A function's address is known once the code section is read; the
+        // defined functions follow the imported ones.
+        if id == 10 {
+            if defined_types.len() != parsed.bodies.len() {
+                return Err(malformed("code section"));
+            }
+            for (ty, (entry, _)) in defined_types.iter().zip(&parsed.bodies) {
+                parsed.module.functions.push((*ty, CODE + *entry as u64));
+            }
+        }
+    }
+    if parsed.module.functions.len() != parsed.module.imported_functions + defined_types.len() {
+        return Err(malformed("function section"));
+    }
+    for (index, segment) in parsed.segments.iter_mut().enumerate() {
+        segment.name = segment_names.remove(&(index as u32));
+    }
+    Ok(parsed)
+}
+
+fn custom(
+    section: &mut Reader<'_>,
+    parsed: &mut Parsed,
+    segment_names: &mut BTreeMap<u32, String>,
+) -> Option<()> {
+    // A custom section that does not parse is ignored, as the specification
+    // has it.
+    let name = section.name()?;
+    if name != "name" {
+        return Some(());
+    }
+    let names = |section: &mut Reader<'_>, into: &mut BTreeMap<u32, String>| -> Option<()> {
+        for _ in 0..section.u32()? {
+            let index = section.u32()?;
+            into.insert(index, section.name()?);
+        }
+        Some(())
+    };
+    while !section.done() {
+        let Some(id) = section.byte() else {
+            break;
+        };
+        let Some(size) = section.u32() else {
+            break;
+        };
+        let Some(contents) = section.take(size as usize) else {
+            break;
+        };
+        let mut subsection = Reader::new(contents, 0);
+        let _ = match id {
+            1 => names(&mut subsection, &mut parsed.function_names),
+            7 => names(&mut subsection, &mut parsed.global_names),
+            9 => names(&mut subsection, segment_names),
+            _ => Some(()),
+        };
+    }
+    Some(())
+}
+
+fn types(section: &mut Reader<'_>, module: &mut Module) -> Option<()> {
+    for _ in 0..section.u32()? {
+        if section.byte()? != 0x60 {
+            return None;
+        }
+        let mut ty = FuncType::default();
+        for _ in 0..section.u32()? {
+            ty.params.push(section.val_type()?);
+        }
+        for _ in 0..section.u32()? {
+            ty.results.push(section.val_type()?);
+        }
+        module.types.push(ty);
+    }
+    Some(())
+}
+
+fn imports(section: &mut Reader<'_>, parsed: &mut Parsed) -> Option<()> {
+    for _ in 0..section.u32()? {
+        let module = section.name()?;
+        let field = section.name()?;
+        match section.byte()? {
+            0 => {
+                let ty = section.u32()?;
+                let index = parsed.module.functions.len() as u64;
+                parsed.module.functions.push((ty, IMPORTS + 8 * index));
+                parsed.module.imported_functions += 1;
+                parsed.import_names.push(field);
+            }
+            1 => {
+                section.byte()?;
+                section.limits()?;
+                parsed.module.tables += 1;
+            }
+            2 => {
+                let (minimum, _) = section.limits()?;
+                parsed.memory = minimum.saturating_mul(1 << 16);
+            }
+            3 => {
+                let ty = section.val_type()?;
+                let mutable = section.byte()? != 0;
+                let index = parsed.module.globals.len() as u32;
+                parsed.module.globals.push(Global {
+                    ty,
+                    mutable,
+                    value: None,
+                });
+                parsed.global_names.entry(index).or_insert_with(|| {
+                    if module == "env" {
+                        field
+                    } else {
+                        format!("{module}.{field}")
+                    }
+                });
+            }
+            4 => {
+                section.byte()?;
+                section.u32()?;
+            }
+            _ => return None,
+        }
+    }
+    Some(())
+}
+
+fn globals(section: &mut Reader<'_>, parsed: &mut Parsed) -> Option<()> {
+    for _ in 0..section.u32()? {
+        let ty = section.val_type()?;
+        let mutable = section.byte()? != 0;
+        let value = constant(section, &parsed.module.globals, &parsed.module.functions)?;
+        parsed.module.globals.push(Global { ty, mutable, value });
+    }
+    Some(())
+}
+
+fn data(section: &mut Reader<'_>, parsed: &mut Parsed) -> Option<()> {
+    for _ in 0..section.u32()? {
+        let flags = section.u32()?;
+        let address = match flags {
+            0 => constant(section, &parsed.module.globals, &parsed.module.functions)?,
+            1 => None,
+            2 => {
+                section.u32()?;
+                constant(section, &parsed.module.globals, &parsed.module.functions)?
+            }
+            _ => return None,
+        };
+        let length = section.u32()? as usize;
+        let offset = section.at;
+        section.take(length)?;
+        parsed.segments.push(Segment {
+            name: None,
+            // A passive segment, or one placed by an imported global, has
+            // no address before the module runs.
+            address: address.unwrap_or(u64::MAX),
+            offset,
+            length,
+        });
+    }
+    Some(())
+}
+
+/// The global the toolchain's C ABI keeps the stack pointer in: the one so
+/// named, or else the first mutable `i32` global.
+fn stack_pointer(parsed: &Parsed) -> Option<u32> {
+    let globals = &parsed.module.globals;
+    let mutable_i32 = |index: &u32| {
+        globals
+            .get(*index as usize)
+            .is_some_and(|global| global.mutable && global.ty == ValType::I32)
+    };
+    parsed
+        .global_names
+        .iter()
+        .find(|(index, name)| name.as_str() == "__stack_pointer" && mutable_i32(index))
+        .map(|(index, _)| *index)
+        .or_else(|| (0..globals.len() as u32).find(mutable_i32))
+}
+
+pub(super) fn is_module(bytes: &[u8]) -> bool {
+    bytes.starts_with(b"\0asm")
+}
+
+pub(super) fn load(
+    path: &Path,
+    input: &bytes::Bytes,
+    input_digest: [u8; 32],
+    restore: impl FnOnce(&mut Image) -> bool,
+) -> Result<Image> {
+    let file: &[u8] = input;
+    let mut parsed = parse(file).map_err(|error| match error {
+        Error::Wasm(message) => Error::Wasm(format!("{}: {message}", path.display())),
+        other => other,
+    })?;
+    parsed.module.stack_pointer = stack_pointer(&parsed);
+    let mut contents = file.to_vec();
+    let mut sections = Vec::new();
+    if let Some((offset, length)) = parsed.code {
+        sections.push(Section {
+            name: "code".to_owned(),
+            vaddr: CODE + offset as u64,
+            size: length as u64,
+            file_offset: Some(offset as u64),
+            file_size: length as u64,
+            executable: true,
+            loaded: true,
+            read_only: true,
+        });
+    }
+    let mut segments: Vec<&Segment> = parsed
+        .segments
+        .iter()
+        .filter(|segment| segment.address < 1 << 32 && segment.length > 0)
+        .collect();
+    segments.sort_by_key(|segment| segment.address);
+    let mut constant_sections = Vec::new();
+    // Memory past the first segment reads as zeros where no segment lies,
+    // up to the initial size; below it lies nothing the toolchain places.
+    let mut end = segments.first().map_or(0, |segment| segment.address);
+    for (index, segment) in segments.iter().enumerate() {
+        let segment_end = segment.address + segment.length as u64;
+        let following = segments.get(index + 1).map(|next| next.address);
+        // Segments do not overlap in what a linker writes; one that does
+        // keeps only the bytes before the next.
+        let size = following.map_or(segment_end, |next| next.min(segment_end)) - segment.address;
+        if segment.address < end || size == 0 {
+            continue;
+        }
+        if segment.address > end {
+            sections.push(zeros("memory", end, segment.address - end));
+        }
+        let name = segment
+            .name
+            .clone()
+            .unwrap_or_else(|| format!("data{index}"));
+        let read_only = name.starts_with(".rodata");
+        if read_only {
+            constant_sections.push(segment.address..segment.address + size);
+        }
+        sections.push(Section {
+            name,
+            vaddr: segment.address,
+            size,
+            file_offset: Some(segment.offset as u64),
+            file_size: size,
+            executable: false,
+            loaded: true,
+            read_only,
+        });
+        end = segment.address + size;
+    }
+    if !segments.is_empty() && end < parsed.memory {
+        sections.push(zeros("memory", end, parsed.memory - end));
+    }
+    // The globals as instantiation leaves them follow the file's bytes.
+    let module = &parsed.module;
+    if !module.globals.is_empty() {
+        let offset = contents.len() as u64;
+        for global in &module.globals {
+            contents.extend_from_slice(&global.value.unwrap_or(0).to_le_bytes());
+        }
+        sections.push(Section {
+            name: "globals".to_owned(),
+            vaddr: GLOBALS,
+            size: 8 * module.globals.len() as u64,
+            file_offset: Some(offset),
+            file_size: 8 * module.globals.len() as u64,
+            executable: false,
+            loaded: true,
+            read_only: false,
+        });
+    }
+    let mut image = Image::code_image(Isa::Wasm32, CODE, bytes::Bytes::Owned(contents));
+    image.input_digest = input_digest;
+    image.format = Format::Wasm;
+    image.sections = sections;
+    image.constant_sections = constant_sections;
+    let mut module = parsed.module;
+    for (index, (_, address)) in module.functions.iter().enumerate() {
+        module.by_address.insert(*address, index as u32);
+    }
+    let export_name = |kind: u8, index: u32| {
+        parsed
+            .exports
+            .iter()
+            .find(|(_, exported, exported_index)| *exported == kind && *exported_index == index)
+            .map(|(name, ..)| name.clone())
+    };
+    for (index, (_, address)) in module.functions.iter().enumerate() {
+        let index = index as u32;
+        let named = parsed.function_names.get(&index).cloned();
+        if (index as usize) < module.imported_functions {
+            let name = named.unwrap_or_else(|| parsed.import_names[index as usize].clone());
+            upsert(
+                &mut image.functions,
+                *address,
+                Some(name),
+                Some(0),
+                NameSource::Plt,
+            );
+            continue;
+        }
+        let (_, length) = parsed.bodies[index as usize - module.imported_functions];
+        let (name, source) = match (named, export_name(0, index)) {
+            (Some(name), _) => (Some(name), NameSource::Symtab),
+            (None, Some(name)) => (Some(name), NameSource::Dynamic),
+            (None, None) => (None, NameSource::Entry),
+        };
+        upsert(
+            &mut image.functions,
+            *address,
+            name,
+            Some(length as u64),
+            source,
+        );
+    }
+    for (index, global) in module.globals.iter().enumerate() {
+        let index = index as u32;
+        if let Some(name) = parsed
+            .global_names
+            .get(&index)
+            .cloned()
+            .or_else(|| export_name(3, index))
+        {
+            image
+                .data_symbols
+                .insert(Module::global_address(index), name);
+        }
+        // A linker exports the address of each data symbol as an immutable
+        // global, and that of each bound of the layout it made under a name
+        // C reserves to the implementation.
+        if let (false, ValType::I32, Some(value), Some(name)) = (
+            global.mutable,
+            global.ty,
+            global.value,
+            export_name(3, index),
+        ) && !name.starts_with("__")
+            && image
+                .section_at(value)
+                .is_some_and(|section| !section.executable)
+        {
+            image.data_symbols.entry(value).or_insert(name);
+        }
+    }
+    image.entry = parsed
+        .start
+        .and_then(|start| module.functions.get(start as usize))
+        .map(|(_, address)| *address);
+    image.stripped = parsed.function_names.is_empty();
+    image.wasm = Some(Arc::new(module));
+    restore(&mut image);
+    Ok(image)
+}
+
+fn zeros(name: &str, vaddr: u64, size: u64) -> Section {
+    Section {
+        name: name.to_owned(),
+        vaddr,
+        size,
+        file_offset: None,
+        file_size: 0,
+        executable: false,
+        loaded: true,
+        read_only: false,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Reader;
+
+    #[test]
+    fn reads_numbers_as_the_format_encodes_them() {
+        let read = |bytes: &[u8], bits| Reader::new(bytes, 0).unsigned(bits);
+        assert_eq!(read(&[0xe5, 0x8e, 0x26], 32), Some(624_485));
+        assert_eq!(
+            read(&[0xff, 0xff, 0xff, 0xff, 0x0f], 32),
+            Some(u64::from(u32::MAX))
+        );
+        // Bits past the width are refused.
+        assert_eq!(read(&[0xff, 0xff, 0xff, 0xff, 0x1f], 32), None);
+        let signed = |bytes: &[u8], bits| Reader::new(bytes, 0).signed(bits);
+        assert_eq!(signed(&[0x7f], 32), Some(-1));
+        assert_eq!(signed(&[0xc0, 0xbb, 0x78], 32), Some(-123_456));
+        assert_eq!(
+            signed(&[0x80, 0x80, 0x80, 0x80, 0x78], 32),
+            Some(i64::from(i32::MIN))
+        );
+        assert_eq!(signed(&[0x80, 0x80, 0x80, 0x80, 0x08], 32), None);
+        assert_eq!(
+            signed(
+                &[0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x7f],
+                64
+            ),
+            Some(i64::MIN)
+        );
+    }
+}

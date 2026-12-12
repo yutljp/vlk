@@ -137,6 +137,7 @@ fn decode(
             crate::lift::mips32::decode::Variant::of(image),
         )),
         Isa::PowerPc | Isa::PowerPc64 => Ok(powerpc(image, bytes, addr, max_lines, extent)),
+        Isa::Wasm32 => wasm(image, addr, bytes.len() as u64, max_lines, extent),
         Isa::Arm32 | Isa::Unsupported => Err(LiftError::UnsupportedIsa),
     }
 }
@@ -487,6 +488,65 @@ fn mips32(
         stop_after_slot = extent == Extent::FirstExit && returns;
     }
     lines
+}
+
+/// WebAssembly code decodes only from the start of its function, which
+/// declares the locals: the lines of the function holding `addr`, from there
+/// on.
+fn wasm(
+    image: &Image,
+    addr: u64,
+    len: u64,
+    max_lines: usize,
+    extent: Extent,
+) -> Result<Vec<RawInstruction>, LiftError> {
+    let Some(module) = image.wasm.as_deref() else {
+        return Err(LiftError::UnsupportedIsa);
+    };
+    let Some((start, function)) = image.functions.range(..=addr).next_back() else {
+        return Err(LiftError::Unreadable);
+    };
+    let Some(bytes) = function
+        .size
+        .and_then(|size| image.read_vaddr(*start, size))
+    else {
+        return Err(LiftError::Unreadable);
+    };
+    let (decoded, stop) = crate::lift::wasm::listing(module, bytes, *start);
+    let end = addr.saturating_add(len);
+    let mut lines = Vec::new();
+    for (pc, next, text, called) in decoded {
+        if pc < addr || text.is_empty() {
+            continue;
+        }
+        if pc >= end || lines.len() >= max_lines {
+            break;
+        }
+        let exits = matches!(text.as_str(), "unreachable" | "return") || text.starts_with("br ");
+        lines.push(RawInstruction {
+            addr: pc,
+            end: next,
+            text,
+            reference: called.map(|address| Reference {
+                address,
+                kind: ReferenceKind::Branch,
+            }),
+        });
+        if extent == Extent::FirstExit && exits {
+            return Ok(lines);
+        }
+    }
+    if let Some(stop) = stop
+        && lines.len() < max_lines
+    {
+        lines.push(RawInstruction {
+            addr: lines.last().map_or(addr, |line| line.end),
+            end,
+            text: format!("({stop})"),
+            reference: None,
+        });
+    }
+    Ok(lines)
 }
 
 fn powerpc(

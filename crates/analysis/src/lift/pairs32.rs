@@ -38,7 +38,7 @@ pub(crate) fn definition_types(program: &Program, address: u64) -> Option<(Vec<C
 }
 
 fn declared_types(image: &Image, address: u64) -> Option<(Vec<CType>, CType)> {
-    if vlk_arch::arch::pointer_bytes(image.isa) != 4 {
+    if !vlk_arch::arch::register_pairs(image.isa) {
         return None;
     }
     if let Some(types) = vlk_loader::loader::dwarf::function_types(image, address) {

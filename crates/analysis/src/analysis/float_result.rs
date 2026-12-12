@@ -20,8 +20,11 @@ pub(super) fn float_return_slot(isa: vlk_base::target::Isa) -> Option<u16> {
         vlk_base::target::Isa::PowerPc | vlk_base::target::Isa::PowerPc64 => {
             Some(vlk_arch::arch::powerpc::F0 + 1)
         }
+        // A WebAssembly result of any type comes in the first transfer
+        // register, whose type the function's own type gives.
         vlk_base::target::Isa::Arm32
         | vlk_base::target::Isa::I386
+        | vlk_base::target::Isa::Wasm32
         | vlk_base::target::Isa::Unsupported => None,
     }
 }

@@ -1246,7 +1246,7 @@ fn compute(
             if declaration.signature.ret == vlk_types::types::CType::Void
                 && declaration.signature.params.is_empty()
                 && !declaration.signature.variadic);
-    let wide_return = vlk_arch::arch::pointer_bytes(image.isa) == 4
+    let wide_return = vlk_arch::arch::register_pairs(image.isa)
         && crate::lift::pairs32::types(program, addr)
             .is_some_and(|(_, ret)| crate::lift::pairs32::wide(&ret));
     let runtime = super::go_types::runtime(image, addr);

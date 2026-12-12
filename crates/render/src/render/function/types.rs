@@ -400,6 +400,9 @@ pub(super) fn machine_registers(
         vlk_base::target::Isa::PowerPc | vlk_base::target::Isa::PowerPc64 => {
             0..vlk_arch::arch::powerpc::SLOTS
         }
+        // The transfer registers, the stack pointer, the locals and the
+        // operand stack.
+        vlk_base::target::Isa::Wasm32 => 0..vlk_arch::arch::wasm::LOCAL_END,
         vlk_base::target::Isa::Unsupported => 0..0,
     };
     let mut used = rustc_hash::FxHashSet::default();

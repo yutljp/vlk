@@ -1,0 +1,345 @@
+# wasm/divmod_x64.O2.stripped.wasm: wasm wasm32 no entry, 19 functions, 0 lift failures, 0 unsupported, 0 gotos
+0x100000224 3 __wasm_call_ctors dynamic
+0x100000227 8 l3 dynamic
+0x10000022f 8 l10 dynamic
+0x100000237 8 h3 dynamic
+0x10000023f 8 h10 dynamic
+0x100000247 8 u64 dynamic
+0x10000024f 8 sdiv16x dynamic
+0x100000257 8 ldiv16x dynamic
+0x10000025f 8 umod3x dynamic
+0x100000267 8 smod3x dynamic
+0x10000026f 8 pmod8x dynamic
+0x100000277 8 pmod8s dynamic
+0x10000027f 8 pmod16l dynamic
+0x100000287 8 pdiv16l dynamic
+0x10000028f 8 lmod10x dynamic
+0x100000297 8 umod10x dynamic
+0x10000029f 9 pdiv64 dynamic
+0x1000002a8 9 qdiv64 dynamic
+0x1000002b1 8 pdiv10 dynamic
+/* vlk prelude */
+#include <stdint.h>
+/* end vlk prelude */
+
+== 0x100000224 __wasm_call_ctors
+-- decompile
+/* vlk pseudo-C: __wasm_call_ctors @ 0x100000224 */
+void __wasm_call_ctors(void) {
+}
+-- signature
+void ()
+-- references
+
+-- ir
+fn __wasm_call_ctors @ 0x100000224 (size 3)
+  blk0 @ 0x100000224:
+    ret #0x0
+-- card
+{"addr":"0x100000224","approxTokens":102,"blocks":1,"hardReasons":[],"name":"__wasm_call_ctors","nameSources":["dynamic"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":3,"unsupported":0}
+
+== 0x100000227 l3
+-- decompile
+/* vlk pseudo-C: l3 @ 0x100000227 */
+int64_t l3(int64_t a0) {
+    return a0 / 3;
+}
+-- signature
+int64_t (int64_t a0)
+-- references
+
+-- ir
+fn l3 @ 0x100000227 (size 8)
+  blk0 @ 0x100000227:
+    ret (x0 / #0x3)
+-- card
+{"addr":"0x100000227","approxTokens":120,"blocks":1,"hardReasons":[],"name":"l3","nameSources":["dynamic"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":8,"unsupported":0}
+
+== 0x10000022f l10
+-- decompile
+/* vlk pseudo-C: l10 @ 0x10000022f */
+int64_t l10(int64_t a0) {
+    return a0 / 10;
+}
+-- signature
+int64_t (int64_t a0)
+-- references
+
+-- ir
+fn l10 @ 0x10000022f (size 8)
+  blk0 @ 0x10000022f:
+    ret (x0 / #0xa)
+-- card
+{"addr":"0x10000022f","approxTokens":120,"blocks":1,"hardReasons":[],"name":"l10","nameSources":["dynamic"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":8,"unsupported":0}
+
+== 0x100000237 h3
+-- decompile
+/* vlk pseudo-C: h3 @ 0x100000237 */
+uint64_t h3(uint64_t a0) {
+    return a0 / 3;
+}
+-- signature
+uint64_t (uint64_t a0)
+-- references
+
+-- ir
+fn h3 @ 0x100000237 (size 8)
+  blk0 @ 0x100000237:
+    ret (x0 / #0x3)
+-- card
+{"addr":"0x100000237","approxTokens":120,"blocks":1,"hardReasons":[],"name":"h3","nameSources":["dynamic"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":8,"unsupported":0}
+
+== 0x10000023f h10
+-- decompile
+/* vlk pseudo-C: h10 @ 0x10000023f */
+uint64_t h10(uint64_t a0) {
+    return a0 / 10;
+}
+-- signature
+uint64_t (uint64_t a0)
+-- references
+
+-- ir
+fn h10 @ 0x10000023f (size 8)
+  blk0 @ 0x10000023f:
+    ret (x0 / #0xa)
+-- card
+{"addr":"0x10000023f","approxTokens":120,"blocks":1,"hardReasons":[],"name":"h10","nameSources":["dynamic"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":8,"unsupported":0}
+
+== 0x100000247 u64
+-- decompile
+/* vlk pseudo-C: u64 @ 0x100000247 */
+int32_t u64(uint32_t a0) {
+    return a0 / 3;
+}
+-- signature
+int32_t (uint32_t a0)
+-- references
+
+-- ir
+fn u64 @ 0x100000247 (size 8)
+  blk0 @ 0x100000247:
+    ret (x0 / #0x3)
+-- card
+{"addr":"0x100000247","approxTokens":120,"blocks":1,"hardReasons":[],"name":"u64","nameSources":["dynamic"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":8,"unsupported":0}
+
+== 0x10000024f sdiv16x
+-- decompile
+/* vlk pseudo-C: sdiv16x @ 0x10000024f */
+int32_t sdiv16x(int32_t a0) {
+    return a0 / 16;
+}
+-- signature
+int32_t (int32_t a0)
+-- references
+
+-- ir
+fn sdiv16x @ 0x10000024f (size 8)
+  blk0 @ 0x10000024f:
+    ret (x0 / #0x10)
+-- card
+{"addr":"0x10000024f","approxTokens":120,"blocks":1,"hardReasons":[],"name":"sdiv16x","nameSources":["dynamic"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":8,"unsupported":0}
+
+== 0x100000257 ldiv16x
+-- decompile
+/* vlk pseudo-C: ldiv16x @ 0x100000257 */
+int64_t ldiv16x(int64_t a0) {
+    return a0 / 16;
+}
+-- signature
+int64_t (int64_t a0)
+-- references
+
+-- ir
+fn ldiv16x @ 0x100000257 (size 8)
+  blk0 @ 0x100000257:
+    ret (x0 / #0x10)
+-- card
+{"addr":"0x100000257","approxTokens":120,"blocks":1,"hardReasons":[],"name":"ldiv16x","nameSources":["dynamic"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":8,"unsupported":0}
+
+== 0x10000025f umod3x
+-- decompile
+/* vlk pseudo-C: umod3x @ 0x10000025f */
+int32_t umod3x(uint32_t a0) {
+    return a0 % 3;
+}
+-- signature
+int32_t (uint32_t a0)
+-- references
+
+-- ir
+fn umod3x @ 0x10000025f (size 8)
+  blk0 @ 0x10000025f:
+    ret (x0 % #0x3)
+-- card
+{"addr":"0x10000025f","approxTokens":120,"blocks":1,"hardReasons":[],"name":"umod3x","nameSources":["dynamic"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":8,"unsupported":0}
+
+== 0x100000267 smod3x
+-- decompile
+/* vlk pseudo-C: smod3x @ 0x100000267 */
+int32_t smod3x(int32_t a0) {
+    return a0 % 3;
+}
+-- signature
+int32_t (int32_t a0)
+-- references
+
+-- ir
+fn smod3x @ 0x100000267 (size 8)
+  blk0 @ 0x100000267:
+    ret (x0 % #0x3)
+-- card
+{"addr":"0x100000267","approxTokens":120,"blocks":1,"hardReasons":[],"name":"smod3x","nameSources":["dynamic"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":8,"unsupported":0}
+
+== 0x10000026f pmod8x
+-- decompile
+/* vlk pseudo-C: pmod8x @ 0x10000026f */
+int32_t pmod8x(int32_t a0) {
+    return a0 & 0x7;
+}
+-- signature
+int32_t (int32_t a0)
+-- references
+
+-- ir
+fn pmod8x @ 0x10000026f (size 8)
+  blk0 @ 0x10000026f:
+    ret (x0 & #0x7)
+-- card
+{"addr":"0x10000026f","approxTokens":120,"blocks":1,"hardReasons":[],"name":"pmod8x","nameSources":["dynamic"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":8,"unsupported":0}
+
+== 0x100000277 pmod8s
+-- decompile
+/* vlk pseudo-C: pmod8s @ 0x100000277 */
+int32_t pmod8s(int32_t a0) {
+    return a0 % 8;
+}
+-- signature
+int32_t (int32_t a0)
+-- references
+
+-- ir
+fn pmod8s @ 0x100000277 (size 8)
+  blk0 @ 0x100000277:
+    ret (x0 % #0x8)
+-- card
+{"addr":"0x100000277","approxTokens":120,"blocks":1,"hardReasons":[],"name":"pmod8s","nameSources":["dynamic"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":8,"unsupported":0}
+
+== 0x10000027f pmod16l
+-- decompile
+/* vlk pseudo-C: pmod16l @ 0x10000027f */
+int64_t pmod16l(int64_t a0) {
+    return a0 % 16;
+}
+-- signature
+int64_t (int64_t a0)
+-- references
+
+-- ir
+fn pmod16l @ 0x10000027f (size 8)
+  blk0 @ 0x10000027f:
+    ret (x0 % #0x10)
+-- card
+{"addr":"0x10000027f","approxTokens":120,"blocks":1,"hardReasons":[],"name":"pmod16l","nameSources":["dynamic"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":8,"unsupported":0}
+
+== 0x100000287 pdiv16l
+-- decompile
+/* vlk pseudo-C: pdiv16l @ 0x100000287 */
+int64_t pdiv16l(int64_t a0) {
+    return a0 / 16;
+}
+-- signature
+int64_t (int64_t a0)
+-- references
+
+-- ir
+fn pdiv16l @ 0x100000287 (size 8)
+  blk0 @ 0x100000287:
+    ret (x0 / #0x10)
+-- card
+{"addr":"0x100000287","approxTokens":120,"blocks":1,"hardReasons":[],"name":"pdiv16l","nameSources":["dynamic"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":8,"unsupported":0}
+
+== 0x10000028f lmod10x
+-- decompile
+/* vlk pseudo-C: lmod10x @ 0x10000028f */
+int64_t lmod10x(int64_t a0) {
+    return a0 % 10;
+}
+-- signature
+int64_t (int64_t a0)
+-- references
+
+-- ir
+fn lmod10x @ 0x10000028f (size 8)
+  blk0 @ 0x10000028f:
+    ret (x0 % #0xa)
+-- card
+{"addr":"0x10000028f","approxTokens":120,"blocks":1,"hardReasons":[],"name":"lmod10x","nameSources":["dynamic"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":8,"unsupported":0}
+
+== 0x100000297 umod10x
+-- decompile
+/* vlk pseudo-C: umod10x @ 0x100000297 */
+uint64_t umod10x(uint64_t a0) {
+    return a0 % 10;
+}
+-- signature
+uint64_t (uint64_t a0)
+-- references
+
+-- ir
+fn umod10x @ 0x100000297 (size 8)
+  blk0 @ 0x100000297:
+    ret (x0 % #0xa)
+-- card
+{"addr":"0x100000297","approxTokens":120,"blocks":1,"hardReasons":[],"name":"umod10x","nameSources":["dynamic"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":8,"unsupported":0}
+
+== 0x10000029f pdiv64
+-- decompile
+/* vlk pseudo-C: pdiv64 @ 0x10000029f */
+int32_t pdiv64(int32_t a0) {
+    return a0 / 64;
+}
+-- signature
+int32_t (int32_t a0)
+-- references
+
+-- ir
+fn pdiv64 @ 0x10000029f (size 9)
+  blk0 @ 0x10000029f:
+    ret (x0 / #0x40)
+-- card
+{"addr":"0x10000029f","approxTokens":120,"blocks":1,"hardReasons":[],"name":"pdiv64","nameSources":["dynamic"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":9,"unsupported":0}
+
+== 0x1000002a8 qdiv64
+-- decompile
+/* vlk pseudo-C: qdiv64 @ 0x1000002a8 */
+int64_t qdiv64(int64_t a0) {
+    return a0 / 64;
+}
+-- signature
+int64_t (int64_t a0)
+-- references
+
+-- ir
+fn qdiv64 @ 0x1000002a8 (size 9)
+  blk0 @ 0x1000002a8:
+    ret (x0 / #0x40)
+-- card
+{"addr":"0x1000002a8","approxTokens":120,"blocks":1,"hardReasons":[],"name":"qdiv64","nameSources":["dynamic"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":9,"unsupported":0}
+
+== 0x1000002b1 pdiv10
+-- decompile
+/* vlk pseudo-C: pdiv10 @ 0x1000002b1 */
+int32_t pdiv10(int32_t a0) {
+    return a0 / 10;
+}
+-- signature
+int32_t (int32_t a0)
+-- references
+
+-- ir
+fn pdiv10 @ 0x1000002b1 (size 8)
+  blk0 @ 0x1000002b1:
+    ret (x0 / #0xa)
+-- card
+{"addr":"0x1000002b1","approxTokens":120,"blocks":1,"hardReasons":[],"name":"pdiv10","nameSources":["dynamic"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":8,"unsupported":0}

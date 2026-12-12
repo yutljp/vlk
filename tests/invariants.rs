@@ -454,6 +454,8 @@ fn unassigned_reads(ir: &FunctionIr, isa: Isa) -> FxHashSet<u16> {
             35, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57,
             58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87,
         ],
+        // The stack pointer.
+        Isa::Wasm32 => &[32],
         Isa::Unsupported => &[],
     };
     read.retain(|register| !written.contains(register) && !exempt.contains(register));

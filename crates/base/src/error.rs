@@ -21,7 +21,7 @@ pub enum Error {
         path: PathBuf,
         source: std::io::Error,
     },
-    #[error("{}: {source}; expected an ELF, PE/COFF or Mach-O file", path.display())]
+    #[error("{}: {source}; expected an ELF, PE/COFF, Mach-O or WebAssembly file", path.display())]
     Object {
         path: PathBuf,
         source: object::Error,
@@ -41,6 +41,8 @@ pub enum Error {
     Architecture(String),
     #[error("Mach-O fixups: {0}")]
     MachOFixups(String),
+    #[error("WebAssembly module: {0}")]
+    Wasm(String),
     #[error("not an address: \"{0}\" (use 0x-prefixed hex or decimal)")]
     BadAddress(String),
     #[error("no function at 0x{0:x}")]

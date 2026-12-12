@@ -69,7 +69,23 @@ pub enum Convention {
     /// Go's assembly ABI on `AArch64`: arguments and results on the stack,
     /// past the slot at the stack pointer, which the call pushes nothing to.
     GoAbi0Arm64,
+    /// A WebAssembly call: the arguments in the transfer registers in order,
+    /// whatever their types, and the results from the first of them. A
+    /// callee reaches nothing else of its caller but the stack pointer,
+    /// which it keeps.
+    Wasm,
 }
+
+/// The registers that carry a WebAssembly call's arguments and results.
+const TRANSFER: [u16; 32] = {
+    let mut registers = [0; 32];
+    let mut index = 0;
+    while index < registers.len() {
+        registers[index] = index as u16;
+        index += 1;
+    }
+    registers
+};
 
 /// What a function knows of its stack pointer on entry: it leaves
 /// `residue` when divided by `modulus`, a power of two.
@@ -87,9 +103,13 @@ impl Convention {
     pub fn entry_alignment(self) -> Option<EntryAlignment> {
         let (residue, modulus) = match self {
             Self::SysV | Self::Win64 => (8, 16),
-            Self::Aapcs64 | Self::Lp64 | Self::Ilp32 | Self::N64 | Self::PowerPc | Self::Elfv2 => {
-                (0, 16)
-            }
+            Self::Aapcs64
+            | Self::Lp64
+            | Self::Ilp32
+            | Self::N64
+            | Self::PowerPc
+            | Self::Elfv2
+            | Self::Wasm => (0, 16),
             Self::Aapcs32 | Self::O32 => (0, 8),
             Self::Cdecl | Self::Stdcall | Self::Fastcall | Self::Thiscall => (0, 4),
             Self::GoAmd64
@@ -122,6 +142,7 @@ impl Convention {
             Isa::Mips64 => Self::N64,
             Isa::PowerPc => Self::PowerPc,
             Isa::PowerPc64 => Self::Elfv2,
+            Isa::Wasm32 => Self::Wasm,
             Isa::I386 => Self::Cdecl,
             _ if go => Self::GoAmd64,
             _ if matches!(format, Format::Pe | Format::Coff) => Self::Win64,
@@ -154,6 +175,7 @@ impl Convention {
             Self::SyscallMips64 => &[0, 2, 3, 4, 5, 6, 7],
             Self::SyscallPowerPc | Self::SyscallPowerPc64 => &[10, 0, 1, 2, 3, 4, 5],
             Self::GoWriteBarrier | Self::GoAbi0 | Self::GoAbi0Arm64 => &[],
+            Self::Wasm => &TRANSFER,
         }
     }
 
@@ -223,7 +245,8 @@ impl Convention {
             | Self::SyscallRiscv
             | Self::SyscallPowerPc
             | Self::SyscallPowerPc64
-            | Self::GoWriteBarrier => None,
+            | Self::GoWriteBarrier
+            | Self::Wasm => None,
         }
     }
 
@@ -249,7 +272,8 @@ impl Convention {
             | Self::Elfv2
             | Self::SyscallPowerPc64
             | Self::GoArm64
-            | Self::GoAbi0Arm64 => 0,
+            | Self::GoAbi0Arm64
+            | Self::Wasm => 0,
             Self::SysV | Self::Win64 | Self::GoAmd64 | Self::GoWriteBarrier | Self::GoAbi0 => 8,
         }
     }
@@ -290,7 +314,8 @@ impl Convention {
             | Self::SyscallPowerPc64
             | Self::GoWriteBarrier
             | Self::GoAbi0
-            | Self::GoAbi0Arm64 => &[],
+            | Self::GoAbi0Arm64
+            | Self::Wasm => &[],
         }
     }
 
@@ -384,7 +409,8 @@ impl Convention {
             | Self::SyscallPowerPc64
             | Self::GoWriteBarrier
             | Self::GoAbi0
-            | Self::GoAbi0Arm64 => &[],
+            | Self::GoAbi0Arm64
+            | Self::Wasm => &[],
         }
     }
 
@@ -419,6 +445,7 @@ impl Convention {
             Self::GoWriteBarrier => &[11],
             Self::GoAbi0 => &[0, 3, 1, 7, 6, 8, 9, 10, 11],
             Self::GoAbi0Arm64 => &[0, 1, 2, 3, 4, 5, 6, 7, 9],
+            Self::Wasm => &[0],
         }
     }
 
@@ -462,6 +489,8 @@ impl Convention {
                 &[29, 30, 31]
             }
             Self::GoArm64 => &[28, 31],
+            // The stack pointer, past the transfer registers.
+            Self::Wasm => &[32],
             Self::SysV
             | Self::Win64
             | Self::SyscallI386
@@ -551,6 +580,7 @@ impl Convention {
             Self::SyscallX86 => &[0, 1, 11],
             Self::SyscallArm | Self::SyscallI386 | Self::SyscallRiscv => &[0],
             Self::GoWriteBarrier => &[11],
+            Self::Wasm => &TRANSFER,
             // Everything but the stack pointer, the goroutine in x28 and the
             // frame pointer in x29, as on x86-64. A function that does set
             // x28, as setg, says so in the summary of its code.
@@ -592,7 +622,8 @@ impl CallKind {
             | (Isa::Mips32, Convention::O32)
             | (Isa::Mips64, Convention::N64)
             | (Isa::PowerPc, Convention::PowerPc)
-            | (Isa::PowerPc64, Convention::Elfv2) => false,
+            | (Isa::PowerPc64, Convention::Elfv2)
+            | (Isa::Wasm32, Convention::Wasm) => false,
             (
                 Isa::I386,
                 Convention::Cdecl

@@ -1,0 +1,162 @@
+# wasm/l1_branch.O0.wasm: wasm wasm32 no entry, 4 functions, 0 lift failures, 0 unsupported, 0 gotos
+0x10000019d 3 __wasm_call_ctors symtab
+0x1000001a0 84 classify symtab
+0x1000001f4 120 clamp symtab
+0x10000026c 74 sign_of symtab
+/* vlk prelude */
+#include <stdint.h>
+
+struct S1 { uint8_t gap_0x0[0x8]; uint32_t f_8; uint32_t f_c; };
+struct S2 { uint32_t f_0; uint32_t f_4; uint32_t f_8; uint32_t f_c; };
+/* end vlk prelude */
+
+== 0x10000019d __wasm_call_ctors
+-- decompile
+/* vlk pseudo-C: __wasm_call_ctors @ 0x10000019d */
+void __wasm_call_ctors(void) {
+}
+-- signature
+void ()
+-- references
+
+-- ir
+fn __wasm_call_ctors @ 0x10000019d (size 3)
+  blk0 @ 0x10000019d:
+    ret #0x0
+-- card
+{"addr":"0x10000019d","approxTokens":102,"blocks":1,"hardReasons":[],"name":"__wasm_call_ctors","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":3,"unsupported":0}
+
+== 0x1000001a0 classify
+-- decompile
+/* vlk pseudo-C: classify @ 0x1000001a0 */
+int32_t classify(int32_t a0) {
+    _Alignas(16) struct __attribute__((packed)) { uint8_t gap_0[0x8]; uint32_t f_8; uint8_t gap_c[0x4]; } local_0; /* [sp-10] */
+
+    struct S1 *v1 = (struct S1 *)((uint8_t *)&local_0);
+    local_0.f_8 = a0;
+    int32_t v2 = a0 >= 0;
+    if (v2 != 0) {
+        if (v1->f_8 != 0) {
+            v1->f_c = 1;
+            return v1->f_c;
+        }
+        v1->f_c = 0;
+        return v1->f_c;
+    }
+    v1->f_c = 0xffffffff;
+    return v1->f_c;
+}
+-- signature
+int32_t (int32_t a0)
+-- references
+
+-- ir
+fn classify @ 0x1000001a0 (size 84)
+  blk0 @ 0x1000001a0:
+    v1 = (sp + #0xfffffffffffffff0)
+    store32(x0, (sp + #0xfffffffffffffff8))
+    v2 = select eq select lt x0, #0x0 ? #0x1, #0x0, #0x0 ? #0x1, #0x0
+    brif ne v2, #0x0 -> 0x1000001d1
+  blk1 @ 0x1000001c8:
+    store32(#0xffffffff, (v1 + #0xc))
+    br 0x1000001ec
+  blk2 @ 0x1000001d1:
+    brif ne load32((v1 + #0x8)), #0x0 -> 0x1000001e4
+  blk3 @ 0x1000001db:
+    store32(#0x0, (v1 + #0xc))
+    br 0x1000001ec
+  blk4 @ 0x1000001e4:
+    store32(#0x1, (v1 + #0xc))
+  blk5 @ 0x1000001ec:
+    ret load32((v1 + #0xc))
+-- card
+{"addr":"0x1000001a0","approxTokens":228,"blocks":6,"hardReasons":[],"name":"classify","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":84,"structureLayouts":[{"elementSize":null,"fields":[{"offset":"0x8","size":4,"type":"uint32_t"},{"offset":"0xc","size":4,"type":"uint32_t"}],"minimumSize":16,"name":"S1","sourceFields":null,"sourceSize":null}],"structures":["struct S1 { uint8_t gap_0x0[0x8]; uint32_t f_8; uint32_t f_c; };"],"unsupported":0}
+
+== 0x1000001f4 clamp
+-- decompile
+/* vlk pseudo-C: clamp @ 0x1000001f4 */
+int32_t clamp(int32_t a0, int32_t a1, int32_t a2) {
+    _Alignas(16) struct __attribute__((packed)) { uint32_t f_0; uint32_t f_4; uint32_t f_8; uint8_t gap_c[0x4]; } local_0; /* [sp-10] */
+
+    struct S2 *v1 = (struct S2 *)((uint8_t *)&local_0);
+    local_0.f_8 = a0;
+    local_0.f_4 = a1;
+    local_0.f_0 = a2;
+    int32_t v2 = a0 >= a1;
+    if (v2 != 0) {
+        int32_t v6 = (int32_t)v1->f_8 > (int32_t)v1->f_0;
+        if (v6 == 0) {
+            v1->f_c = v1->f_8;
+            return v1->f_c;
+        }
+        v1->f_c = v1->f_0;
+        return v1->f_c;
+    }
+    v1->f_c = v1->f_4;
+    return v1->f_c;
+}
+-- signature
+int32_t (int32_t a0, int32_t a1, int32_t a2)
+-- references
+
+-- ir
+fn clamp @ 0x1000001f4 (size 120)
+  blk0 @ 0x1000001f4:
+    v1 = (sp + #0xfffffffffffffff0)
+    store32(x0, (sp + #0xfffffffffffffff8))
+    store32(x1, (sp + #0xfffffffffffffff4))
+    store32(x2, (sp + #0xfffffffffffffff0))
+    v2 = select eq select lt x0, x1 ? #0x1, #0x0, #0x0 ? #0x1, #0x0
+    brif ne v2, #0x0 -> 0x100000239
+  blk1 @ 0x10000022d:
+    store32(load32((v1 + #0x4)), (v1 + #0xc))
+    br 0x100000264
+  blk2 @ 0x100000239:
+    v2 = select gt load32((v1 + #0x8)), load32(v1) ? #0x1, #0x0
+    brif ne select eq v2, #0x0 ? #0x1, #0x0, #0x0 -> 0x100000259
+  blk3 @ 0x10000024d:
+    store32(load32(v1), (v1 + #0xc))
+    br 0x100000264
+  blk4 @ 0x100000259:
+    store32(load32((v1 + #0x8)), (v1 + #0xc))
+  blk5 @ 0x100000264:
+    ret load32((v1 + #0xc))
+-- card
+{"addr":"0x1000001f4","approxTokens":240,"blocks":6,"hardReasons":[],"name":"clamp","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":120,"structureLayouts":[{"elementSize":null,"fields":[{"offset":"0x0","size":4,"type":"uint32_t"},{"offset":"0x4","size":4,"type":"uint32_t"},{"offset":"0x8","size":4,"type":"uint32_t"},{"offset":"0xc","size":4,"type":"uint32_t"}],"minimumSize":16,"name":"S1","sourceFields":null,"sourceSize":null}],"structures":["struct S1 { uint32_t f_0; uint32_t f_4; uint32_t f_8; uint32_t f_c; };"],"unsupported":0}
+
+== 0x10000026c sign_of
+-- decompile
+/* vlk pseudo-C: sign_of @ 0x10000026c */
+int32_t sign_of(int32_t a0) {
+    _Alignas(16) struct __attribute__((packed)) { uint8_t gap_0[0xc]; uint32_t f_c; } local_0; /* [sp-10] */
+
+    uint32_t *v1 = (uint32_t *)((uint8_t *)&local_0);
+    local_0.f_c = a0;
+    int32_t v2 = a0 <= 0;
+    if (v2 != 0) {
+        int32_t v6 = (int32_t)v1[3] < 0;
+        return (v6 != 0 ? 0xffffffff : 0);
+    }
+    return 1;
+}
+-- signature
+int32_t (int32_t a0)
+-- references
+
+-- ir
+fn sign_of @ 0x10000026c (size 74)
+  blk0 @ 0x10000026c:
+    v1 = (sp + #0xfffffffffffffff0)
+    store32(x0, (sp + #0xfffffffffffffffc))
+    v2 = select eq select gt x0, #0x0 ? #0x1, #0x0, #0x0 ? #0x1, #0x0
+    brif ne v2, #0x0 -> 0x10000029a
+  blk1 @ 0x100000294:
+    v3 = #0x1
+    br 0x1000002b1
+  blk2 @ 0x10000029a:
+    v2 = select lt load32((v1 + #0xc)), #0x0 ? #0x1, #0x0
+    v3 = select ne v2, #0x0 ? #0xffffffff, #0x0
+  blk3 @ 0x1000002b1:
+    ret v3
+-- card
+{"addr":"0x10000026c","approxTokens":222,"blocks":4,"hardReasons":[],"name":"sign_of","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":74,"unsupported":0}

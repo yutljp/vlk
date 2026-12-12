@@ -409,6 +409,14 @@ pub(crate) fn call(
     summaries: Summaries<'_>,
     target: Option<u64>,
 ) -> Stmt {
+    if let Some(module) = &image.wasm {
+        let ty = target
+            .and_then(|target| module.type_at(target))
+            .cloned()
+            .unwrap_or_default();
+        let clobbers = target.and_then(|target| summaries(target).clobbers);
+        return super::wasm::call(kind, target, None, &ty, clobbers);
+    }
     let name = target
         .and_then(|target| image.functions.get(&target))
         .and_then(|function| function.name.as_deref());

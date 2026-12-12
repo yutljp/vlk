@@ -33704,6 +33704,593 @@ universal_x86_64.o 0x0:
 universal_x86_64.o 0x10: 4if (
 universal_x86_64.o 0x50:
 universal_x86_64.o 0x60: 4if ( 4if ( 8do { 8while ( 8if ( 4else 4do { 4while (
+wasm/aggregate_abi.O0.wasm 0x10000028c:
+wasm/aggregate_abi.O0.wasm 0x10000028f:
+wasm/aggregate_abi.O0.wasm 0x1000002c7:
+wasm/aggregate_abi.O0.wasm 0x100000306:
+wasm/aggregate_abi.O0.wasm 0x100000344:
+wasm/aggregate_abi.O0.wasm 0x100000380:
+wasm/aggregate_abi.O0.wasm 0x1000003c6:
+wasm/aggregate_abi.O0.wasm 0x100000416:
+wasm/aggregate_abi.O0.wasm 0x100000495:
+wasm/aggregate_abi.O0.wasm 0x100000536:
+wasm/aggregate_abi.O0.wasm 0x10000057e:
+wasm/aggregate_abi.O0.wasm 0x1000005fd:
+wasm/aggregate_abi.O2.stripped.wasm 0x10000028c:
+wasm/aggregate_abi.O2.stripped.wasm 0x10000028f:
+wasm/aggregate_abi.O2.stripped.wasm 0x1000002ac:
+wasm/aggregate_abi.O2.stripped.wasm 0x1000002c9:
+wasm/aggregate_abi.O2.stripped.wasm 0x1000002d1:
+wasm/aggregate_abi.O2.stripped.wasm 0x1000002f4:
+wasm/aggregate_abi.O2.stripped.wasm 0x100000321:
+wasm/aggregate_abi.O2.stripped.wasm 0x100000358:
+wasm/aggregate_abi.O2.stripped.wasm 0x10000038d:
+wasm/aggregate_abi.O2.stripped.wasm 0x1000003ce:
+wasm/aggregate_abi.O2.stripped.wasm 0x1000003fb:
+wasm/aggregate_abi.O2.stripped.wasm 0x100000430:
+wasm/aggregate_abi.O2.wasm 0x10000028c:
+wasm/aggregate_abi.O2.wasm 0x10000028f:
+wasm/aggregate_abi.O2.wasm 0x1000002ac:
+wasm/aggregate_abi.O2.wasm 0x1000002c9:
+wasm/aggregate_abi.O2.wasm 0x1000002d1:
+wasm/aggregate_abi.O2.wasm 0x1000002f4:
+wasm/aggregate_abi.O2.wasm 0x100000321:
+wasm/aggregate_abi.O2.wasm 0x100000358:
+wasm/aggregate_abi.O2.wasm 0x10000038d:
+wasm/aggregate_abi.O2.wasm 0x1000003ce:
+wasm/aggregate_abi.O2.wasm 0x1000003fb:
+wasm/aggregate_abi.O2.wasm 0x100000430:
+wasm/alt_names.O0.wasm 0x100000197:
+wasm/alt_names.O0.wasm 0x10000019a:
+wasm/alt_names.O0.wasm 0x1000001d1: 4while ( 8if (
+wasm/alt_names.O2.stripped.wasm 0x100000196:
+wasm/alt_names.O2.stripped.wasm 0x100000199:
+wasm/alt_names.O2.stripped.wasm 0x1000001a4: 4if (
+wasm/alt_names.O2.wasm 0x100000196:
+wasm/alt_names.O2.wasm 0x100000199:
+wasm/alt_names.O2.wasm 0x1000001a4: 4if (
+wasm/arith_mixed.O0.wasm 0x1000001ac:
+wasm/arith_mixed.O0.wasm 0x1000001af:
+wasm/arith_mixed.O0.wasm 0x1000001e6: 4while ( 8if (
+wasm/arith_mixed.O0.wasm 0x10000024d:
+wasm/arith_mixed.O0.wasm 0x100000276: 4while ( 8if (
+wasm/arith_mixed.O2.stripped.wasm 0x1000001ac:
+wasm/arith_mixed.O2.stripped.wasm 0x1000001af:
+wasm/arith_mixed.O2.stripped.wasm 0x1000001ba: 4if (
+wasm/arith_mixed.O2.stripped.wasm 0x1000001fd:
+wasm/arith_mixed.O2.stripped.wasm 0x10000020b: 4if ( 8if ( 12do { 12while ( 12if ( 8do { 8while (
+wasm/arith_mixed.O2.wasm 0x1000001ac:
+wasm/arith_mixed.O2.wasm 0x1000001af:
+wasm/arith_mixed.O2.wasm 0x1000001ba: 4if (
+wasm/arith_mixed.O2.wasm 0x1000001fd:
+wasm/arith_mixed.O2.wasm 0x10000020b: 4if ( 8if ( 12do { 12while ( 12if ( 8do { 8while (
+wasm/calls.O0.wasm 0x10000023e:
+wasm/calls.O0.wasm 0x100000241:
+wasm/calls.O0.wasm 0x100000261:
+wasm/calls.O0.wasm 0x100000284:
+wasm/calls.O0.wasm 0x1000002b2:
+wasm/calls.O0.wasm 0x100000315:
+wasm/calls.O0.wasm 0x100000367: 4if (
+wasm/calls.O0.wasm 0x1000003c8: 4if (
+wasm/calls.O0.wasm 0x10000041c: 4if (
+wasm/calls.O0.wasm 0x100000470:
+wasm/calls.O0.wasm 0x1000004f6:
+wasm/calls.O0.wasm 0x100000540: 4while ( 8if (
+wasm/calls.O2.stripped.wasm 0x10000023a:
+wasm/calls.O2.stripped.wasm 0x10000023d:
+wasm/calls.O2.stripped.wasm 0x100000245:
+wasm/calls.O2.stripped.wasm 0x10000024d:
+wasm/calls.O2.stripped.wasm 0x10000025f: 4switch ( 4case 4default:
+wasm/calls.O2.stripped.wasm 0x100000284:
+wasm/calls.O2.stripped.wasm 0x100000299: 4if ( 4if ( 8do { 8while ( 8if ( 4do { 4while (
+wasm/calls.O2.stripped.wasm 0x100000349: 4if (
+wasm/calls.O2.stripped.wasm 0x100000361: 4if (
+wasm/calls.O2.stripped.wasm 0x100000379:
+wasm/calls.O2.stripped.wasm 0x100000396:
+wasm/calls.O2.stripped.wasm 0x1000003b1: 4if ( 8if ( 12do { 12while ( 12if ( 8do { 8while (
+wasm/calls.O2.wasm 0x10000023a:
+wasm/calls.O2.wasm 0x10000023d:
+wasm/calls.O2.wasm 0x100000245:
+wasm/calls.O2.wasm 0x10000024d:
+wasm/calls.O2.wasm 0x10000025f: 4switch ( 4case 4default:
+wasm/calls.O2.wasm 0x100000284:
+wasm/calls.O2.wasm 0x100000299: 4if ( 4if ( 8do { 8while ( 8if ( 4do { 4while (
+wasm/calls.O2.wasm 0x100000349: 4if (
+wasm/calls.O2.wasm 0x100000361: 4if (
+wasm/calls.O2.wasm 0x100000379:
+wasm/calls.O2.wasm 0x100000396:
+wasm/calls.O2.wasm 0x1000003b1: 4if ( 8if ( 12do { 12while ( 12if ( 8do { 8while (
+wasm/control.O0.wasm 0x1000001f0:
+wasm/control.O0.wasm 0x1000001f3: 4while ( 8if ( 8while ( 12if ( 12if (
+wasm/control.O0.wasm 0x1000002b5: 4if ( 8if (
+wasm/control.O0.wasm 0x100000327: 4switch ( 4case 8break; 4case 8break; 4case 4case 4default:
+wasm/control.O0.wasm 0x1000003ad: 4if ( 4if ( 4if ( 4if (
+wasm/control.O0.wasm 0x100000431: 4if ( 4if ( 4if (
+wasm/control.O0.wasm 0x1000004d5: 4while ( 8if ( 8if (
+wasm/control.O0.wasm 0x10000056c: 4while ( 8if ( 8while ( 12if ( 12if (
+wasm/control.O2.stripped.wasm 0x1000001f4:
+wasm/control.O2.stripped.wasm 0x1000001f7: 4if ( 8do { 12if ( 16do { 20if ( 20if ( 20if ( 20if ( 16while ( 16if ( 20goto 12else 12do { 16if ( 12while ( 8while (
+wasm/control.O2.stripped.wasm 0x10000030e: 4if (
+wasm/control.O2.stripped.wasm 0x100000336: 4if (
+wasm/control.O2.stripped.wasm 0x100000356: 4if ( 8if ( 8if ( 4if ( 8if (
+wasm/control.O2.stripped.wasm 0x10000039e: 4if ( 4if (
+wasm/control.O2.stripped.wasm 0x1000003d9: 4if ( 8if ( 12do { 12while ( 12if ( 8do { 8while (
+wasm/control.O2.stripped.wasm 0x1000004ba: 4if ( 4do { 8if ( 12do { 16if ( 12while ( 4while (
+wasm/control.O2.wasm 0x1000001f4:
+wasm/control.O2.wasm 0x1000001f7: 4if ( 8do { 12if ( 16do { 20if ( 20if ( 20if ( 20if ( 16while ( 16if ( 20goto 12else 12do { 16if ( 12while ( 8while (
+wasm/control.O2.wasm 0x10000030e: 4if (
+wasm/control.O2.wasm 0x100000336: 4if (
+wasm/control.O2.wasm 0x100000356: 4if ( 8if ( 8if ( 4if ( 8if (
+wasm/control.O2.wasm 0x10000039e: 4if ( 4if (
+wasm/control.O2.wasm 0x1000003d9: 4if ( 8if ( 12do { 12while ( 12if ( 8do { 8while (
+wasm/control.O2.wasm 0x1000004ba: 4if ( 4do { 8if ( 12do { 16if ( 12while ( 4while (
+wasm/divmod_a64.O0.wasm 0x100000270:
+wasm/divmod_a64.O0.wasm 0x100000273:
+wasm/divmod_a64.O0.wasm 0x100000293:
+wasm/divmod_a64.O0.wasm 0x1000002b3:
+wasm/divmod_a64.O0.wasm 0x1000002d3:
+wasm/divmod_a64.O0.wasm 0x1000002f3:
+wasm/divmod_a64.O0.wasm 0x100000313:
+wasm/divmod_a64.O0.wasm 0x100000333:
+wasm/divmod_a64.O0.wasm 0x100000353:
+wasm/divmod_a64.O0.wasm 0x100000373:
+wasm/divmod_a64.O0.wasm 0x100000393:
+wasm/divmod_a64.O0.wasm 0x1000003b3:
+wasm/divmod_a64.O0.wasm 0x1000003d3:
+wasm/divmod_a64.O0.wasm 0x1000003f3:
+wasm/divmod_a64.O0.wasm 0x100000413:
+wasm/divmod_a64.O0.wasm 0x100000433:
+wasm/divmod_a64.O0.wasm 0x100000453:
+wasm/divmod_a64.O0.wasm 0x100000473:
+wasm/divmod_a64.O0.wasm 0x100000493:
+wasm/divmod_a64.O0.wasm 0x1000004b7:
+wasm/divmod_a64.O0.wasm 0x1000004da:
+wasm/divmod_a64.O0.wasm 0x1000004fd:
+wasm/divmod_a64.O0.wasm 0x100000520:
+wasm/divmod_a64.O0.wasm 0x100000544:
+wasm/divmod_a64.O0.wasm 0x100000564:
+wasm/divmod_a64.O0.wasm 0x100000584:
+wasm/divmod_a64.O2.stripped.wasm 0x100000270:
+wasm/divmod_a64.O2.stripped.wasm 0x100000273:
+wasm/divmod_a64.O2.stripped.wasm 0x10000027b:
+wasm/divmod_a64.O2.stripped.wasm 0x100000283:
+wasm/divmod_a64.O2.stripped.wasm 0x10000028b:
+wasm/divmod_a64.O2.stripped.wasm 0x100000293:
+wasm/divmod_a64.O2.stripped.wasm 0x10000029b:
+wasm/divmod_a64.O2.stripped.wasm 0x1000002a3:
+wasm/divmod_a64.O2.stripped.wasm 0x1000002ab:
+wasm/divmod_a64.O2.stripped.wasm 0x1000002b3:
+wasm/divmod_a64.O2.stripped.wasm 0x1000002bb:
+wasm/divmod_a64.O2.stripped.wasm 0x1000002c3:
+wasm/divmod_a64.O2.stripped.wasm 0x1000002cb:
+wasm/divmod_a64.O2.stripped.wasm 0x1000002d3:
+wasm/divmod_a64.O2.stripped.wasm 0x1000002db:
+wasm/divmod_a64.O2.stripped.wasm 0x1000002e3:
+wasm/divmod_a64.O2.stripped.wasm 0x1000002eb:
+wasm/divmod_a64.O2.stripped.wasm 0x1000002f3:
+wasm/divmod_a64.O2.stripped.wasm 0x1000002fb:
+wasm/divmod_a64.O2.stripped.wasm 0x100000303:
+wasm/divmod_a64.O2.stripped.wasm 0x10000030b:
+wasm/divmod_a64.O2.stripped.wasm 0x100000311:
+wasm/divmod_a64.O2.stripped.wasm 0x100000319:
+wasm/divmod_a64.O2.stripped.wasm 0x100000321:
+wasm/divmod_a64.O2.stripped.wasm 0x100000329:
+wasm/divmod_a64.O2.stripped.wasm 0x100000331:
+wasm/divmod_a64.O2.wasm 0x100000270:
+wasm/divmod_a64.O2.wasm 0x100000273:
+wasm/divmod_a64.O2.wasm 0x10000027b:
+wasm/divmod_a64.O2.wasm 0x100000283:
+wasm/divmod_a64.O2.wasm 0x10000028b:
+wasm/divmod_a64.O2.wasm 0x100000293:
+wasm/divmod_a64.O2.wasm 0x10000029b:
+wasm/divmod_a64.O2.wasm 0x1000002a3:
+wasm/divmod_a64.O2.wasm 0x1000002ab:
+wasm/divmod_a64.O2.wasm 0x1000002b3:
+wasm/divmod_a64.O2.wasm 0x1000002bb:
+wasm/divmod_a64.O2.wasm 0x1000002c3:
+wasm/divmod_a64.O2.wasm 0x1000002cb:
+wasm/divmod_a64.O2.wasm 0x1000002d3:
+wasm/divmod_a64.O2.wasm 0x1000002db:
+wasm/divmod_a64.O2.wasm 0x1000002e3:
+wasm/divmod_a64.O2.wasm 0x1000002eb:
+wasm/divmod_a64.O2.wasm 0x1000002f3:
+wasm/divmod_a64.O2.wasm 0x1000002fb:
+wasm/divmod_a64.O2.wasm 0x100000303:
+wasm/divmod_a64.O2.wasm 0x10000030b:
+wasm/divmod_a64.O2.wasm 0x100000311:
+wasm/divmod_a64.O2.wasm 0x100000319:
+wasm/divmod_a64.O2.wasm 0x100000321:
+wasm/divmod_a64.O2.wasm 0x100000329:
+wasm/divmod_a64.O2.wasm 0x100000331:
+wasm/divmod_x64.O0.wasm 0x100000224:
+wasm/divmod_x64.O0.wasm 0x100000227:
+wasm/divmod_x64.O0.wasm 0x100000247:
+wasm/divmod_x64.O0.wasm 0x100000267:
+wasm/divmod_x64.O0.wasm 0x100000287:
+wasm/divmod_x64.O0.wasm 0x1000002a7:
+wasm/divmod_x64.O0.wasm 0x1000002c7:
+wasm/divmod_x64.O0.wasm 0x1000002e7:
+wasm/divmod_x64.O0.wasm 0x100000307:
+wasm/divmod_x64.O0.wasm 0x100000327:
+wasm/divmod_x64.O0.wasm 0x100000347:
+wasm/divmod_x64.O0.wasm 0x100000367:
+wasm/divmod_x64.O0.wasm 0x100000387:
+wasm/divmod_x64.O0.wasm 0x1000003a7:
+wasm/divmod_x64.O0.wasm 0x1000003c7:
+wasm/divmod_x64.O0.wasm 0x1000003e7:
+wasm/divmod_x64.O0.wasm 0x100000407:
+wasm/divmod_x64.O0.wasm 0x100000428:
+wasm/divmod_x64.O0.wasm 0x100000449:
+wasm/divmod_x64.O2.stripped.wasm 0x100000224:
+wasm/divmod_x64.O2.stripped.wasm 0x100000227:
+wasm/divmod_x64.O2.stripped.wasm 0x10000022f:
+wasm/divmod_x64.O2.stripped.wasm 0x100000237:
+wasm/divmod_x64.O2.stripped.wasm 0x10000023f:
+wasm/divmod_x64.O2.stripped.wasm 0x100000247:
+wasm/divmod_x64.O2.stripped.wasm 0x10000024f:
+wasm/divmod_x64.O2.stripped.wasm 0x100000257:
+wasm/divmod_x64.O2.stripped.wasm 0x10000025f:
+wasm/divmod_x64.O2.stripped.wasm 0x100000267:
+wasm/divmod_x64.O2.stripped.wasm 0x10000026f:
+wasm/divmod_x64.O2.stripped.wasm 0x100000277:
+wasm/divmod_x64.O2.stripped.wasm 0x10000027f:
+wasm/divmod_x64.O2.stripped.wasm 0x100000287:
+wasm/divmod_x64.O2.stripped.wasm 0x10000028f:
+wasm/divmod_x64.O2.stripped.wasm 0x100000297:
+wasm/divmod_x64.O2.stripped.wasm 0x10000029f:
+wasm/divmod_x64.O2.stripped.wasm 0x1000002a8:
+wasm/divmod_x64.O2.stripped.wasm 0x1000002b1:
+wasm/divmod_x64.O2.wasm 0x100000224:
+wasm/divmod_x64.O2.wasm 0x100000227:
+wasm/divmod_x64.O2.wasm 0x10000022f:
+wasm/divmod_x64.O2.wasm 0x100000237:
+wasm/divmod_x64.O2.wasm 0x10000023f:
+wasm/divmod_x64.O2.wasm 0x100000247:
+wasm/divmod_x64.O2.wasm 0x10000024f:
+wasm/divmod_x64.O2.wasm 0x100000257:
+wasm/divmod_x64.O2.wasm 0x10000025f:
+wasm/divmod_x64.O2.wasm 0x100000267:
+wasm/divmod_x64.O2.wasm 0x10000026f:
+wasm/divmod_x64.O2.wasm 0x100000277:
+wasm/divmod_x64.O2.wasm 0x10000027f:
+wasm/divmod_x64.O2.wasm 0x100000287:
+wasm/divmod_x64.O2.wasm 0x10000028f:
+wasm/divmod_x64.O2.wasm 0x100000297:
+wasm/divmod_x64.O2.wasm 0x10000029f:
+wasm/divmod_x64.O2.wasm 0x1000002a8:
+wasm/divmod_x64.O2.wasm 0x1000002b1:
+wasm/float.O0.wasm 0x1000001d0:
+wasm/float.O0.wasm 0x1000001d3: 4while ( 8if ( 4if (
+wasm/float.O0.wasm 0x100000271:
+wasm/float.O0.wasm 0x1000002ae:
+wasm/float.O0.wasm 0x1000002cd:
+wasm/float.O0.wasm 0x1000002f5: 4if (
+wasm/float.O2.stripped.wasm 0x1000001d0:
+wasm/float.O2.stripped.wasm 0x1000001d3: 4if ( 8if ( 12do { 12while ( 12if ( 8else 8do { 8while (
+wasm/float.O2.stripped.wasm 0x1000002a4:
+wasm/float.O2.stripped.wasm 0x1000002b2:
+wasm/float.O2.stripped.wasm 0x1000002b9:
+wasm/float.O2.stripped.wasm 0x1000002c6:
+wasm/float.O2.wasm 0x1000001d0:
+wasm/float.O2.wasm 0x1000001d3: 4if ( 8if ( 12do { 12while ( 12if ( 8else 8do { 8while (
+wasm/float.O2.wasm 0x1000002a4:
+wasm/float.O2.wasm 0x1000002b2:
+wasm/float.O2.wasm 0x1000002b9:
+wasm/float.O2.wasm 0x1000002c6:
+wasm/frame_bounds.O0.wasm 0x100000186:
+wasm/frame_bounds.O0.wasm 0x100000189: 4do { 4while ( 4do { 4while (
+wasm/frame_bounds.O2.stripped.wasm 0x100000185:
+wasm/frame_bounds.O2.stripped.wasm 0x100000188: 4do { 4while ( 4do { 4while (
+wasm/frame_bounds.O2.wasm 0x100000185:
+wasm/frame_bounds.O2.wasm 0x100000188: 4do { 4while ( 4do { 4while (
+wasm/instruction_addresses.O0.wasm 0x1000001ee:
+wasm/instruction_addresses.O0.wasm 0x1000001f1:
+wasm/instruction_addresses.O0.wasm 0x100000220:
+wasm/instruction_addresses.O0.wasm 0x100000240:
+wasm/instruction_addresses.O0.wasm 0x10000027b: 4if (
+wasm/instruction_addresses.O0.wasm 0x1000002e1:
+wasm/instruction_addresses.O2.stripped.wasm 0x1000001ed:
+wasm/instruction_addresses.O2.stripped.wasm 0x1000001f0:
+wasm/instruction_addresses.O2.stripped.wasm 0x100000200:
+wasm/instruction_addresses.O2.stripped.wasm 0x100000208:
+wasm/instruction_addresses.O2.stripped.wasm 0x100000219:
+wasm/instruction_addresses.O2.stripped.wasm 0x100000239:
+wasm/instruction_addresses.O2.wasm 0x1000001ed:
+wasm/instruction_addresses.O2.wasm 0x1000001f0:
+wasm/instruction_addresses.O2.wasm 0x100000200:
+wasm/instruction_addresses.O2.wasm 0x100000208:
+wasm/instruction_addresses.O2.wasm 0x100000219:
+wasm/instruction_addresses.O2.wasm 0x100000239:
+wasm/integers.O0.wasm 0x100000228:
+wasm/integers.O0.wasm 0x10000022b:
+wasm/integers.O0.wasm 0x100000256:
+wasm/integers.O0.wasm 0x100000291:
+wasm/integers.O0.wasm 0x1000002bb: 4if (
+wasm/integers.O0.wasm 0x100000317:
+wasm/integers.O0.wasm 0x100000362: 4while ( 8if (
+wasm/integers.O0.wasm 0x1000003b6:
+wasm/integers.O0.wasm 0x1000003fc: 4if ( 4else 4if (
+wasm/integers.O0.wasm 0x100000479: 4if (
+wasm/integers.O0.wasm 0x1000004be:
+wasm/integers.O0.wasm 0x200000000:
+wasm/integers.O2.stripped.wasm 0x100000228:
+wasm/integers.O2.stripped.wasm 0x10000022b:
+wasm/integers.O2.stripped.wasm 0x100000234:
+wasm/integers.O2.stripped.wasm 0x10000023c:
+wasm/integers.O2.stripped.wasm 0x100000246:
+wasm/integers.O2.stripped.wasm 0x100000254:
+wasm/integers.O2.stripped.wasm 0x10000025c:
+wasm/integers.O2.stripped.wasm 0x100000262:
+wasm/integers.O2.stripped.wasm 0x10000027c:
+wasm/integers.O2.stripped.wasm 0x100000293:
+wasm/integers.O2.stripped.wasm 0x1000002a5:
+wasm/integers.O2.stripped.wasm 0x200000000:
+wasm/integers.O2.wasm 0x100000228:
+wasm/integers.O2.wasm 0x10000022b:
+wasm/integers.O2.wasm 0x100000234:
+wasm/integers.O2.wasm 0x10000023c:
+wasm/integers.O2.wasm 0x100000246:
+wasm/integers.O2.wasm 0x100000254:
+wasm/integers.O2.wasm 0x10000025c:
+wasm/integers.O2.wasm 0x100000262:
+wasm/integers.O2.wasm 0x10000027c:
+wasm/integers.O2.wasm 0x100000293:
+wasm/integers.O2.wasm 0x1000002a5:
+wasm/integers.O2.wasm 0x200000000:
+wasm/l0_arith.O0.wasm 0x1000001a6:
+wasm/l0_arith.O0.wasm 0x1000001a9:
+wasm/l0_arith.O0.wasm 0x1000001e0:
+wasm/l0_arith.O0.wasm 0x100000203: 4if (
+wasm/l0_arith.O0.wasm 0x10000024b:
+wasm/l0_arith.O2.stripped.wasm 0x1000001a5:
+wasm/l0_arith.O2.stripped.wasm 0x1000001a8:
+wasm/l0_arith.O2.stripped.wasm 0x1000001b3:
+wasm/l0_arith.O2.stripped.wasm 0x1000001be:
+wasm/l0_arith.O2.stripped.wasm 0x1000001cb:
+wasm/l0_arith.O2.wasm 0x1000001a5:
+wasm/l0_arith.O2.wasm 0x1000001a8:
+wasm/l0_arith.O2.wasm 0x1000001b3:
+wasm/l0_arith.O2.wasm 0x1000001be:
+wasm/l0_arith.O2.wasm 0x1000001cb:
+wasm/l1_branch.O0.wasm 0x10000019d:
+wasm/l1_branch.O0.wasm 0x1000001a0: 4if ( 8if (
+wasm/l1_branch.O0.wasm 0x1000001f4: 4if ( 8if (
+wasm/l1_branch.O0.wasm 0x10000026c: 4if (
+wasm/l1_branch.O2.stripped.wasm 0x10000019c:
+wasm/l1_branch.O2.stripped.wasm 0x10000019f:
+wasm/l1_branch.O2.stripped.wasm 0x1000001ad:
+wasm/l1_branch.O2.stripped.wasm 0x1000001c2:
+wasm/l1_branch.O2.wasm 0x10000019c:
+wasm/l1_branch.O2.wasm 0x10000019f:
+wasm/l1_branch.O2.wasm 0x1000001ad:
+wasm/l1_branch.O2.wasm 0x1000001c2:
+wasm/l2_loop.O0.wasm 0x1000001c4:
+wasm/l2_loop.O0.wasm 0x1000001c7: 4while ( 8if (
+wasm/l2_loop.O0.wasm 0x10000023a: 4do { 4while (
+wasm/l2_loop.O0.wasm 0x10000029a: 4while ( 8if ( 8if (
+wasm/l2_loop.O0.wasm 0x100000320: 4while ( 8if ( 8if (
+wasm/l2_loop.O2.stripped.wasm 0x1000001c4:
+wasm/l2_loop.O2.stripped.wasm 0x1000001c7: 4if ( 8if ( 12do { 12while ( 12if ( 8do { 8while (
+wasm/l2_loop.O2.stripped.wasm 0x1000002e4: 4if ( 8do { 8while ( 8if ( 4do { 4while (
+wasm/l2_loop.O2.stripped.wasm 0x1000003cc: 4if ( 8if ( 12do { 12while ( 12if ( 8do { 12if ( 8while (
+wasm/l2_loop.O2.stripped.wasm 0x100000478: 4if ( 4while ( 8if ( 8if (
+wasm/l2_loop.O2.wasm 0x1000001c4:
+wasm/l2_loop.O2.wasm 0x1000001c7: 4if ( 8if ( 12do { 12while ( 12if ( 8do { 8while (
+wasm/l2_loop.O2.wasm 0x1000002e4: 4if ( 8do { 8while ( 8if ( 4do { 4while (
+wasm/l2_loop.O2.wasm 0x1000003cc: 4if ( 8if ( 12do { 12while ( 12if ( 8do { 12if ( 8while (
+wasm/l2_loop.O2.wasm 0x100000478: 4if ( 4while ( 8if ( 8if (
+wasm/l4_memory.O0.wasm 0x1000001d4:
+wasm/l4_memory.O0.wasm 0x1000001d7:
+wasm/l4_memory.O0.wasm 0x100000219: 4while ( 8if (
+wasm/l4_memory.O0.wasm 0x10000028d:
+wasm/l4_memory.O0.wasm 0x1000002ac:
+wasm/l4_memory.O2.stripped.wasm 0x1000001d4:
+wasm/l4_memory.O2.stripped.wasm 0x1000001d7:
+wasm/l4_memory.O2.stripped.wasm 0x1000001f1: 4if ( 8if ( 12do { 12while ( 12if ( 8do { 8while (
+wasm/l4_memory.O2.stripped.wasm 0x1000002a0:
+wasm/l4_memory.O2.stripped.wasm 0x1000002b8:
+wasm/l4_memory.O2.wasm 0x1000001d4:
+wasm/l4_memory.O2.wasm 0x1000001d7:
+wasm/l4_memory.O2.wasm 0x1000001f1: 4if ( 8if ( 12do { 12while ( 12if ( 8do { 8while (
+wasm/l4_memory.O2.wasm 0x1000002a0:
+wasm/l4_memory.O2.wasm 0x1000002b8:
+wasm/l5_switch.O0.wasm 0x1000001a9:
+wasm/l5_switch.O0.wasm 0x1000001ac: 4switch ( 4case 4case 4case 4case 4case 4case 4case 4case 4case 4case 4case 4case 4case 4case 4case 4case 4default:
+wasm/l5_switch.O0.wasm 0x1000002cf:
+wasm/l5_switch.O0.wasm 0x1000002ee:
+wasm/l5_switch.O0.wasm 0x10000030d:
+wasm/l5_switch.O0.wasm 0x10000032c:
+wasm/l5_switch.O0.wasm 0x10000034b:
+wasm/l5_switch.O0.wasm 0x10000036a:
+wasm/l5_switch.O0.wasm 0x100000389:
+wasm/l5_switch.O0.wasm 0x1000003a8:
+wasm/l5_switch.O0.wasm 0x1000003c7:
+wasm/l5_switch.O0.wasm 0x1000003e7:
+wasm/l5_switch.O0.wasm 0x100000407:
+wasm/l5_switch.O0.wasm 0x100000427:
+wasm/l5_switch.O0.wasm 0x100000447:
+wasm/l5_switch.O0.wasm 0x100000467:
+wasm/l5_switch.O0.wasm 0x100000487:
+wasm/l5_switch.O0.wasm 0x1000004a7:
+wasm/l5_switch.O0.wasm 0x1000004c7: 4if ( 4if ( 4if (
+wasm/l5_switch.O2.stripped.wasm 0x1000001a9:
+wasm/l5_switch.O2.stripped.wasm 0x1000001ac: 4switch ( 4case 4case 4case 4case 4case 4case 4case 4case 4case 4case 4case 4case 4case 4case 4case 4case 4default:
+wasm/l5_switch.O2.stripped.wasm 0x100000292:
+wasm/l5_switch.O2.stripped.wasm 0x1000002aa:
+wasm/l5_switch.O2.stripped.wasm 0x1000002c2:
+wasm/l5_switch.O2.stripped.wasm 0x1000002da:
+wasm/l5_switch.O2.stripped.wasm 0x1000002f2:
+wasm/l5_switch.O2.stripped.wasm 0x10000030a:
+wasm/l5_switch.O2.stripped.wasm 0x100000322:
+wasm/l5_switch.O2.stripped.wasm 0x10000033a:
+wasm/l5_switch.O2.stripped.wasm 0x100000352:
+wasm/l5_switch.O2.stripped.wasm 0x10000036b:
+wasm/l5_switch.O2.stripped.wasm 0x100000384:
+wasm/l5_switch.O2.stripped.wasm 0x10000039d:
+wasm/l5_switch.O2.stripped.wasm 0x1000003b6:
+wasm/l5_switch.O2.stripped.wasm 0x1000003cf:
+wasm/l5_switch.O2.stripped.wasm 0x1000003e8:
+wasm/l5_switch.O2.stripped.wasm 0x100000401:
+wasm/l5_switch.O2.stripped.wasm 0x10000041a: 4if ( 8if ( 8if (
+wasm/l5_switch.O2.wasm 0x1000001a9:
+wasm/l5_switch.O2.wasm 0x1000001ac: 4switch ( 4case 4case 4case 4case 4case 4case 4case 4case 4case 4case 4case 4case 4case 4case 4case 4case 4default:
+wasm/l5_switch.O2.wasm 0x100000292:
+wasm/l5_switch.O2.wasm 0x1000002aa:
+wasm/l5_switch.O2.wasm 0x1000002c2:
+wasm/l5_switch.O2.wasm 0x1000002da:
+wasm/l5_switch.O2.wasm 0x1000002f2:
+wasm/l5_switch.O2.wasm 0x10000030a:
+wasm/l5_switch.O2.wasm 0x100000322:
+wasm/l5_switch.O2.wasm 0x10000033a:
+wasm/l5_switch.O2.wasm 0x100000352:
+wasm/l5_switch.O2.wasm 0x10000036b:
+wasm/l5_switch.O2.wasm 0x100000384:
+wasm/l5_switch.O2.wasm 0x10000039d:
+wasm/l5_switch.O2.wasm 0x1000003b6:
+wasm/l5_switch.O2.wasm 0x1000003cf:
+wasm/l5_switch.O2.wasm 0x1000003e8:
+wasm/l5_switch.O2.wasm 0x100000401:
+wasm/l5_switch.O2.wasm 0x10000041a: 4if ( 8if ( 8if (
+wasm/l6_abi.O0.wasm 0x1000001f6:
+wasm/l6_abi.O0.wasm 0x1000001f9:
+wasm/l6_abi.O0.wasm 0x100000226:
+wasm/l6_abi.O0.wasm 0x100000263:
+wasm/l6_abi.O0.wasm 0x1000002b5:
+wasm/l6_abi.O0.wasm 0x100000313:
+wasm/l6_abi.O2.stripped.wasm 0x1000001f5:
+wasm/l6_abi.O2.stripped.wasm 0x1000001f8:
+wasm/l6_abi.O2.stripped.wasm 0x100000218:
+wasm/l6_abi.O2.stripped.wasm 0x100000226:
+wasm/l6_abi.O2.stripped.wasm 0x10000023b:
+wasm/l6_abi.O2.stripped.wasm 0x10000024f:
+wasm/l6_abi.O2.wasm 0x1000001f5:
+wasm/l6_abi.O2.wasm 0x1000001f8:
+wasm/l6_abi.O2.wasm 0x100000218:
+wasm/l6_abi.O2.wasm 0x100000226:
+wasm/l6_abi.O2.wasm 0x10000023b:
+wasm/l6_abi.O2.wasm 0x10000024f:
+wasm/loops.O0.wasm 0x1000001b9:
+wasm/loops.O0.wasm 0x1000001bc: 4while ( 8if (
+wasm/loops.O0.wasm 0x100000210: 4while ( 8if (
+wasm/loops.O0.wasm 0x100000271: 4while ( 8if ( 8if (
+wasm/loops.O0.wasm 0x100000303: 4while ( 8if ( 8if ( 8if (
+wasm/loops.O2.stripped.wasm 0x1000001b9:
+wasm/loops.O2.stripped.wasm 0x1000001bc: 4if ( 8do { 8while (
+wasm/loops.O2.stripped.wasm 0x1000001eb: 4if (
+wasm/loops.O2.stripped.wasm 0x100000215: 4if ( 4do { 8if ( 12break; 4while (
+wasm/loops.O2.stripped.wasm 0x100000260: 4if ( 8do { 12if ( 16break; 8while (
+wasm/loops.O2.wasm 0x1000001b9:
+wasm/loops.O2.wasm 0x1000001bc: 4if ( 8do { 8while (
+wasm/loops.O2.wasm 0x1000001eb: 4if (
+wasm/loops.O2.wasm 0x100000215: 4if ( 4do { 8if ( 12break; 4while (
+wasm/loops.O2.wasm 0x100000260: 4if ( 8do { 12if ( 16break; 8while (
+wasm/memory.O0.wasm 0x10000020c:
+wasm/memory.O0.wasm 0x10000020f: 4while ( 8if (
+wasm/memory.O0.wasm 0x100000282: 4while ( 8if (
+wasm/memory.O0.wasm 0x1000002ec: 4while ( 8if (
+wasm/memory.O0.wasm 0x10000034c:
+wasm/memory.O0.wasm 0x100000390:
+wasm/memory.O0.wasm 0x1000003e4:
+wasm/memory.O0.wasm 0x100000411:
+wasm/memory.O0.wasm 0x10000044e:
+wasm/memory.O2.stripped.wasm 0x10000021c:
+wasm/memory.O2.stripped.wasm 0x10000021f: 4if ( 4if ( 8do { 8while ( 8if ( 4do { 4while (
+wasm/memory.O2.stripped.wasm 0x1000002d7: 4if ( 4for ( 8if (
+wasm/memory.O2.stripped.wasm 0x1000002f0:
+wasm/memory.O2.stripped.wasm 0x1000002fb:
+wasm/memory.O2.stripped.wasm 0x100000316:
+wasm/memory.O2.stripped.wasm 0x100000333:
+wasm/memory.O2.stripped.wasm 0x10000033e:
+wasm/memory.O2.stripped.wasm 0x10000034c:
+wasm/memory.O2.stripped.wasm 0x200000000:
+wasm/memory.O2.wasm 0x10000021c:
+wasm/memory.O2.wasm 0x10000021f: 4if ( 4if ( 8do { 8while ( 8if ( 4do { 4while (
+wasm/memory.O2.wasm 0x1000002d7: 4if ( 4for ( 8if (
+wasm/memory.O2.wasm 0x1000002f0:
+wasm/memory.O2.wasm 0x1000002fb:
+wasm/memory.O2.wasm 0x100000316:
+wasm/memory.O2.wasm 0x100000333:
+wasm/memory.O2.wasm 0x10000033e:
+wasm/memory.O2.wasm 0x10000034c:
+wasm/memory.O2.wasm 0x200000000:
+wasm/strings.O0.wasm 0x10000018f:
+wasm/strings.O0.wasm 0x100000192:
+wasm/strings.O2.stripped.wasm 0x10000018f:
+wasm/strings.O2.stripped.wasm 0x100000192:
+wasm/strings.O2.wasm 0x10000018f:
+wasm/strings.O2.wasm 0x100000192:
+wasm/struct_arrays.O0.wasm 0x1000001a9:
+wasm/struct_arrays.O0.wasm 0x1000001ac:
+wasm/struct_arrays.O0.wasm 0x1000001ee:
+wasm/struct_arrays.O0.wasm 0x10000024b: 4while ( 8if ( 8if (
+wasm/struct_arrays.O2.stripped.wasm 0x1000001a9:
+wasm/struct_arrays.O2.stripped.wasm 0x1000001ac:
+wasm/struct_arrays.O2.stripped.wasm 0x1000001c2:
+wasm/struct_arrays.O2.stripped.wasm 0x1000001de: 4if ( 8if ( 12do { 16if ( 16if ( 16if ( 16if ( 12while ( 12if ( 8do { 12if ( 8while (
+wasm/struct_arrays.O2.wasm 0x1000001a9:
+wasm/struct_arrays.O2.wasm 0x1000001ac:
+wasm/struct_arrays.O2.wasm 0x1000001c2:
+wasm/struct_arrays.O2.wasm 0x1000001de: 4if ( 8if ( 12do { 16if ( 16if ( 16if ( 16if ( 12while ( 12if ( 8do { 12if ( 8while (
+wasm/structs.O0.wasm 0x1000001fa:
+wasm/structs.O0.wasm 0x1000001fd:
+wasm/structs.O0.wasm 0x100000238: 4while ( 8if (
+wasm/structs.O0.wasm 0x1000002bf:
+wasm/structs.O0.wasm 0x1000002e3:
+wasm/structs.O0.wasm 0x10000032c:
+wasm/structs.O0.wasm 0x100000347:
+wasm/structs.O0.wasm 0x100000354: 4if (
+wasm/structs.O0.wasm 0x100000392:
+wasm/structs.O2.stripped.wasm 0x1000001fa:
+wasm/structs.O2.stripped.wasm 0x1000001fd:
+wasm/structs.O2.stripped.wasm 0x100000217: 4if ( 8if ( 12do { 12while ( 12if ( 8do { 8while (
+wasm/structs.O2.stripped.wasm 0x1000002f9:
+wasm/structs.O2.stripped.wasm 0x10000031c:
+wasm/structs.O2.stripped.wasm 0x100000344:
+wasm/structs.O2.stripped.wasm 0x10000035e:
+wasm/structs.O2.stripped.wasm 0x100000366:
+wasm/structs.O2.stripped.wasm 0x100000381:
+wasm/structs.O2.wasm 0x1000001fa:
+wasm/structs.O2.wasm 0x1000001fd:
+wasm/structs.O2.wasm 0x100000217: 4if ( 8if ( 12do { 12while ( 12if ( 8do { 8while (
+wasm/structs.O2.wasm 0x1000002f9:
+wasm/structs.O2.wasm 0x10000031c:
+wasm/structs.O2.wasm 0x100000344:
+wasm/structs.O2.wasm 0x10000035e:
+wasm/structs.O2.wasm 0x100000366:
+wasm/structs.O2.wasm 0x100000381:
+wasm/switch_jumptable.O0.wasm 0x100000187:
+wasm/switch_jumptable.O0.wasm 0x10000018a: 4switch ( 4case 8while ( 12if ( 4case 8while ( 12if ( 4case 8while ( 12if ( 4case 8while ( 12if ( 4case 8while ( 12if ( 4case 8while ( 12if ( 4case 8while ( 12if ( 4case 8while ( 12if ( 4case 8while ( 12if ( 4case 8while ( 12if ( 4default:
+wasm/switch_jumptable.O2.stripped.wasm 0x100000187:
+wasm/switch_jumptable.O2.stripped.wasm 0x10000018a: 4switch ( 4case 8break; 4case 8break; 4case 8break; 4case 8break; 4case 8break; 4case 8break; 4case 8break; 4case 8break; 4case 8break; 4case 8break; 4default: 8break;
+wasm/switch_jumptable.O2.wasm 0x100000187:
+wasm/switch_jumptable.O2.wasm 0x10000018a: 4switch ( 4case 8break; 4case 8break; 4case 8break; 4case 8break; 4case 8break; 4case 8break; 4case 8break; 4case 8break; 4case 8break; 4case 8break; 4default: 8break;
+wasm/switch_value_table.O0.wasm 0x100000182:
+wasm/switch_value_table.O0.wasm 0x100000185: 4switch ( 4case 4case 4case 4case 4case 4default:
+wasm/switch_value_table.O2.stripped.wasm 0x100000185:
+wasm/switch_value_table.O2.stripped.wasm 0x100000188: 4if (
+wasm/switch_value_table.O2.wasm 0x100000185:
+wasm/switch_value_table.O2.wasm 0x100000188: 4if (
+wasm/tail_calls.O0.wasm 0x10000019c:
+wasm/tail_calls.O0.wasm 0x10000019f:
+wasm/tail_calls.O0.wasm 0x1000001cc:
+wasm/tail_calls.O0.wasm 0x100000209:
+wasm/tail_calls.O2.stripped.wasm 0x10000019b:
+wasm/tail_calls.O2.stripped.wasm 0x10000019e:
+wasm/tail_calls.O2.stripped.wasm 0x1000001be:
+wasm/tail_calls.O2.stripped.wasm 0x1000001cc:
+wasm/tail_calls.O2.wasm 0x10000019b:
+wasm/tail_calls.O2.wasm 0x10000019e:
+wasm/tail_calls.O2.wasm 0x1000001be:
+wasm/tail_calls.O2.wasm 0x1000001cc:
+wasm/tail_indirect.O0.wasm 0x1000001b7:
+wasm/tail_indirect.O0.wasm 0x1000001ba:
+wasm/tail_indirect.O0.wasm 0x10000020c:
+wasm/tail_indirect.O2.stripped.wasm 0x1000001b6:
+wasm/tail_indirect.O2.stripped.wasm 0x1000001b9:
+wasm/tail_indirect.O2.stripped.wasm 0x1000001ce:
+wasm/tail_indirect.O2.wasm 0x1000001b6:
+wasm/tail_indirect.O2.wasm 0x1000001b9:
+wasm/tail_indirect.O2.wasm 0x1000001ce:
 windows_types.pe32.dll 0x10001000:
 windows_types.pe32.dll 0x10001010:
 x64_div.o 0x0:

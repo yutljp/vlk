@@ -58,7 +58,13 @@ pub(super) fn library_call_numbers(isa: Isa) -> Option<LibraryCallNumbers> {
         Isa::I386 => (26, 64, 172, 125),
         Isa::AArch64 => (117, 173, 167, 226),
         Isa::PowerPc | Isa::PowerPc64 => (26, 64, 171, 125),
-        Isa::Arm32 | Isa::RiscV32 | Isa::RiscV64 | Isa::Mips32 | Isa::Mips64 | Isa::Unsupported => {
+        Isa::Arm32
+        | Isa::RiscV32
+        | Isa::RiscV64
+        | Isa::Mips32
+        | Isa::Mips64
+        | Isa::Wasm32
+        | Isa::Unsupported => {
             return None;
         }
     };

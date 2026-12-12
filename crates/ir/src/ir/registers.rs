@@ -262,6 +262,15 @@ pub fn reg_name(isa: Isa, index: u16, width: u8) -> String {
                     .unwrap_or_else(|| format!("reg{index}")),
             }
         }
+        Isa::Wasm32 => {
+            use vlk_arch::arch::wasm::{LOCAL0, SP, TRANSFER};
+            match index {
+                _ if index < TRANSFER => format!("x{index}"),
+                SP => "sp".to_owned(),
+                _ if index >= LOCAL0 => format!("l{}", index - LOCAL0),
+                _ => format!("reg{index}"),
+            }
+        }
         Isa::Unsupported => format!("reg{index}"),
     }
 }

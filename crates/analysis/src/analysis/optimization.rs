@@ -284,6 +284,23 @@ fn registers_to_split(ir: &FunctionIr) -> Vec<u16> {
         vlk_base::target::Isa::Mips64 => (0..=32)
             .chain(vlk_arch::arch::mips64::FLAG0..vlk_arch::arch::mips64::FLAG0 + 8)
             .collect(),
+        vlk_base::target::Isa::Wasm32 => {
+            let mut used = FxHashSet::default();
+            for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
+                vlk_ir::ir::visit::for_each_write(stmt, |register| {
+                    used.insert(register);
+                });
+            }
+            let locals = vlk_arch::arch::wasm::LOCAL0..vlk_arch::arch::wasm::LOCAL_END;
+            let mut general: Vec<u16> = (0..vlk_arch::arch::wasm::TRANSFER)
+                .chain(
+                    used.into_iter()
+                        .filter(|register| locals.contains(register)),
+                )
+                .collect();
+            general.sort_unstable();
+            general
+        }
         isa if isa.powerpc() => (0..vlk_arch::arch::powerpc::F0)
             .chain(vlk_arch::arch::powerpc::CR0..vlk_arch::arch::powerpc::SLOTS)
             .chain(crate::lift::powerpc::TEMPORARIES)

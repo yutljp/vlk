@@ -571,7 +571,14 @@ fn decompile_addresses(
     json: bool,
 ) -> Result<Vec<u64>> {
     if functions.is_empty() || functions.iter().any(|function| function == "*") {
-        return Ok(binary.image().functions.keys().copied().collect());
+        // An imported function of a WebAssembly module has no code here.
+        let image = binary.image();
+        return Ok(image
+            .functions
+            .keys()
+            .copied()
+            .filter(|addr| image.section_at(*addr).is_some())
+            .collect());
     }
     let mut addresses = Vec::new();
     for target in functions {

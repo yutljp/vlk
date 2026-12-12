@@ -58,6 +58,16 @@ pub fn load(
         Ok(file) => file,
         Err(error) => return Err(error),
     };
+    if super::wasm::is_module(&input) {
+        if arch.is_some() {
+            return Err(Error::Architecture(
+                "a WebAssembly module has no architectures to select".to_owned(),
+            ));
+        }
+        let mut image = super::wasm::load(path, &input, input_digest, restore)?;
+        image.container = container;
+        return Ok(image);
+    }
     let (bytes, slices, slice_offset) = match universal::select(&input, arch) {
         Ok(selection) => selection,
         Err(error) => return Err(error),
@@ -207,6 +217,7 @@ pub fn load(
         go: false,
         vtables: Default::default(),
         classes: Default::default(),
+        wasm: None,
     };
 
     if let Some(table) = mips_table {

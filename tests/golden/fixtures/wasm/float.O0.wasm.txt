@@ -1,0 +1,185 @@
+# wasm/float.O0.wasm: wasm wasm32 no entry, 6 functions, 0 lift failures, 0 unsupported, 0 gotos
+0x1000001d0 3 __wasm_call_ctors symtab
+0x1000001d3 158 average symtab
+0x100000271 61 lerp symtab
+0x1000002ae 31 truncate_to_int symtab
+0x1000002cd 40 widen symtab
+0x1000002f5 87 compare_doubles symtab
+/* vlk prelude */
+#include <stdbool.h>
+#include <stdint.h>
+
+struct S1 { uint8_t gap_0x0[0xc]; uint32_t f_c; uint64_t f_10; uint32_t f_18; uint32_t f_1c; };
+struct S2 { uint64_t f_0; uint64_t f_8; };
+
+#ifndef VLK_int32_from_double_sat
+#define VLK_int32_from_double_sat
+static inline int32_t int32_from_double_sat(double x) {
+    if (x != x) return 0;
+    if (x < -0x1.00000001fffffp31) return INT32_MIN;
+    if (x > 0x1.fffffffffffffp30) return INT32_MAX;
+    return (int32_t)x;
+}
+#endif
+/* end vlk prelude */
+
+== 0x1000001d0 __wasm_call_ctors
+-- decompile
+/* vlk pseudo-C: __wasm_call_ctors @ 0x1000001d0 */
+void __wasm_call_ctors(void) {
+}
+-- signature
+void ()
+-- references
+
+-- ir
+fn __wasm_call_ctors @ 0x1000001d0 (size 3)
+  blk0 @ 0x1000001d0:
+    ret #0x0
+-- card
+{"addr":"0x1000001d0","approxTokens":102,"blocks":1,"hardReasons":[],"name":"__wasm_call_ctors","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":3,"unsupported":0}
+
+== 0x1000001d3 average
+-- decompile
+/* vlk pseudo-C: average @ 0x1000001d3 */
+double average(int32_t a0, int32_t a1) {
+    _Alignas(16) struct __attribute__((packed)) { uint8_t gap_0[0xc]; uint32_t f_c; int64_t f_10; uint32_t f_18; uint32_t f_1c; } local_0; /* [sp-20] */
+
+    struct S1 *v1 = (struct S1 *)((uint8_t *)&local_0);
+    local_0.f_1c = a0;
+    local_0.f_18 = a1;
+    local_0.f_10 = 0;
+    local_0.f_c = 0;
+    while (true) {
+        int32_t v2 = (int32_t)v1->f_c < (int32_t)v1->f_18;
+        if (v2 == 0) break;
+        v1->f_10 = ((union { double value; uint64_t bits; }){ .value = *(double *)(v1->f_1c + (v1->f_c << 3)) + *(double *)((uint8_t *)v1 + 0x10) }).bits;
+        v1->f_c += 1;
+    }
+    int32_t v9 = (int32_t)v1->f_18 > 0;
+    if (v9 == 0) {
+        return 0.0;
+    }
+    return *(double *)((uint8_t *)v1 + 0x10) / (int32_t)v1->f_18;
+}
+-- signature
+double (int32_t a0, int32_t a1)
+-- references
+
+-- ir
+fn average @ 0x1000001d3 (size 158)
+  blk0 @ 0x1000001d3:
+    v1 = (sp + #0xffffffffffffffe0)
+    store32(x0, (sp + #0xfffffffffffffffc))
+    store32(x1, (sp + #0xfffffffffffffff8))
+    store64(#0x0, (sp + #0xfffffffffffffff0))
+    store32(#0x0, (sp + #0xffffffffffffffec))
+  blk1 @ 0x100000204:
+    v2 = select lt load32((v1 + #0xc)), load32((v1 + #0x18)) ? #0x1, #0x0
+    brif ne select eq v2, #0x0 ? #0x1, #0x0, #0x0 -> 0x100000243
+  blk2 @ 0x100000217:
+    store64(fadd.d(load64(((load32((v1 + #0x1c)) + (load32((v1 + #0xc)) << #0x3)) & #0xffffffff)), load64((v1 + #0x10))), (v1 + #0x10))
+    store32((load32((v1 + #0xc)) + #0x1), (v1 + #0xc))
+    br 0x100000204
+  blk3 @ 0x100000243:
+    v2 = select gt load32((v1 + #0x18)), #0x0 ? #0x1, #0x0
+    brif ne select eq v2, #0x0 ? #0x1, #0x0, #0x0 -> 0x100000266
+  blk4 @ 0x100000256:
+    v8 = fdiv.d(load64((v1 + #0x10)), s32tof.d(load32((v1 + #0x18))))
+    br 0x10000026c
+  blk5 @ 0x100000266:
+    v8 = #0x0
+  blk6 @ 0x10000026c:
+    ret v8
+-- card
+{"addr":"0x1000001d3","approxTokens":240,"blocks":7,"hardReasons":[],"name":"average","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":158,"structureLayouts":[{"elementSize":null,"fields":[{"offset":"0xc","size":4,"type":"uint32_t"},{"offset":"0x10","size":8,"type":"uint64_t"},{"offset":"0x18","size":4,"type":"uint32_t"},{"offset":"0x1c","size":4,"type":"uint32_t"}],"minimumSize":32,"name":"S1","sourceFields":null,"sourceSize":null}],"structures":["struct S1 { uint8_t gap_0x0[0xc]; uint32_t f_c; uint64_t f_10; uint32_t f_18; uint32_t f_1c; };"],"unsupported":0}
+
+== 0x100000271 lerp
+-- decompile
+/* vlk pseudo-C: lerp @ 0x100000271 */
+float lerp(float a0, float a1, float a2) {
+    return a0 + (a1 - a0) * a2;
+}
+-- signature
+float (float a0, float a1, float a2)
+-- references
+
+-- ir
+fn lerp @ 0x100000271 (size 61)
+  blk0 @ 0x100000271:
+    ret fadd.s(x0, fmul.s(fsub.s(x1, x0), x2))
+-- card
+{"addr":"0x100000271","approxTokens":240,"blocks":1,"hardReasons":[],"name":"lerp","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":61,"structureLayouts":[{"elementSize":null,"fields":[{"offset":"0x4","size":4,"type":"uint32_t"},{"offset":"0x8","size":4,"type":"uint32_t"},{"offset":"0xc","size":4,"type":"uint32_t"}],"minimumSize":16,"name":"lerp_s1","sourceFields":null,"sourceSize":null}],"structures":["struct lerp_s1 { uint8_t gap_0x0[0x4]; uint32_t f_4; uint32_t f_8; uint32_t f_c; };"],"unsupported":0}
+
+== 0x1000002ae truncate_to_int
+-- decompile
+/* vlk pseudo-C: truncate_to_int @ 0x1000002ae */
+int32_t truncate_to_int(double a0) {
+    return int32_from_double_sat(a0);
+}
+-- signature
+int32_t (double a0)
+-- references
+
+-- ir
+fn truncate_to_int @ 0x1000002ae (size 31)
+  blk0 @ 0x1000002ae:
+    ret f.dtos32.sat(x0)
+-- card
+{"addr":"0x1000002ae","approxTokens":168,"blocks":1,"hardReasons":[],"name":"truncate_to_int","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":31,"unsupported":0}
+
+== 0x1000002cd widen
+-- decompile
+/* vlk pseudo-C: widen @ 0x1000002cd */
+double widen(float a0) {
+    return a0 * 2.0;
+}
+-- signature
+double (float a0)
+-- references
+
+-- ir
+fn widen @ 0x1000002cd (size 40)
+  blk0 @ 0x1000002cd:
+    ret fmul.d(f.stof.d(x0), #0x4000000000000000)
+-- card
+{"addr":"0x1000002cd","approxTokens":180,"blocks":1,"hardReasons":[],"name":"widen","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":40,"unsupported":0}
+
+== 0x1000002f5 compare_doubles
+-- decompile
+/* vlk pseudo-C: compare_doubles @ 0x1000002f5 */
+int32_t compare_doubles(double a0, double a1) {
+    _Alignas(16) struct __attribute__((packed)) { double f_0; double f_8; } local_0; /* [sp-10] */
+
+    struct S2 *v1 = (struct S2 *)((uint8_t *)&local_0);
+    local_0.f_8 = a0;
+    local_0.f_0 = a1;
+    int32_t v2 = a0 < a1;
+    if (v2 == 0) {
+        int32_t v8 = *(double *)(v1) < *(double *)((uint8_t *)v1 + 0x8);
+        return v8 != 0;
+    }
+    return -1;
+}
+-- signature
+int32_t (double a0, double a1)
+-- references
+
+-- ir
+fn compare_doubles @ 0x1000002f5 (size 87)
+  blk0 @ 0x1000002f5:
+    v1 = (sp + #0xfffffffffffffff0)
+    store64(x0, (sp + #0xfffffffffffffff8))
+    store64(x1, (sp + #0xfffffffffffffff0))
+    v2 = flt.d(x0, x1)
+    brif ne select eq v2, #0x0 ? #0x1, #0x0, #0x0 -> 0x10000032d
+  blk1 @ 0x100000327:
+    v5 = #0xffffffff
+    br 0x100000347
+  blk2 @ 0x10000032d:
+    v2 = flt.d(load64(v1), load64((v1 + #0x8)))
+    v5 = select ne v2, #0x0 ? #0x1, #0x0
+  blk3 @ 0x100000347:
+    ret v5
+-- card
+{"addr":"0x1000002f5","approxTokens":240,"blocks":4,"hardReasons":[],"name":"compare_doubles","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":87,"structureLayouts":[{"elementSize":null,"fields":[{"offset":"0x0","size":8,"type":"uint64_t"},{"offset":"0x8","size":8,"type":"uint64_t"}],"minimumSize":16,"name":"S1","sourceFields":null,"sourceSize":null}],"structures":["struct S1 { uint64_t f_0; uint64_t f_8; };"],"unsupported":0}

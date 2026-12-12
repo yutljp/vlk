@@ -4036,10 +4036,10 @@ fn a_load_reads_the_bytes_of_the_stores_before_it_by_their_addresses() {
         past.contains("(select m ") && !past.contains("ite"),
         "{past}"
     );
-    // Through another register, a comparison with each store of the distance between the
-    // two addresses.
+    // Through another register, a comparison with each store of the one distance from
+    // the stores' base.
     let other = load(r(5));
-    assert_eq!(other.matches("(bvsub ").count(), 2, "{other}");
+    assert_eq!(other.matches("(bvsub ").count(), 1, "{other}");
     assert_eq!(other.matches("(ite (= ").count(), 2 * 64, "{other}");
 }
 
@@ -4101,14 +4101,12 @@ fn a_load_makes_a_bounded_number_of_comparisons() {
             text.matches('(').count(),
         )
     };
+    // Stores at one base and other constants share the distance from it to the load.
     let (some, distances, size) = comparisons(side::COMPARED, false);
-    assert_eq!((some, distances), (side::COMPARED, side::COMPARED));
+    assert_eq!((some, distances), (side::COMPARED, 1));
     // A load at an address another load reads makes its own comparisons and no more.
     let (nested, distances, nested_size) = comparisons(side::COMPARED, true);
-    assert_eq!(
-        (nested, distances),
-        (2 * side::COMPARED, 2 * side::COMPARED)
-    );
+    assert_eq!((nested, distances), (2 * side::COMPARED, 2));
     assert!(nested_size <= 2 * size, "{nested_size} against {size}");
     // Past more stores than the bound, a load compares with none and reads the memory.
     let (none, distances, plain) = comparisons(side::COMPARED + 1, false);
@@ -4640,7 +4638,7 @@ fn a_load_both_sides_split_differently_compares_its_address_alike() {
         .iter()
         .find(|checked| checked.index == 1)
         .expect("the loop is checked");
-    // The two loads compare the distance from the store's address to an address both
+    // The two loads compare the distance from the store's base to an address both
     // sides hold, the original's pointer being the rewrite's table plus a constant, with
     // the same constants.
     let (_, stored) = &looped.run.obligations[0];

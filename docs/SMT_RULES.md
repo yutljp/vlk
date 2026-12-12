@@ -224,14 +224,18 @@ a time, the application is checked as a whole:
   the load's address plus another constant, or at a frame base whose distance from the entry
   stack pointer is known as the load's is, gives the bytes it wrote and is passed by for the
   others while the query is built: such addresses are equal exactly when their constants or
-  distances are, modulo 2^64. Past any other store the query names the distance between the
-  two addresses, and each byte still to be read is the stored byte that distance makes it
-  meet, where one does and the store wrote it, and otherwise what memory held before the store.
-  The distance is between the whole addresses, not between the terms they add constants to:
-  where the two sides split an address they agree on into a term and a constant differently,
-  as when one keeps a pointer past a table and the other the table's start, distances between
-  those terms are compared with different constants on the two sides, and Z3 then has to
-  relate them through arithmetic modulo 2^64, which left checks it proved in seconds undecided.
+  distances are, modulo 2^64. Past any other store the query names the distance from the term
+  the store's address adds its constant to, to the load's whole address, once for each such
+  pair, and each byte still to be read is the stored byte that distance and the store's
+  constant make it meet, where one does and the store wrote it, and otherwise what memory held
+  before the store. Stores at one term plus other constants so share one distance. The load's
+  address is taken whole because the two sides may split an address they agree on into a term
+  and a constant differently, as when one keeps a pointer past a table and the other the
+  table's start: distances from the two terms are compared with different constants, and Z3
+  then has to relate them through arithmetic modulo 2^64. With Z3 alone, a MIPS check took 83
+  seconds that way and 4 with the whole address. Taking the stores' addresses whole as well
+  names a distance for each pair of a load and a store, five times as many on Rust frame
+  slot checks, which then took half as long again.
   Past a call, an atomic or a barrier, the bytes the rules below keep are read from before
   it, under the condition those rules give, and the others from the memory it leaves. Every
   choice is the read-over-write law of arrays applied ahead of the solver, so the encoding adds

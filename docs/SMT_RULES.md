@@ -224,15 +224,19 @@ a time, the application is checked as a whole:
   the load's address plus another constant, or at a frame base whose distance from the entry
   stack pointer is known as the load's is, gives the bytes it wrote and is passed by for the
   others while the query is built: such addresses are equal exactly when their constants or
-  distances are, modulo 2^64. Past any other store the query names the distance from the
-  store's address to the load's, and each byte still to be read is the stored byte that distance
-  makes it meet, where one does and the store wrote it, and otherwise what memory held before the
-  store. Past a call, an atomic or a barrier, the bytes the rules below keep are read from before
+  distances are, modulo 2^64. Past any other store the query names the distance between the
+  terms the two addresses add their constants to, once for each pair of such terms, and
+  each byte still to be read is the stored byte that distance and the two constants make it
+  meet, where one does and the store wrote it, and otherwise what memory held before the store.
+  Past a call, an atomic or a barrier, the bytes the rules below keep are read from before
   it, under the condition those rules give, and the others from the memory it leaves. Every
   choice is the read-over-write law of arrays applied ahead of the solver, so the encoding adds
-  no assumption. A load passes at most 16 such stores and changes and then reads
-  the memory left at that point; its address, its value, each distance and the bytes before each
-  store are named terms the others refer to. A load is so at most a term for each pair of a byte
+  no assumption. A load passes at most 16 such stores and changes; one that would pass more
+  compares with none of them and reads the memory as the first of them leaves it. That read
+  leaves the solver every store under it, so comparisons above it only add work: on three Rust
+  checks they made a query 3.3 MB that the solvers left undecided, where the plain read proved
+  each in seconds. A load's address, its value, each distance and the bytes before each store
+  are named terms the others refer to. A load is so at most a term for each pair of a byte
   it reads and a byte one of those stores wrote, however many stores its block makes, and a load
   at an address another load reads repeats none of that load's terms. Comparing distances with
   constants keeps the comparisons to equalities; comparing ranges of addresses instead, and

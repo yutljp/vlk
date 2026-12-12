@@ -4031,9 +4031,11 @@ fn a_load_reads_the_bytes_of_the_stores_before_it_by_their_addresses() {
         past.contains("(select m ") && !past.contains("ite"),
         "{past}"
     );
-    // Through another register, one comparison of the addresses for each store.
+    // Through another register, a comparison with each store of the one distance between
+    // the two registers.
     let other = load(r(5));
-    assert_eq!(other.matches("(bvsub ").count(), 2, "{other}");
+    assert_eq!(other.matches("(bvsub ").count(), 1, "{other}");
+    assert_eq!(other.matches("(ite (= ").count(), 2 * 64, "{other}");
 }
 
 #[test]
@@ -4076,6 +4078,8 @@ fn horn_clauses_read_a_load_that_compares_addresses_from_the_memory_at_it() {
 
 #[test]
 fn a_load_makes_a_bounded_number_of_comparisons() {
+    // The stores compared, each an equality for each pair of the 8 bytes read and the 8
+    // written; the distances named; and the size.
     let comparisons = |stores: usize, nested: bool| {
         let (mut script, mut side) = loading();
         let (p, x) = (side.term(&mut script, 1), side.term(&mut script, 2));
@@ -4086,15 +4090,102 @@ fn a_load_makes_a_bounded_number_of_comparisons() {
         let addr = if nested { load_of(r(5), 8) } else { r(5) };
         let term = side.read(&mut script, &load_of(addr, 8)).term;
         let text = needed_text(&script, &term);
-        (text.matches("(bvsub ").count(), text.matches('(').count())
+        (
+            text.matches("(ite (= ").count() / 64,
+            text.matches("(bvsub ").count(),
+            text.matches('(').count(),
+        )
     };
-    let (some, size) = comparisons(side::COMPARED + 10, false);
-    assert_eq!(some, side::COMPARED);
-    assert_eq!(comparisons(3 * side::COMPARED, false), (some, size));
+    // Stores at one base and other constants share the distance from the load's base.
+    let (some, distances, size) = comparisons(side::COMPARED, false);
+    assert_eq!((some, distances), (side::COMPARED, 1));
     // A load at an address another load reads makes its own comparisons and no more.
-    let (nested, nested_size) = comparisons(3 * side::COMPARED, true);
-    assert_eq!(nested, 2 * side::COMPARED);
+    let (nested, distances, nested_size) = comparisons(side::COMPARED, true);
+    assert_eq!((nested, distances), (2 * side::COMPARED, 2));
     assert!(nested_size <= 2 * size, "{nested_size} against {size}");
+    // Past more stores than the bound, a load compares with none and reads the memory.
+    let (none, distances, plain) = comparisons(side::COMPARED + 1, false);
+    assert_eq!((none, distances), (0, 0));
+    assert!(plain < size, "{plain} against {size}");
+    assert_eq!(comparisons(3 * side::COMPARED, false), (0, 0, plain));
+    assert_eq!(comparisons(3 * side::COMPARED, true).0, 0);
+}
+
+#[test]
+fn a_load_past_more_stores_than_the_bound_keeps_the_bytes_decided_above_them() {
+    let (mut script, mut side) = loading();
+    let (p, q, x, y) = (
+        side.term(&mut script, 1),
+        side.term(&mut script, 5),
+        side.term(&mut script, 2),
+        side.term(&mut script, 3),
+    );
+    for k in 0..=side::COMPARED {
+        let addr = format!("(bvadd {q} {})", constant(8 * k as u64));
+        side.store(&mut script, &addr, &y, 8);
+    }
+    side.store(&mut script, &p, &x, 4);
+    let term = side.read(&mut script, &load_of(r(1), 8)).term;
+    let text = needed_text(&script, &term);
+    assert!(!text.contains("(bvsub "), "{text}");
+    assert_eq!(text.matches("(select ").count(), 4, "{text}");
+    // Its upper half is the memory every store leaves, which is the load's value too.
+    let memory = side.memory.clone();
+    let read = |byte: u64| format!("(select {memory} (bvadd {p} {}))", constant(byte));
+    let expected = format!(
+        "(concat {} {} {} {} ((_ extract 31 0) {x}))",
+        read(7),
+        read(6),
+        read(5),
+        read(4)
+    );
+    assert_equal(&script, &term, &expected);
+}
+
+/// Asserts that z3 finds `term` equal to `expected` in every model of `script`.
+fn assert_equal(script: &crate::smt::validate::Script, term: &str, expected: &str) {
+    let (query, _) = script.query(&format!("(distinct {term} {expected})"));
+    let mut z3 = std::process::Command::new("z3")
+        .args(["-in", "-smt2"])
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::piped())
+        .spawn()
+        .expect("z3");
+    let mut stdin = z3.stdin.take().expect("stdin");
+    std::io::Write::write_all(&mut stdin, format!("{query}(check-sat)\n").as_bytes())
+        .expect("write the query");
+    drop(stdin);
+    let printed = z3.wait_with_output().expect("z3 output").stdout;
+    assert_eq!(String::from_utf8_lossy(&printed).trim(), "unsat", "{query}");
+}
+
+#[test]
+fn a_load_compared_with_a_store_at_another_base_reads_what_memory_holds() {
+    let at = |side: &mut side::Side, script: &mut crate::smt::validate::Script, index, k: i64| {
+        let base = side.term(script, index);
+        format!("(bvadd {base} {})", constant(k as u64))
+    };
+    for (stored, k, width) in [(4, 8, 4), (6, -5, 2), (4, -3, 1)] {
+        for (loaded, l, size) in [(5, 3, 4), (5, -7, 2), (6, 0, 2)] {
+            let (mut script, mut side) = loading();
+            let x = side.term(&mut script, 2);
+            let addr = at(&mut side, &mut script, stored, k);
+            side.store(&mut script, &addr, &x, width);
+            let term = side.read(&mut script, &load_of(plus(loaded, l), size)).term;
+            let addr = at(&mut side, &mut script, loaded, l);
+            let memory = side.memory.clone();
+            let bytes: Vec<String> = (0..u64::from(size))
+                .rev()
+                .map(|byte| format!("(select {memory} (bvadd {addr} {}))", constant(byte)))
+                .collect();
+            let expected = format!(
+                "((_ zero_extend {}) (concat {}))",
+                64 - 8 * u32::from(size),
+                bytes.join(" ")
+            );
+            assert_equal(&script, &term, &expected);
+        }
+    }
 }
 
 #[test]

@@ -9,8 +9,10 @@ use vlk_ir::ir::{Expr, RegRef, Stmt};
 
 /// The most stores a load compares its address with, and changes of memory it tests for
 /// keeping its bytes, while the query is built. Each is at most a term for each pair of a
-/// byte read and a byte written, and past them the load reads the memory there, so a load is
-/// a bounded number of terms however many changes of memory its block makes.
+/// byte read and a byte written, so a load is a bounded number of terms however many changes
+/// of memory its block makes. A load that would pass more compares with none of them and
+/// reads the memory as the first leaves it: the solver reads that memory through every store
+/// under it anyway, and comparisons ahead of such a read only add to its work.
 pub(super) const COMPARED: usize = 16;
 
 #[derive(Clone)]
@@ -39,9 +41,8 @@ pub(super) struct Layer {
     pub(super) stored: Option<Stored>,
 }
 
-/// A store of the `width` low bytes of `value` at `address`, which is `base` plus `offset`.
+/// A store of the `width` low bytes of `value` at `base` plus `offset`.
 pub(super) struct Stored {
-    address: String,
     base: String,
     offset: u64,
     value: String,
@@ -142,9 +143,10 @@ impl Side {
         let mut read = |addr: &Expr, address: &str, width: u8| {
             let address = script.define(BITS, address.to_owned());
             let (base, offset) = script.offset(&address);
+            let base = base.to_owned();
             let load = Load {
                 addr,
-                base: base.to_owned(),
+                base: script.define(BITS, base),
                 offset,
                 frame: self
                     .frame
@@ -165,17 +167,27 @@ impl Side {
                     None => pending.push(byte),
                 }
             }
-            let mut compared = 0;
-            let held = (!pending.is_empty()).then(|| {
-                self.held(
-                    script,
-                    &layers,
-                    &load,
-                    (&self.memory, layers.len()),
-                    pending.clone(),
-                    &mut compared,
-                )
-            });
+            let walk = |script: &mut Script, budget: &mut Option<usize>| {
+                (!pending.is_empty()).then(|| {
+                    self.held(
+                        script,
+                        &layers,
+                        &load,
+                        (&self.memory, layers.len()),
+                        pending.clone(),
+                        budget,
+                    )
+                })
+            };
+            let mut budget = Some(COMPARED);
+            let mut held = walk(script, &mut budget);
+            let compared = match budget {
+                Some(left) => COMPARED - left,
+                None => {
+                    held = walk(script, &mut Some(0));
+                    0
+                }
+            };
             let value = self.assemble(script, &load, &found, held);
             let name = script.define(BITS, value);
             if compared > 0 {
@@ -194,8 +206,9 @@ impl Side {
     /// whose frame bytes are known as the load's are, gives the bytes it wrote and is passed
     /// by for the others while the query is built. Past any other store the query compares
     /// the distance between the two addresses with the offsets where the bytes would meet,
-    /// and past a change that may write the bytes it tests whether they are kept; at most
-    /// [`COMPARED`] such stores and changes, past which it reads the memory there.
+    /// and past a change that may write the bytes it tests whether they are kept, taking one
+    /// of the comparisons left in `budget` for each such store or change. Where none is left,
+    /// it reads the memory there, and `budget` becomes none.
     fn held(
         &self,
         script: &mut Script,
@@ -203,7 +216,7 @@ impl Side {
         load: &Load,
         (mut memory, mut end): (&str, usize),
         mut pending: Vec<u8>,
-        compared: &mut usize,
+        budget: &mut Option<usize>,
     ) -> String {
         let mut found: Vec<(u8, String)> = Vec::new();
         let rest = loop {
@@ -243,11 +256,10 @@ impl Side {
                     break None;
                 }
                 if undecided {
-                    if *compared == COMPARED {
+                    if !compare(budget) {
                         break Some(self.selected(script, load, memory, &pending));
                     }
-                    *compared += 1;
-                    let before = self.held(script, layers, load, below, pending.clone(), compared);
+                    let before = self.held(script, layers, load, below, pending.clone(), budget);
                     break Some(self.compared(script, load, stored, &pending, before));
                 }
             } else if let Some(writes) = &layer.writes {
@@ -269,11 +281,10 @@ impl Side {
                     break None;
                 }
                 if !tests.is_empty() {
-                    if *compared == COMPARED {
+                    if !compare(budget) {
                         break Some(self.selected(script, load, memory, &pending));
                     }
-                    *compared += 1;
-                    let before = self.held(script, layers, load, below, pending.clone(), compared);
+                    let before = self.held(script, layers, load, below, pending.clone(), budget);
                     let here = self.selected(script, load, memory, &pending);
                     break Some(format!("(ite (and {}) {before} {here})", tests.join(" ")));
                 }
@@ -315,7 +326,9 @@ impl Side {
 
     /// The bytes `pending` of `load` past a store whose address the query compares with the
     /// load's: each the stored byte whose address is the load's byte's, where the store wrote
-    /// it, and otherwise the byte memory held before the store, in `before`.
+    /// it, and otherwise the byte memory held before the store, in `before`. The query names
+    /// the distance between the two addresses' bases, which loads and stores at other
+    /// constants from the same bases share, and compares it with constants.
     fn compared(
         &self,
         script: &mut Script,
@@ -324,7 +337,7 @@ impl Side {
         pending: &[u8],
         before: String,
     ) -> String {
-        let distance = script.define(BITS, format!("(bvsub {} {})", load.address, stored.address));
+        let distance = script.define(BITS, format!("(bvsub {} {})", load.base, stored.base));
         let before = script.define(BITS, before);
         let bytes: Vec<(u8, String)> = pending
             .iter()
@@ -336,11 +349,18 @@ impl Side {
                 });
                 let mut held = format!("((_ extract {} {}) {before})", place * 8 + 7, place * 8);
                 // The load's byte is the store's `past` exactly when the load's address is
-                // `past - byte` past the store's, modulo 2^64.
+                // `past - byte` past the store's, modulo 2^64, so when the load's base is that
+                // plus the store's offset less the load's past the store's base.
                 for past in 0..stored.width {
                     let at = format!(
                         "(= {distance} {})",
-                        constant(u64::from(past).wrapping_sub(u64::from(byte)))
+                        constant(
+                            stored
+                                .offset
+                                .wrapping_add(u64::from(past))
+                                .wrapping_sub(load.offset)
+                                .wrapping_sub(u64::from(byte))
+                        )
                     );
                     let at = match &stored.within[usize::from(past)] {
                         Some(within) => format!("(and {at} (not {within}))"),
@@ -601,13 +621,12 @@ impl Side {
         }
         self.memory = script.define(MEMORY, memory);
         let (base, offset) = script.offset(&address);
-        let base = base.to_owned();
+        let base = script.define(BITS, base.to_owned());
         self.layers.borrow_mut().push(Layer {
             memory: self.memory.clone(),
             inner,
             writes: None,
             stored: Some(Stored {
-                address,
                 base,
                 offset,
                 value: stored,
@@ -628,6 +647,20 @@ struct Load<'a> {
     offset: u64,
     frame: Option<i64>,
     width: u8,
+}
+
+/// Takes one of the comparisons left in `budget`, or, when none is left, marks it passed.
+fn compare(budget: &mut Option<usize>) -> bool {
+    match budget {
+        Some(count) if *count > 0 => {
+            *count -= 1;
+            true
+        }
+        _ => {
+            *budget = None;
+            false
+        }
+    }
 }
 
 /// The byte `byte` past `address`.

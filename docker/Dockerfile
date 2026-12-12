@@ -125,6 +125,14 @@ RUN curl -fsSLo /tmp/z3.zip "https://github.com/Z3Prover/z3/releases/download/z3
  && ln -s "/opt/z3-${Z3_VERSION}-x64-glibc-2.39/bin/z3" /usr/local/bin/z3 \
  && rm /tmp/z3.zip
 
+# Bitwuzla answers the bit-vector checks first; z3 takes what it leaves.
+ARG BITWUZLA_VERSION=0.11.1
+ARG BITWUZLA_SHA256=d826fd0ea337f30f988657b44ce3e4867fc81f093f54c8b92178093fad3b4cbb
+RUN curl -fsSLo /tmp/bitwuzla.zip "https://github.com/bitwuzla/bitwuzla/releases/download/${BITWUZLA_VERSION}/Bitwuzla-Linux-x86_64-static.zip" \
+ && printf '%s  /tmp/bitwuzla.zip\n' "${BITWUZLA_SHA256}" | sha256sum -c - \
+ && unzip -q -j /tmp/bitwuzla.zip Bitwuzla-Linux-x86_64-static/bin/bitwuzla -d /usr/local/bin \
+ && rm /tmp/bitwuzla.zip
+
 # Wine runs the Windows emulation fixtures natively, to compare with.
 RUN if [ "$SIGNATURE_BUILD" != 1 ]; then \
       dpkg --add-architecture i386 \

@@ -1,8 +1,8 @@
 name: Validate
 
-# Checks every rewrite with z3 (tests/validate.rs). It finds bugs and gates
-# nothing; a newer push cancels the run, and answers kept from earlier runs
-# make the next one shorter.
+# Checks every rewrite with bitwuzla and z3 (tests/validate.rs). It finds bugs
+# and gates nothing; a newer push cancels the run, and answers kept from earlier
+# runs make the next one shorter.
 on:
   push:
     branches: [main]
@@ -77,6 +77,12 @@ jobs:
           printf '%s  %s\n' "$sum" "$RUNNER_TEMP/z3.zip" | sha256sum -c -
           unzip -q "$RUNNER_TEMP/z3.zip" -d "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/z3-$version-x64-glibc-2.39/bin" >> "$GITHUB_PATH"
+          version=$(sed -n 's/^ARG BITWUZLA_VERSION=//p' docker/Dockerfile)
+          sum=$(sed -n 's/^ARG BITWUZLA_SHA256=//p' docker/Dockerfile)
+          curl -fsSLo "$RUNNER_TEMP/bitwuzla.zip" "https://github.com/bitwuzla/bitwuzla/releases/download/$version/Bitwuzla-Linux-x86_64-static.zip"
+          printf '%s  %s\n' "$sum" "$RUNNER_TEMP/bitwuzla.zip" | sha256sum -c -
+          unzip -q -j "$RUNNER_TEMP/bitwuzla.zip" Bitwuzla-Linux-x86_64-static/bin/bitwuzla -d "$RUNNER_TEMP/bitwuzla"
+          echo "$RUNNER_TEMP/bitwuzla" >> "$GITHUB_PATH"
           sudo ln -s "$PWD" /work
       # The answers of every shard of the last run that finished, so a fixture
       # that moves to another shard, or repeats one there, is not checked again.

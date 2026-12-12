@@ -112,6 +112,7 @@ pub fn optimize(ir: &mut FunctionIr, has_jump_tables: bool) -> deobfuscation::Si
     if !has_jump_tables {
         dce::dce_flow(ir);
     }
+    frame::fold_frame_address_registers(ir);
     simplify::simplify(ir);
     copies::copy_propagate_guarded(ir);
     dce::dce(ir);

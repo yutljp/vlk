@@ -1,4 +1,4 @@
-use super::{drop_dead_frame_stores, elide_callee_saves};
+use super::{drop_dead_frame_stores, elide_callee_saves, fold_frame_address_registers};
 use vlk_base::target::Isa;
 use vlk_ir::ir::{BinOp, Block, Cond, Expr, FunctionIr, RegRef, Stmt};
 use vlk_types::types::Convention;
@@ -710,4 +710,91 @@ fn a_link_register_restored_before_a_tail_call_is_a_save() {
     };
     assert!(!body(true));
     assert!(body(false));
+}
+
+#[test]
+fn a_register_holding_one_frame_address_reads_as_that_address() {
+    let frame = || {
+        Expr::bin(
+            BinOp::Add,
+            Expr::reg(RSP, 64),
+            Expr::Const(0xfffffffffffffff0),
+        )
+    };
+    let load = |addr| Expr::Load {
+        addr: Box::new(addr),
+        width: 4,
+        signed: false,
+    };
+    let base = |index| Stmt::Assign {
+        dest: RegRef { index, width: 64 },
+        value: frame(),
+        at: None,
+    };
+    let body = |moved: bool| {
+        let mut ir = FunctionIr::single_block(Isa::X86_64, vec![base(0)]);
+        if moved {
+            ir.blocks[0].stmts.push(Stmt::Assign {
+                dest: RegRef {
+                    index: RSP,
+                    width: 64,
+                },
+                value: Expr::bin(BinOp::Add, Expr::reg(RSP, 64), Expr::Const(8)),
+                at: None,
+            });
+        }
+        ir.blocks.push(Block {
+            start: 0x10,
+            stmts: vec![Stmt::Ret {
+                value: load(Expr::bin(BinOp::Add, Expr::reg(0, 64), Expr::Const(4))),
+                at: None,
+            }],
+        });
+        ir
+    };
+    let mut ir = body(false);
+    fold_frame_address_registers(&mut ir);
+    assert!(ir.blocks[0].stmts.is_empty(), "{:?}", ir.blocks[0].stmts);
+    assert_eq!(
+        ir.blocks[1].stmts,
+        vec![Stmt::Ret {
+            value: load(Expr::bin(BinOp::Add, frame(), Expr::Const(4))),
+            at: None,
+        }]
+    );
+    // Once the stack pointer moves, the address it named is another.
+    let mut moved = body(true);
+    let before: Vec<Vec<Stmt>> = moved
+        .blocks
+        .iter()
+        .map(|block| block.stmts.clone())
+        .collect();
+    fold_frame_address_registers(&mut moved);
+    assert_eq!(
+        moved
+            .blocks
+            .iter()
+            .map(|block| block.stmts.clone())
+            .collect::<Vec<_>>(),
+        before
+    );
+    // A second, different definition keeps the register.
+    let mut two = body(false);
+    two.blocks[0].stmts.push(Stmt::Assign {
+        dest: RegRef {
+            index: 0,
+            width: 64,
+        },
+        value: Expr::reg(RSP, 64),
+        at: None,
+    });
+    let before: Vec<Vec<Stmt>> = two.blocks.iter().map(|block| block.stmts.clone()).collect();
+    fold_frame_address_registers(&mut two);
+    assert_eq!(
+        two.blocks
+            .iter()
+            .map(|block| block.stmts.clone())
+            .collect::<Vec<_>>(),
+        before
+    );
 }

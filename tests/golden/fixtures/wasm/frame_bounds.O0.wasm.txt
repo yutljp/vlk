@@ -3,14 +3,6 @@
 0x100000189 251 frame_bounds symtab
 /* vlk prelude */
 #include <stdint.h>
-
-struct S1 {
-    uint64_t f_0;
-    uint8_t gap_0x8[0x4];
-    uint32_t f_c;
-    uint8_t gap_0x10[0x208];
-    uint64_t f_218;
-};
 /* end vlk prelude */
 
 == 0x100000186 __wasm_call_ctors
@@ -33,36 +25,24 @@ fn __wasm_call_ctors @ 0x100000186 (size 3)
 -- decompile
 /* vlk pseudo-C: frame_bounds @ 0x100000189 */
 int64_t frame_bounds(int64_t a0) {
-    uint32_t v2;
-    uint32_t v4;
-    uint32_t v15;
-    uint32_t v16;
-    _Alignas(16) struct __attribute__((packed)) { uint8_t gap_0[0xc]; uint32_t f_c; uint8_t gap_10[0x208]; int64_t f_218; } local_0; /* [sp-220] */
+    _Alignas(16) struct __attribute__((packed)) { int64_t f_0; uint8_t gap_8[0x4]; uint32_t f_c; uint8_t gap_10[0x208]; int64_t f_218; } local_0; /* [sp-220] */
 
-    struct S1 *v1 = (struct S1 *)((uint8_t *)&local_0);
     local_0.f_218 = a0;
-    local_0.f_c = (uintptr_t)((uint8_t *)&local_0 + 0x10);
+    local_0.f_c = (uintptr_t)(local_0.gap_10);
     do {
-        *(uint64_t *)(v1->f_c) = v1->f_218;
-        v1->f_218 = v1->f_218 * 0x19660d + 0x3c6ef35f;
-        uint32_t v3 = v1->f_c;
-        v1->f_c = v3;
-        v4 = v3 + 8;
-        v1->f_c = v4;
-        v2 = (uintptr_t)((uint8_t *)v1 + 0x210);
-    } while (v4 != v2);
-    v1->f_0 = 0;
-    uint32_t v14 = (uintptr_t)((uint8_t *)v1 + 0x10);
-    v1->f_c = v14;
+        *(uint64_t *)(local_0.f_c) = local_0.f_218;
+        local_0.f_218 = (uint64_t)local_0.f_218 * 0x19660d + 0x3c6ef35f;
+        local_0.f_c = local_0.f_c;
+        local_0.f_c += 8;
+    } while (local_0.f_c != (uintptr_t)(local_0.gap_10 + 0x200));
+    local_0.f_0 = 0;
+    local_0.f_c = (uintptr_t)(local_0.gap_10);
     do {
-        v1->f_0 ^= *(uint64_t *)(v1->f_c);
-        uint32_t v9 = v1->f_c;
-        v1->f_c = v9;
-        v15 = v9 + 8;
-        v1->f_c = v15;
-        v16 = (uintptr_t)((uint8_t *)v1 + 0x210);
-    } while (v15 != v16);
-    return v1->f_0;
+        local_0.f_0 ^= *(uint64_t *)(local_0.f_c);
+        local_0.f_c = local_0.f_c;
+        local_0.f_c += 8;
+    } while (local_0.f_c != (uintptr_t)(local_0.gap_10 + 0x200));
+    return local_0.f_0;
 }
 -- signature
 int64_t (int64_t a0)
@@ -71,31 +51,23 @@ int64_t (int64_t a0)
 -- ir
 fn frame_bounds @ 0x100000189 (size 251)
   blk0 @ 0x100000189:
-    v1 = (sp + #0xfffffffffffffde0)
     store64(x0, (sp + #0xfffffffffffffff8))
     store32((sp + #0xfffffffffffffdf0), (sp + #0xfffffffffffffdec))
   blk1 @ 0x1000001ba:
-    store64(load64((v1 + #0x218)), load32((v1 + #0xc)))
-    store64(((load64((v1 + #0x218)) * #0x19660d) + #0x3c6ef35f), (v1 + #0x218))
-    v3 = load32((v1 + #0xc))
-    store32(v3, (v1 + #0xc))
-    v4 = (v3 + #0x8)
-    store32(v4, (v1 + #0xc))
-    v2 = (v1 + #0x210)
-    brif ne select ne v4, v2 ? #0x1, #0x0, #0x0 -> 0x1000001ba
+    store64(load64((sp + #0xfffffffffffffff8)), load32((sp + #0xfffffffffffffdec)))
+    store64(((load64((sp + #0xfffffffffffffff8)) * #0x19660d) + #0x3c6ef35f), (sp + #0xfffffffffffffff8))
+    store32(load32((sp + #0xfffffffffffffdec)), (sp + #0xfffffffffffffdec))
+    store32((load32((sp + #0xfffffffffffffdec)) + #0x8), (sp + #0xfffffffffffffdec))
+    brif ne select ne load32((sp + #0xfffffffffffffdec)), (sp + #0xfffffffffffffff0) ? #0x1, #0x0, #0x0 -> 0x1000001ba
   blk2 @ 0x100000216:
-    store64(#0x0, v1)
-    v2 = (v1 + #0x10)
-    store32(v2, (v1 + #0xc))
+    store64(#0x0, (sp + #0xfffffffffffffde0))
+    store32((sp + #0xfffffffffffffdf0), (sp + #0xfffffffffffffdec))
   blk3 @ 0x100000228:
-    store64((load64(load32((v1 + #0xc))) ^ load64(v1)), v1)
-    v9 = load32((v1 + #0xc))
-    store32(v9, (v1 + #0xc))
-    v4 = (v9 + #0x8)
-    store32(v4, (v1 + #0xc))
-    v2 = (v1 + #0x210)
-    brif ne select ne v4, v2 ? #0x1, #0x0, #0x0 -> 0x100000228
+    store64((load64(load32((sp + #0xfffffffffffffdec))) ^ load64((sp + #0xfffffffffffffde0))), (sp + #0xfffffffffffffde0))
+    store32(load32((sp + #0xfffffffffffffdec)), (sp + #0xfffffffffffffdec))
+    store32((load32((sp + #0xfffffffffffffdec)) + #0x8), (sp + #0xfffffffffffffdec))
+    brif ne select ne load32((sp + #0xfffffffffffffdec)), (sp + #0xfffffffffffffff0) ? #0x1, #0x0, #0x0 -> 0x100000228
   blk4 @ 0x10000026c:
-    ret load64(v1)
+    ret load64((sp + #0xfffffffffffffde0))
 -- card
-{"addr":"0x100000189","approxTokens":240,"blocks":5,"hardReasons":[],"name":"frame_bounds","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":251,"structureLayouts":[{"elementSize":null,"fields":[{"offset":"0x0","size":8,"type":"uint64_t"},{"offset":"0xc","size":4,"type":"uint32_t"},{"offset":"0x218","size":8,"type":"uint64_t"}],"minimumSize":544,"name":"S1","sourceFields":null,"sourceSize":null}],"structures":["struct S1 {\n    uint64_t f_0;\n    uint8_t gap_0x8[0x4];\n    uint32_t f_c;\n    uint8_t gap_0x10[0x208];\n    uint64_t f_218;\n};"],"unsupported":0}
+{"addr":"0x100000189","approxTokens":240,"blocks":5,"hardReasons":[],"name":"frame_bounds","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":251,"unsupported":0}

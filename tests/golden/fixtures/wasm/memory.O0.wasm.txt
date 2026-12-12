@@ -11,10 +11,6 @@
 /* vlk prelude */
 #include <stdbool.h>
 #include <stdint.h>
-
-struct S1 { uint32_t f_0; uint32_t f_4; uint32_t f_8; uint32_t f_c; };
-struct S2 { uint32_t f_0; uint32_t f_4; uint8_t gap_0x8[0x3]; uint8_t f_b; uint32_t f_c; };
-struct S3 { uint8_t gap_0x0[0x8]; uint32_t f_8; uint32_t f_c; };
 /* end vlk prelude */
 
 == 0x10000020c __wasm_call_ctors
@@ -37,16 +33,15 @@ fn __wasm_call_ctors @ 0x10000020c (size 3)
 -- decompile
 /* vlk pseudo-C: copy_bytes @ 0x10000020f */
 void copy_bytes(int32_t a0, int32_t a1, int32_t a2) {
-    _Alignas(16) struct __attribute__((packed)) { uint32_t f_0; uint32_t f_4; uint32_t f_8; uint32_t f_c; } local_0; /* [sp-10] */
+    uint32_t local_0; /* [sp-10] */
 
-    struct S1 *v1 = (struct S1 *)((uint8_t *)&local_0);
-    local_0 = (__typeof__(local_0)){ 0, a2, a1, a0 };
+    local_0 = 0;
     while (true) {
-        int32_t v2 = v1->f_0 < v1->f_4;
-        if (v2 == 0) break;
-        uint8_t v6 = *(uint8_t *)(v1->f_8 + v1->f_0);
-        *(uint8_t *)(v1->f_c + v1->f_0) = v6;
-        v1->f_0 += 1;
+        int32_t v1 = local_0 < a2;
+        if (v1 == 0) break;
+        uint8_t v4 = *(uint8_t *)(a1 + local_0);
+        *(uint8_t *)(a0 + local_0) = v4;
+        local_0 += 1;
     }
 }
 -- signature
@@ -56,41 +51,38 @@ void (int32_t a0, int32_t a1, int32_t a2)
 -- ir
 fn copy_bytes @ 0x10000020f (size 115)
   blk0 @ 0x10000020f:
-    v1 = (sp + #0xfffffffffffffff0)
     store32(x0, (sp + #0xfffffffffffffffc))
     store32(x1, (sp + #0xfffffffffffffff8))
     store32(x2, (sp + #0xfffffffffffffff4))
     store32(#0x0, (sp + #0xfffffffffffffff0))
   blk1 @ 0x10000023c:
-    v2 = select cc load32(v1), load32((v1 + #0x4)) ? #0x1, #0x0
-    brif ne select eq v2, #0x0 ? #0x1, #0x0, #0x0 -> 0x10000027f
+    v1 = select cc load32((sp + #0xfffffffffffffff0)), load32((sp + #0xfffffffffffffff4)) ? #0x1, #0x0
+    brif ne select eq v1, #0x0 ? #0x1, #0x0, #0x0 -> 0x10000027f
   blk2 @ 0x10000024f:
-    v2 = load8(((load32((v1 + #0x8)) + load32(v1)) & #0xffffffff))
-    store8(v2, ((load32((v1 + #0xc)) + load32(v1)) & #0xffffffff))
-    store32((load32(v1) + #0x1), v1)
+    v1 = load8(((load32((sp + #0xfffffffffffffff8)) + load32((sp + #0xfffffffffffffff0))) & #0xffffffff))
+    store8(v1, ((load32((sp + #0xfffffffffffffffc)) + load32((sp + #0xfffffffffffffff0))) & #0xffffffff))
+    store32((load32((sp + #0xfffffffffffffff0)) + #0x1), (sp + #0xfffffffffffffff0))
     br 0x10000023c
   blk3 @ 0x10000027f:
     ret #0x0
 -- card
-{"addr":"0x10000020f","approxTokens":240,"blocks":4,"hardReasons":[],"name":"copy_bytes","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":115,"structureLayouts":[{"elementSize":null,"fields":[{"offset":"0x0","size":4,"type":"uint32_t"},{"offset":"0x4","size":4,"type":"uint32_t"},{"offset":"0x8","size":4,"type":"uint32_t"},{"offset":"0xc","size":4,"type":"uint32_t"}],"minimumSize":16,"name":"S1","sourceFields":null,"sourceSize":null}],"structures":["struct S1 { uint32_t f_0; uint32_t f_4; uint32_t f_8; uint32_t f_c; };"],"unsupported":0}
+{"addr":"0x10000020f","approxTokens":240,"blocks":4,"hardReasons":[],"name":"copy_bytes","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":115,"unsupported":0}
 
 == 0x100000282 fill_bytes
 -- decompile
 /* vlk pseudo-C: fill_bytes @ 0x100000282 */
 void fill_bytes(int32_t a0, int32_t a1, int32_t a2) {
-    _Alignas(16) struct __attribute__((packed)) { uint32_t f_0; uint32_t f_4; uint8_t gap_8[0x3]; uint8_t f_b; uint32_t f_c; } local_0; /* [sp-10] */
+    uint8_t local_0; /* [sp-5] */
+    uint32_t local_1; /* [sp-10] */
 
-    struct S2 *v1 = (struct S2 *)((uint8_t *)&local_0);
-    local_0.f_c = a0;
-    local_0.f_b = a1;
-    local_0.f_4 = a2;
-    local_0.f_0 = 0;
+    local_0 = a1;
+    local_1 = 0;
     while (true) {
-        int32_t v2 = v1->f_0 < v1->f_4;
-        if (v2 == 0) break;
-        uint8_t v6 = v1->f_b;
-        *(uint8_t *)(v1->f_c + v1->f_0) = v6;
-        v1->f_0 += 1;
+        int32_t v1 = local_1 < a2;
+        if (v1 == 0) break;
+        uint8_t v4 = local_0;
+        *(uint8_t *)(a0 + local_1) = v4;
+        local_1 += 1;
     }
 }
 -- signature
@@ -100,62 +92,57 @@ void (int32_t a0, int32_t a1, int32_t a2)
 -- ir
 fn fill_bytes @ 0x100000282 (size 106)
   blk0 @ 0x100000282:
-    v1 = (sp + #0xfffffffffffffff0)
     store32(x0, (sp + #0xfffffffffffffffc))
     store8(x1, (sp + #0xfffffffffffffffb))
     store32(x2, (sp + #0xfffffffffffffff4))
     store32(#0x0, (sp + #0xfffffffffffffff0))
   blk1 @ 0x1000002af:
-    v2 = select cc load32(v1), load32((v1 + #0x4)) ? #0x1, #0x0
-    brif ne select eq v2, #0x0 ? #0x1, #0x0, #0x0 -> 0x1000002e9
+    v1 = select cc load32((sp + #0xfffffffffffffff0)), load32((sp + #0xfffffffffffffff4)) ? #0x1, #0x0
+    brif ne select eq v1, #0x0 ? #0x1, #0x0, #0x0 -> 0x1000002e9
   blk2 @ 0x1000002c2:
-    v2 = load8((v1 + #0xb))
-    store8(v2, ((load32((v1 + #0xc)) + load32(v1)) & #0xffffffff))
-    store32((load32(v1) + #0x1), v1)
+    v1 = load8((sp + #0xfffffffffffffffb))
+    store8(v1, ((load32((sp + #0xfffffffffffffffc)) + load32((sp + #0xfffffffffffffff0))) & #0xffffffff))
+    store32((load32((sp + #0xfffffffffffffff0)) + #0x1), (sp + #0xfffffffffffffff0))
     br 0x1000002af
   blk3 @ 0x1000002e9:
     ret #0x0
 -- card
-{"addr":"0x100000282","approxTokens":240,"blocks":4,"hardReasons":[],"name":"fill_bytes","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":106,"structureLayouts":[{"elementSize":null,"fields":[{"offset":"0x0","size":4,"type":"uint32_t"},{"offset":"0x4","size":4,"type":"uint32_t"},{"offset":"0xb","size":1,"type":"uint8_t"},{"offset":"0xc","size":4,"type":"uint32_t"}],"minimumSize":16,"name":"S1","sourceFields":null,"sourceSize":null}],"structures":["struct S1 { uint32_t f_0; uint32_t f_4; uint8_t gap_0x8[0x3]; uint8_t f_b; uint32_t f_c; };"],"unsupported":0}
+{"addr":"0x100000282","approxTokens":240,"blocks":4,"hardReasons":[],"name":"fill_bytes","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":106,"unsupported":0}
 
 == 0x1000002ec string_length
 -- decompile
 /* vlk pseudo-C: string_length @ 0x1000002ec */
-int32_t string_length(int32_t a0) {
-    _Alignas(16) struct __attribute__((packed)) { uint8_t gap_0[0x8]; uint32_t f_8; uint32_t f_c; } local_0; /* [sp-10] */
+int32_t string_length(uint32_t a0) {
+    uint32_t result; /* [sp-8] */
 
-    struct S3 *v1 = (struct S3 *)((uint8_t *)&local_0);
-    local_0.f_c = a0;
-    local_0.f_8 = 0;
+    result = 0;
     while (true) {
-        int32_t v2 = *(uint8_t *)(v1->f_c + v1->f_8);
-        int32_t v6 = v2 == 0;
-        if (v6 != 0) break;
-        v1->f_8 += 1;
+        int32_t v1 = *(uint8_t *)(a0 + result);
+        int32_t v5 = v1 == 0;
+        if (v5 != 0) break;
+        result += 1;
     }
-    return v1->f_8;
+    return result;
 }
 -- signature
-int32_t (int32_t a0)
+int32_t (uint32_t a0)
 -- references
 
 -- ir
 fn string_length @ 0x1000002ec (size 96)
   blk0 @ 0x1000002ec:
-    v1 = (sp + #0xfffffffffffffff0)
-    store32(x0, (sp + #0xfffffffffffffffc))
     store32(#0x0, (sp + #0xfffffffffffffff8))
   blk1 @ 0x10000030b:
-    v2 = load8(((load32((v1 + #0xc)) + load32((v1 + #0x8))) & #0xffffffff))
-    v2 = select eq select ne v2, #0x0 ? #0x1, #0x0, #0x0 ? #0x1, #0x0
-    brif ne v2, #0x0 -> 0x100000344
+    v1 = load8(((x0 + load32((sp + #0xfffffffffffffff8))) & #0xffffffff))
+    v1 = select eq select ne v1, #0x0 ? #0x1, #0x0, #0x0 ? #0x1, #0x0
+    brif ne v1, #0x0 -> 0x100000344
   blk2 @ 0x100000334:
-    store32((load32((v1 + #0x8)) + #0x1), (v1 + #0x8))
+    store32((load32((sp + #0xfffffffffffffff8)) + #0x1), (sp + #0xfffffffffffffff8))
     br 0x10000030b
   blk3 @ 0x100000344:
-    ret load32((v1 + #0x8))
+    ret load32((sp + #0xfffffffffffffff8))
 -- card
-{"addr":"0x1000002ec","approxTokens":240,"blocks":4,"hardReasons":[],"name":"string_length","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":96,"structureLayouts":[{"elementSize":null,"fields":[{"offset":"0x8","size":4,"type":"uint32_t"},{"offset":"0xc","size":4,"type":"uint32_t"}],"minimumSize":16,"name":"S1","sourceFields":null,"sourceSize":null}],"structures":["struct S1 { uint8_t gap_0x0[0x8]; uint32_t f_8; uint32_t f_c; };"],"unsupported":0}
+{"addr":"0x1000002ec","approxTokens":240,"blocks":4,"hardReasons":[],"name":"string_length","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":96,"unsupported":0}
 
 == 0x10000034c grid_get
 -- decompile
@@ -172,7 +159,7 @@ fn grid_get @ 0x10000034c (size 68)
   blk0 @ 0x10000034c:
     ret load32(((#0x10000 + ((x0 & #0x3) << #0x5)) + ((x1 & #0x7) << #0x2)))
 -- card
-{"addr":"0x10000034c","approxTokens":240,"blocks":1,"hardReasons":[],"name":"grid_get","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":68,"structureLayouts":[{"elementSize":null,"fields":[{"offset":"0x8","size":4,"type":"uint32_t"},{"offset":"0xc","size":4,"type":"uint32_t"}],"minimumSize":16,"name":"grid_get_s1","sourceFields":null,"sourceSize":null}],"structures":["struct grid_get_s1 { uint8_t gap_0x0[0x8]; uint32_t f_8; uint32_t f_c; };"],"unsupported":0}
+{"addr":"0x10000034c","approxTokens":240,"blocks":1,"hardReasons":[],"name":"grid_get","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":68,"unsupported":0}
 
 == 0x100000390 grid_set
 -- decompile
@@ -187,10 +174,11 @@ void (uint32_t a0, uint32_t a1, int32_t a2)
 -- ir
 fn grid_set @ 0x100000390 (size 84)
   blk0 @ 0x100000390:
-    store32(x2, ((#0x10000 + ((x0 & #0x3) << #0x5)) + ((x1 & #0x7) << #0x2)))
+    store32(x2, (sp + #0xfffffffffffffff4))
+    store32(load32((sp + #0xfffffffffffffff4)), ((#0x10000 + ((x0 & #0x3) << #0x5)) + ((x1 & #0x7) << #0x2)))
     ret #0x0
 -- card
-{"addr":"0x100000390","approxTokens":240,"blocks":1,"hardReasons":[],"name":"grid_set","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":84,"structureLayouts":[{"elementSize":null,"fields":[{"offset":"0x4","size":4,"type":"uint32_t"},{"offset":"0x8","size":4,"type":"uint32_t"},{"offset":"0xc","size":4,"type":"uint32_t"}],"minimumSize":16,"name":"grid_set_s1","sourceFields":null,"sourceSize":null}],"structures":["struct grid_set_s1 { uint8_t gap_0x0[0x4]; uint32_t f_4; uint32_t f_8; uint32_t f_c; };"],"unsupported":0}
+{"addr":"0x100000390","approxTokens":240,"blocks":1,"hardReasons":[],"name":"grid_set","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":84,"unsupported":0}
 
 == 0x1000003e4 pointer_distance
 -- decompile
@@ -207,7 +195,7 @@ fn pointer_distance @ 0x1000003e4 (size 45)
   blk0 @ 0x1000003e4:
     ret (((x1 - x0) & #0xffffffff) >>> #0x2)
 -- card
-{"addr":"0x1000003e4","approxTokens":210,"blocks":1,"hardReasons":[],"name":"pointer_distance","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":45,"structureLayouts":[{"elementSize":null,"fields":[{"offset":"0x8","size":4,"type":"uint32_t"},{"offset":"0xc","size":4,"type":"uint32_t"}],"minimumSize":16,"name":"pointer_distance_s1","sourceFields":null,"sourceSize":null}],"structures":["struct pointer_distance_s1 { uint8_t gap_0x0[0x8]; uint32_t f_8; uint32_t f_c; };"],"unsupported":0}
+{"addr":"0x1000003e4","approxTokens":210,"blocks":1,"hardReasons":[],"name":"pointer_distance","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":45,"unsupported":0}
 
 == 0x100000411 read_volatile
 -- decompile
@@ -224,15 +212,17 @@ fn read_volatile @ 0x100000411 (size 61)
   blk0 @ 0x100000411:
     ret ((load32(x0) + load32(x0)) & #0xffffffff)
 -- card
-{"addr":"0x100000411","approxTokens":240,"blocks":1,"hardReasons":[],"name":"read_volatile","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":61,"structureLayouts":[{"elementSize":null,"fields":[{"offset":"0x4","size":4,"type":"uint32_t"},{"offset":"0x8","size":4,"type":"uint32_t"},{"offset":"0xc","size":4,"type":"uint32_t"}],"minimumSize":16,"name":"read_volatile_s1","sourceFields":null,"sourceSize":null}],"structures":["struct read_volatile_s1 { uint8_t gap_0x0[0x4]; uint32_t f_4; uint32_t f_8; uint32_t f_c; };"],"unsupported":0}
+{"addr":"0x100000411","approxTokens":240,"blocks":1,"hardReasons":[],"name":"read_volatile","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":61,"unsupported":0}
 
 == 0x10000044e swap_ints
 -- decompile
 /* vlk pseudo-C: swap_ints @ 0x10000044e */
 void swap_ints(int32_t a0, int32_t a1) {
-    int32_t v2 = *(uint32_t *)((uint32_t)a0);
+    uint32_t local_0; /* [sp-c] */
+
+    local_0 = *(uint32_t *)((uint32_t)a0);
     *(uint32_t *)((uint32_t)a0) = *(uint32_t *)((uint32_t)a1);
-    *(uint32_t *)((uint32_t)a1) = v2;
+    *(uint32_t *)((uint32_t)a1) = local_0;
 }
 -- signature
 void (int32_t a0, int32_t a1)
@@ -241,9 +231,11 @@ void (int32_t a0, int32_t a1)
 -- ir
 fn swap_ints @ 0x10000044e (size 81)
   blk0 @ 0x10000044e:
-    v2 = load32(x0)
-    store32(load32(x1), x0)
-    store32(v2, x1)
+    store32(x0, (sp + #0xfffffffffffffffc))
+    store32(x1, (sp + #0xfffffffffffffff8))
+    store32(load32(x0), (sp + #0xfffffffffffffff4))
+    store32(load32(x1), load32((sp + #0xfffffffffffffffc)))
+    store32(load32((sp + #0xfffffffffffffff4)), load32((sp + #0xfffffffffffffff8)))
     ret #0x0
 -- card
-{"addr":"0x10000044e","approxTokens":240,"blocks":1,"hardReasons":[],"name":"swap_ints","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":81,"structureLayouts":[{"elementSize":null,"fields":[{"offset":"0x4","size":4,"type":"uint32_t"},{"offset":"0x8","size":4,"type":"uint32_t"},{"offset":"0xc","size":4,"type":"uint32_t"}],"minimumSize":16,"name":"swap_ints_s1","sourceFields":null,"sourceSize":null}],"structures":["struct swap_ints_s1 { uint8_t gap_0x0[0x4]; uint32_t f_4; uint32_t f_8; uint32_t f_c; };"],"unsupported":0}
+{"addr":"0x10000044e","approxTokens":240,"blocks":1,"hardReasons":[],"name":"swap_ints","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":81,"unsupported":0}

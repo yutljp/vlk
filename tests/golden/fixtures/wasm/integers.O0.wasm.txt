@@ -12,12 +12,7 @@
 0x1000004be 95 mul_high symtab
 0x200000000 0 __multi3 plt
 /* vlk prelude */
-#include <stdbool.h>
 #include <stdint.h>
-
-struct S1 { uint8_t gap_0x0[0x4]; uint32_t f_4; uint32_t f_8; uint32_t f_c; };
-struct S2 { uint8_t gap_0x0[0x8]; uint32_t f_8; uint32_t f_c; };
-struct S3 { uint32_t f_0; uint32_t f_4; uint32_t f_8; uint32_t f_c; };
 
 uint64_t __multi3();
 /* end vlk prelude */
@@ -53,7 +48,7 @@ fn narrow_add @ 0x10000022b (size 43)
   blk0 @ 0x10000022b:
     ret (sext8(((sext8(x0) + sext8(x1)) & #0xffffffff)) & #0xffffffff)
 -- card
-{"addr":"0x10000022b","approxTokens":204,"blocks":1,"hardReasons":[],"name":"narrow_add","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":43,"structureLayouts":[{"elementSize":null,"fields":[{"offset":"0xe","size":1,"type":"uint8_t"},{"offset":"0xf","size":1,"type":"uint8_t"}],"minimumSize":16,"name":"narrow_add_s1","sourceFields":null,"sourceSize":null}],"structures":["struct narrow_add_s1 { uint8_t gap_0x0[0xe]; uint8_t f_e; uint8_t f_f; };"],"unsupported":0}
+{"addr":"0x10000022b","approxTokens":204,"blocks":1,"hardReasons":[],"name":"narrow_add","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":43,"unsupported":0}
 
 == 0x100000256 widen_mul
 -- decompile
@@ -70,7 +65,7 @@ fn widen_mul @ 0x100000256 (size 59)
   blk0 @ 0x100000256:
     ret (((x0 & #0xff) * (x1 & #0xff)) & #0xffff)
 -- card
-{"addr":"0x100000256","approxTokens":240,"blocks":1,"hardReasons":[],"name":"widen_mul","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":59,"structureLayouts":[{"elementSize":null,"fields":[{"offset":"0xe","size":1,"type":"uint8_t"},{"offset":"0xf","size":1,"type":"uint8_t"}],"minimumSize":16,"name":"widen_mul_s1","sourceFields":null,"sourceSize":null}],"structures":["struct widen_mul_s1 { uint8_t gap_0x0[0xe]; uint8_t f_e; uint8_t f_f; };"],"unsupported":0}
+{"addr":"0x100000256","approxTokens":240,"blocks":1,"hardReasons":[],"name":"widen_mul","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":59,"unsupported":0}
 
 == 0x100000291 mixed_sign
 -- decompile
@@ -87,24 +82,18 @@ fn mixed_sign @ 0x100000291 (size 42)
   blk0 @ 0x100000291:
     ret (sext32(x0) - x1)
 -- card
-{"addr":"0x100000291","approxTokens":198,"blocks":1,"hardReasons":[],"name":"mixed_sign","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":42,"structureLayouts":[{"elementSize":null,"fields":[{"offset":"0x8","size":4,"type":"uint32_t"},{"offset":"0xc","size":4,"type":"uint32_t"}],"minimumSize":16,"name":"mixed_sign_s1","sourceFields":null,"sourceSize":null}],"structures":["struct mixed_sign_s1 { uint8_t gap_0x0[0x8]; uint32_t f_8; uint32_t f_c; };"],"unsupported":0}
+{"addr":"0x100000291","approxTokens":198,"blocks":1,"hardReasons":[],"name":"mixed_sign","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":42,"unsupported":0}
 
 == 0x1000002bb in_range
 -- decompile
 /* vlk pseudo-C: in_range @ 0x1000002bb */
 int32_t in_range(int32_t a0, int32_t a1, int32_t a2) {
-    _Alignas(16) struct __attribute__((packed)) { uint8_t gap_0[0x4]; uint32_t f_4; uint32_t f_8; uint32_t f_c; } local_0; /* [sp-10] */
-
-    struct S1 *v1 = (struct S1 *)((uint8_t *)&local_0);
-    local_0.f_c = a0;
-    local_0.f_8 = a1;
-    local_0.f_4 = a2;
-    int32_t v2 = 0;
-    int32_t v3 = a0 < a1;
-    if (v3 != 0) {
-        return v2;
+    int32_t v1 = 0;
+    int32_t v2 = a0 < a1;
+    if (v2 != 0) {
+        return v1;
     }
-    return (int32_t)v1->f_c <= (int32_t)v1->f_4;
+    return a0 <= a2;
 }
 -- signature
 int32_t (int32_t a0, int32_t a1, int32_t a2)
@@ -113,19 +102,15 @@ int32_t (int32_t a0, int32_t a1, int32_t a2)
 -- ir
 fn in_range @ 0x1000002bb (size 92)
   blk0 @ 0x1000002bb:
-    v1 = (sp + #0xfffffffffffffff0)
-    store32(x0, (sp + #0xfffffffffffffffc))
-    store32(x1, (sp + #0xfffffffffffffff8))
-    store32(x2, (sp + #0xfffffffffffffff4))
-    v2 = #0x0
-    v3 = select eq select ge x0, x1 ? #0x1, #0x0, #0x0 ? #0x1, #0x0
-    brif ne v3, #0x0 -> 0x10000030f
+    v1 = #0x0
+    v2 = select eq select ge x0, x1 ? #0x1, #0x0, #0x0 ? #0x1, #0x0
+    brif ne v2, #0x0 -> 0x10000030f
   blk1 @ 0x100000302:
-    v2 = select le load32((v1 + #0xc)), load32((v1 + #0x4)) ? #0x1, #0x0
+    v1 = select le x0, x2 ? #0x1, #0x0
   blk2 @ 0x10000030f:
-    ret v2
+    ret v1
 -- card
-{"addr":"0x1000002bb","approxTokens":240,"blocks":3,"hardReasons":[],"name":"in_range","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":92,"structureLayouts":[{"elementSize":null,"fields":[{"offset":"0x4","size":4,"type":"uint32_t"},{"offset":"0x8","size":4,"type":"uint32_t"},{"offset":"0xc","size":4,"type":"uint32_t"}],"minimumSize":16,"name":"S1","sourceFields":null,"sourceSize":null}],"structures":["struct S1 { uint8_t gap_0x0[0x4]; uint32_t f_4; uint32_t f_8; uint32_t f_c; };"],"unsupported":0}
+{"addr":"0x1000002bb","approxTokens":240,"blocks":3,"hardReasons":[],"name":"in_range","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":92,"unsupported":0}
 
 == 0x100000317 rotate_left
 -- decompile
@@ -142,24 +127,19 @@ fn rotate_left @ 0x100000317 (size 75)
   blk0 @ 0x100000317:
     ret (((x0 << (x1 & #0x1f)) & #0xffffffff) | (x0 >> ((#0x20 - x1) & #0x1f)))
 -- card
-{"addr":"0x100000317","approxTokens":240,"blocks":1,"hardReasons":[],"name":"rotate_left","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":75,"structureLayouts":[{"elementSize":null,"fields":[{"offset":"0x8","size":4,"type":"uint32_t"},{"offset":"0xc","size":4,"type":"uint32_t"}],"minimumSize":16,"name":"rotate_left_s1","sourceFields":null,"sourceSize":null}],"structures":["struct rotate_left_s1 { uint8_t gap_0x0[0x8]; uint32_t f_8; uint32_t f_c; };"],"unsupported":0}
+{"addr":"0x100000317","approxTokens":240,"blocks":1,"hardReasons":[],"name":"rotate_left","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":75,"unsupported":0}
 
 == 0x100000362 popcount
 -- decompile
 /* vlk pseudo-C: popcount @ 0x100000362 */
 int32_t popcount(int32_t a0) {
-    _Alignas(16) struct __attribute__((packed)) { uint8_t gap_0[0x8]; uint32_t f_8; uint32_t f_c; } local_0; /* [sp-10] */
-
-    struct S2 *v1 = (struct S2 *)((uint8_t *)&local_0);
-    local_0.f_c = a0;
-    local_0.f_8 = 0;
-    while (true) {
-        int32_t v2 = v1->f_c == 0;
-        if (v2 != 0) break;
-        v1->f_c &= v1->f_c - 1;
-        v1->f_8 += 1;
+    uint32_t v1 = a0;
+    int32_t result = 0;
+    while (v1 != 0) {
+        v1 = v1 - 1 & v1;
+        result = (uint32_t)result + 1;
     }
-    return v1->f_8;
+    return result;
 }
 -- signature
 int32_t (int32_t a0)
@@ -168,20 +148,18 @@ int32_t (int32_t a0)
 -- ir
 fn popcount @ 0x100000362 (size 84)
   blk0 @ 0x100000362:
-    v1 = (sp + #0xfffffffffffffff0)
-    store32(x0, (sp + #0xfffffffffffffffc))
-    store32(#0x0, (sp + #0xfffffffffffffff8))
+    v1 = x0
+    v2 = #0x0
   blk1 @ 0x100000381:
-    v2 = select eq load32((v1 + #0xc)), #0x0 ? #0x1, #0x0
-    brif ne v2, #0x0 -> 0x1000003ae
+    brif ne select eq v1, #0x0 ? #0x1, #0x0, #0x0 -> 0x1000003ae
   blk2 @ 0x10000038b:
-    store32((((load32((v1 + #0xc)) - #0x1) & #0xffffffff) & load32((v1 + #0xc))), (v1 + #0xc))
-    store32((load32((v1 + #0x8)) + #0x1), (v1 + #0x8))
+    v1 = (((v1 - #0x1) & #0xffffffff) & v1)
+    v2 = ((v2 + #0x1) & #0xffffffff)
     br 0x100000381
   blk3 @ 0x1000003ae:
-    ret load32((v1 + #0x8))
+    ret v2
 -- card
-{"addr":"0x100000362","approxTokens":240,"blocks":4,"hardReasons":[],"name":"popcount","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":84,"structureLayouts":[{"elementSize":null,"fields":[{"offset":"0x8","size":4,"type":"uint32_t"},{"offset":"0xc","size":4,"type":"uint32_t"}],"minimumSize":16,"name":"S1","sourceFields":null,"sourceSize":null}],"structures":["struct S1 { uint8_t gap_0x0[0x8]; uint32_t f_8; uint32_t f_c; };"],"unsupported":0}
+{"addr":"0x100000362","approxTokens":240,"blocks":4,"hardReasons":[],"name":"popcount","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":84,"unsupported":0}
 
 == 0x1000003b6 byte_swap
 -- decompile
@@ -204,25 +182,19 @@ fn byte_swap @ 0x1000003b6 (size 70)
 -- decompile
 /* vlk pseudo-C: min3 @ 0x1000003fc */
 int32_t min3(int32_t a0, int32_t a1, int32_t a2) {
-    int32_t v3;
-    _Alignas(16) struct __attribute__((packed)) { uint8_t gap_0[0x4]; uint32_t f_4; uint32_t f_8; uint32_t f_c; } local_0; /* [sp-10] */
+    int32_t v2;
 
-    struct S3 *v1 = (struct S3 *)((uint8_t *)&local_0);
-    local_0.f_c = a0;
-    local_0.f_8 = a1;
-    local_0.f_4 = a2;
-    int32_t v2 = a0 >= a1;
-    if (v2 != 0) {
-        v3 = v1->f_8;
+    int32_t v1 = a0 >= a1;
+    if (v1 != 0) {
+        v2 = a1;
     } else {
-        v3 = v1->f_c;
+        v2 = a0;
     }
-    v1->f_0 = v3;
-    int32_t v8 = v3 < (int32_t)v1->f_4;
-    if (v8 == 0) {
-        return v1->f_4;
+    int32_t v5 = v2 >= a2;
+    if (v5 != 0) {
+        return a2;
     }
-    return v1->f_0;
+    return v2;
 }
 -- signature
 int32_t (int32_t a0, int32_t a1, int32_t a2)
@@ -231,44 +203,34 @@ int32_t (int32_t a0, int32_t a1, int32_t a2)
 -- ir
 fn min3 @ 0x1000003fc (size 125)
   blk0 @ 0x1000003fc:
-    v1 = (sp + #0xfffffffffffffff0)
-    store32(x0, (sp + #0xfffffffffffffffc))
-    store32(x1, (sp + #0xfffffffffffffff8))
-    store32(x2, (sp + #0xfffffffffffffff4))
-    v2 = select eq select lt x0, x1 ? #0x1, #0x0, #0x0 ? #0x1, #0x0
-    brif ne v2, #0x0 -> 0x10000043e
+    v1 = select eq select lt x0, x1 ? #0x1, #0x0, #0x0 ? #0x1, #0x0
+    brif ne v1, #0x0 -> 0x10000043e
   blk1 @ 0x100000435:
-    v3 = load32((v1 + #0xc))
+    v2 = x0
     br 0x100000446
   blk2 @ 0x10000043e:
-    v3 = load32((v1 + #0x8))
+    v2 = x1
   blk3 @ 0x100000446:
-    store32(v3, v1)
-    v2 = select lt v3, load32((v1 + #0x4)) ? #0x1, #0x0
-    brif ne select eq v2, #0x0 ? #0x1, #0x0, #0x0 -> 0x10000046c
+    v1 = select eq select lt v2, x2 ? #0x1, #0x0, #0x0 ? #0x1, #0x0
+    brif ne v1, #0x0 -> 0x10000046c
   blk4 @ 0x100000463:
-    v7 = load32(v1)
     br 0x100000474
   blk5 @ 0x10000046c:
-    v7 = load32((v1 + #0x4))
+    v2 = x2
   blk6 @ 0x100000474:
-    ret v7
+    ret v2
 -- card
-{"addr":"0x1000003fc","approxTokens":240,"blocks":7,"hardReasons":[],"name":"min3","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":125,"structureLayouts":[{"elementSize":null,"fields":[{"offset":"0x0","size":4,"type":"uint32_t"},{"offset":"0x4","size":4,"type":"uint32_t"},{"offset":"0x8","size":4,"type":"uint32_t"},{"offset":"0xc","size":4,"type":"uint32_t"}],"minimumSize":16,"name":"S1","sourceFields":null,"sourceSize":null}],"structures":["struct S1 { uint32_t f_0; uint32_t f_4; uint32_t f_8; uint32_t f_c; };"],"unsupported":0}
+{"addr":"0x1000003fc","approxTokens":240,"blocks":7,"hardReasons":[],"name":"min3","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":125,"unsupported":0}
 
 == 0x100000479 labs_value
 -- decompile
 /* vlk pseudo-C: labs_value @ 0x100000479 */
 int32_t labs_value(int32_t a0) {
-    _Alignas(16) struct __attribute__((packed)) { uint8_t gap_0[0xc]; uint32_t f_c; } local_0; /* [sp-10] */
-
-    uint32_t *v1 = (uint32_t *)((uint8_t *)&local_0);
-    local_0.f_c = a0;
-    int32_t v2 = a0 >= 0;
-    if (v2 != 0) {
-        return v1[3];
+    int32_t v1 = a0 >= 0;
+    if (v1 != 0) {
+        return a0;
     }
-    return -v1[3];
+    return -(uint32_t)a0;
 }
 -- signature
 int32_t (int32_t a0)
@@ -277,17 +239,15 @@ int32_t (int32_t a0)
 -- ir
 fn labs_value @ 0x100000479 (size 69)
   blk0 @ 0x100000479:
-    v1 = (sp + #0xfffffffffffffff0)
-    store32(x0, (sp + #0xfffffffffffffffc))
-    v2 = select eq select lt x0, #0x0 ? #0x1, #0x0, #0x0 ? #0x1, #0x0
-    brif ne v2, #0x0 -> 0x1000004b1
+    v1 = select eq select lt x0, #0x0 ? #0x1, #0x0, #0x0 ? #0x1, #0x0
+    brif ne v1, #0x0 -> 0x1000004b1
   blk1 @ 0x1000004a1:
-    v3 = ((#0x0 - load32((v1 + #0xc))) & #0xffffffff)
+    v2 = ((#0x0 - x0) & #0xffffffff)
     br 0x1000004b9
   blk2 @ 0x1000004b1:
-    v3 = load32((v1 + #0xc))
+    v2 = x0
   blk3 @ 0x1000004b9:
-    ret v3
+    ret v2
 -- card
 {"addr":"0x100000479","approxTokens":240,"blocks":4,"hardReasons":[],"name":"labs_value","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":69,"unsupported":0}
 
@@ -316,7 +276,7 @@ fn mul_high @ 0x1000004be (size 95)
     call 0x200000000((sp + #0xffffffffffffffe0), v1, #0x0, v2, #0x0)
     ret load64((sp + #0xffffffffffffffe8))
 -- card
-{"addr":"0x1000004be","approxTokens":240,"blocks":1,"hardReasons":[],"name":"mul_high","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":95,"structureLayouts":[{"elementSize":null,"fields":[{"offset":"0x8","size":8,"type":"uint64_t"},{"offset":"0x10","size":8,"type":"uint64_t"},{"offset":"0x18","size":8,"type":"uint64_t"}],"minimumSize":32,"name":"mul_high_s1","sourceFields":null,"sourceSize":null}],"structures":["struct mul_high_s1 { uint8_t gap_0x0[0x8]; uint64_t f_8; uint64_t f_10; uint64_t f_18; };"],"unsupported":0}
+{"addr":"0x1000004be","approxTokens":240,"blocks":1,"hardReasons":[],"name":"mul_high","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":95,"unsupported":0}
 
 == 0x200000000 __multi3
 -- decompile

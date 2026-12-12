@@ -7,17 +7,6 @@
 /* vlk prelude */
 #include <stdbool.h>
 #include <stdint.h>
-
-struct S1 { uint8_t gap_0x0[0x4]; uint32_t f_4; uint32_t f_8; uint32_t f_c; };
-struct S2 { uint8_t gap_0x0[0x8]; uint32_t f_8; uint32_t f_c; };
-struct S3 {
-    uint8_t gap_0x0[0xc];
-    uint32_t f_c;
-    uint32_t f_10;
-    uint32_t f_14;
-    uint32_t f_18;
-    uint32_t f_1c;
-};
 /* end vlk prelude */
 
 == 0x1000001c4 __wasm_call_ctors
@@ -40,21 +29,19 @@ fn __wasm_call_ctors @ 0x1000001c4 (size 3)
 -- decompile
 /* vlk pseudo-C: sum_while @ 0x1000001c7 */
 int32_t sum_while(int32_t a0) {
-    _Alignas(16) struct __attribute__((packed)) { uint8_t gap_0[0x4]; uint32_t f_4; uint32_t f_8; uint32_t f_c; } local_0; /* [sp-10] */
+    uint32_t result; /* [sp-8] */
+    int32_t local_1; /* [sp-c] */
 
-    struct S1 *v1 = (struct S1 *)((uint8_t *)&local_0);
-    local_0.f_c = a0;
-    local_0.f_8 = 0;
-    local_0.f_4 = 0;
+    result = 0;
+    local_1 = 0;
     while (true) {
-        int32_t v2 = (int32_t)v1->f_4 < (int32_t)v1->f_c;
-        if (v2 == 0) break;
-        uint32_t v5 = v1->f_4 + v1->f_8;
-        v1->f_8 = v5;
-        *(uint32_t *)(0x10000) = v5;
-        v1->f_4 += 1;
+        int32_t v1 = local_1 < a0;
+        if (v1 == 0) break;
+        result += local_1;
+        *(uint32_t *)(0x10000) = result;
+        local_1 += 1;
     }
-    return v1->f_8;
+    return result;
 }
 -- signature
 int32_t (int32_t a0)
@@ -63,41 +50,37 @@ int32_t (int32_t a0)
 -- ir
 fn sum_while @ 0x1000001c7 (size 115)
   blk0 @ 0x1000001c7:
-    v1 = (sp + #0xfffffffffffffff0)
     store32(x0, (sp + #0xfffffffffffffffc))
     store32(#0x0, (sp + #0xfffffffffffffff8))
     store32(#0x0, (sp + #0xfffffffffffffff4))
   blk1 @ 0x1000001ed:
-    v2 = select lt load32((v1 + #0x4)), load32((v1 + #0xc)) ? #0x1, #0x0
-    brif ne select eq v2, #0x0 ? #0x1, #0x0, #0x0 -> 0x100000232
+    v1 = select lt load32((sp + #0xfffffffffffffff4)), load32((sp + #0xfffffffffffffffc)) ? #0x1, #0x0
+    brif ne select eq v1, #0x0 ? #0x1, #0x0, #0x0 -> 0x100000232
   blk2 @ 0x100000200:
-    v5 = (load32((v1 + #0x4)) + load32((v1 + #0x8)))
-    store32(v5, (v1 + #0x8))
-    store32(v5, #0x10000)
-    store32((load32((v1 + #0x4)) + #0x1), (v1 + #0x4))
+    store32((load32((sp + #0xfffffffffffffff4)) + load32((sp + #0xfffffffffffffff8))), (sp + #0xfffffffffffffff8))
+    store32(load32((sp + #0xfffffffffffffff8)), #0x10000)
+    store32((load32((sp + #0xfffffffffffffff4)) + #0x1), (sp + #0xfffffffffffffff4))
     br 0x1000001ed
   blk3 @ 0x100000232:
-    ret load32((v1 + #0x8))
+    ret load32((sp + #0xfffffffffffffff8))
 -- card
-{"addr":"0x1000001c7","approxTokens":240,"blocks":4,"hardReasons":[],"name":"sum_while","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":115,"structureLayouts":[{"elementSize":null,"fields":[{"offset":"0x4","size":4,"type":"uint32_t"},{"offset":"0x8","size":4,"type":"uint32_t"},{"offset":"0xc","size":4,"type":"uint32_t"}],"minimumSize":16,"name":"S1","sourceFields":null,"sourceSize":null}],"structures":["struct S1 { uint8_t gap_0x0[0x4]; uint32_t f_4; uint32_t f_8; uint32_t f_c; };"],"unsupported":0}
+{"addr":"0x1000001c7","approxTokens":240,"blocks":4,"hardReasons":[],"name":"sum_while","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":115,"unsupported":0}
 
 == 0x10000023a count_down
 -- decompile
 /* vlk pseudo-C: count_down @ 0x10000023a */
 int32_t count_down(int32_t a0) {
-    int32_t v2;
-    _Alignas(16) struct __attribute__((packed)) { uint8_t gap_0[0x8]; uint32_t f_8; uint32_t f_c; } local_0; /* [sp-10] */
+    int32_t local_0; /* [sp-4] */
+    uint32_t result; /* [sp-8] */
 
-    struct S2 *v1 = (struct S2 *)((uint8_t *)&local_0);
-    local_0.f_c = a0;
-    local_0.f_8 = 0;
+    local_0 = a0;
+    result = 0;
     do {
-        v1->f_8 += 1;
-        v2 = v1->f_c - 1;
-        v1->f_c = v2;
-        *(uint32_t *)(0x10000) = v1->f_8;
-    } while (v2 > 0);
-    return v1->f_8;
+        result += 1;
+        local_0 += 0xffffffff;
+        *(uint32_t *)(0x10000) = result;
+    } while (local_0 > 0);
+    return result;
 }
 -- signature
 int32_t (int32_t a0)
@@ -106,41 +89,37 @@ int32_t (int32_t a0)
 -- ir
 fn count_down @ 0x10000023a (size 96)
   blk0 @ 0x10000023a:
-    v1 = (sp + #0xfffffffffffffff0)
     store32(x0, (sp + #0xfffffffffffffffc))
     store32(#0x0, (sp + #0xfffffffffffffff8))
   blk1 @ 0x100000257:
-    store32((load32((v1 + #0x8)) + #0x1), (v1 + #0x8))
-    v2 = (load32((v1 + #0xc)) + #0xffffffff)
-    store32(v2, (v1 + #0xc))
-    store32(load32((v1 + #0x8)), #0x10000)
-    brif ne select gt v2, #0x0 ? #0x1, #0x0, #0x0 -> 0x100000257
+    store32((load32((sp + #0xfffffffffffffff8)) + #0x1), (sp + #0xfffffffffffffff8))
+    store32((load32((sp + #0xfffffffffffffffc)) + #0xffffffff), (sp + #0xfffffffffffffffc))
+    store32(load32((sp + #0xfffffffffffffff8)), #0x10000)
+    brif ne select gt load32((sp + #0xfffffffffffffffc)), #0x0 ? #0x1, #0x0, #0x0 -> 0x100000257
   blk2 @ 0x100000292:
-    ret load32((v1 + #0x8))
+    ret load32((sp + #0xfffffffffffffff8))
 -- card
-{"addr":"0x10000023a","approxTokens":240,"blocks":3,"hardReasons":[],"name":"count_down","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":96,"structureLayouts":[{"elementSize":null,"fields":[{"offset":"0x8","size":4,"type":"uint32_t"},{"offset":"0xc","size":4,"type":"uint32_t"}],"minimumSize":16,"name":"S1","sourceFields":null,"sourceSize":null}],"structures":["struct S1 { uint8_t gap_0x0[0x8]; uint32_t f_8; uint32_t f_c; };"],"unsupported":0}
+{"addr":"0x10000023a","approxTokens":240,"blocks":3,"hardReasons":[],"name":"count_down","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":96,"unsupported":0}
 
 == 0x10000029a sum_skip_odd
 -- decompile
 /* vlk pseudo-C: sum_skip_odd @ 0x10000029a */
 int32_t sum_skip_odd(int32_t a0) {
-    _Alignas(16) struct __attribute__((packed)) { uint8_t gap_0[0x4]; uint32_t f_4; uint32_t f_8; uint32_t f_c; } local_0; /* [sp-10] */
+    uint32_t result; /* [sp-8] */
+    int32_t local_1; /* [sp-c] */
 
-    struct S1 *v1 = (struct S1 *)((uint8_t *)&local_0);
-    local_0.f_c = a0;
-    local_0.f_8 = 0;
-    local_0.f_4 = 0;
+    result = 0;
+    local_1 = 0;
     while (true) {
-        int32_t v2 = (int32_t)v1->f_4 < (int32_t)v1->f_c;
-        if (v2 == 0) break;
-        if ((v1->f_4 & 0x1) != 0) {
-            uint32_t v5 = v1->f_4 + v1->f_8;
-            v1->f_8 = v5;
-            *(uint32_t *)(0x10000) = v5;
+        int32_t v1 = local_1 < a0;
+        if (v1 == 0) break;
+        if ((local_1 & 0x1) != 0) {
+            result += local_1;
+            *(uint32_t *)(0x10000) = result;
         }
-        v1->f_4 += 1;
+        local_1 += 1;
     }
-    return v1->f_8;
+    return result;
 }
 -- signature
 int32_t (int32_t a0)
@@ -149,80 +128,64 @@ int32_t (int32_t a0)
 -- ir
 fn sum_skip_odd @ 0x10000029a (size 134)
   blk0 @ 0x10000029a:
-    v1 = (sp + #0xfffffffffffffff0)
     store32(x0, (sp + #0xfffffffffffffffc))
     store32(#0x0, (sp + #0xfffffffffffffff8))
     store32(#0x0, (sp + #0xfffffffffffffff4))
   blk1 @ 0x1000002c1:
-    v2 = select lt load32((v1 + #0x4)), load32((v1 + #0xc)) ? #0x1, #0x0
-    brif ne select eq v2, #0x0 ? #0x1, #0x0, #0x0 -> 0x100000318
+    v1 = select lt load32((sp + #0xfffffffffffffff4)), load32((sp + #0xfffffffffffffffc)) ? #0x1, #0x0
+    brif ne select eq v1, #0x0 ? #0x1, #0x0, #0x0 -> 0x100000318
   blk2 @ 0x1000002d4:
-    brif ne (load32((v1 + #0x4)) & #0x1), #0x0 -> 0x1000002e4
+    brif ne (load32((sp + #0xfffffffffffffff4)) & #0x1), #0x0 -> 0x1000002e4
   blk3 @ 0x1000002e2:
     br 0x100000307
   blk4 @ 0x1000002e4:
-    v5 = (load32((v1 + #0x4)) + load32((v1 + #0x8)))
-    store32(v5, (v1 + #0x8))
-    store32(v5, #0x10000)
+    v3 = (load32((sp + #0xfffffffffffffff4)) + load32((sp + #0xfffffffffffffff8)))
+    store32(v3, (sp + #0xfffffffffffffff8))
+    store32(v3, #0x10000)
   blk5 @ 0x100000307:
-    store32((load32((v1 + #0x4)) + #0x1), (v1 + #0x4))
+    store32((load32((sp + #0xfffffffffffffff4)) + #0x1), (sp + #0xfffffffffffffff4))
     br 0x1000002c1
   blk6 @ 0x100000318:
-    ret load32((v1 + #0x8))
+    ret load32((sp + #0xfffffffffffffff8))
 -- card
-{"addr":"0x10000029a","approxTokens":240,"blocks":7,"hardReasons":[],"name":"sum_skip_odd","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":134,"structureLayouts":[{"elementSize":null,"fields":[{"offset":"0x4","size":4,"type":"uint32_t"},{"offset":"0x8","size":4,"type":"uint32_t"},{"offset":"0xc","size":4,"type":"uint32_t"}],"minimumSize":16,"name":"S1","sourceFields":null,"sourceSize":null}],"structures":["struct S1 { uint8_t gap_0x0[0x4]; uint32_t f_4; uint32_t f_8; uint32_t f_c; };"],"unsupported":0}
+{"addr":"0x10000029a","approxTokens":240,"blocks":7,"hardReasons":[],"name":"sum_skip_odd","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":134,"unsupported":0}
 
 == 0x100000320 find_first
 -- decompile
 /* vlk pseudo-C: find_first @ 0x100000320 */
-int32_t find_first(int32_t a0, int32_t a1, int32_t a2) {
-    _Alignas(16) struct __attribute__((packed)) { uint8_t gap_0[0xc]; uint32_t f_c; uint32_t f_10; uint32_t f_14; uint32_t f_18; uint8_t gap_1c[0x4]; } local_0; /* [sp-20] */
+int32_t find_first(uint32_t a0, int32_t a1, int32_t a2) {
+    int32_t i; /* [sp-14] */
 
-    struct S3 *v1 = (struct S3 *)((uint8_t *)&local_0);
-    local_0.f_18 = a0;
-    local_0.f_14 = a1;
-    local_0.f_10 = a2;
-    local_0.f_c = 0;
-    while (true) {
-        int32_t v2 = (int32_t)v1->f_c < (int32_t)v1->f_14;
-        if (v2 == 0) break;
-        int32_t v8 = *(uint32_t *)(v1->f_18 + (v1->f_c << 2)) == v1->f_10;
-        if (v8 != 0) {
-            v1->f_1c = v1->f_c;
-            return v1->f_1c;
+    for (i = 0; i < a1; i++) {
+        int32_t v3 = *(uint32_t *)((a0 + ((uint64_t)i << 2)) & 0xffffffff) == a2;
+        if (v3 != 0) {
+            return i;
         }
-        v1->f_c += 1;
     }
-    v1->f_1c = 0xffffffff;
-    return v1->f_1c;
+    return -1;
 }
 -- signature
-int32_t (int32_t a0, int32_t a1, int32_t a2)
+int32_t (uint32_t a0, int32_t a1, int32_t a2)
 -- references
 
 -- ir
 fn find_first @ 0x100000320 (size 143)
   blk0 @ 0x100000320:
-    v1 = (sp + #0xffffffffffffffe0)
-    store32(x0, (sp + #0xfffffffffffffff8))
-    store32(x1, (sp + #0xfffffffffffffff4))
-    store32(x2, (sp + #0xfffffffffffffff0))
     store32(#0x0, (sp + #0xffffffffffffffec))
   blk1 @ 0x100000350:
-    v2 = select lt load32((v1 + #0xc)), load32((v1 + #0x14)) ? #0x1, #0x0
-    brif ne select eq v2, #0x0 ? #0x1, #0x0, #0x0 -> 0x10000039f
+    brif ne select eq select lt load32((sp + #0xffffffffffffffec)), x1 ? #0x1, #0x0, #0x0 ? #0x1, #0x0, #0x0 -> 0x10000039f
   blk2 @ 0x100000363:
-    v2 = select eq load32(((load32((v1 + #0x18)) + (load32((v1 + #0xc)) << #0x2)) & #0xffffffff)), load32((v1 + #0x10)) ? #0x1, #0x0
-    brif ne select eq v2, #0x0 ? #0x1, #0x0, #0x0 -> 0x10000038e
+    v3 = select eq load32(((x0 + (load32((sp + #0xffffffffffffffec)) << #0x2)) & #0xffffffff)), x2 ? #0x1, #0x0
+    brif ne select eq v3, #0x0 ? #0x1, #0x0, #0x0 -> 0x10000038e
   blk3 @ 0x100000382:
-    store32(load32((v1 + #0xc)), (v1 + #0x1c))
+    store32(load32((sp + #0xffffffffffffffec)), (sp + #0xfffffffffffffffc))
     br 0x1000003a7
   blk4 @ 0x10000038e:
-    store32((load32((v1 + #0xc)) + #0x1), (v1 + #0xc))
+    store32((load32((sp + #0xffffffffffffffec)) + #0x1), (sp + #0xffffffffffffffec))
     br 0x100000350
   blk5 @ 0x10000039f:
-    store32(#0xffffffff, (v1 + #0x1c))
+    store32(#0xffffffff, (sp + #0xfffffffffffffffc))
   blk6 @ 0x1000003a7:
-    ret load32((v1 + #0x1c))
+    ret load32((sp + #0xfffffffffffffffc))
 -- card
-{"addr":"0x100000320","approxTokens":240,"blocks":7,"hardReasons":[],"name":"find_first","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":143,"structureLayouts":[{"elementSize":null,"fields":[{"offset":"0xc","size":4,"type":"uint32_t"},{"offset":"0x10","size":4,"type":"uint32_t"},{"offset":"0x14","size":4,"type":"uint32_t"},{"offset":"0x18","size":4,"type":"uint32_t"},{"offset":"0x1c","size":4,"type":"uint32_t"}],"minimumSize":32,"name":"S1","sourceFields":null,"sourceSize":null}],"structures":["struct S1 {\n    uint8_t gap_0x0[0xc];\n    uint32_t f_c;\n    uint32_t f_10;\n    uint32_t f_14;\n    uint32_t f_18;\n    uint32_t f_1c;\n};"],"unsupported":0}
+{"addr":"0x100000320","approxTokens":240,"blocks":7,"hardReasons":[],"name":"find_first","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":143,"unsupported":0}

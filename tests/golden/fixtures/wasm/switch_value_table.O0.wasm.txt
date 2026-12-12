@@ -3,8 +3,6 @@
 0x100000185 128 dispatch symtab
 /* vlk prelude */
 #include <stdint.h>
-
-struct S1 { uint8_t gap_0x0[0x8]; uint32_t f_8; uint32_t f_c; };
 /* end vlk prelude */
 
 == 0x100000182 __wasm_call_ctors
@@ -27,29 +25,19 @@ fn __wasm_call_ctors @ 0x100000182 (size 3)
 -- decompile
 /* vlk pseudo-C: dispatch @ 0x100000185 */
 int32_t dispatch(uint32_t a0) {
-    _Alignas(16) struct __attribute__((packed)) { uint8_t gap_0[0x8]; uint32_t f_8; uint8_t gap_c[0x4]; } local_0; /* [sp-10] */
-
-    struct S1 *v1 = (struct S1 *)((uint8_t *)&local_0);
-    local_0.f_8 = a0;
     switch (a0 - 10) {
     case 0:
-        v1->f_c = 1;
-        return v1->f_c;
+        return 1;
     case 1:
-        v1->f_c = 3;
-        return v1->f_c;
+        return 3;
     case 2:
-        v1->f_c = 7;
-        return v1->f_c;
+        return 7;
     case 3:
-        v1->f_c = 9;
-        return v1->f_c;
+        return 9;
     case 4:
-        v1->f_c = 11;
-        return v1->f_c;
+        return 11;
     default:
-        v1->f_c = 0;
-        return v1->f_c;
+        return 0;
     }
 }
 -- signature
@@ -59,27 +47,25 @@ int32_t (uint32_t a0)
 -- ir
 fn dispatch @ 0x100000185 (size 128)
   blk0 @ 0x100000185:
-    v1 = (sp + #0xfffffffffffffff0)
-    store32(x0, (sp + #0xfffffffffffffff8))
     switch ((x0 + #0xfffffff6) & #0xffffffff) [0->0x1000001c3, 1->0x1000001cd, 2->0x1000001d7, 3->0x1000001e1, 4->0x1000001eb] default 0x1000001f5
   blk1 @ 0x1000001c3:
-    store32(#0x1, (v1 + #0xc))
+    v2 = #0x1
     br 0x1000001fd
   blk2 @ 0x1000001cd:
-    store32(#0x3, (v1 + #0xc))
+    v2 = #0x3
     br 0x1000001fd
   blk3 @ 0x1000001d7:
-    store32(#0x7, (v1 + #0xc))
+    v2 = #0x7
     br 0x1000001fd
   blk4 @ 0x1000001e1:
-    store32(#0x9, (v1 + #0xc))
+    v2 = #0x9
     br 0x1000001fd
   blk5 @ 0x1000001eb:
-    store32(#0xb, (v1 + #0xc))
+    v2 = #0xb
     br 0x1000001fd
   blk6 @ 0x1000001f5:
-    store32(#0x0, (v1 + #0xc))
+    v2 = #0x0
   blk7 @ 0x1000001fd:
-    ret load32((v1 + #0xc))
+    ret v2
 -- card
-{"addr":"0x100000185","approxTokens":240,"blocks":8,"hardReasons":[],"name":"dispatch","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":128,"structureLayouts":[{"elementSize":null,"fields":[{"offset":"0x8","size":4,"type":"uint32_t"},{"offset":"0xc","size":4,"type":"uint32_t"}],"minimumSize":16,"name":"S1","sourceFields":null,"sourceSize":null}],"structures":["struct S1 { uint8_t gap_0x0[0x8]; uint32_t f_8; uint32_t f_c; };"],"unsupported":0}
+{"addr":"0x100000185","approxTokens":240,"blocks":8,"hardReasons":[],"name":"dispatch","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":128,"unsupported":0}

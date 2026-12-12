@@ -33742,7 +33742,7 @@ wasm/aggregate_abi.O2.wasm 0x1000003fb:
 wasm/aggregate_abi.O2.wasm 0x100000430:
 wasm/alt_names.O0.wasm 0x100000197:
 wasm/alt_names.O0.wasm 0x10000019a:
-wasm/alt_names.O0.wasm 0x1000001d1: 4while ( 8if (
+wasm/alt_names.O0.wasm 0x1000001d1: 4for (
 wasm/alt_names.O2.stripped.wasm 0x100000196:
 wasm/alt_names.O2.stripped.wasm 0x100000199:
 wasm/alt_names.O2.stripped.wasm 0x1000001a4: 4if (
@@ -33751,9 +33751,9 @@ wasm/alt_names.O2.wasm 0x100000199:
 wasm/alt_names.O2.wasm 0x1000001a4: 4if (
 wasm/arith_mixed.O0.wasm 0x1000001ac:
 wasm/arith_mixed.O0.wasm 0x1000001af:
-wasm/arith_mixed.O0.wasm 0x1000001e6: 4while ( 8if (
+wasm/arith_mixed.O0.wasm 0x1000001e6: 4for (
 wasm/arith_mixed.O0.wasm 0x10000024d:
-wasm/arith_mixed.O0.wasm 0x100000276: 4while ( 8if (
+wasm/arith_mixed.O0.wasm 0x100000276: 4for (
 wasm/arith_mixed.O2.stripped.wasm 0x1000001ac:
 wasm/arith_mixed.O2.stripped.wasm 0x1000001af:
 wasm/arith_mixed.O2.stripped.wasm 0x1000001ba: 4if (
@@ -33775,7 +33775,7 @@ wasm/calls.O0.wasm 0x1000003c8: 4if (
 wasm/calls.O0.wasm 0x10000041c: 4if (
 wasm/calls.O0.wasm 0x100000470:
 wasm/calls.O0.wasm 0x1000004f6:
-wasm/calls.O0.wasm 0x100000540: 4while ( 8if (
+wasm/calls.O0.wasm 0x100000540: 4for (
 wasm/calls.O2.stripped.wasm 0x10000023a:
 wasm/calls.O2.stripped.wasm 0x10000023d:
 wasm/calls.O2.stripped.wasm 0x100000245:
@@ -33801,13 +33801,13 @@ wasm/calls.O2.wasm 0x100000379:
 wasm/calls.O2.wasm 0x100000396:
 wasm/calls.O2.wasm 0x1000003b1: 4if ( 8if ( 12do { 12while ( 12if ( 8do { 8while (
 wasm/control.O0.wasm 0x1000001f0:
-wasm/control.O0.wasm 0x1000001f3: 4while ( 8if ( 8while ( 12if ( 12if (
+wasm/control.O0.wasm 0x1000001f3: 4for ( 8for ( 12if (
 wasm/control.O0.wasm 0x1000002b5: 4if ( 8if (
 wasm/control.O0.wasm 0x100000327: 4switch ( 4case 8break; 4case 8break; 4case 4case 4default:
 wasm/control.O0.wasm 0x1000003ad: 4if ( 4if ( 4if ( 4if (
 wasm/control.O0.wasm 0x100000431: 4if ( 4if ( 4if (
-wasm/control.O0.wasm 0x1000004d5: 4while ( 8if ( 8if (
-wasm/control.O0.wasm 0x10000056c: 4while ( 8if ( 8while ( 12if ( 12if (
+wasm/control.O0.wasm 0x1000004d5: 4for ( 8if (
+wasm/control.O0.wasm 0x10000056c: 4for ( 8for ( 12if (
 wasm/control.O2.stripped.wasm 0x1000001f4:
 wasm/control.O2.stripped.wasm 0x1000001f7: 4if ( 8do { 12if ( 16do { 20if ( 20if ( 20if ( 20if ( 16while ( 16if ( 20goto 12else 12do { 16if ( 12while ( 8while (
 wasm/control.O2.stripped.wasm 0x10000030e: 4if (
@@ -33960,7 +33960,7 @@ wasm/divmod_x64.O2.wasm 0x10000029f:
 wasm/divmod_x64.O2.wasm 0x1000002a8:
 wasm/divmod_x64.O2.wasm 0x1000002b1:
 wasm/float.O0.wasm 0x1000001d0:
-wasm/float.O0.wasm 0x1000001d3: 4while ( 8if ( 4if (
+wasm/float.O0.wasm 0x1000001d3: 4for ( 4if (
 wasm/float.O0.wasm 0x100000271:
 wasm/float.O0.wasm 0x1000002ae:
 wasm/float.O0.wasm 0x1000002cd:
@@ -34007,7 +34007,7 @@ wasm/integers.O0.wasm 0x100000256:
 wasm/integers.O0.wasm 0x100000291:
 wasm/integers.O0.wasm 0x1000002bb: 4if (
 wasm/integers.O0.wasm 0x100000317:
-wasm/integers.O0.wasm 0x100000362: 4while ( 8if (
+wasm/integers.O0.wasm 0x100000362: 4while (
 wasm/integers.O0.wasm 0x1000003b6:
 wasm/integers.O0.wasm 0x1000003fc: 4if ( 4else 4if (
 wasm/integers.O0.wasm 0x100000479: 4if (
@@ -34068,7 +34068,7 @@ wasm/l2_loop.O0.wasm 0x1000001c4:
 wasm/l2_loop.O0.wasm 0x1000001c7: 4while ( 8if (
 wasm/l2_loop.O0.wasm 0x10000023a: 4do { 4while (
 wasm/l2_loop.O0.wasm 0x10000029a: 4while ( 8if ( 8if (
-wasm/l2_loop.O0.wasm 0x100000320: 4while ( 8if ( 8if (
+wasm/l2_loop.O0.wasm 0x100000320: 4for ( 8if (
 wasm/l2_loop.O2.stripped.wasm 0x1000001c4:
 wasm/l2_loop.O2.stripped.wasm 0x1000001c7: 4if ( 8if ( 12do { 12while ( 12if ( 8do { 8while (
 wasm/l2_loop.O2.stripped.wasm 0x1000002e4: 4if ( 8do { 8while ( 8if ( 4do { 4while (
@@ -34081,7 +34081,7 @@ wasm/l2_loop.O2.wasm 0x1000003cc: 4if ( 8if ( 12do { 12while ( 12if ( 8do { 12if
 wasm/l2_loop.O2.wasm 0x100000478: 4if ( 4while ( 8if ( 8if (
 wasm/l4_memory.O0.wasm 0x1000001d4:
 wasm/l4_memory.O0.wasm 0x1000001d7:
-wasm/l4_memory.O0.wasm 0x100000219: 4while ( 8if (
+wasm/l4_memory.O0.wasm 0x100000219: 4for (
 wasm/l4_memory.O0.wasm 0x10000028d:
 wasm/l4_memory.O0.wasm 0x1000002ac:
 wasm/l4_memory.O2.stripped.wasm 0x1000001d4:
@@ -34170,10 +34170,10 @@ wasm/l6_abi.O2.wasm 0x100000226:
 wasm/l6_abi.O2.wasm 0x10000023b:
 wasm/l6_abi.O2.wasm 0x10000024f:
 wasm/loops.O0.wasm 0x1000001b9:
-wasm/loops.O0.wasm 0x1000001bc: 4while ( 8if (
-wasm/loops.O0.wasm 0x100000210: 4while ( 8if (
-wasm/loops.O0.wasm 0x100000271: 4while ( 8if ( 8if (
-wasm/loops.O0.wasm 0x100000303: 4while ( 8if ( 8if ( 8if (
+wasm/loops.O0.wasm 0x1000001bc: 4while (
+wasm/loops.O0.wasm 0x100000210: 4for (
+wasm/loops.O0.wasm 0x100000271: 4for ( 8if (
+wasm/loops.O0.wasm 0x100000303: 4for ( 8if ( 8if (
 wasm/loops.O2.stripped.wasm 0x1000001b9:
 wasm/loops.O2.stripped.wasm 0x1000001bc: 4if ( 8do { 8while (
 wasm/loops.O2.stripped.wasm 0x1000001eb: 4if (
@@ -34222,7 +34222,7 @@ wasm/strings.O2.wasm 0x100000192:
 wasm/struct_arrays.O0.wasm 0x1000001a9:
 wasm/struct_arrays.O0.wasm 0x1000001ac:
 wasm/struct_arrays.O0.wasm 0x1000001ee:
-wasm/struct_arrays.O0.wasm 0x10000024b: 4while ( 8if ( 8if (
+wasm/struct_arrays.O0.wasm 0x10000024b: 4for ( 8if (
 wasm/struct_arrays.O2.stripped.wasm 0x1000001a9:
 wasm/struct_arrays.O2.stripped.wasm 0x1000001ac:
 wasm/struct_arrays.O2.stripped.wasm 0x1000001c2:
@@ -34233,7 +34233,7 @@ wasm/struct_arrays.O2.wasm 0x1000001c2:
 wasm/struct_arrays.O2.wasm 0x1000001de: 4if ( 8if ( 12do { 16if ( 16if ( 16if ( 16if ( 12while ( 12if ( 8do { 12if ( 8while (
 wasm/structs.O0.wasm 0x1000001fa:
 wasm/structs.O0.wasm 0x1000001fd:
-wasm/structs.O0.wasm 0x100000238: 4while ( 8if (
+wasm/structs.O0.wasm 0x100000238: 4for (
 wasm/structs.O0.wasm 0x1000002bf:
 wasm/structs.O0.wasm 0x1000002e3:
 wasm/structs.O0.wasm 0x10000032c:

@@ -21,8 +21,6 @@
 /* vlk prelude */
 #include <stdint.h>
 
-struct S1 { uint8_t gap_0x0[0x8]; uint32_t f_8; uint32_t f_c; };
-
 void c0();
 void c1();
 void c10();
@@ -470,24 +468,16 @@ fn c15 @ 0x1000004a7 (size 32)
 -- decompile
 /* vlk pseudo-C: sparse @ 0x1000004c7 */
 int32_t sparse(int32_t a0) {
-    _Alignas(16) struct __attribute__((packed)) { uint8_t gap_0[0x8]; uint32_t f_8; uint8_t gap_c[0x4]; } local_0; /* [sp-10] */
-
-    struct S1 *v1 = (struct S1 *)((uint8_t *)&local_0);
-    local_0.f_8 = a0;
     if (a0 == 1) {
-        v1->f_c = 100;
-        return v1->f_c;
+        return 100;
     }
     if (a0 == 50) {
-        v1->f_c = 7;
-        return v1->f_c;
+        return 7;
     }
     if (a0 == 300) {
-        v1->f_c = 300;
-        return v1->f_c;
+        return 300;
     }
-    v1->f_c = 0xffffffff;
-    return v1->f_c;
+    return -1;
 }
 -- signature
 int32_t (int32_t a0)
@@ -496,28 +486,26 @@ int32_t (int32_t a0)
 -- ir
 fn sparse @ 0x1000004c7 (size 111)
   blk0 @ 0x1000004c7:
-    v1 = (sp + #0xfffffffffffffff0)
-    store32(x0, (sp + #0xfffffffffffffff8))
-    v2 = x0
-    brif ne select eq v2, #0x1 ? #0x1, #0x0, #0x0 -> 0x100000506
+    v1 = x0
+    brif ne select eq v1, #0x1 ? #0x1, #0x0, #0x0 -> 0x100000506
   blk1 @ 0x1000004f5:
-    brif ne select eq v2, #0x32 ? #0x1, #0x0, #0x0 -> 0x100000511
+    brif ne select eq v1, #0x32 ? #0x1, #0x0, #0x0 -> 0x100000511
   blk2 @ 0x1000004fc:
-    brif ne select eq v2, #0x12c ? #0x1, #0x0, #0x0 -> 0x10000051b
+    brif ne select eq v1, #0x12c ? #0x1, #0x0, #0x0 -> 0x10000051b
   blk3 @ 0x100000504:
     br 0x100000526
   blk4 @ 0x100000506:
-    store32(#0x64, (v1 + #0xc))
+    v5 = #0x64
     br 0x10000052e
   blk5 @ 0x100000511:
-    store32(#0x7, (v1 + #0xc))
+    v5 = #0x7
     br 0x10000052e
   blk6 @ 0x10000051b:
-    store32(#0x12c, (v1 + #0xc))
+    v5 = #0x12c
     br 0x10000052e
   blk7 @ 0x100000526:
-    store32(#0xffffffff, (v1 + #0xc))
+    v5 = #0xffffffff
   blk8 @ 0x10000052e:
-    ret load32((v1 + #0xc))
+    ret v5
 -- card
-{"addr":"0x1000004c7","approxTokens":240,"blocks":9,"hardReasons":[],"name":"sparse","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":111,"structureLayouts":[{"elementSize":null,"fields":[{"offset":"0x8","size":4,"type":"uint32_t"},{"offset":"0xc","size":4,"type":"uint32_t"}],"minimumSize":16,"name":"S1","sourceFields":null,"sourceSize":null}],"structures":["struct S1 { uint8_t gap_0x0[0x8]; uint32_t f_8; uint32_t f_c; };"],"unsupported":0}
+{"addr":"0x1000004c7","approxTokens":240,"blocks":9,"hardReasons":[],"name":"sparse","nameSources":["symtab"],"section":"code","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":111,"unsupported":0}

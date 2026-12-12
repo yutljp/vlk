@@ -655,6 +655,88 @@ fn elide_frame_pointer_block(block: &mut vlk_ir::ir::Block) {
     block.stmts.drain(prologue.start..prologue.end);
 }
 
+/// Replaces a register that only ever holds one frame address, such as a
+/// copy of the stack pointer kept as a frame base, by that address where the
+/// stack pointer never moves: the frame slots read through it are then seen.
+pub fn fold_frame_address_registers(ir: &mut FunctionIr) {
+    crate::passes::checked(
+        "passes::frame::fold_frame_address_registers",
+        ir,
+        fold_frame_address_registers_unchecked,
+    )
+}
+
+fn fold_frame_address_registers_unchecked(ir: &mut FunctionIr) {
+    let sp = stack_pointer(ir.isa);
+    let frame_address = |value: &Expr| match value {
+        Expr::Reg { index, width: 64 } => *index == sp,
+        Expr::Bin {
+            op: vlk_ir::ir::BinOp::Add,
+            lhs,
+            rhs,
+        } => {
+            matches!(lhs.as_ref(), Expr::Reg { index, width: 64 } if *index == sp)
+                && matches!(rhs.as_ref(), Expr::Const(_))
+        }
+        _ => false,
+    };
+    let mut held: FxHashMap<u16, Option<Expr>> = FxHashMap::default();
+    for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
+        for register in vlk_ir::ir::visit::statement_writes(stmt) {
+            if register == sp {
+                return;
+            }
+            let value = match stmt {
+                Stmt::Assign { dest, value, .. }
+                    if dest.index == register && dest.width == 64 && frame_address(value) =>
+                {
+                    Some(value.clone())
+                }
+                _ => None,
+            };
+            held.entry(register)
+                .and_modify(|previous| {
+                    if *previous != value {
+                        *previous = None;
+                    }
+                })
+                .or_insert(value);
+        }
+    }
+    let Some(entry) = vlk_ir::ir::cfg::live_in(ir).into_iter().next() else {
+        return;
+    };
+    for (register, value) in held {
+        let Some(value) = value else {
+            continue;
+        };
+        if entry.contains(&register) {
+            continue;
+        }
+        let dest = vlk_ir::ir::RegRef {
+            index: register,
+            width: 64,
+        };
+        let mut blocks = ir.blocks.clone();
+        let mut substituted = true;
+        for stmt in blocks.iter_mut().flat_map(|block| &mut block.stmts) {
+            if vlk_ir::ir::visit::statement_reads(stmt).contains(&register) {
+                substituted &= crate::passes::read_once::substitute(stmt, dest, &value)
+                    && !vlk_ir::ir::visit::statement_reads(stmt).contains(&register);
+            }
+        }
+        if !substituted {
+            continue;
+        }
+        for block in &mut blocks {
+            block.stmts.retain(
+                |stmt| !matches!(stmt, Stmt::Assign { dest, .. } if dest.index == register),
+            );
+        }
+        ir.blocks = blocks;
+    }
+}
+
 fn stack_slot(expr: &Expr, frame: i64, sp: u16) -> Option<i64> {
     let add = |offset: i64| Some(frame.wrapping_add(offset));
     match expr {

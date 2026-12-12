@@ -76,7 +76,7 @@ unsigned int address_branch(unsigned int *pointer, unsigned int value) {
     int32_t local_0; /* [sp-1c] */
 
     local_0 = value;
-    if ((*(uint8_t *)((uint8_t *)&local_0 + 0x3) & 0x1) == 0) {
+    if ((*((uint8_t *)&local_0 + 0x3) & 0x1) == 0) {
         *pointer = local_0 ^ 0x55;
         return *pointer + 7;
     }

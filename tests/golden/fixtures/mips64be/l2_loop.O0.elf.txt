@@ -113,7 +113,7 @@ int sum_skip_odd(int n) {
     while (true) {
         int32_t v1 = local_1 < n;
         if (v1 == 0) break;
-        int32_t v6 = *(uint8_t *)((uint8_t *)&local_1 + 0x3);
+        int32_t v6 = *((uint8_t *)&local_1 + 0x3);
         if ((v6 & 0x1) != 0) {
             uint32_t v7 = (uint32_t)result + local_1;
             result = v7;

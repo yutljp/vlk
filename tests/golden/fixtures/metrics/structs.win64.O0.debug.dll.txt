@@ -163,7 +163,7 @@ unsigned char word_low_byte(union word w) {
 
     local_0 = v1;
     *(uint32_t *)((uint8_t *)&local_0 + 0x4) = w_bits;
-    return v1 & 0xffffffffffffff00 | *(uint8_t *)((uint8_t *)&local_0 + 0x4);
+    return v1 & 0xffffffffffffff00 | *((uint8_t *)&local_0 + 0x4);
 }
 -- signature
 int64_t (int32_t a0)

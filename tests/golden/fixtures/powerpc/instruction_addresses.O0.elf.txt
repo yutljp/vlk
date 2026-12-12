@@ -81,7 +81,7 @@ unsigned int address_branch(unsigned int *pointer, unsigned int value) {
 
     local_0 = (uint32_t)(uintptr_t)pointer;
     value_2 = value;
-    if ((*(uint8_t *)((uint8_t *)&value_2 + 0x3) & 0x1) == 0) {
+    if ((*((uint8_t *)&value_2 + 0x3) & 0x1) == 0) {
         *(uint32_t *)(local_0) = value_2 ^ 0x55;
         return *(uint32_t *)(local_0) + 7;
     }

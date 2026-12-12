@@ -108,7 +108,7 @@ int sum_skip_odd(int n) {
 
     result = 0;
     for (i = 0; i < n; i++) {
-        if ((uint32_t)((uint64_t)*(uint8_t *)((uint8_t *)&i + 0x3) << 31) != 0) {
+        if ((uint32_t)((uint64_t)*((uint8_t *)&i + 0x3) << 31) != 0) {
             result += i;
             sink = result;
         }

@@ -436,7 +436,7 @@ fn aggregate_stack_parameters_keep_access_widths_and_unknown_offsets() {
     }];
     let text = rendered(&ir);
     assert!(
-        text.contains("*(uint8_t *)((uint8_t *)&arg + 0x5) = 5;"),
+        text.contains("*((uint8_t *)&arg + 0x5) = 5;"),
         "{text}"
     );
     assert!(

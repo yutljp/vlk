@@ -25,8 +25,11 @@ TYPE = re.compile(
 def measure(fixture, binary, output):
     result = subprocess.run(
         [binary, "--cache", "off", "-D", str(pathlib.Path("tests/fixtures") / fixture), "*"],
-        capture_output=True, text=True, check=True,
+        capture_output=True, text=True,
     )
+    # Functions that cannot be decompiled, such as an object's PLT stubs, fail alone.
+    if not result.stdout:
+        raise RuntimeError(f"{fixture}: {result.stderr}")
     source = output / (fixture + ".c")
     source.parent.mkdir(parents=True, exist_ok=True)
     source.write_text(result.stdout)

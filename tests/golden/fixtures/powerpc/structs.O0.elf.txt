@@ -217,7 +217,7 @@ void flags_set_mode(struct flags *f, unsigned int mode) {
 
     mode_2 = mode;
     v2 = (uint32_t)(uintptr_t)f;
-    *(uint8_t *)((uint32_t)v2) = *(uint8_t *)((uint8_t *)&mode_2 + 0x3) << 4 & 0x70 | *(uint8_t *)((uint32_t)v2) & 0xffffff8f;
+    *(uint8_t *)((uint32_t)v2) = *((uint8_t *)&mode_2 + 0x3) << 4 & 0x70 | *(uint8_t *)((uint32_t)v2) & 0xffffff8f;
 }
 -- signature
 void (struct flags * f, unsigned int mode)

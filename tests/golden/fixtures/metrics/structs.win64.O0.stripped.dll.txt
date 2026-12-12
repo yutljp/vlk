@@ -145,7 +145,7 @@ uint8_t sub_180001130(int32_t a0) {
 
     local_0 = v1;
     *(uint32_t *)((uint8_t *)&local_0 + 0x4) = a0;
-    return *(uint8_t *)((uint8_t *)&local_0 + 0x4);
+    return *((uint8_t *)&local_0 + 0x4);
 }
 -- signature
 uint8_t (int32_t a0)

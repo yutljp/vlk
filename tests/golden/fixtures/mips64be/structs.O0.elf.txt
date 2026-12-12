@@ -225,7 +225,7 @@ void flags_set_mode(struct flags *f, unsigned int mode) {
     uint32_t local_0; /* [sp-1c] */
 
     local_0 = mode;
-    *(uint8_t *)(f) = *(uint8_t *)(f) & 0x8f | (*(uint8_t *)((uint8_t *)&local_0 + 0x3) & 0x7) << 4;
+    *(uint8_t *)(f) = *(uint8_t *)(f) & 0x8f | (*((uint8_t *)&local_0 + 0x3) & 0x7) << 4;
 }
 -- signature
 void (struct flags * f, unsigned int mode)

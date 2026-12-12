@@ -225,16 +225,19 @@ pub(super) fn load(addr: &Expr, width: u8, signed: bool, ctx: &Ctx<'_>) -> Print
             }
             None => match global_access(addr, width, ctx) {
                 Some(name) => return global_load(name, width, signed, 12),
-                None => (
-                    format!(
-                        "*({} *)({})",
-                        type_of(width, signed),
-                        local_offset_integer(addr, ctx)
-                            .or_else(|| local_plus_offset(addr, ctx))
-                            .unwrap_or(address)
-                    ),
-                    signed,
-                ),
+                None => {
+                    let ty = type_of(width, signed);
+                    let text = match local_offset_integer(addr, ctx) {
+                        Some(integer) => format!("*({ty} *)({integer})"),
+                        None => match local_plus_offset(addr, ctx) {
+                            // Already a byte pointer.
+                            Some(bytes) if ty == "uint8_t" => format!("*({bytes})"),
+                            Some(bytes) => format!("*({ty} *)({bytes})"),
+                            None => format!("*({ty} *)({address})"),
+                        },
+                    };
+                    (text, signed)
+                }
             },
         }
     };

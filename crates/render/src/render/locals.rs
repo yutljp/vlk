@@ -671,7 +671,9 @@ pub(super) fn stack_locals_with_roles(
             };
             let spelling = param.ty.to_string();
             let aggregate = spelling.starts_with("struct ") || spelling.starts_with("union ");
-            let name = if aggregate {
+            let name = if aggregate && *width == 1 {
+                format!("*((uint8_t *)&{} + 0x{within:x})", param.name)
+            } else if aggregate {
                 format!(
                     "*({} *)((uint8_t *)&{} + 0x{within:x})",
                     type_of(*width, false),
